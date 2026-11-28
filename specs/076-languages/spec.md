@@ -57,7 +57,7 @@ Every screen, sheet, toast, date, amount and notification can be shown in Englis
 - The Language page sits under Menu › Settings, after Notifications.
 - The sign-in email's subject on staging and prod is in `infra/supabase/cocon.override.yml` (infra version 13): run the bootstrap after merging.
 - AI assistants' menu names (Claude, ChatGPT, Gemini) in Menu › AI assistants › Connect stay in English inside the steps, since their French and Spanish labels weren't checked.
-- Words after typed text are masculine where French or Spanish would need agreement (L172).
+- Words after typed text are masculine where French or Spanish would need agreement (L173).
 - The Language row uses the speech-bubble icon (no globe icon in the set).
 
 ## Changelog

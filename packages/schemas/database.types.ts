@@ -113,14 +113,14 @@ isOneToOne: true
                   ]
                 },"catalog_ingredients": {
                   Row: {
-                    "aisle": Database["public"]['Enums']["aisle"],"default_size": Database["public"]['Enums']["size_word"] | null,"density_g_per_ml": number | null,"diet": (string)[],"key": string,"names": NonNullable<Json>,"noun_names": Json,"noun_plural": string | null,"noun_singular": string | null,"size_large_g": number | null,"size_medium_g": number | null,"size_small_g": number | null,"synonyms": NonNullable<Json>,"updated_at": string,"whole_only": boolean
+                    "aisle": Database["public"]['Enums']["aisle"],"default_size": Database["public"]['Enums']["size_word"] | null,"density_g_per_ml": number | null,"diet": (string)[],"key": string,"names": NonNullable<Json>,"noun_names": NonNullable<Json>,"noun_plural": string | null,"noun_singular": string | null,"size_large_g": number | null,"size_medium_g": number | null,"size_small_g": number | null,"synonyms": NonNullable<Json>,"updated_at": string,"whole_only": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "aisle": Database["public"]['Enums']["aisle"],"default_size"?: Database["public"]['Enums']["size_word"] | null,"density_g_per_ml"?: number | null,"diet"?: (string)[],"key": string,"names": NonNullable<Json>,"noun_names"?: Json,"noun_plural"?: string | null,"noun_singular"?: string | null,"size_large_g"?: number | null,"size_medium_g"?: number | null,"size_small_g"?: number | null,"synonyms"?: NonNullable<Json>,"updated_at"?: string,"whole_only"?: boolean
+                    "aisle": Database["public"]['Enums']["aisle"],"default_size"?: Database["public"]['Enums']["size_word"] | null,"density_g_per_ml"?: number | null,"diet"?: (string)[],"key": string,"names": NonNullable<Json>,"noun_names"?: NonNullable<Json>,"noun_plural"?: string | null,"noun_singular"?: string | null,"size_large_g"?: number | null,"size_medium_g"?: number | null,"size_small_g"?: number | null,"synonyms"?: NonNullable<Json>,"updated_at"?: string,"whole_only"?: boolean
                   }
                   Update: {
-                    "aisle"?: Database["public"]['Enums']["aisle"],"default_size"?: Database["public"]['Enums']["size_word"] | null,"density_g_per_ml"?: number | null,"diet"?: (string)[],"key"?: string,"names"?: NonNullable<Json>,"noun_names"?: Json,"noun_plural"?: string | null,"noun_singular"?: string | null,"size_large_g"?: number | null,"size_medium_g"?: number | null,"size_small_g"?: number | null,"synonyms"?: NonNullable<Json>,"updated_at"?: string,"whole_only"?: boolean
+                    "aisle"?: Database["public"]['Enums']["aisle"],"default_size"?: Database["public"]['Enums']["size_word"] | null,"density_g_per_ml"?: number | null,"diet"?: (string)[],"key"?: string,"names"?: NonNullable<Json>,"noun_names"?: NonNullable<Json>,"noun_plural"?: string | null,"noun_singular"?: string | null,"size_large_g"?: number | null,"size_medium_g"?: number | null,"size_small_g"?: number | null,"synonyms"?: NonNullable<Json>,"updated_at"?: string,"whole_only"?: boolean
                   }
                   Relationships: [
                     
@@ -147,14 +147,14 @@ isOneToOne: false
                   ]
                 },"catalog_packs": {
                   Row: {
-                    "ingredient_key": string,"label": string,"labels": Json,"loose": boolean,"position": number,"profile": Database["public"]['Enums']["store_profile"],"size": number,"unit": Database["public"]['Enums']["unit"]
+                    "ingredient_key": string,"label": string,"labels": NonNullable<Json>,"loose": boolean,"position": number,"profile": Database["public"]['Enums']["store_profile"],"size": number,"unit": Database["public"]['Enums']["unit"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "ingredient_key": string,"label": string,"labels"?: Json,"loose": boolean,"position": number,"profile": Database["public"]['Enums']["store_profile"],"size": number,"unit": Database["public"]['Enums']["unit"]
+                    "ingredient_key": string,"label": string,"labels"?: NonNullable<Json>,"loose": boolean,"position": number,"profile": Database["public"]['Enums']["store_profile"],"size": number,"unit": Database["public"]['Enums']["unit"]
                   }
                   Update: {
-                    "ingredient_key"?: string,"label"?: string,"labels"?: Json,"loose"?: boolean,"position"?: number,"profile"?: Database["public"]['Enums']["store_profile"],"size"?: number,"unit"?: Database["public"]['Enums']["unit"]
+                    "ingredient_key"?: string,"label"?: string,"labels"?: NonNullable<Json>,"loose"?: boolean,"position"?: number,"profile"?: Database["public"]['Enums']["store_profile"],"size"?: number,"unit"?: Database["public"]['Enums']["unit"]
                   }
                   Relationships: [
                     {
@@ -194,38 +194,6 @@ isOneToOne: false
       columns: ["variant_id"]
 isOneToOne: false
       referencedRelation: "recipe_variants"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"event_checklist_items": {
-                  Row: {
-                    "created_at": string,"created_by": string | null,"done": boolean,"done_by": string | null,"event_id": string,"family_id": string,"id": string,"label": string,"position": number,"source": string,"updated_at": string,"updated_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"done"?: boolean,"done_by"?: string | null,"event_id": string,"family_id": string,"id"?: string,"label": string,"position": number,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Update: {
-                    "created_at"?: string,"created_by"?: string | null,"done"?: boolean,"done_by"?: string | null,"event_id"?: string,"family_id"?: string,"id"?: string,"label"?: string,"position"?: number,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "event_checklist_items_done_by_family_id_fkey"
-      columns: ["done_by","family_id"]
-isOneToOne: false
-      referencedRelation: "members"
-      referencedColumns: ["id","family_id"]
-    },{
-      foreignKeyName: "event_checklist_items_event_id_family_id_fkey"
-      columns: ["event_id","family_id"]
-isOneToOne: false
-      referencedRelation: "events"
-      referencedColumns: ["id","family_id"]
-    },{
-      foreignKeyName: "event_checklist_items_family_id_fkey"
-      columns: ["family_id"]
-isOneToOne: false
-      referencedRelation: "families"
       referencedColumns: ["id"]
     }
                   ]
@@ -603,14 +571,14 @@ isOneToOne: false
                   ]
                 },"members": {
                   Row: {
-                    "color": Database["public"]['Enums']["member_color"],"created_at": string,"created_by": string | null,"display_name": string,"family_id": string,"id": string,"language": string,"joined_at": string,"managed_by": string | null,"role": Database["public"]['Enums']["member_role"],"source": string,"updated_at": string,"updated_by": string | null,"user_id": string | null
+                    "color": Database["public"]['Enums']["member_color"],"created_at": string,"created_by": string | null,"display_name": string,"family_id": string,"id": string,"joined_at": string,"language": string,"managed_by": string | null,"role": Database["public"]['Enums']["member_role"],"source": string,"updated_at": string,"updated_by": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "color": Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name": string,"family_id": string,"id"?: string,"language"?: string,"joined_at"?: string,"managed_by"?: string | null,"role": Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
+                    "color": Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name": string,"family_id": string,"id"?: string,"joined_at"?: string,"language"?: string,"managed_by"?: string | null,"role": Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "color"?: Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name"?: string,"family_id"?: string,"id"?: string,"language"?: string,"joined_at"?: string,"managed_by"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
+                    "color"?: Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name"?: string,"family_id"?: string,"id"?: string,"joined_at"?: string,"language"?: string,"managed_by"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -956,7 +924,7 @@ isOneToOne: false
           Views: {
             "events_visible": {
                   Row: {
-                    "category": string | null,"checklist": Json | null,"created_at": string | null,"created_by": string | null,"creator_member_id": string | null,"deleted_at": string | null,"deleted_by": string | null,"end_time": string | null,"ends_on": string | null,"exceptions": Json | null,"family_id": string | null,"id": string | null,"location": string | null,"members": Json | null,"notes": string | null,"recurrence": Json | null,"reminder": string | null,"removed_members": Json | null,"responsible_member_id": string | null,"slots": (string)[] | null,"source": string | null,"start_time": string | null,"starts_on": string | null,"surprise": Json | null,"time_type": string | null,"title": string | null,"updated_at": string | null,"updated_by": string | null,"view": string | null,"visibility": string | null
+                    "category": string | null,"created_at": string | null,"created_by": string | null,"creator_member_id": string | null,"deleted_at": string | null,"deleted_by": string | null,"end_time": string | null,"ends_on": string | null,"exceptions": Json | null,"family_id": string | null,"id": string | null,"location": string | null,"members": Json | null,"notes": string | null,"recurrence": Json | null,"reminder": string | null,"removed_members": Json | null,"responsible_member_id": string | null,"slots": (string)[] | null,"source": string | null,"start_time": string | null,"starts_on": string | null,"surprise": Json | null,"time_type": string | null,"title": string | null,"updated_at": string | null,"updated_by": string | null,"view": string | null,"visibility": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1001,7 +969,7 @@ isOneToOne: false
                            },
 "_events_visible":
 { Args: Record<PropertyKey, never>; Returns: {
-              "category": string,"checklist": Json,"created_at": string,"created_by": string,"creator_member_id": string,"deleted_at": string,"deleted_by": string,"end_time": string,"ends_on": string,"exceptions": Json,"family_id": string,"id": string,"location": string,"members": Json,"notes": string,"recurrence": Json,"reminder": string,"removed_members": Json,"responsible_member_id": string,"slots": (string)[],"source": string,"start_time": string,"starts_on": string,"surprise": Json,"time_type": string,"title": string,"updated_at": string,"updated_by": string,"view": string,"visibility": string
+              "category": string,"created_at": string,"created_by": string,"creator_member_id": string,"deleted_at": string,"deleted_by": string,"end_time": string,"ends_on": string,"exceptions": Json,"family_id": string,"id": string,"location": string,"members": Json,"notes": string,"recurrence": Json,"reminder": string,"removed_members": Json,"responsible_member_id": string,"slots": (string)[],"source": string,"start_time": string,"starts_on": string,"surprise": Json,"time_type": string,"title": string,"updated_at": string,"updated_by": string,"view": string,"visibility": string
             }[]
                            },
 "_family_table":
@@ -1046,6 +1014,9 @@ isOneToOne: false
               "catalog_key": string,"family_ingredient_id": string,"label": string,"loose": boolean,"position": number,"profile": Database["public"]['Enums']["store_profile"],"size": number,"unit": Database["public"]['Enums']["unit"]
             }[]
                            },
+"_lang":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "_leaving":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1064,6 +1035,7 @@ isOneToOne: false
 "family_id": string,
 "id": string,
 "joined_at": string,
+"language": string,
 "managed_by": string | null,
 "role": Database["public"]['Enums']["member_role"],
 "source": string,
@@ -1091,6 +1063,7 @@ isOneToOne: false
 "family_id": string,
 "id": string,
 "joined_at": string,
+"language": string,
 "managed_by": string | null,
 "role": Database["public"]['Enums']["member_role"],
 "source": string,
@@ -1345,7 +1318,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "save_event":
-{ Args: { "p_checklist"?: Json,"p_event": Json,"p_id"?: string,"p_members": Json,"p_surprise"?: Json }; Returns: string
+{ Args: { "p_event": Json,"p_id"?: string,"p_members": Json,"p_surprise"?: Json }; Returns: string
                            },
 "save_recipe_ingredients":
 { Args: { "p_ingredients": Json,"p_recipe_id": string }; Returns: undefined
@@ -1362,14 +1335,17 @@ isOneToOne: false
 "set_display_name":
 { Args: { "display_name": string }; Returns: undefined
                            },
-"set_my_language":
-{ Args: { "language": string }; Returns: undefined
+"set_event_notes":
+{ Args: { "p_date": string,"p_event": string,"p_from": string,"p_to": string }; Returns: boolean
                            },
 "set_home_time_zone":
 { Args: { "tz": string }; Returns: undefined
                            },
 "set_member_color":
 { Args: { "member_id": string,"pick": Database["public"]['Enums']["member_color"] }; Returns: undefined
+                           },
+"set_my_language":
+{ Args: { "language": string }; Returns: undefined
                            },
 "set_push_prefs":
 { Args: { "p_device_id": string,"p_prefs": Json }; Returns: undefined
@@ -1414,7 +1390,7 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: Json
                            },
 "split_event":
-{ Args: { "p_before": Json,"p_checklist"?: Json,"p_event": Json,"p_from": string,"p_id": string,"p_members": Json,"p_surprise"?: Json }; Returns: string
+{ Args: { "p_before": Json,"p_event": Json,"p_from": string,"p_id": string,"p_members": Json,"p_surprise"?: Json }; Returns: string
                            },
 "suggest_event_titles":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: {
