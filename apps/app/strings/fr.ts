@@ -1571,6 +1571,9 @@ export const fr: Strings = {
     /** What screen readers call the notes, under their hairline. */
     label: 'Notes',
     linkFailed: 'Impossible d’ouvrir ce lien',
+    // Spec 075: a checklist item ticked in the drawer whose save failed, or whose note changed meanwhile.
+    saveFailed: 'Impossible d’enregistrer. Réessayez.',
+    changed: 'Cette note a changé. Voici la dernière version.',
     // Spec 074: the notes field's toolbar (OC-NoteEditor) and its "Add a link" sheet.
     toolbar: { toolbar: 'Mise en forme', bold: 'Gras', link: 'Lien', bullet: 'Liste à puces', number: 'Liste numérotée', check: 'Liste à cocher', hideKeyboard: 'Masquer le clavier' },
     tooLong: 'Les notes peuvent contenir jusqu’à 5 000 caractères.',
@@ -1809,7 +1812,7 @@ export const fr: Strings = {
       editKind: 'Événement ou rappel',
       /** What an event has that a reminder can't hold, said before it's saved as one. */
       losesAsReminder: (parts: string[]) => `En rappel, il ne gardera pas ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ni ${parts.at(-1)}` : parts[0]}.`,
-      lostParts: { people: 'plusieurs personnes', place: 'le lieu', type: 'le type', who_takes: 'qui les emmène', checklist: 'la liste' },
+      lostParts: { people: 'plusieurs personnes', place: 'le lieu', type: 'le type', who_takes: 'qui les emmène' },
       /** A reminder's "If it's not done", which an event doesn't have. */
       losesAsEvent: 'En événement, il ne gardera pas « Si ce n’est pas fait ».',
       movedToReminders: 'Déplacé dans les rappels.',
@@ -1877,9 +1880,6 @@ export const fr: Strings = {
       reminderHintYou: 'Vous prévient sur votre téléphone.',
       notes: 'Notes',
       notesPlaceholder: 'Quelque chose à retenir',
-      addToChecklist: '+ Ajouter à la liste',
-      checklistItem: 'Élément de la liste',
-      removeItem: (label: string) => `Retirer ${label}`,
       save: 'Enregistrer',
       saving: 'Enregistrement…',
       saveFailed: 'Impossible d’enregistrer. Vérifiez votre connexion et réessayez.',
@@ -1974,12 +1974,6 @@ export const fr: Strings = {
       /** Spec 049 FR-006, after the reminder on its line (spec 050): "1 hour before · reminds Gabriel · 13:30". */
       reminds: (names: string[], when: string) => `prévient ${andList(names)} · ${when}`,
       dayBefore: (time: string) => `la veille à ${time}`,
-      bring: 'À apporter',
-      /** The Bring card's header: "1 of 3" ticked. */
-      bringCount: (done: number, total: number) => `${done} sur ${total}`,
-      /** Ends the "Added by" line when there is a checklist (spec 050). */
-      anyoneCanTick: 'tout le monde peut cocher la liste',
-      tickFailed: 'Impossible de modifier. Réessayez.',
       addedBy: (name: string, ago: string) => `Ajouté par ${name} · ${ago}`,
       addedVia: (assistant: string, ago: string) => `Ajouté via ${assistant} · ${ago}`,
       // The top bar (spec 050 FR-006): ✎ and ⋯, whose menu holds Duplicate, Share and Delete.
@@ -2002,7 +1996,7 @@ export const fr: Strings = {
       deleteFailed: 'Impossible de supprimer. Vérifiez votre connexion et réessayez.',
       duplicateFailed: 'Impossible de copier. Vérifiez votre connexion et réessayez.',
       shareTitle: 'Partager cet événement',
-      shareLead: 'Les personnes qui ont le lien voient le titre, le jour, l’heure et le lieu. Pas les notes ni la liste.',
+      shareLead: 'Les personnes qui ont le lien voient le titre, le jour, l’heure et le lieu. Pas les notes.',
       /** The shared page (`/e/[token]`): who it's for, first names only. */
       with: (names: string[]) => `Avec ${andList(names)}`,
       withEveryone: 'toute la famille',
