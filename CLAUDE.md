@@ -13,6 +13,7 @@ A household app for families, run from the app or from any AI assistant through 
 | `pnpm test:all` | Full suite, once before opening a PR (CI runs it too) |
 | `pnpm db:new <name>` · `pnpm db:types` | New migration · regenerate DB types |
 | `pnpm theme` | Regenerate the theme from `design/system/tokens.json` |
+| `pnpm translations` | Page on localhost to read and edit every string in every language, and the ingredient catalog (writes the files; nothing is committed) |
 
 Tests run one file at a time locally (3 in CI) with a 20 s limit per screen test (`vitest.config.ts`) because this laptop has 8 GB of RAM: don't pass `--maxWorkers` to speed them up. If tests still fail with "Test timed out" (or a realtime "within a second" check misses by a little), the Mac is short on memory, not the code: check nothing heavy is running (a Homebrew build, `expo export`, another test run), close what you can, then rerun only the failing files with `pnpm test <path>`. Never raise a single test's timeout to hide this.
 

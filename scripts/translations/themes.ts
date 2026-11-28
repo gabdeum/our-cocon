@@ -1,0 +1,19 @@
+// Spec 077 FR-002: the themes the page groups the app's strings into.
+
+/** The app's top-level keys by theme (FR-002). A new key without one fails `translations.test.ts`. */
+export const THEMES: Record<string, readonly string[]> = {
+  'Getting started': ['app', 'welcome', 'join', 'oauthConsent'],
+  'Home & activity': ['home', 'calCard', 'activity'],
+  Recipes: ['recipes', 'filters', 'recipePage', 'scaleSheet', 'convertSheet', 'recipeForm', 'deleteRecipe', 'recipeSettings', 'cuisines', 'recipe', 'cupsOf'],
+  'Cooking & timers': ['cook', 'cookDone', 'timers', 'timerPill', 'timersScreen', 'liveTimer'],
+  Groceries: ['groceries', 'addGroceries', 'aisles'],
+  Calendar: ['calendar', 'travel'],
+  Reminders: ['reminders'],
+  Notes: ['notes'],
+  Settings: ['menu', 'settings', 'recentlyDeleted'],
+  Sharing: ['share', 'sharedView', 'groceryShare', 'sharedGroceries'],
+  'AI assistants': ['aiConnections', 'assistants'],
+  Notifications: ['notifications'],
+  'Dates & units': ['time', 'months', 'monthsShort', 'unitShort', 'unitLong'],
+  General: ['tabBar', 'toast', 'sync', 'debug'],
+};

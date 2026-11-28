@@ -14,7 +14,7 @@ English (`apps/app/strings/en.ts`) is the source and matches `design/`. French (
 7. Run `pnpm test apps/app/strings` (parity: same keys and arguments, text from every function, nothing left in English).
 
 ## Fixing a translation
-Edit the value in the language file, or with `pnpm translations` (spec 077) once it exists. Same checks.
+Edit the value in the language file, or let Gabriel use `pnpm translations` (spec 077): a local page that saves into the same files, type-checked. Same checks. Catalog items (names, synonyms, sizes, packs) are edited there too; after a catalog change, `pnpm catalog` writes the migration.
 
 ## Adding a language (e.g. German)
 1. `packages/schemas/language.ts`: add the code to `AppLanguage`.

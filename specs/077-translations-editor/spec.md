@@ -38,3 +38,5 @@ None (local developer tool).
 
 ## Changelog
 - 2026-11-28 — First version.
+- 2026-11-28 — Built (`scripts/translations/`). The page only answers requests from itself on localhost (it checks the Host and Origin headers), so another website open in the browser can't change files. Entries without a comment show their group's (the design file). A save type-checks only the changed file (about half a second). Translations are edited per value; English stays read-only there (it follows the designs).
+- 2026-11-28 — Review: an edit adds no field the item didn't have, packs keep their US-then-EU order, a refused save always says why, one English name field (it suggests the key), an untouched empty box isn't saved. The page opens at http://127.0.0.1:4545.
