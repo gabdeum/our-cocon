@@ -107,34 +107,41 @@ begin
     from jsonb_array_elements(queries) with ordinality as e (value, ord)
   ),
   known as (
-    select n.name_norm, n.ingredient_key as key, null::uuid as fid from public.catalog_names n
+    select n.name_norm, n.ingredient_key as key, null::uuid as fid, n.lang from public.catalog_names n
     union all
-    select f.name_norm, null, f.id from public.family_ingredients f
+    select f.name_norm, null, f.id, null from public.family_ingredients f
     where f.name_norm is not null and f.family_id = fam
   ),
   hit as (
-    select q.idx, m.how, m.key, m.fid
+    select q.idx, m.how, m.key, m.fid, m.lang
     from q
     cross join lateral (
       select * from (
-        select 'exact' as how, k.key, k.fid, 0 as rank, 1::real as sim from known k where k.name_norm = q.full_text
+        select 'exact' as how, k.key, k.fid, k.lang, 0 as rank, 1::real as sim from known k where k.name_norm = q.full_text
         union all
-        select 'exact', k.key, k.fid, 1, 1::real from known k where k.name_norm = q.core_text
+        select 'exact', k.key, k.fid, k.lang, 1, 1::real from known k where k.name_norm = q.core_text
         union all
-        select 'fuzzy', k.key, k.fid, 2, extensions.similarity(k.name_norm, q.core_text) from known k
+        select 'fuzzy', k.key, k.fid, k.lang, 2, extensions.similarity(k.name_norm, q.core_text) from known k
         where q.core_text <> '' and extensions.similarity(k.name_norm, q.core_text) >= 0.6
       ) c
-      order by c.rank, c.sim desc, c.key nulls last
+      -- A name in several languages ("tomate") reads in the person's language, then English.
+      order by c.rank, c.sim desc, c.key nulls last, c.lang = public._lang() desc nulls last, c.lang = 'en' desc nulls last, c.lang
       limit 1
     ) m
   )
-  select q.idx, coalesce(h.how, 'none'), f.catalog_key, f.family_ingredient_id, f.name, f.plural,
+  -- Names read in the language of the name that matched: "poire" is « Poire » in an English app.
+  select q.idx, coalesce(h.how, 'none'), f.catalog_key, f.family_ingredient_id,
+    coalesce(c.names -> h.lang ->> 'singular', f.name), coalesce(c.names -> h.lang ->> 'plural', f.plural),
     coalesce(f.aisle, 'other'::public.aisle), f.density_g_per_ml, f.size_small_g, f.size_medium_g, f.size_large_g,
-    f.default_size, f.noun_singular, f.noun_plural, coalesce(f.whole_only, false), coalesce(f.diet, '{}')
+    f.default_size,
+    case when c.key is null then f.noun_singular else coalesce(c.noun_names -> h.lang ->> 'singular', c.noun_singular) end,
+    case when c.key is null then f.noun_plural else coalesce(c.noun_names -> h.lang ->> 'plural', c.noun_plural) end,
+    coalesce(f.whole_only, false), coalesce(f.diet, '{}')
   from q
   left join hit h on h.idx = q.idx
   left join public._ingredient_facts(fam) f
     on (h.key is not null and f.catalog_key = h.key) or (h.fid is not null and f.catalog_key is null and f.family_ingredient_id = h.fid)
+  left join public.catalog_ingredients c on c.key = h.key
   order by q.idx;
 end;
 $$;
@@ -144,29 +151,47 @@ returns setof public.ingredient_facts
 language sql stable security invoker set search_path = '' as $$
   with t as (select regexp_replace(left(coalesce(q, ''), 80), '[^a-z0-9 ]', '', 'g') as q),
   known as (
-    select n.name_norm, n.ingredient_key as key, null::uuid as fid, n.kind from public.catalog_names n
+    select n.name_norm, n.ingredient_key as key, null::uuid as fid, n.kind, n.lang from public.catalog_names n
     union all
-    select f.name_norm, null, f.id, 'name' from public.family_ingredients f
+    select f.name_norm, null, f.id, 'name', null from public.family_ingredients f
     where f.name_norm is not null and f.family_id = public.my_family_id()
   ),
-  scored as (
-    select k.key, k.fid,
-      min(case
+  found as (
+    select k.*,
+      case
         when k.name_norm = t.q then 0
         when k.name_norm like t.q || '%' then 1
         when k.name_norm like '% ' || t.q || '%' then 2
-        else 3 end) as rank,
-      max(extensions.similarity(k.name_norm, t.q)) as sim,
-      min(case when k.kind = 'name' then 0 else 1 end) as by_name
+        else 3 end as rank,
+      extensions.similarity(k.name_norm, t.q) as sim
     from known k, t
     where t.q <> '' and (k.name_norm like t.q || '%' or k.name_norm like '% ' || t.q || '%'
       or extensions.similarity(k.name_norm, t.q) >= 0.3)
-    group by k.key, k.fid
+  ),
+  scored as (
+    select key, fid, min(rank) as rank, max(sim) as sim, min(case when kind = 'name' then 0 else 1 end) as by_name,
+      -- The language of the best name found, the person's then English on a tie ("tomate").
+      (array_agg(lang order by rank, sim desc, lang = public._lang() desc nulls last, lang = 'en' desc nulls last, lang))[1] as lang
+    from found
+    group by key, fid
+  ),
+  -- Names read in the language typed: "poire" suggests « Poire » and « Poireau » in an English app.
+  named as (
+    select f.catalog_key, f.family_ingredient_id,
+      coalesce(c.names -> s.lang ->> 'singular', f.name) as name, coalesce(c.names -> s.lang ->> 'plural', f.plural) as plural,
+      f.aisle, f.density_g_per_ml, f.size_small_g, f.size_medium_g, f.size_large_g, f.default_size,
+      case when c.key is null then f.noun_singular else coalesce(c.noun_names -> s.lang ->> 'singular', c.noun_singular) end as noun_singular,
+      case when c.key is null then f.noun_plural else coalesce(c.noun_names -> s.lang ->> 'plural', c.noun_plural) end as noun_plural,
+      f.whole_only, f.diet, s.rank, s.by_name, s.sim
+    from scored s
+    join public.ingredient_facts f
+      on (s.key is not null and f.catalog_key = s.key) or (s.fid is not null and f.catalog_key is null and f.family_ingredient_id = s.fid)
+    left join public.catalog_ingredients c on c.key = s.key
   )
-  select f.* from scored s
-  join public.ingredient_facts f
-    on (s.key is not null and f.catalog_key = s.key) or (s.fid is not null and f.catalog_key is null and f.family_ingredient_id = s.fid)
-  order by s.rank, s.by_name, s.sim desc, char_length(f.name), f.name
+  select catalog_key, family_ingredient_id, name, plural, aisle, density_g_per_ml, size_small_g, size_medium_g,
+    size_large_g, default_size, noun_singular, noun_plural, whole_only, diet
+  from named
+  order by rank, by_name, sim desc, char_length(name), name
   limit least(greatest(coalesce(lim, 8), 1), 20);
 $$;
 
