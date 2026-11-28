@@ -5,7 +5,7 @@ import { NoteText } from '@cocon/ui';
 import { useNoteChecklist, type NoteChecklistSave } from '../../lib/note-checklist';
 import { linkScheme, noteFormats, openNoteLink, readNotes } from '../../lib/notes';
 import { useToast } from '../../lib/toast';
-import { strings } from '../../strings/en';
+import { strings } from '../../strings';
 
 export interface NotesProps {
   notes: string;

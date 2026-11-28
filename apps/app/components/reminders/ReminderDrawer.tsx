@@ -9,7 +9,7 @@ import { dateGridMonth, shiftMonth } from '../../lib/event-form';
 import type { NoteChecklistSave } from '../../lib/note-checklist';
 import { lateText, reminderMember, snoozeChoices, snoozedTitle, whenLine } from '../../lib/reminders';
 import type { Member } from '../../lib/session';
-import { strings } from '../../strings/en';
+import { strings } from '../../strings';
 import { Notes } from '../shared/Notes';
 
 const r = strings.reminders;

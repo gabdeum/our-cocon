@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { checklistCounts, checklistItemAt, toggleChecklistLine } from '@cocon/schemas';
 import type { Tracker } from '@cocon/schemas';
 import { useToast } from './toast';
-import { strings } from '../strings/en';
+import { strings } from '../strings';
 
 /** How a screen saves its notes; given to `Notes` as `checklist`. */
 export interface NoteChecklistSave {
