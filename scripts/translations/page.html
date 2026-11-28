@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Cocon translations</title>
+<style>
+  :root { --bg: #FFF8E3; --card: #FFFFFF; --ink: #2A2414; --muted: #6B604A; --line: #EADFC2; --olive: #6B7A2A; --warn: #B4471F; --tint: #F6EDD3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0 12px 0 0; }
+  .tabs button, .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
+  .tabs button[aria-selected="true"], .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  input[type=search], input[type=text], input[type=number], select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; background: #fff; color: var(--ink); width: 100%; }
+  input[type=search] { max-width: 360px; }
+  main { display: grid; grid-template-columns: 220px 1fr; gap: 20px; padding: 16px 20px 80px; }
+  nav button { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; padding: 7px 10px; border-radius: 10px; font: inherit; text-align: left; cursor: pointer; color: var(--ink); }
+  nav button[aria-current="true"] { background: var(--tint); font-weight: 700; }
+  nav .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row { background: var(--card); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .meta { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+  .path { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); }
+  .note { font-size: 13px; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .cols label { font-size: 12px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 3px; }
+  .en { white-space: pre-wrap; background: var(--tint); border-radius: 10px; padding: 7px 10px; min-height: 36px; }
+  textarea { resize: vertical; min-height: 36px; }
+  .code, .code + .en { font: 13px ui-monospace, Menlo, monospace; }
+  .status { font-size: 12px; min-height: 16px; margin-top: 2px; }
+  .status.ok { color: var(--olive); } .status.err { color: var(--warn); }
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+  .more { display: block; margin: 12px auto; }
+  .hint { font-size: 12px; color: var(--muted); }
+  /* Catalog */
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .item { background: var(--card); border: 1px solid transparent; border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+  .item:hover { border-color: var(--line); }
+  .item small { display: block; color: var(--muted); }
+  dialog { border: 0; border-radius: 18px; padding: 0; width: min(900px, 96vw); max-height: 92vh; }
+  dialog::backdrop { background: rgba(42, 36, 20, .35); }
+  .form { padding: 18px 20px; display: grid; gap: 14px; overflow: auto; max-height: 80vh; }
+  .form h2 { margin: 0; font-size: 18px; } .form h3 { margin: 4px 0 0; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid4 { display: grid; grid-template-columns: 90px 110px 1fr 1fr 1fr 70px auto; gap: 6px; align-items: center; }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--bg); }
+  .btn { border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; background: var(--tint); color: var(--ink); }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .errors { color: var(--warn); font-size: 13px; margin: 0; padding-left: 18px; }
+  pre.out { white-space: pre-wrap; background: var(--card); border-radius: 12px; padding: 10px; font-size: 12px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } .cols, .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Our Cocon translations</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="strings">Strings</button>
+    <button role="tab" aria-selected="false" data-tab="catalog">Ingredient catalog</button>
+  </div>
+  <input type="search" id="q" placeholder="Search keys and every language" aria-label="Search">
+  <span id="filters"></span>
+</header>
+<main>
+  <nav id="side" aria-label="Themes"></nav>
+  <section id="list" aria-live="polite"></section>
+</main>
+<dialog id="editor"></dialog>
+<script>
+const LANGS = ['en', 'fr', 'es'];
+const NAMES = { en: 'English', fr: 'Français', es: 'Español' };
+const state = { tab: 'strings', q: '', theme: 'All', filter: null, aisle: 'All', shown: 150, strings: null, catalog: null };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fold = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const api = (path, body) => fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}).then((r) => r.json());
+
+document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+  state.tab = b.dataset.tab; state.theme = 'All'; state.filter = null; state.aisle = 'All'; state.shown = 150;
+  document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  render();
+}));
+$('#q').addEventListener('input', (e) => { state.q = fold(e.target.value); state.shown = 150; render(); });
+
+function filters(list) {
+  $('#filters').innerHTML = list.map(([key, label]) => `<button class="chip" aria-pressed="${state.filter === key}" data-filter="${key}">${label}</button>`).join(' ');
+  $('#filters').querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => { state.filter = state.filter === b.dataset.filter ? null : b.dataset.filter; state.shown = 150; render(); }));
+}
+function side(groups, counts) {
+  $('#side').innerHTML = ['All', ...groups].map((g) => `<button aria-current="${(state.tab === 'strings' ? state.theme : state.aisle) === g}" data-group="${esc(g)}"><span>${esc(g)}</span><span class="count">${counts[g] ?? 0}</span></button>`).join('');
+  $('#side').querySelectorAll('[data-group]').forEach((b) => b.addEventListener('click', () => { if (state.tab === 'strings') state.theme = b.dataset.group; else state.aisle = b.dataset.group; state.shown = 150; render(); }));
+}
+
+// Strings ---------------------------------------------------------------------------------------
+const missing = (r) => LANGS.some((l) => !r.values[l]);
+const sameAsEnglish = (r) => r.kind === 'text' && LANGS.slice(1).some((l) => r.values[l] === r.values.en && /\p{L}{4,}/u.test(r.values.en));
+
+function renderStrings() {
+  filters([['missing', 'Missing'], ['same', 'Same as English']]);
+  const rows = state.strings.rows.filter((r) =>
+    (!state.q || fold(`${r.path} ${LANGS.map((l) => r.values[l]).join(' ')}`).includes(state.q)) &&
+    (state.filter !== 'missing' || missing(r)) && (state.filter !== 'same' || sameAsEnglish(r)));
+  const counts = { All: rows.length };
+  rows.forEach((r) => (counts[r.theme] = (counts[r.theme] ?? 0) + 1));
+  side(state.strings.themes, counts);
+  const shown = rows.filter((r) => state.theme === 'All' || r.theme === state.theme);
+  $('#list').innerHTML = shown.length ? shown.slice(0, state.shown).map(stringRow).join('') + (shown.length > state.shown ? `<button class="btn more" id="more">Show more (${shown.length - state.shown} left)</button>` : '') : '<p class="empty">Nothing matches.</p>';
+  $('#more')?.addEventListener('click', () => { state.shown += 300; render(); });
+  $('#list').querySelectorAll('textarea').forEach((t) => t.addEventListener('blur', () => saveString(t)));
+}
+function stringRow(r, i) {
+  const code = r.kind === 'code';
+  return `<div class="row"><div class="meta"><span class="path">${esc(r.path)}</span><span class="note">${esc(r.sourceLabel)}${r.note ? ' · ' + esc(r.note) : ''}</span></div>
+    ${code ? '<p class="hint">Code: keep the arguments and every ${…} as they are; change only the words and their order.</p>' : ''}
+    <div class="cols"><div><label>English</label><div class="en ${code ? 'code' : ''}">${esc(r.values.en)}</div></div>
+    ${LANGS.slice(1).map((l) => `<div><label for="f-${r.source}-${l}-${esc(r.path)}">${NAMES[l]}</label><textarea id="f-${r.source}-${l}-${esc(r.path)}" class="${code ? 'code' : ''}" rows="${Math.min(6, Math.ceil(String(r.values[l] ?? '').length / 48) || 1)}" data-source="${r.source}" data-lang="${l}" data-path="${esc(r.path)}">${esc(r.values[l])}</textarea><div class="status"></div></div>`).join('')}</div></div>`;
+}
+async function saveString(t) {
+  const row = state.strings.rows.find((r) => r.source === t.dataset.source && r.path === t.dataset.path);
+  const lang = t.dataset.lang;
+  if (!row || (row.values[lang] ?? '') === t.value) return;
+  const status = t.nextElementSibling;
+  status.className = 'status'; status.textContent = 'Saving…';
+  const res = await api('/api/strings', { source: row.source, lang, path: row.path, value: t.value });
+  if (res.ok) { row.values[lang] = t.value; status.className = 'status ok'; status.textContent = '✓ Saved'; }
+  else { status.className = 'status err'; status.textContent = `Not saved: ${res.error}`; }
+}
+
+// Catalog ---------------------------------------------------------------------------------------
+const nameOf = (i, l) => i.names?.[l]?.singular;
+function renderCatalog() {
+  filters([['untranslated', 'Missing a translation'], ['nosizes', 'No sizes']]);
+  const { ingredients, choices } = state.catalog;
+  const hits = ingredients.filter((i) =>
+    (!state.q || fold(`${i.key} ${LANGS.map((l) => `${i.names?.[l]?.singular ?? ''} ${i.names?.[l]?.plural ?? ''} ${(i.synonyms?.[l] ?? []).join(' ')}`).join(' ')}`).includes(state.q)) &&
+    (state.filter !== 'untranslated' || LANGS.some((l) => !nameOf(i, l))) && (state.filter !== 'nosizes' || !i.sizes));
+  const counts = { All: hits.length };
+  hits.forEach((i) => (counts[i.aisle] = (counts[i.aisle] ?? 0) + 1));
+  side(choices.aisles, counts);
+  const shown = hits.filter((i) => state.aisle === 'All' || i.aisle === state.aisle);
+  $('#list').innerHTML = `<p><button class="btn primary" id="new">+ New item</button> <button class="btn" id="build">Build catalog migration</button></p><div id="buildOut"></div>` +
+    (shown.length ? `<div class="items">${shown.map((i) => `<button class="item" data-key="${esc(i.key)}"><strong>${esc(nameOf(i, 'en'))}</strong><small>${esc(nameOf(i, 'fr') ?? '—')} · ${esc(nameOf(i, 'es') ?? '—')}</small><small class="path">${esc(i.key)}</small></button>`).join('')}</div>` : '<p class="empty">Nothing matches.</p>');
+  $('#list').querySelectorAll('[data-key]').forEach((b) => b.addEventListener('click', () => openItem(ingredients.find((i) => i.key === b.dataset.key), false)));
+  $('#new').addEventListener('click', () => openItem({ key: '', names: {}, aisle: 'other', source: '' }, true));
+  $('#build').addEventListener('click', async () => {
+    $('#buildOut').innerHTML = '<p class="hint">Building…</p>';
+    const res = await api('/api/catalog/build', {});
+    $('#buildOut').innerHTML = `<pre class="out">${esc(res.output)}</pre>${res.ok ? '<p class="hint">Then apply it to your local database: <code>pnpm exec supabase migration up</code>. Staging and prod get it with the next release.</p>' : ''}`;
+  });
+}
+
+const field = (id, label, value, type = 'text', attrs = '') => `<div><label class="hint" for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value ?? '')}" ${attrs}></div>`;
+function packRow(profile, p, i) {
+  const units = state.catalog.choices.units.map((u) => `<option ${u === p.unit ? 'selected' : ''}>${u}</option>`).join('');
+  return `<div class="grid4" data-pack="${profile}" data-i="${i}">
+    <input aria-label="Size" type="number" step="any" data-k="size" value="${esc(p.size ?? '')}"><select aria-label="Unit" data-k="unit">${units}</select>
+    ${LANGS.map((l) => `<input aria-label="Label (${NAMES[l]})" placeholder="${NAMES[l]}" data-k="label-${l}" value="${esc(l === 'en' ? p.label : p.labels?.[l])}">`).join('')}
+    <label class="hint"><input type="checkbox" data-k="loose" ${p.loose ? 'checked' : ''}> loose</label>
+    <span><button class="btn" data-move="-1" aria-label="Move up">↑</button><button class="btn" data-move="1" aria-label="Move down">↓</button><button class="btn" data-remove aria-label="Remove">✕</button></span></div>`;
+}
+function openItem(item, isNew) {
+  const d = $('#editor');
+  const c = state.catalog.choices;
+  const draft = structuredClone(item);
+  draft.packs = draft.packs ?? {};
+  const draw = () => {
+    d.innerHTML = `<div class="form"><h2>${isNew ? 'New item' : esc(nameOf(draft, 'en'))}</h2>
+      <div class="grid"><div><label class="hint" for="k-key">Key</label><input id="k-key" value="${esc(draft.key)}" ${isNew ? '' : 'disabled'}><span class="hint">${isNew ? 'Permanent once saved.' : 'Keys never change: to rename, add a synonym.'}</span></div></div>
+      <h3>Names and synonyms</h3>
+      ${LANGS.map((l) => `<div class="grid">${field(`n-${l}-s`, `${NAMES[l]}: one`, draft.names?.[l]?.singular)}${field(`n-${l}-p`, `${NAMES[l]}: several`, draft.names?.[l]?.plural)}
+        <div><label class="hint" for="syn-${l}">${NAMES[l]}: synonyms, one per line</label><textarea id="syn-${l}" rows="2">${esc((draft.synonyms?.[l] ?? []).join('\n'))}</textarea></div></div>`).join('')}
+      <h3>Facts</h3>
+      <div class="grid"><div><label class="hint" for="aisle">Aisle</label><select id="aisle">${c.aisles.map((a) => `<option ${a === draft.aisle ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
+        ${field('density', 'Density (g per ml)', draft.density_g_per_ml, 'number', 'step="any"')}
+        <div><label class="hint">Diet</label>${c.diet.map((x) => `<label class="hint"><input type="checkbox" data-diet="${x}" ${draft.diet?.includes(x) ? 'checked' : ''}> ${x}</label>`).join(' ')}</div></div>
+      <div class="grid">${c.sizes.map((s) => field(`size-${s}`, `Piece size ${s} (g)`, draft.sizes?.[s], 'number', 'step="any"')).join('')}</div>
+      <div class="grid"><div><label class="hint" for="default">Default size</label><select id="default"><option value="">None</option>${c.sizes.map((s) => `<option ${s === draft.default_size ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+        <div><label class="hint"><input type="checkbox" id="whole" ${draft.whole_only ? 'checked' : ''}> Whole pieces only (eggs)</label></div></div>
+      <h3>What one piece is called (optional: "clove of garlic")</h3>
+      ${LANGS.map((l) => `<div class="grid">${field(`noun-${l}-s`, `${NAMES[l]}: one`, l === 'en' ? draft.nouns?.singular : draft.noun_names?.[l]?.singular)}${field(`noun-${l}-p`, `${NAMES[l]}: several`, l === 'en' ? draft.nouns?.plural : draft.noun_names?.[l]?.plural)}</div>`).join('')}
+      ${c.profiles.map((profile) => `<h3>Packs: ${profile === 'us' ? 'US stores' : 'EU stores'}</h3>${(draft.packs[profile] ?? []).map((p, i) => packRow(profile, p, i)).join('')}<button class="btn" data-add="${profile}">+ Add a pack</button>`).join('')}
+      <div><label class="hint" for="source">Where the numbers come from</label><input id="source" value="${esc(draft.source)}"></div>
+      <ul class="errors" id="errors"></ul></div>
+      <div class="actions"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="save">Save</button></div>`;
+    d.querySelector('#n-en-s').addEventListener('change', async (e) => { if (isNew && !d.querySelector('#k-key').value) d.querySelector('#k-key').value = (await api(`/api/catalog/key?name=${encodeURIComponent(e.target.value)}`)).key; });
+    d.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => { collect(); (draft.packs[b.dataset.add] ??= []).push({ size: 1, unit: 'piece', label: '', loose: true }); draw(); }));
+    d.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => { collect(); const row = b.closest('[data-pack]'); const list = draft.packs[row.dataset.pack]; const i = +row.dataset.i; const j = i + +b.dataset.move; if (j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]]; draw(); }));
+    d.querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', () => { collect(); const row = b.closest('[data-pack]'); draft.packs[row.dataset.pack].splice(+row.dataset.i, 1); draw(); }));
+    d.querySelector('#cancel').addEventListener('click', () => d.close());
+    d.querySelector('#save').addEventListener('click', save);
+  };
+  const val = (id) => d.querySelector(`#${id}`)?.value.trim() ?? '';
+  const num = (id) => (val(id) === '' ? undefined : Number(val(id)));
+  // The form into `draft`, keeping the item's key order so the file's diff stays small.
+  function collect() {
+    const set = (k, v) => { if (v === undefined || v === null || (Array.isArray(v) && !v.length)) delete draft[k]; else draft[k] = v; };
+    draft.key = val('k-key');
+    draft.names = Object.fromEntries(LANGS.filter((l) => val(`n-${l}-s`) || val(`n-${l}-p`)).map((l) => [l, { singular: val(`n-${l}-s`), plural: val(`n-${l}-p`) || val(`n-${l}-s`) }]));
+    const syn = Object.fromEntries(LANGS.map((l) => [l, val(`syn-${l}`).split('\n').map((s) => s.trim()).filter(Boolean)]).filter(([, v]) => v.length));
+    set('synonyms', Object.keys(syn).length ? syn : undefined);
+    draft.aisle = val('aisle');
+    set('density_g_per_ml', num('density'));
+    const sizes = Object.fromEntries(c.sizes.filter((s) => num(`size-${s}`) !== undefined).map((s) => [s, num(`size-${s}`)]));
+    set('sizes', Object.keys(sizes).length ? sizes : undefined);
+    set('default_size', val('default') || undefined);
+    set('nouns', val('noun-en-s') ? { singular: val('noun-en-s'), plural: val('noun-en-p') || val('noun-en-s') } : undefined);
+    const nouns = Object.fromEntries(['fr', 'es'].filter((l) => val(`noun-${l}-s`)).map((l) => [l, { singular: val(`noun-${l}-s`), plural: val(`noun-${l}-p`) || val(`noun-${l}-s`) }]));
+    set('noun_names', Object.keys(nouns).length ? nouns : undefined);
+    // Only written when the item has them or they say something, so a save adds nothing else to the file.
+    const whole = d.querySelector('#whole').checked;
+    if (whole || 'whole_only' in item) draft.whole_only = whole;
+    const diet = [...d.querySelectorAll('[data-diet]:checked')].map((x) => x.dataset.diet);
+    if (diet.length || 'diet' in item) draft.diet = diet;
+    for (const profile of c.profiles) {
+      const rows = [...d.querySelectorAll(`[data-pack="${profile}"]`)];
+      if (!rows.length && !draft.packs[profile]) continue;
+      draft.packs[profile] = rows.map((row) => {
+        const q = (k) => row.querySelector(`[data-k="${k}"]`);
+        const labels = Object.fromEntries(['fr', 'es'].filter((l) => q(`label-${l}`).value.trim()).map((l) => [l, q(`label-${l}`).value.trim()]));
+        return { size: Number(q('size').value), unit: q('unit').value, label: q('label-en').value.trim(), loose: q('loose').checked, ...(Object.keys(labels).length ? { labels } : {}) };
+      });
+      if (!draft.packs[profile].length) delete draft.packs[profile];
+    }
+    // US then EU, as the file has them.
+    draft.packs = Object.fromEntries(c.profiles.filter((p) => draft.packs[p]).map((p) => [p, draft.packs[p]]));
+    if (!Object.keys(draft.packs).length) delete draft.packs;
+    draft.source = val('source');
+  }
+  async function save() {
+    collect();
+    const res = await api('/api/catalog', { item: draft, isNew });
+    if (!res.ok) { d.querySelector('#errors').innerHTML = res.errors.map((e) => `<li><strong>${esc(e.path)}</strong>: ${esc(e.message)}</li>`).join(''); draft.packs = draft.packs ?? {}; return; }
+    d.close();
+    state.catalog = await api('/api/catalog');
+    render();
+  }
+  draw();
+  d.showModal();
+}
+
+async function render() {
+  if (state.tab === 'strings') { state.strings ??= await api('/api/strings'); renderStrings(); }
+  else { state.catalog ??= await api('/api/catalog'); renderCatalog(); }
+}
+render();
+</script>
+</body>
+</html>

@@ -19,6 +19,7 @@
     "db:types": "supabase gen types typescript --local > packages/schemas/database.types.ts",
     "theme": "node scripts/theme.mjs",
     "catalog": "tsx scripts/catalog.ts",
+    "translations": "tsx scripts/translations/server.ts",
     "purge": "tsx scripts/purge-deleted.ts",
     "notify:test": "dotenv -e .env.local -- pnpm --silent --filter @cocon/notifier test-push",
     "notify:dev": "dotenv -e .env.local -- pnpm --silent --filter @cocon/notifier dev:local",
