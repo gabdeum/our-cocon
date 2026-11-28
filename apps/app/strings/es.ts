@@ -1571,6 +1571,9 @@ export const es: Strings = {
     /** What screen readers call the notes, under their hairline. */
     label: 'Notas',
     linkFailed: 'No se pudo abrir ese enlace',
+    // Spec 075: a checklist item ticked in the drawer whose save failed, or whose note changed meanwhile.
+    saveFailed: 'No se pudo guardar. Inténtalo de nuevo.',
+    changed: 'Esta nota ha cambiado. Te mostramos la última versión.',
     // Spec 074: the notes field's toolbar (OC-NoteEditor) and its "Add a link" sheet.
     toolbar: { toolbar: 'Formato', bold: 'Negrita', link: 'Enlace', bullet: 'Lista con viñetas', number: 'Lista numerada', check: 'Lista de verificación', hideKeyboard: 'Ocultar teclado' },
     tooLong: 'Las notas pueden tener hasta 5.000 caracteres.',
@@ -1809,7 +1812,7 @@ export const es: Strings = {
       editKind: 'Evento o recordatorio',
       /** What an event has that a reminder can't hold, said before it's saved as one. */
       losesAsReminder: (parts: string[]) => `Como recordatorio, no conservará ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ni ${parts.at(-1)}` : parts[0]}.`,
-      lostParts: { people: 'varias personas', place: 'el lugar', type: 'el tipo', who_takes: 'quién los lleva', checklist: 'la lista' },
+      lostParts: { people: 'varias personas', place: 'el lugar', type: 'el tipo', who_takes: 'quién los lleva' },
       /** A reminder's "If it's not done", which an event doesn't have. */
       losesAsEvent: 'Como evento, no conservará “Si no se hace”.',
       movedToReminders: 'Movido a Recordatorios.',
@@ -1877,9 +1880,6 @@ export const es: Strings = {
       reminderHintYou: 'Te avisa en tu teléfono.',
       notes: 'Notas',
       notesPlaceholder: 'Algo que recordar',
-      addToChecklist: '+ Añadir a la lista',
-      checklistItem: 'Elemento de la lista',
-      removeItem: (label: string) => `Quitar ${label}`,
       save: 'Guardar',
       saving: 'Guardando…',
       saveFailed: 'No se pudo guardar. Comprueba tu conexión e inténtalo de nuevo.',
@@ -1974,12 +1974,6 @@ export const es: Strings = {
       /** Spec 049 FR-006, after the reminder on its line (spec 050): "1 hour before · reminds Gabriel · 13:30". */
       reminds: (names: string[], when: string) => `avisa a ${andList(names)} · ${when}`,
       dayBefore: (time: string) => `el día anterior a las ${time}`,
-      bring: 'Llevar',
-      /** The Bring card's header: "1 of 3" ticked. */
-      bringCount: (done: number, total: number) => `${done} de ${total}`,
-      /** Ends the "Added by" line when there is a checklist (spec 050). */
-      anyoneCanTick: 'cualquiera puede marcar la lista',
-      tickFailed: 'No se pudo cambiar. Inténtalo de nuevo.',
       addedBy: (name: string, ago: string) => `Añadido por ${name} · ${ago}`,
       addedVia: (assistant: string, ago: string) => `Añadido con ${assistant} · ${ago}`,
       // The top bar (spec 050 FR-006): ✎ and ⋯, whose menu holds Duplicate, Share and Delete.
@@ -2002,7 +1996,7 @@ export const es: Strings = {
       deleteFailed: 'No se pudo eliminar. Comprueba tu conexión e inténtalo de nuevo.',
       duplicateFailed: 'No se pudo copiar. Comprueba tu conexión e inténtalo de nuevo.',
       shareTitle: 'Compartir este evento',
-      shareLead: 'Quien tenga el enlace verá el título, el día, la hora y el lugar. Sin notas ni lista.',
+      shareLead: 'Quien tenga el enlace verá el título, el día, la hora y el lugar. Sin notas.',
       /** The shared page (`/e/[token]`): who it's for, first names only. */
       with: (names: string[]) => `Con ${andList(names)}`,
       withEveryone: 'toda la familia',
