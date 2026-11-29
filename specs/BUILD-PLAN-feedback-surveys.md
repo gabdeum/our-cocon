@@ -40,7 +40,7 @@ Defaults accepted with the plan (2026-11-29):
   - `reminders.kind` (added in 082);
   - `reminders.created_via` (use `source`);
   - a "system user" (`created_by = null`).
-- **Notes rule:** reminder notes must be 1–1000 characters, so check-ins use `null`.
+- **Notes rule:** reminder notes must be 1–5000 characters (spec 073), so check-ins use `null`.
 - **Free to use:** nothing named `survey_*`, `feature_usage_*`, `founders_*`, `checkin_email_opt_out` or `is_app_admin` exists yet.
 - **Event-reminder names, never touched:**
   - `reminder_deliveries`: event reminders only (spec 049);
@@ -51,7 +51,14 @@ Defaults accepted with the plan (2026-11-29):
 
 ## PRs
 
-- [ ] **079 Feature usage tracking**: branch `079-usage-tracking`, from the handoff branch.
+- [x] **079 Feature usage tracking**: branch `079-usage-tracking`, from the handoff branch. **PR #145** https://github.com/gabdeum/our-cocon/pull/145 (base: the handoff branch).
+  - **Decisions made while building:**
+    - **Tracked writes:** recipes created and edited (not deleted or restored); groceries added and checked; events created; reminders created and completed (a `done` occurrence).
+    - **Who counts:** only a member's own writes, not the notifier's or the seed's.
+    - **Throttle:** the same use within 10 s is recorded once (security review).
+    - **Roll-up:** families with no home time zone roll up in UTC. A `feature_usage_rollups` checkpoint records each family's last rolled-up day. `feature_usage_rollup(p_now, p_family)`: `p_family` is for tests only.
+    - **Keys:** the `usage_feature` enum, with `FEATURES` in `@cocon/feedback`.
+    - **For 081:** call `feature_usage_score(family, from, to)` with the service role.
   - **Migration:**
     - `feature_usage_events`: insert only for your own family; no select from the client;
     - `feature_usage_daily`;
