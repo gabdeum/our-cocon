@@ -11,6 +11,7 @@ import { deviceStorage, readChoices, startingChoices } from '../../../lib/recipe
 import { useCookingSettings } from '../../../lib/recipe-settings';
 import { cookServings, servingsMax } from '../../../lib/recipe-view';
 import { useSession } from '../../../lib/session';
+import { trackUsage } from '../../../lib/usage';
 
 /** FR-002: the step is saved this long after it last changed, and on leaving. */
 export const COOK_SAVE_MS = 2000;
@@ -36,6 +37,10 @@ export default function CookRoute() {
     enabled: familyId !== null && id !== null,
   });
   const cooking = useCookingSettings(recipe.data?.overrides);
+  // Spec 079: cooking mode was opened.
+  useEffect(() => {
+    if (familyId) trackUsage(client, 'cooking_mode');
+  }, [client, familyId, id]);
   // Spec 066 FR-004: the steps' photos.
   const photoUrls = useRecipePhotoUrls(client, familyId, recipePhotoPaths(recipe.data));
   const refresh = useRefreshCooks();

@@ -98,6 +98,12 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
          from public.events, lateral (values (starts_on), (starts_on + 7)) v(d) where family_id = $1 and title = 'Recent swim'`,
       [familyId, member.rows[0]?.id],
     );
+    // Spec 079: days a feature was used, 121 and 119 days ago.
+    await db.query(
+      `insert into public.feature_usage_days (family_id, member_id, feature, day) values
+         ($1, $2, 'recipes', current_date - 121), ($1, $2, 'calendar', current_date - 119)`,
+      [familyId, member.rows[0]?.id],
+    );
     // Spec 051: a cook left in progress 73 hours ago (the trigger stamps now(), so it's set after).
     await db.query('insert into public.cook_sessions (family_id, recipe_id, servings) values ($1, $2, 4)', [familyId, live]);
     await db.query("set session_replication_role = replica");
@@ -160,6 +166,13 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
     expect(log.rows).toEqual([{ ref: 'purge-recent' }]);
     const deliveries = await db.query('select 1 from public.reminder_deliveries where family_id = $1', [familyId]);
     expect(deliveries.rowCount).toBe(1);
+  });
+
+  it('removes feature use days over 120 days old, keeping each feature\'s first and last day (spec 079)', async () => {
+    const days = await db.query<{ feature: string }>('select feature from public.feature_usage_days where family_id = $1', [familyId]);
+    expect(days.rows).toEqual([{ feature: 'calendar' }]);
+    const features = await db.query('select 1 from public.feature_usage_features where family_id = $1', [familyId]);
+    expect(features.rowCount).toBe(2);
   });
 
   it('retries the Apple revokes; without Apple set up (locally) they stay queued (spec 045)', async () => {

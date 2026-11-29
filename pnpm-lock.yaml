@@ -177,6 +177,9 @@ importers:
       '@cocon/data':
         specifier: workspace:*
         version: link:../../packages/data
+      '@cocon/feedback':
+        specifier: workspace:*
+        version: link:../../packages/feedback
       '@cocon/quantity':
         specifier: workspace:*
         version: link:../../packages/quantity
@@ -467,6 +470,12 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.118.0
         version: 2.118.0
+
+  packages/feedback:
+    dependencies:
+      '@cocon/schemas':
+        specifier: workspace:*
+        version: link:../schemas
 
   packages/notify:
     dependencies:

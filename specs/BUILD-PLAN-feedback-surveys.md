@@ -18,21 +18,21 @@ Placeholders: R1 → 079, R2 → 080, R3 → 081, R4 → 082, R5 → 083. Handof
 - **A4 Translations:** check-ins are translated in full: questions, options, intros, push and email in en, fr and es (spec 076).
 
 Defaults accepted with the plan (2026-11-29):
-- **Q1 Name:** `trackUsage(feature, action)`, not `track()`. PostHog already uses `tracker.track(...)` (`packages/schemas/analytics.ts`).
+- **Q1 Name:** `trackUsage(client, feature)`, not `track()`. PostHog already uses `tracker.track(...)` (`packages/schemas/analytics.ts`).
 - **Q2 Where things live:** in `packages/feedback`: `features.ts`, `define.ts`, `closing.ts`, `modules/<feature>.ts`, `registry.ts`, `select.ts`.
   - The specs' `src/feedback/…` and `src/features/<f>/feedback.ts` paths don't exist in this repo.
   - The selector runs in the notifier and the form runs in the app, so both need a shared package.
 - **Q3 Tracking writes:** DB triggers on recipes, grocery items, events and reminders track the writes. The trigger reads `_request_source()`, so an assistant write gives two rows (`assistant` and the feature).
   - The app writes straight to Supabase (there's no app server), so triggers are the one place that catches every write.
   - 081 FR-005's "has a `track()` call" check accepts a client `trackUsage('<f>'` call or a trigger mapping.
-- **Q4 Jobs:** the roll-up, the selector, expiry, pushes and email are new jobs in the notifier's 1-minute tick loop (`apps/notifier/src/worker.ts`). Each runs at family-local times from `family_calendar_settings.home_time_zone`. There is no pg_cron.
+- **Q4 Jobs:** the selector, expiry, pushes and email are new jobs in the notifier's 1-minute tick loop (`apps/notifier/src/worker.ts`). Each runs at family-local times from `family_calendar_settings.home_time_zone`. There is no pg_cron.
 - **Q5 Frozen content:** `survey_instances` stores a snapshot of the chosen questions (all languages), and the form renders from it. Modules keep no `versions` history.
 - **Q6 Expired check-ins:** their reminders are hard-deleted, so they never appear in Recently deleted.
 - **Q7 App admin:** a table `app_admins(user_id)` plus an `is_app_admin()` function, written by the service role only. Members can update their own `members` row, so a column there wouldn't be safe.
 - **Q8 Founders columns:** `families.founders_*` can only change through the functions (column updates revoked), so nobody can skip the cap.
 - **Q9 Founders' circle row:** Settings › Family shows it to founders only.
 - **Q10 Done screen:** shows the "+1 month free" card without its date line until the entitlements spec exists.
-- **Q11 Account deletion:** deleting a member cascades to their `feature_usage_events`, `survey_recipients` and `survey_responses`.
+- **Q11 Account deletion:** deleting a member cascades to their `feature_usage_days`, `survey_recipients` and `survey_responses`.
 - **Q12 Before release:** a privacy policy line (079) and Resend sender domain setup (083). These are flagged in their PRs and don't block the builds.
 
 ## Name check against the code (2026-11-29)
@@ -40,7 +40,7 @@ Defaults accepted with the plan (2026-11-29):
   - `reminders.kind` (added in 082);
   - `reminders.created_via` (use `source`);
   - a "system user" (`created_by = null`).
-- **Notes rule:** reminder notes must be 1–1000 characters, so check-ins use `null`.
+- **Notes rule:** reminder notes must be 1–5000 characters (spec 073), so check-ins use `null`.
 - **Free to use:** nothing named `survey_*`, `feature_usage_*`, `founders_*`, `checkin_email_opt_out` or `is_app_admin` exists yet.
 - **Event-reminder names, never touched:**
   - `reminder_deliveries`: event reminders only (spec 049);
@@ -51,16 +51,13 @@ Defaults accepted with the plan (2026-11-29):
 
 ## PRs
 
-- [ ] **079 Feature usage tracking**: branch `079-usage-tracking`, from the handoff branch.
-  - **Migration:**
-    - `feature_usage_events`: insert only for your own family; no select from the client;
-    - `feature_usage_daily`;
-    - `feature_usage_score()`;
-    - write triggers (Q3).
-  - **App:** `apps/app/lib/usage.ts` `trackUsage`, called on cook screen open, timer start, recipe view and calendar open.
-  - **Notifier:** `usage.ts` roll-up at 03:00 and the 90-day purge.
-  - **Package:** `packages/feedback/features.ts`.
-  - **Tests:** pgTAP (RLS, score, SC-001/002); notifier idempotency (SC-004); offline timer start (SC-003).
+- [x] **079 Feature usage tracking**: branch `079-usage-tracking`, from the handoff branch. **PR #145** https://github.com/gabdeum/our-cocon/pull/145 (targets main; #144 merged).
+  - **Redesigned for scale (Gabriel, 2026-11-30):** one row per member, feature and home day instead of an event log, a roll-up and a notifier job.
+    - **`feature_usage_days`:** primary key (`family_id`, `feature`, `day`, `member_id`); an insert that finds the row already there does nothing.
+    - **`feature_usage_features`:** each family's first and last day per feature, updated by the nightly purge and kept after it; `feature_usage_seen(family)` adds the recent days (for `never_used`).
+    - **Recording:** `track_usage(feature)` from the app; statement-level triggers on insert and update of recipes, grocery items, events and reminders (only for the member's own family); an assistant's write also counts for `assistant`. Only members' writes count.
+    - **Retention:** the nightly purge (`purge_feature_usage`) drops days over 120 days old.
+  - **For 081:** call `feature_usage_score(family, from, to)` with the service role for active days and the last day used; call `feature_usage_seen(family)` for "never used".
 - [ ] **080 Founders' circle**: `080-founders-circle`, from 079.
   - **Migration:**
     - `families.founders_joined_at`, `founders_left_at`, `founders_invite_dismissals`;

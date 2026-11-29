@@ -413,6 +413,52 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"feature_usage_days": {
+                  Row: {
+                    "day": string,"family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"member_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"member_id": string
+                  }
+                  Update: {
+                    "day"?: string,"family_id"?: string,"feature"?: Database["public"]['Enums']["usage_feature"],"member_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feature_usage_days_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feature_usage_days_member_id_family_id_fkey"
+      columns: ["member_id","family_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id","family_id"]
+    }
+                  ]
+                },"feature_usage_features": {
+                  Row: {
+                    "family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"first_day": string,"last_day": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"first_day": string,"last_day": string
+                  }
+                  Update: {
+                    "family_id"?: string,"feature"?: Database["public"]['Enums']["usage_feature"],"first_day"?: string,"last_day"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feature_usage_features_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"grocery_items": {
                   Row: {
                     "aisle": Database["public"]['Enums']["aisle"] | null,"catalog_key": string | null,"checked": boolean,"checked_at": string | null,"checked_by": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"deleted_share_link_id": string | null,"family_id": string,"from_recipe": boolean,"id": string,"name": string,"quantity": number | null,"recipe_detail": string | null,"recipe_id": string | null,"share_link_id": string | null,"source": string,"unit": Database["public"]['Enums']["unit"] | null,"updated_at": string,"updated_by": string | null
@@ -1114,6 +1160,9 @@ isOneToOne: false
 "_recipe_folder_deleted":
 { Args: { "path": string }; Returns: boolean
                            },
+"_record_usage":
+{ Args: { "p_feature": Database["public"]['Enums']["usage_feature"] }; Returns: undefined
+                           },
 "_reminder_state":
 { Args: { "p_family": string,"p_now": string,"p_tz": string }; Returns: {
               "assignee_id": string,"created_at": string,"created_by": string,"due_at": string,"due_on": string,"has_time": boolean,"id": string,"late_days": number,"late_from": string,"late_hours": number,"next_due_at": string,"notes": string,"on_home": boolean,"repeat_from": string,"repeat_rule": Json,"rollover": string,"section": string,"snoozed": boolean,"snoozed_until": string,"sort_at": string,"source": string,"title": string,"updated_at": string
@@ -1234,6 +1283,16 @@ isOneToOne: false
               "member_id": string,"quiet_from": string,"quiet_to": string,"time_format": string
             }[]
                            },
+"feature_usage_score":
+{ Args: { "p_family": string,"p_from": string,"p_to": string }; Returns: {
+              "active_days": number,"feature": Database["public"]['Enums']["usage_feature"],"last_used_day": string
+            }[]
+                           },
+"feature_usage_seen":
+{ Args: { "p_family": string }; Returns: {
+              "feature": Database["public"]['Enums']["usage_feature"],"first_day": string,"last_day": string
+            }[]
+                           },
 "invite_status":
 { Args: { "token": string }; Returns: Json
                            },
@@ -1269,6 +1328,9 @@ isOneToOne: false
 { Args: { "ids": (string)[] }; Returns: number
                            },
 "purge_deleted_reminders":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"purge_feature_usage":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_notification_history":
@@ -1438,6 +1500,9 @@ isOneToOne: false
 "touch_assistant":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"track_usage":
+{ Args: { "p_feature": Database["public"]['Enums']["usage_feature"] }; Returns: undefined
+                           },
 "undo_ai_change":
 { Args: { "p_key": string,"p_skip_changed"?: boolean }; Returns: Json
                            },
@@ -1446,7 +1511,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "aisle": "produce"|"bakery"|"dairy_eggs"|"meat_fish"|"dry_goods"|"spices_baking"|"frozen"|"drinks"|"household"|"other","member_color": "honey"|"rose"|"sky"|"mint"|"lilac"|"peach"|"pistachio"|"clay","member_role": "owner"|"editor","size_word": "small"|"medium"|"large","store_profile": "us"|"eu","unit": "g"|"kg"|"ml"|"l"|"tsp"|"tbsp"|"cup"|"oz"|"lb"|"piece"|"pinch","unit_system": "metric"|"imperial","variant_kind": "option"|"version"
+            "aisle": "produce"|"bakery"|"dairy_eggs"|"meat_fish"|"dry_goods"|"spices_baking"|"frozen"|"drinks"|"household"|"other","member_color": "honey"|"rose"|"sky"|"mint"|"lilac"|"peach"|"pistachio"|"clay","member_role": "owner"|"editor","size_word": "small"|"medium"|"large","store_profile": "us"|"eu","unit": "g"|"kg"|"ml"|"l"|"tsp"|"tbsp"|"cup"|"oz"|"lb"|"piece"|"pinch","unit_system": "metric"|"imperial","usage_feature": "recipes"|"groceries"|"cooking_mode"|"calendar"|"reminders"|"assistant","variant_kind": "option"|"version"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1566,7 +1631,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "aisle": ["produce", "bakery", "dairy_eggs", "meat_fish", "dry_goods", "spices_baking", "frozen", "drinks", "household", "other"],"member_color": ["honey", "rose", "sky", "mint", "lilac", "peach", "pistachio", "clay"],"member_role": ["owner", "editor"],"size_word": ["small", "medium", "large"],"store_profile": ["us", "eu"],"unit": ["g", "kg", "ml", "l", "tsp", "tbsp", "cup", "oz", "lb", "piece", "pinch"],"unit_system": ["metric", "imperial"],"variant_kind": ["option", "version"]
+            "aisle": ["produce", "bakery", "dairy_eggs", "meat_fish", "dry_goods", "spices_baking", "frozen", "drinks", "household", "other"],"member_color": ["honey", "rose", "sky", "mint", "lilac", "peach", "pistachio", "clay"],"member_role": ["owner", "editor"],"size_word": ["small", "medium", "large"],"store_profile": ["us", "eu"],"unit": ["g", "kg", "ml", "l", "tsp", "tbsp", "cup", "oz", "lb", "piece", "pinch"],"unit_system": ["metric", "imperial"],"usage_feature": ["recipes", "groceries", "cooking_mode", "calendar", "reminders", "assistant"],"variant_kind": ["option", "version"]
           }
         }
 } as const
