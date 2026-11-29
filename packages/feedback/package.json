@@ -1,0 +1,14 @@
+{
+  "name": "@cocon/feedback",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "types": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit --pretty false"
+  },
+  "dependencies": {
+    "@cocon/schemas": "workspace:*"
+  }
+}

@@ -17,6 +17,7 @@ import { useCalendarPrefs } from '../../lib/calendar-prefs';
 import { useSession } from '../../lib/session';
 import type { AddPrefill } from '../../components/calendar/CalendarScreen';
 import { useTimeZone } from '../../lib/travel';
+import { trackUsage } from '../../lib/usage';
 
 /** `reminders_in_range` takes at most 366 days: Agenda's later pages past a year show events only. */
 const REMINDER_DAYS = 366;
@@ -96,7 +97,12 @@ export default function CalendarTab() {
   useEffect(() => {
     opened.current = { view, entry };
   });
-  useFocusEffect(useCallback(() => tracker.track('calendar_viewed', opened.current), [tracker]));
+  useFocusEffect(
+    useCallback(() => {
+      tracker.track('calendar_viewed', opened.current);
+      trackUsage(client, 'calendar', 'opened');
+    }, [tracker, client]),
+  );
 
   if (state.status !== 'ready') return null;
   return (

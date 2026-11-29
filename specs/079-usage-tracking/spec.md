@@ -45,3 +45,11 @@ Records which features each household actually uses, so the check-in survey (081
 
 - 2026-11-29 · First version.
 - 2026-11-29 · Filed from the hand-off: numbered (R1–R5 → 079–083), names matched to the code (`families`, `family_id`, `assignee_id`, `source`), "Depends on" pointed at real specs, check-ins translated (spec 076), no `menu` feature key, Later and Skip behind a ⋮ on the check-in row.
+- 2026-11-29 · Built. Deviations agreed in `specs/BUILD-PLAN-feedback-surveys.md`:
+  - **Helper:** `trackUsage(client, feature, action)` in `apps/app/lib/usage.ts`, not `track()`, because PostHog's `tracker.track` already exists (Q1). It takes the Supabase client first, like the app's other data helpers.
+  - **Feature keys:** in `packages/feedback/features.ts` (Q2), and the `usage_feature` enum in the database; a type test keeps the two the same.
+  - **Writes:** recorded by database triggers on recipes (created, edited), grocery items (added, checked), events (created) and reminders (created, completed), not by app or MCP code (Q3). The app writes straight to Supabase, so the triggers catch the app and every assistant in one place. An assistant's write adds its feature row and an `assistant` row, both `via = 'assistant'`. The MCP server is unchanged.
+  - **Who counts:** only a member's own writes, not the notifier's, the purge's or the seed's.
+  - **Members:** add their own rows (the feature and action only, the rest is filled in) and read none. The same use by the same member within 10 seconds is recorded once, so nobody can flood the table (security review).
+  - **Roll-up:** `feature_usage_rollup()` runs as the notifier's `usage` job each minute (Q4). It does each family once its day ends at 03:00 at home (UTC without a home time zone). It catches up at most 90 days, and purges events over 90 days old.
+  - **Failures:** a failed record is logged as a database warning, or once a minute in the app's console; it never fails the user's action.

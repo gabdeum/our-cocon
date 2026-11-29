@@ -20,6 +20,7 @@ import { deviceStorage } from '../../../lib/recipe-choices';
 import { recipePhotoPaths, useRecipePhotoUrls } from '../../../lib/recipe-photo';
 import { useCookingSettings } from '../../../lib/recipe-settings';
 import { useSession } from '../../../lib/session';
+import { trackUsage } from '../../../lib/usage';
 import { strings } from '../../../strings';
 
 // The recipe's own pages: share, edit, add-to-groceries, cook, scale, convert.
@@ -46,6 +47,10 @@ export default function RecipeRoute() {
     enabled: familyId !== null && id !== null,
   });
   const cooking = useCookingSettings(recipe.data?.overrides);
+  // Spec 079: a recipe was viewed.
+  useEffect(() => {
+    if (familyId && id) trackUsage(client, 'recipes', 'viewed');
+  }, [client, familyId, id]);
   const photoUrls = useRecipePhotoUrls(client, familyId, recipePhotoPaths(recipe.data));
   const cook = useOpenCooks().data?.find((s) => s.recipe_id === id) ?? null;
   const cooked = useCooked(id).data ?? null;

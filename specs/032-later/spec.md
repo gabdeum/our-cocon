@@ -109,6 +109,7 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 | L171 | P3 | **Undo a notes toolbar change on the iPhone.** Spec 074 FR-008: on the web a toolbar change or a list going on after Enter is one step of the browser's undo (⌘Z). On the iPhone React Native sets the text from JavaScript, which UIKit's undo (shake, three-finger swipe) doesn't record, and may forget what came before. Check on a development build; if so, it needs a small native module that applies the change through the text view's undo manager. | 074 | none |
 | L172 | P3 | **Time a checklist tick on an iPhone.** Spec 075 SC-001: tapping an item in the groceries reminder should tick it within 100 ms. The tick shows before the save in tests, but only the phone can measure it (React DevTools profiler on a development build). | 075 | none |
 | L167 | P3 | **Month's first-visit hint from 600.** The hint ("Tap a day to see details. Each color is a family member.") sits beside the floating add button, which isn't there from 600, so 070 doesn't show it there (it's still shown, and marked seen, on a phone). Show it near the grid or the panel if Gabriel wants it on iPad too. | 070 | none |
+| L174 | P1 | **Privacy policy: feature use.** Spec 079 records which features each family uses (cooking mode, recipes, groceries, calendar, reminders, assistants) to choose its check-in questions. The privacy policy needs a line saying so, to improve the app, before 079 ships. | 079 | none (Gabriel writes it) |
 
 ## Changelog
 - 2026-10-19: Created. Seeded with the open items from the Needs your attention sections of 003, 004 and 006.
@@ -193,3 +194,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-11-27 (074): no tasks were Do with 074. Added L171 (undo of a toolbar change on the iPhone).
 - 2026-11-27 (075): no tasks were Do with 075. L97 no longer covers the checklist (it lives in the notes now, which one date can have its own of). Added L172 (time a tick on an iPhone).
 - 2026-11-28 (076): L30 now points to 078 for French and Spanish parsing. Added L173 (gender agreement in French and Spanish, 078).
+- 2026-11-29 (079): no tasks were Do with 079. Added L174 (a privacy policy line for feature use).

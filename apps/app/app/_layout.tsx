@@ -51,6 +51,7 @@ import { linkOn } from '../lib/links';
 import { LanguageProvider } from '../lib/language';
 import { strings, useLanguageChange } from '../strings';
 import { playChime, vibrateDone } from '../lib/chime';
+import { trackUsage } from '../lib/usage';
 import { TimerAlerts } from '../components/timers/TimerAlerts';
 
 /**
@@ -104,15 +105,16 @@ function Notifications({ children }: { children: ReactNode }) {
 
 /** Each signed-in person's timers, on every screen (spec 010), with the done chime and banner ("Open timers", 011). */
 function Timers({ children }: { children: ReactNode }) {
-  const { state } = useSession();
+  const { state, client } = useSession();
   const { maybeAsk, status, prefs } = useNotifications();
   // Spec 061 (iOS 26): alarms take the place of the done notification once allowed. iOS asks on the
   // first timer started; the notifications question (spec 046) then comes only if alarms are refused.
   const { permission: alarmPermission, request: askAlarms } = useAlarmPermission(timerAlarmsNative, tracker);
   const onStart = useCallback(() => {
+    trackUsage(client, 'cooking_mode', 'timer_started');
     if (alarmPermission === 'notDetermined') void askAlarms().then((answer) => answer !== 'authorized' && maybeAsk('timer'));
     else if (alarmPermission !== 'authorized') maybeAsk('timer');
-  }, [alarmPermission, askAlarms, maybeAsk]);
+  }, [client, alarmPermission, askAlarms, maybeAsk]);
   const userId = state.status === 'ready' ? state.userId : '';
   const alarms = timerAlarmNotifications !== null && alarmPermission === 'authorized';
   // Spec 047: Lock Screen alerts, while notifications (or alarms) are allowed and "Alert when a timer
