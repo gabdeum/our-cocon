@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { brandShapes, iconShapes, LogoShape, type BrandName, type IconName } from '../icons.generated';
+import { brandShapes, iconShapes, LogoMonoShape, LogoShape, type BrandName, type IconName } from '../icons.generated';
 import { useThemeColors } from '../ThemeProvider';
 import { theme, type ColorName } from '../theme';
 
@@ -31,7 +31,7 @@ export function Logo({ size = 34, color }: { size?: number; color?: ColorName })
   const colors = useThemeColors();
   return (
     <View aria-hidden style={{ width: size, height: size }}>
-      <LogoShape size={size} olive={colors[color ?? 'olive']} honey={colors[color ?? 'honey']} />
+      {color ? <LogoMonoShape size={size} color={colors[color]} /> : <LogoShape size={size} olive={colors.olive} honey={colors.honey} />}
     </View>
   );
 }

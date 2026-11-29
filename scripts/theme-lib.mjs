@@ -197,7 +197,8 @@ export function svgToJsx(svg, colorExpr = 'color') {
 
 /** `files` maps an icon name (file name without .svg) to its SVG source. */
 /** `brands` maps a sign-in provider to its own mark, kept in the provider's colours (Logos/README.md). */
-export function iconsTsx(files, logo, brands = {}) {
+/** `logoMono` is the mark in one colour, its pea cut apart from the pod (Logos/README.md). */
+export function iconsTsx(files, logo, brands = {}, logoMono = logo) {
   const names = Object.keys(files).sort();
   const used = new Set();
   const entries = names.map((name) => {
@@ -206,8 +207,10 @@ export function iconsTsx(files, logo, brands = {}) {
     return `  ${JSON.stringify(name)}: ({ size, color }) => (\n    <Svg width={size} height={size} ${rootProps}>${children}</Svg>\n  ),`;
   });
   const { rootProps: markProps, children: markChildren } = svgToJsx(logo);
-  const mark = markChildren.replace('fill="#5B6920"', 'fill={olive}').replace('fill="#FDC752"', 'fill={honey}');
+  const mark = markChildren.replace('fill="#5A6820"', 'fill={olive}').replace('fill="#FFCF5C"', 'fill={honey}');
   for (const m of mark.matchAll(/<(Path|Circle|Rect|G)\b/g)) used.add(m[1]);
+  const { rootProps: monoProps, children: mono } = svgToJsx(logoMono);
+  for (const m of mono.matchAll(/<(Path|Circle|Rect|G)\b/g)) used.add(m[1]);
   const brandEntries = Object.keys(brands).sort().map((name) => {
     const { rootProps, children } = svgToJsx(brands[name]);
     for (const m of children.matchAll(/<(Path|Circle|Rect|G)\b/g)) used.add(m[1]);
@@ -227,10 +230,17 @@ ${entries.join('\n')}
 
 export type IconName = keyof typeof iconShapes;
 
-/** The Our Cocon mark: an olive cocoon around a honey centre (design/brand). */
+/** The Our Cocon mark: a honey pea in an olive pod (design/brand). */
 export function LogoShape({ size, olive, honey }: { size: number; olive: string; honey: string }) {
   return (
     <Svg width={size} height={size} ${markProps}>${mark}</Svg>
+  );
+}
+
+/** The mark in one colour: a gap keeps the pea apart from the pod. */
+export function LogoMonoShape({ size, color }: { size: number; color: string }) {
+  return (
+    <Svg width={size} height={size} ${monoProps}>${mono}</Svg>
   );
 }
 

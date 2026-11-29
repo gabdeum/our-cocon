@@ -234,7 +234,10 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
+    if (!ready) return;
+    void SplashScreen.hideAsync();
+    // On web, the loading screen is in public/index.html.
+    if (Platform.OS === 'web') document.getElementById('loading')?.remove();
   }, [ready]);
 
   if (!ready) return null;
