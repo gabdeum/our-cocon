@@ -51,7 +51,7 @@ Defaults accepted with the plan (2026-11-29):
 
 ## PRs
 
-- [x] **079 Feature usage tracking**: branch `079-usage-tracking`, from the handoff branch. **PR #145** https://github.com/gabdeum/our-cocon/pull/145 (base: the handoff branch).
+- [x] **079 Feature usage tracking**: branch `079-usage-tracking`, from the handoff branch. **PR #145** https://github.com/gabdeum/our-cocon/pull/145 (targets main; #144 merged).
   - **Redesigned for scale (Gabriel, 2026-11-30):** one row per member, feature and home day instead of an event log, a roll-up and a notifier job.
     - **`feature_usage_days`:** primary key (`family_id`, `feature`, `day`, `member_id`); an insert that finds the row already there does nothing.
     - **`feature_usage_features`:** each family's first and last day per feature, updated by the nightly purge and kept after it; `feature_usage_seen(family)` adds the recent days (for `never_used`).
