@@ -1,6 +1,6 @@
 # Logos
 
-The Our Cocon mark is an olive cocoon around a honey centre (masters in `design/brand/`; app icons and favicons are exported from them). The wordmark is the name set in Nunito 900 at 18 px, letter-spacing −0.3, 8 px right of the mark. Keep the mark on surface-page or surface-card; where it must sit on olive or ink, draw it in one colour (on-olive).
+The Our Cocon mark is a honey pea in an olive pod (masters in `design/brand/`: `logo-mark.svg`, `logo-mark-mono.svg` in one colour, and `logo-loading.svg` where the pea bobs, used while the app loads; app icons, favicons and the splash are exported from them). The wordmark is the name set in Nunito 900 at 18 px, letter-spacing −0.3, 8 px right of the mark. Keep the mark on surface-page or surface-card; where it must sit on olive or ink, draw it in one colour (on-olive) with `our-cocon-mark-mono.svg`, where a gap keeps the pea apart from the pod (`Logo` with a `color`).
 
 ## Sign-in provider marks
 

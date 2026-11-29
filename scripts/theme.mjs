@@ -17,6 +17,7 @@ export function generate() {
       .map((f) => [f.slice(0, -4), readFileSync(join(iconDir, f), 'utf8')]),
   );
   const logo = readFileSync(join(system, 'assets/Logos/our-cocon-mark.svg'), 'utf8');
+  const logoMono = readFileSync(join(system, 'assets/Logos/our-cocon-mark-mono.svg'), 'utf8');
   const brands = {
     apple: readFileSync(join(system, 'assets/Logos/apple.svg'), 'utf8'),
     google: readFileSync(join(system, 'assets/Logos/google.svg'), 'utf8'),
@@ -24,7 +25,7 @@ export function generate() {
   return {
     'packages/ui/theme.ts': themeTs(tokens),
     'packages/ui/tailwind.theme.cjs': tailwindTheme(tokens),
-    'packages/ui/icons.generated.tsx': iconsTsx(icons, logo, brands),
+    'packages/ui/icons.generated.tsx': iconsTsx(icons, logo, brands, logoMono),
     // Spec 048: the Live Activity is SwiftUI, so it gets the same tokens and icons in Swift.
     'apps/app/targets/timer-activity/_shared/Theme.swift': themeSwift(tokens),
     ...widgetAssets(icons, logo, 'apps/app/targets/timer-activity/Assets.xcassets'),
