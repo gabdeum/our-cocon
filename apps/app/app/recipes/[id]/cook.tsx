@@ -39,7 +39,7 @@ export default function CookRoute() {
   const cooking = useCookingSettings(recipe.data?.overrides);
   // Spec 079: cooking mode was opened.
   useEffect(() => {
-    if (familyId) trackUsage(client, 'cooking_mode', 'session_started');
+    if (familyId) trackUsage(client, 'cooking_mode');
   }, [client, familyId, id]);
   // Spec 066 FR-004: the steps' photos.
   const photoUrls = useRecipePhotoUrls(client, familyId, recipePhotoPaths(recipe.data));

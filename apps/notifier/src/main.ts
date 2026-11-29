@@ -5,7 +5,6 @@ import { createNotifierAnalytics } from './analytics.js';
 import { loadConfig } from './config.js';
 import { createReminderJob } from './reminders.js';
 import { createTodoJob } from './todo.js';
-import { createUsageJob } from './usage.js';
 import { createHealthServer, createWorker, type Job } from './worker.js';
 
 const config = loadConfig();
@@ -14,12 +13,10 @@ const notifier = createNotifier(db, { fetch, ...(config.expoAccessToken ? { acce
 const analytics = createNotifierAnalytics(config);
 const reminders = createReminderJob(db, notifier, analytics.forFamily);
 const todo = createTodoJob(db, notifier, analytics.forFamily);
-const usage = createUsageJob(db);
 
 const jobs: Job[] = [
   { name: 'reminders', run: reminders.run },
   { name: 'todo', run: todo.run },
-  { name: 'usage', run: usage.run },
   {
     name: 'receipts',
     run: async () => {

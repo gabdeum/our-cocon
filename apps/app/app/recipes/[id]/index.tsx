@@ -49,7 +49,7 @@ export default function RecipeRoute() {
   const cooking = useCookingSettings(recipe.data?.overrides);
   // Spec 079: a recipe was viewed.
   useEffect(() => {
-    if (familyId && id) trackUsage(client, 'recipes', 'viewed');
+    if (familyId && id) trackUsage(client, 'recipes');
   }, [client, familyId, id]);
   const photoUrls = useRecipePhotoUrls(client, familyId, recipePhotoPaths(recipe.data));
   const cook = useOpenCooks().data?.find((s) => s.recipe_id === id) ?? null;

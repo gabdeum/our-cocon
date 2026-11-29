@@ -100,7 +100,7 @@ export default function CalendarTab() {
   useFocusEffect(
     useCallback(() => {
       tracker.track('calendar_viewed', opened.current);
-      trackUsage(client, 'calendar', 'opened');
+      trackUsage(client, 'calendar');
     }, [tracker, client]),
   );
 

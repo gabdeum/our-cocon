@@ -39,12 +39,12 @@ Each feature owns its check-in questions in a small module next to its code. Eve
 
 - **FR-008 Table `survey_coverage`.** `family_id`, `feature`, `scenario`, `version`, `covered_at`, `instance_id`. Unique (`family_id`, `feature`, `scenario`, `version`).
 - **FR-009 Table `survey_instances`.** `id`, `family_id`, `sets` (jsonb: list of `{feature, scenario, version}`), `status` (`open` | `completed` | `expired`), `source` (`auto` | `override`), `created_at`, `expires_at` (created + 7 days).
-- **FR-010 Who is due.** A daily job (same worker as 079's roll-up, 09:00 family home time zone) picks households where: `founders_joined_at` not null, `founders_left_at` null, no `open` instance, and the last instance was created ≥ 14 days ago (or none, and joined ≥ 3 days ago). 083's override can change the cadence or pause.
+- **FR-010 Who is due.** A daily job (in the notifier, 09:00 family home time zone) picks households where: `founders_joined_at` not null, `founders_left_at` null, no `open` instance, and the last instance was created ≥ 14 days ago (or none, and joined ≥ 3 days ago). 083's override can change the cadence or pause.
 - **FR-011 Pick the sets.** For each due household, using 079 `feature_usage_score` over the last 14 days and the previous 14:
   1. Rank features by `active_days` (last 14), highest first; ties by `last_used_day`.
   2. For each used feature in order: scenario = `heavy` if `active_days ≥ 4`, else `light`. Take it if the module has that scenario and it's not in `survey_coverage`. If it's covered, skip the feature (don't fall back to its other scenario).
   3. Then `lapsed`: features with 0 days in the last 14 but ≥ 1 in the 14 before.
-  4. Then `never_used`: features with no usage ever, `releasedAt` ≥ 14 days ago, oldest `releasedAt` first.
+  4. Then `never_used`: features with no usage ever (no row in 079's `feature_usage_features`), `releasedAt` ≥ 14 days ago, oldest `releasedAt` first.
   5. Stop at 2 sets or 5 questions (counting all questions, before `showIf`), whichever comes first.
   6. Nothing found: create nothing; try again next day.
 - **FR-012 Frozen content.** The instance stores the chosen sets with versions; the form renders from those versions even if a module changes later. Keep old versions in the module (`versions` history) until no open instance uses them.

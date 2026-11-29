@@ -413,68 +413,48 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"feature_usage_daily": {
+                },"feature_usage_days": {
                   Row: {
-                    "active_members": number,"day": string,"events": number,"family_id": string,"feature": Database["public"]['Enums']["usage_feature"]
+                    "day": string,"family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"member_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active_members": number,"day": string,"events": number,"family_id": string,"feature": Database["public"]['Enums']["usage_feature"]
+                    "day": string,"family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"member_id": string
                   }
                   Update: {
-                    "active_members"?: number,"day"?: string,"events"?: number,"family_id"?: string,"feature"?: Database["public"]['Enums']["usage_feature"]
+                    "day"?: string,"family_id"?: string,"feature"?: Database["public"]['Enums']["usage_feature"],"member_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "feature_usage_daily_family_id_fkey"
-      columns: ["family_id"]
-isOneToOne: false
-      referencedRelation: "families"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"feature_usage_events": {
-                  Row: {
-                    "action": string,"family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"id": string,"member_id": string,"occurred_at": string,"via": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "action": string,"family_id"?: string,"feature": Database["public"]['Enums']["usage_feature"],"id"?: string,"member_id"?: string,"occurred_at"?: string,"via"?: string
-                  }
-                  Update: {
-                    "action"?: string,"family_id"?: string,"feature"?: Database["public"]['Enums']["usage_feature"],"id"?: string,"member_id"?: string,"occurred_at"?: string,"via"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "feature_usage_events_family_id_fkey"
+      foreignKeyName: "feature_usage_days_family_id_fkey"
       columns: ["family_id"]
 isOneToOne: false
       referencedRelation: "families"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "feature_usage_events_member_id_family_id_fkey"
+      foreignKeyName: "feature_usage_days_member_id_family_id_fkey"
       columns: ["member_id","family_id"]
 isOneToOne: false
       referencedRelation: "members"
       referencedColumns: ["id","family_id"]
     }
                   ]
-                },"feature_usage_rollups": {
+                },"feature_usage_features": {
                   Row: {
-                    "family_id": string,"last_day": string
+                    "family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"first_day": string,"last_day": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "family_id": string,"last_day": string
+                    "family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"first_day": string,"last_day": string
                   }
                   Update: {
-                    "family_id"?: string,"last_day"?: string
+                    "family_id"?: string,"feature"?: Database["public"]['Enums']["usage_feature"],"first_day"?: string,"last_day"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "feature_usage_rollups_family_id_fkey"
+      foreignKeyName: "feature_usage_features_family_id_fkey"
       columns: ["family_id"]
-isOneToOne: true
+isOneToOne: false
       referencedRelation: "families"
       referencedColumns: ["id"]
     }
@@ -1180,6 +1160,9 @@ isOneToOne: false
 "_recipe_folder_deleted":
 { Args: { "path": string }; Returns: boolean
                            },
+"_record_usage":
+{ Args: { "p_feature": Database["public"]['Enums']["usage_feature"] }; Returns: undefined
+                           },
 "_reminder_state":
 { Args: { "p_family": string,"p_now": string,"p_tz": string }; Returns: {
               "assignee_id": string,"created_at": string,"created_by": string,"due_at": string,"due_on": string,"has_time": boolean,"id": string,"late_days": number,"late_from": string,"late_hours": number,"next_due_at": string,"notes": string,"on_home": boolean,"repeat_from": string,"repeat_rule": Json,"rollover": string,"section": string,"snoozed": boolean,"snoozed_until": string,"sort_at": string,"source": string,"title": string,"updated_at": string
@@ -1300,12 +1283,14 @@ isOneToOne: false
               "member_id": string,"quiet_from": string,"quiet_to": string,"time_format": string
             }[]
                            },
-"feature_usage_rollup":
-{ Args: { "p_family"?: string,"p_now"?: string }; Returns: number
-                           },
 "feature_usage_score":
 { Args: { "p_family": string,"p_from": string,"p_to": string }; Returns: {
               "active_days": number,"feature": Database["public"]['Enums']["usage_feature"],"last_used_day": string
+            }[]
+                           },
+"feature_usage_seen":
+{ Args: { "p_family": string }; Returns: {
+              "feature": Database["public"]['Enums']["usage_feature"],"first_day": string,"last_day": string
             }[]
                            },
 "invite_status":
@@ -1343,6 +1328,9 @@ isOneToOne: false
 { Args: { "ids": (string)[] }; Returns: number
                            },
 "purge_deleted_reminders":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"purge_feature_usage":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_notification_history":
@@ -1511,6 +1499,9 @@ isOneToOne: false
                            },
 "touch_assistant":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"track_usage":
+{ Args: { "p_feature": Database["public"]['Enums']["usage_feature"] }; Returns: undefined
                            },
 "undo_ai_change":
 { Args: { "p_key": string,"p_skip_changed"?: boolean }; Returns: Json

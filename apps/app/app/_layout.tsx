@@ -111,7 +111,7 @@ function Timers({ children }: { children: ReactNode }) {
   // first timer started; the notifications question (spec 046) then comes only if alarms are refused.
   const { permission: alarmPermission, request: askAlarms } = useAlarmPermission(timerAlarmsNative, tracker);
   const onStart = useCallback(() => {
-    trackUsage(client, 'cooking_mode', 'timer_started');
+    trackUsage(client, 'cooking_mode');
     if (alarmPermission === 'notDetermined') void askAlarms().then((answer) => answer !== 'authorized' && maybeAsk('timer'));
     else if (alarmPermission !== 'authorized') maybeAsk('timer');
   }, [client, alarmPermission, askAlarms, maybeAsk]);
