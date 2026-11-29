@@ -1,0 +1,52 @@
+# 080 — Founders' circle
+
+**Status:** Ready to build
+**Depends on:** 079; 003 (families and members); 029 (Settings › Family); 065 (sheets on larger screens)
+
+Up to 100 households join the Founders' circle. They get regular in-app check-ins (081–083) and earn extra free time for answering. Once 100 households have joined, the invite disappears and new households only get the standard free month.
+
+> Out of scope: subscriptions, payment and the actual free-time extension. That is the entitlements spec (not written yet). This spec only records who is a founder and emits the "check-in completed" signal that spec will use.
+
+## Functional requirements
+
+- **FR-001 Columns on `families`.** `founders_joined_at` (timestamptz, null = not a founder), `founders_left_at` (timestamptz, nullable).
+- **FR-002 Cap.** Constant `FOUNDERS_CAP = 100` in config. A household that left still counts towards the cap (places are not reopened).
+- **FR-003 Join function.** Postgres function `join_founders_circle(family_id)`: in one transaction, lock, count households with `founders_joined_at` not null, refuse with `founders_full` when the count is 100 or more, else set `founders_joined_at = now()`. Returns the remaining places. Any member of the household can call it for their own household.
+- **FR-004 Places left.** `founders_places_left()` returns `max(0, 100 − count)`. Cached for 5 minutes.
+- **FR-005 When the invite shows.** After the household's 7th day since sign-up, on the next app open, if: the household is not a founder, has not dismissed the invite twice, and places left > 0. Shown once per app open at most, never during cooking mode.
+- **FR-006 Invite sheet.** Bottom sheet, see `design/screens/OC-FoundersInvite.dc.html` and `design/ui/feedback-surveys-ui.md`. "Join the circle" calls FR-003. "Not now" dismisses; the second dismissal hides it for good (`families.founders_invite_dismissals` int).
+- **FR-007 Full.** If FR-003 returns `founders_full`, close the sheet and show a toast: "The Founders' circle just filled up. Thanks for your interest!" and stop showing the invite.
+- **FR-008 Leave.** Settings › Family › Founders' circle row with "Leave the circle" (confirmation dialog). Sets `founders_left_at`; open check-ins expire immediately (082 FR-008).
+- **FR-009 Free trial.** Households who are not founders keep the standard 1-month free trial. Nothing changes for them in this spec.
+
+## Success criteria
+
+- **SC-001** 101 simultaneous join calls result in exactly 100 founders.
+- **SC-002** A household sees the invite at most twice, and never after joining or after the circle is full.
+- **SC-003** Leaving stops all check-ins from the next selector run.
+
+## Tracking (PostHog)
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `founders_invite_shown` | Sheet opens | `places_left` |
+| `founders_invite_dismissed` | "Not now" | `dismissal_count` |
+| `founders_joined` | Join succeeds | `places_left` |
+| `founders_join_full` | Join refused, circle full | |
+| `founders_left` | Leave confirmed | `days_in_circle` |
+
+## Warnings and errors
+
+- Join fails for any other reason: "We couldn't add you right now. Try again in a moment." Sheet stays open.
+- Leave dialog: title "Leave the Founders' circle?", body "Check-ins stop, and your place goes to nobody else. Free time you've already earned stays." Buttons "Leave" (danger) and "Stay".
+
+## Needs your attention
+
+- **Invite timing:** defaulted to after day 7, so families invited have actually used the app. Change if you want it at sign-up.
+- **Leaving keeps earned free time:** assumed yes. The entitlements spec must honour it.
+- **Places don't reopen** when a household leaves. Change FR-002 if you want them to.
+
+## Changelog
+
+- 2026-11-29 · First version.
+- 2026-11-29 · Filed from the hand-off: numbered (R1–R5 → 079–083), names matched to the code (`families`, `family_id`, `assignee_id`, `source`), "Depends on" pointed at real specs, check-ins translated (spec 076), no `menu` feature key, Later and Skip behind a ⋮ on the check-in row.

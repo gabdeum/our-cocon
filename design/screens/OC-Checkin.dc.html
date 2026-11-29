@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Survey question</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFF8E3; font-family: Nunito, ui-rounded, system-ui, sans-serif; color: #2A2414; position: relative; overflow: hidden; padding: 56px 20px 28px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="#" aria-label="Close and finish later" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a>
+<div role="progressbar" aria-label="Question 2 of 5" aria-valuemin="1" aria-valuemax="5" aria-valuenow="2" style="flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
+<span style="height: 8px; border-radius: 999px; background: #A9B46A"></span>
+<span style="height: 8px; border-radius: 999px; background: #5A6820"></span>
+<span style="height: 8px; border-radius: 999px; background: #EEDFB5"></span>
+<span style="height: 8px; border-radius: 999px; background: #EEDFB5"></span>
+<span style="height: 8px; border-radius: 999px; background: #EEDFB5"></span>
+</div>
+<span style="font-size: 13px; font-weight: 800; color: #5A503A; white-space: nowrap">2 of 5</span>
+</div>
+
+<div style="display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: #D9E3A8; color: #424D17">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#424D17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="13" r="8"/><path d="M9 2h6"/></svg>
+<span style="font-size: 15px; font-weight: 700">You've used cooking mode on 6 days lately</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 13px; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">Cooking mode</p>
+<h1 style="margin: 0; font-size: 28px; line-height: 1.15; font-weight: 900; letter-spacing: -0.5px">How useful are the timers while you cook?</h1>
+</div>
+
+<div role="radiogroup" aria-label="Rating from 1 to 5" style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{options}}" as="o" hint-placeholder-count="5">
+<button role="radio" aria-checked="{{o.checked}}" onClick="{{o.pick}}" style="{{o.style}}">
+<span style="{{o.badge}}">{{o.n}}</span>
+<span>{{o.label}}</span>
+</button>
+</sc-for>
+</div>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; align-items: center">
+<a href="OC-CheckinDone.dc.html" style="width: 100%; height: 58px; border-radius: 999px; background: #2A2414; color: #FFFFFF; font-size: 17px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center">Next</a>
+<a href="OC-CheckinDone.dc.html" style="min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 700; color: #5A6820">Skip this question</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const picked = (this.state && this.state.picked) || 4;
+const labels = ['Not useful', 'A little useful', 'Useful', 'Very useful', 'Can’t cook without them'];
+const options = labels.map((label, i) => {
+const on = picked === i + 1;
+return {
+n: i + 1,
+label,
+checked: on ? 'true' : 'false',
+pick: () => this.setState({ picked: i + 1 }),
+style: 'height: 52px; border-radius: 999px; border: 2px solid ' + (on ? '#5A6820' : '#EEDFB5') + '; background: ' + (on ? '#5A6820' : '#FFFFFF') + '; color: ' + (on ? '#FFFFFF' : '#2A2414') + '; font-family: inherit; font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 12px; padding: 0 8px; cursor: pointer; text-align: left',
+badge: 'width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 900; background: ' + (on ? '#FFFFFF' : '#FFF0C9') + '; color: ' + (on ? '#5A6820' : '#2A2414'),
+};
+});
+return { options };
+}
+}
+</script>
+</body>
+</html>

@@ -107,3 +107,23 @@ No new routes: every screen keeps its route and gets new layouts from 600 px and
 6. **Private / surprise.** OC-CalAdd → More options → Who can see it → Private (others see OC-CalBusy) or Surprise (the hidden person sees OC-CalSurprise).
 7. **Browse weeks and days.** Week or Day → swipe left/right or ‹ › → "Today" to come back.
 8. **By AI.** "Add James's baby music class every Saturday morning" → `create_event` → appears live, "Added via Claude".
+
+# Feedback check-ins — routes and flows (specs 079–083)
+
+UI doc: `design/ui/feedback-surveys-ui.md`.
+
+| Screen | Route | Presentation | Spec |
+| --- | --- | --- | --- |
+| OC-Checkin | `/checkin/[instanceId]` (`?m=` token from the email; `?preview=feature.scenario` for the admin preview, nothing saved) | full-screen modal; centred card from 600 (spec 065) | 082 (preview: 083) |
+| OC-CheckinDone | same route, after "Send" | same modal | 082 |
+| Check-in ⋮ menu | sheet over Home, Reminders or the calendar, from the ⋮ on the check-in row; no route of its own | sheet (menu) | 082 |
+| OC-FoundersInvite | sheet over the current screen on app open (after the family's 7th day, never in cooking mode); no route of its own | sheet | 080 |
+| Founders' circle row | Settings › Family (`/settings/family`), founders only; "Leave the circle" → dialog | stack (row) / dialog | 080 |
+| OC-AdminCheckins | `/settings/admin-checkins` (Menu › Settings › "Family check-ins", app admins only) | stack | 083 |
+
+## Flows
+
+1. **Answer a check-in.** Home › Reminders card › check-in row (or the push, or "Answer in the app" in the email) → OC-Checkin → Next … "Send" → OC-CheckinDone → "Back to home". × saves and goes back; reopening resumes at the next question.
+2. **Later or skip.** Check-in row › ⋮ → "Later" (snooze choices) or "Skip" → toast "Skipped. See you next time." with Undo.
+3. **Join the circle.** App open → OC-FoundersInvite → "Join the circle" (or "Not now"; twice hides it for good). Leave: Menu › Family › Founders' circle → "Leave the circle" → dialog.
+4. **Admin.** Menu › Settings › Family check-ins → pause, cadence, "Ask these next", channels → "Send a check-in now", "Preview a form" → OC-Checkin in preview, or "Reset our check-in history" → dialog.
