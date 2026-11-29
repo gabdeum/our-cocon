@@ -1,0 +1,107 @@
+# Build plan: feedback check-ins (specs 079–083)
+
+The single source of truth for building the feedback surveys handoff. Read this first after a `/compact`, then carry on with the first unticked PR.
+
+Placeholders: R1 → 079, R2 → 080, R3 → 081, R4 → 082, R5 → 083. Handoff PR (specs and design only): "Feedback check-ins: specs and design", branch `handoff/cocon-feedback-surveys-handoff-20261129-3`.
+
+## Rules for every PR
+- **One spec per PR, built in order.** Each depends on the one before, which isn't merged yet, so it branches from the previous PR's branch (the first from the handoff branch) and says so in its description.
+- **Build:** `/build-spec NNN`, then `pnpm check`, the `security-reviewer` subagent (every one touches RLS or user data), and the `reviewer` subagent.
+- **Paperwork:** a Changelog line in the spec, updates to `032-later`, the new events listed in the PR, and "How to test on dev" in the PR and in the final message.
+- **After opening the PR:** tick it below with its link and decisions, then `/compact` (or stop and ask Gabriel to run it).
+- **Never merge.** Stop and ask Gabriel when a decision isn't covered here.
+
+## Decisions (Gabriel, 2026-11-29)
+- **A1 Names:** the specs use the code's names: `families`, `family_id`, `assignee_id`, `source`. Already applied in the specs.
+- **A2 No `menu` feature key** (Menu is the Apps and Settings tab; there's no meal planning). 6 keys. Already applied.
+- **A3 Later and Skip:** behind a ⋮ on the check-in row, which opens a menu sheet. The drawn row (OC-CheckinReminderRow) has no ⋮; the UI doc is the source for it.
+- **A4 Translations:** check-ins are translated in full: questions, options, intros, push and email in en, fr and es (spec 076).
+
+Defaults accepted with the plan (2026-11-29):
+- **Q1 Name:** `trackUsage(feature, action)`, not `track()`. PostHog already uses `tracker.track(...)` (`packages/schemas/analytics.ts`).
+- **Q2 Where things live:** in `packages/feedback`: `features.ts`, `define.ts`, `closing.ts`, `modules/<feature>.ts`, `registry.ts`, `select.ts`.
+  - The specs' `src/feedback/…` and `src/features/<f>/feedback.ts` paths don't exist in this repo.
+  - The selector runs in the notifier and the form runs in the app, so both need a shared package.
+- **Q3 Tracking writes:** DB triggers on recipes, grocery items, events and reminders track the writes. The trigger reads `_request_source()`, so an assistant write gives two rows (`assistant` and the feature).
+  - The app writes straight to Supabase (there's no app server), so triggers are the one place that catches every write.
+  - 081 FR-005's "has a `track()` call" check accepts a client `trackUsage('<f>'` call or a trigger mapping.
+- **Q4 Jobs:** the roll-up, the selector, expiry, pushes and email are new jobs in the notifier's 1-minute tick loop (`apps/notifier/src/worker.ts`). Each runs at family-local times from `family_calendar_settings.home_time_zone`. There is no pg_cron.
+- **Q5 Frozen content:** `survey_instances` stores a snapshot of the chosen questions (all languages), and the form renders from it. Modules keep no `versions` history.
+- **Q6 Expired check-ins:** their reminders are hard-deleted, so they never appear in Recently deleted.
+- **Q7 App admin:** a table `app_admins(user_id)` plus an `is_app_admin()` function, written by the service role only. Members can update their own `members` row, so a column there wouldn't be safe.
+- **Q8 Founders columns:** `families.founders_*` can only change through the functions (column updates revoked), so nobody can skip the cap.
+- **Q9 Founders' circle row:** Settings › Family shows it to founders only.
+- **Q10 Done screen:** shows the "+1 month free" card without its date line until the entitlements spec exists.
+- **Q11 Account deletion:** deleting a member cascades to their `feature_usage_events`, `survey_recipients` and `survey_responses`.
+- **Q12 Before release:** a privacy policy line (079) and Resend sender domain setup (083). These are flagged in their PRs and don't block the builds.
+
+## Name check against the code (2026-11-29)
+- **Missing today:**
+  - `reminders.kind` (added in 082);
+  - `reminders.created_via` (use `source`);
+  - a "system user" (`created_by = null`).
+- **Notes rule:** reminder notes must be 1–1000 characters, so check-ins use `null`.
+- **Free to use:** nothing named `survey_*`, `feature_usage_*`, `founders_*`, `checkin_email_opt_out` or `is_app_admin` exists yet.
+- **Event-reminder names, never touched:**
+  - `reminder_deliveries`: event reminders only (spec 049);
+  - `reminders_due`: exists only in 049's text; the code names are `reminder_candidates` and `remindersDue`;
+  - task pushes use `reminder_nudges` and `todo_candidates`.
+- **Push payload:** `packages/schemas/notifications.ts` needs `kind: 'checkin'` and a `/checkin/{uuid}` route in its allow-list.
+- **Universal Links:** `/checkin/*` is already covered by `apple-app-site-association`; only its test needs the new path.
+
+## PRs
+
+- [ ] **079 Feature usage tracking**: branch `079-usage-tracking`, from the handoff branch.
+  - **Migration:**
+    - `feature_usage_events`: insert only for your own family; no select from the client;
+    - `feature_usage_daily`;
+    - `feature_usage_score()`;
+    - write triggers (Q3).
+  - **App:** `apps/app/lib/usage.ts` `trackUsage`, called on cook screen open, timer start, recipe view and calendar open.
+  - **Notifier:** `usage.ts` roll-up at 03:00 and the 90-day purge.
+  - **Package:** `packages/feedback/features.ts`.
+  - **Tests:** pgTAP (RLS, score, SC-001/002); notifier idempotency (SC-004); offline timer start (SC-003).
+- [ ] **080 Founders' circle**: `080-founders-circle`, from 079.
+  - **Migration:**
+    - `families.founders_joined_at`, `founders_left_at`, `founders_invite_dismissals`;
+    - `join_founders_circle`, `founders_places_left`, `leave_founders_circle`, `dismiss_founders_invite` (Q8).
+  - **App:**
+    - `FoundersInviteHost` at the root (the `TravelHost` pattern; hidden on `recipes/[id]/cook`) with a `BottomSheet`;
+    - the Settings › Family row and its leave `Dialog` (Q9);
+    - strings in en/fr/es; 5 events.
+  - **Tests:** 101 joins at once → 100 founders.
+- [ ] **081 Feedback modules and selector**: `081-feedback-modules-and-selector`, from 080.
+  - **Package:** `packages/feedback`:
+    - `defineFeedback`, the question types and the closing question;
+    - 6 modules in en/fr/es;
+    - the registry and its test;
+    - `select.ts` (pure).
+  - **Migration:** `survey_coverage`, `survey_instances` (snapshot, Q5).
+  - **Notifier:** the selector job at 09:00.
+  - **Events:** `checkin_created`, `checkin_skipped_nothing_left`.
+  - **Tests:** SC-001–005.
+- [ ] **082 Check-in form and check-in reminder**: `082-checkin-form-and-reminder`, from 081.
+  - **Migration:**
+    - `reminders.kind`, `survey_instance_id`;
+    - `survey_recipients`, `survey_responses`;
+    - submit and skip functions; coverage on the first answer; expiry (Q6).
+  - **Keep check-ins out of:** `todo_candidates`, the MCP reminder tools and the activity log. Home SQL puts check-ins first in Today.
+  - **UI:**
+    - `CheckinReminderRow` with its ⋮ menu (A3);
+    - a non-tickable variant of the calendar reminder rows;
+    - `app/checkin/[instanceId].tsx` (`card(presentation.fullScreen)`, `FormScreen card`);
+    - the question widgets, the progress bar and the done screen (Q10).
+  - **Notifier:** a `checkins` job sends the creation push and the day-3 follow-up (in the member's language, respecting quiet hours) and the `checkin_completed` server event.
+  - **Push schema:** `kind: 'checkin'` and the `/checkin/{uuid}` route.
+  - **Events:** 7.
+- [ ] **083 Check-in email, admin override and results**: `083-email-admin-results`, from 082.
+  - **Migration:**
+    - `app_admins` and `is_app_admin()` (Q7);
+    - `survey_overrides`;
+    - `members.checkin_email_opt_out`;
+    - 3 results views (service role only).
+  - **Screen:** `/settings/admin-checkins` and an admin-only Menu row. Needs a new removable chip (`add-component`).
+  - **Notifier:** Resend email in the member's language.
+  - **Edge Function:** `checkin-unsubscribe` (one click, `List-Unsubscribe`).
+  - **Secrets:** `RESEND_API_KEY` and `CHECKIN_LINK_SECRET`, with step-by-step setup in `docs/operations.md`.
+  - **Events:** 4.
