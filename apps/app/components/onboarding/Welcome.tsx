@@ -1,7 +1,8 @@
-import { useContext } from 'react';
-import { View } from 'react-native';
+import { useContext, useRef, useState } from 'react';
+import { Pressable, View, type HostInstance } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { ActionMenu, Button, Link, Logo, Text, WelcomeHero, type ActionMenuItem } from '@cocon/ui';
+import { BottomSheet, Button, Link, Logo, Text, WelcomeHero } from '@cocon/ui';
+import { LanguageChoices, type LanguageSettingsProps } from '../settings/LanguageSettings';
 import { strings } from '../../strings';
 
 const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -17,8 +18,8 @@ const HERO = [
 export interface WelcomeProps {
   /** The app's language, written in itself ("English", "Français"). */
   languageName: string;
-  /** Automatic, then each language: a dropdown under the pill, the current one ticked. */
-  languages: ActionMenuItem[];
+  /** Menu › Language's choices, in the menu under the pill (a popover pointing at it from 600). */
+  language: Omit<LanguageSettingsProps, 'onBack'>;
   onCreate: () => void;
   onJoin: () => void;
   onSignIn: () => void;
@@ -28,7 +29,9 @@ export interface WelcomeProps {
  * OC-Onboarding-Welcome (spec 084): wordmark and language pill, the hero, title and lead, then
  * "+ Create our Cocon", "Join my family's Cocon" and "Already have an account? Sign in". No progress bar.
  */
-export function Welcome({ languageName, languages, onCreate, onJoin, onSignIn }: WelcomeProps) {
+export function Welcome({ languageName, language, onCreate, onJoin, onSignIn }: WelcomeProps) {
+  const pill = useRef<HostInstance>(null);
+  const [choosing, setChoosing] = useState(false);
   // Outside a SafeAreaProvider (tests): no insets.
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
   return (
@@ -41,14 +44,19 @@ export function Welcome({ languageName, languages, onCreate, onJoin, onSignIn }:
               {t.brand}
             </Text>
           </View>
-          <ActionMenu
-            trigger="pill"
-            label={t.language(languageName)}
-            pillText={languageName}
-            menuLabel={strings.settings.language.title}
-            closeLabel={strings.onboarding.settings.close}
-            items={languages}
-          />
+          <Pressable
+            ref={pill}
+            role="button"
+            aria-label={t.language(languageName)}
+            aria-haspopup
+            aria-expanded={choosing}
+            onPress={() => setChoosing(true)}
+            className="h-control-md justify-center rounded-pill bg-surface-soft px-16 active:bg-surface-soft-pressed"
+          >
+            <Text size={15} weight="800">
+              {languageName}
+            </Text>
+          </Pressable>
         </View>
         <WelcomeHero avatars={HERO} />
         <View className="gap-12">
@@ -70,6 +78,18 @@ export function Welcome({ languageName, languages, onCreate, onJoin, onSignIn }:
           <Link label={t.signIn} onPress={onSignIn} />
         </View>
       </View>
+      {/* Mounted only while open, as the app's other menus are (a closed Modal can linger on the web). */}
+      {choosing ? (
+        <BottomSheet visible kind="menu" anchorRef={pill} onClose={() => setChoosing(false)} title={strings.settings.language.title} closeLabel={strings.onboarding.settings.close}>
+          <LanguageChoices
+            {...language}
+            onChoose={(setting) => {
+              language.onChoose(setting);
+              setChoosing(false);
+            }}
+          />
+        </BottomSheet>
+      ) : null}
     </View>
   );
 }

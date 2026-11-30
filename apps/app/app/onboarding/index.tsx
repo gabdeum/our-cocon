@@ -2,7 +2,6 @@ import { Redirect, router } from 'expo-router';
 import { Welcome } from '../../components/onboarding/Welcome';
 import { startOnboardingRun } from '../../components/onboarding/useOnboardingStep';
 import { useLanguage } from '../../lib/language';
-import { languageOptions } from '../../components/settings/LanguageSettings';
 import { onboardingStep, useSession } from '../../lib/session';
 import { strings } from '../../strings';
 
@@ -20,7 +19,7 @@ export default function WelcomeRoute() {
   return (
     <Welcome
       languageName={strings.settings.language.names[language]}
-      languages={languageOptions(setting, deviceLanguage).map((o) => ({ label: o.label, selected: o.selected, onPress: () => choose(o.key) }))}
+      language={{ setting, deviceLanguage, onChoose: choose }}
       onCreate={() => start('create', '/onboarding/about-you')}
       onJoin={() => start('join', '/onboarding/join')}
       // FR-009: someone who already has an account signed in with another one by mistake.

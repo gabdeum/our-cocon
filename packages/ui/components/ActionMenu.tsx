@@ -15,8 +15,6 @@ export interface ActionMenuItem {
   detail?: string;
   /** A thin line above it, between groups. */
   separatorBefore?: boolean;
-  /** A choice menu (onboarding's language, spec 084): the current one, ticked (`menuitemradio`). */
-  selected?: boolean;
 }
 
 export interface ActionMenuProps {
@@ -32,9 +30,7 @@ export interface ActionMenuProps {
   /** A small caps label over the items ("Snooze until"). */
   heading?: string;
   /** `round` (default): the 44 round button. `dots`: a plain vertical ⋮, 36 × 44, at a row's end (spec 057). */
-  trigger?: 'round' | 'dots' | 'pill';
-  /** `pill`: the 44 `surface-soft` pill's text, the current choice ("English"); `label` stays its spoken name. */
-  pillText?: string;
+  trigger?: 'round' | 'dots';
 }
 
 const WIDTH = 236;
@@ -45,7 +41,7 @@ const GAP = 8;
  * the event page's top bar, spec 050). Closes on a pick, an outside tap or Escape; focus goes back to
  * the button.
  */
-export function ActionMenu({ label, items, icon = 'more', disabled, menuLabel, closeLabel, heading, trigger = 'round', pillText }: ActionMenuProps) {
+export function ActionMenu({ label, items, icon = 'more', disabled, menuLabel, closeLabel, heading, trigger = 'round' }: ActionMenuProps) {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState({ top: 120, right: 16 });
   const button = useRef<HostInstance>(null);
@@ -63,23 +59,7 @@ export function ActionMenu({ label, items, icon = 'more', disabled, menuLabel, c
 
   return (
     <View>
-      {trigger === 'pill' ? (
-        <Pressable
-          ref={button}
-          role="button"
-          aria-label={label}
-          aria-haspopup
-          aria-expanded={open}
-          aria-disabled={disabled || undefined}
-          disabled={disabled}
-          onPress={() => (open ? close() : show())}
-          className={cn('h-control-md justify-center rounded-pill bg-surface-soft px-16 active:bg-surface-soft-pressed', disabled && 'opacity-dimmed', focusRing)}
-        >
-          <Text size={15} weight="800">
-            {pillText ?? label}
-          </Text>
-        </Pressable>
-      ) : trigger === 'dots' ? (
+      {trigger === 'dots' ? (
         <Pressable
           ref={button}
           role="button"
@@ -127,11 +107,7 @@ export function ActionMenu({ label, items, icon = 'more', disabled, menuLabel, c
             <View key={item.label}>
               {item.separatorBefore ? <View aria-hidden className="mx-10 my-2 h-px bg-line" /> : null}
               <Pressable
-                // React Native's types lack `menuitemradio`; the web passes it through, and the native
-                // checked state says the same on the iPhone.
-                role={(item.selected === undefined ? 'menuitem' : 'menuitemradio') as 'menuitem'}
-                aria-checked={item.selected}
-                accessibilityState={item.selected === undefined ? undefined : { checked: item.selected }}
+                role="menuitem"
                 aria-label={item.detail ? `${item.label}, ${item.detail}` : undefined}
                 onPress={() => {
                   close();
@@ -147,7 +123,6 @@ export function ActionMenu({ label, items, icon = 'more', disabled, menuLabel, c
                     {item.detail}
                   </Text>
                 ) : null}
-                {item.selected ? <Icon name="check" size={20} color="olive" /> : null}
               </Pressable>
             </View>
           ))}

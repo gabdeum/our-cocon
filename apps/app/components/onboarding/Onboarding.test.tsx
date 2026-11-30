@@ -20,26 +20,21 @@ const token = 'a'.repeat(43);
 
 describe('Welcome', () => {
   it('offers both paths, sign-in and the language (FR-008, FR-009)', async () => {
-    const pickFrench = vi.fn();
-    const languages = [
-      { label: 'Automatic (English)', selected: true, onPress: vi.fn() },
-      { label: 'English', selected: false, onPress: vi.fn() },
-      { label: 'Français', selected: false, onPress: pickFrench },
-    ];
-    const props = { languageName: 'English', languages, onCreate: vi.fn(), onJoin: vi.fn(), onSignIn: vi.fn() };
+    const pickLanguage = vi.fn();
+    const props = { languageName: 'English', language: { setting: 'automatic' as const, deviceLanguage: 'en' as const, onChoose: pickLanguage }, onCreate: vi.fn(), onJoin: vi.fn(), onSignIn: vi.fn() };
     const { container } = render(<Welcome {...props} />);
     expect(screen.getByRole('heading', { name: "Your family's recipes, groceries and plans, in one cosy place." })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create our Cocon' }));
     fireEvent.click(screen.getByRole('button', { name: "Join my family's Cocon" }));
-    // The language pill opens a dropdown under it, the current choice ticked.
+    // The language pill opens Menu › Language's choices in the app's menu sheet (a popover under it from 600).
     fireEvent.click(screen.getByRole('button', { name: 'Language: English. Change language' }));
-    expect(screen.getByRole('menuitemradio', { name: 'Automatic (English)' }).getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Français' }));
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Automatic (English)' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Français' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(props.onCreate).toHaveBeenCalled();
     expect(props.onJoin).toHaveBeenCalled();
-    expect(pickFrench).toHaveBeenCalled();
+    expect(pickLanguage).toHaveBeenCalledWith('fr');
     expect(props.onSignIn).toHaveBeenCalled();
     await expectAccessible(container);
   });
