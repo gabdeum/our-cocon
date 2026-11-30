@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Button, IconButton, Link, Logo, QuestionProgress, Text } from '@cocon/ui';
+import { Button, Link, Logo, QuestionProgress, Text } from '@cocon/ui';
 import { strings } from '../../strings';
 
 const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -82,10 +82,11 @@ export function OnboardingFrame({ position, noOverline = false, overline, onBack
       </ScrollView>
       <View className="gap-4 px-20 pt-8" style={{ paddingBottom: insets.bottom + 28 }}>
         <View className="flex-row items-center gap-10">
+          {/* Back: the same pill button, sized to its word and quieter, left of the main one. */}
+          {onBack ? <Button label={t.back} variant="soft" onPress={onBack} /> : null}
           <View className="flex-1">
             <Button label={main.label} variant="ink" block icon={main.icon} busy={main.busy} busyLabel={t.saving} inactive={main.inactive} onPress={main.onPress} />
           </View>
-          {onBack ? <IconButton icon="back" label={t.back} variant="round" className="h-control-md w-control-md" onPress={onBack} /> : null}
         </View>
         {secondary ? <Link label={secondary.label} className="self-center" onPress={secondary.onPress} /> : null}
         {note ? (

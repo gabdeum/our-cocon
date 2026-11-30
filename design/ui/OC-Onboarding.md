@@ -8,7 +8,7 @@ Sources `design/screens/OC-Onboarding-*.dc.html` (phone), `OC-Onboarding-Wide-*.
 - Background `surface-page`, gutter 20, top padding 56 (below the safe area), bottom 28.
 - Top bar: the Cocon mark (`Logo` 28) left, as on Welcome, then the progress bar (`flex 1`, segments 6 px tall, gap 6, pill radius; done `olive-muted`, current `olive`, upcoming `line-strong`); optional "Skip" text button (15/800 `olive`) on optional steps. The top bar stays fixed while the content scrolls, and each step already reached in the bar can be tapped to go back to it ("Go to step 2 of 6"; a joiner can't reopen the code step) (Gabriel, 2026-11-30).
 - Overline "Step N of M" (13/900 uppercase `ink-muted`) where shown, title `display-lg` 28/900, lead `body` 16/600 `ink-muted`.
-- Main button pinned at the bottom: 58 ink pill, label `label-lg` 17/900 white, with the round 44 back button (`IconButton` round, `back`) to its right where the step has one. Secondary action under it: 44 text button 15/800 `olive`.
+- Main button pinned at the bottom: 58 ink pill, label `label-lg` 17/900 white, with a "Back" button to its left where the step has one: the same 58 pill, `soft`, sized to its word. Secondary action under it: 44 text button 15/800 `olive`.
 - Section gap 16–18. Cards `surface-card`, radius 22. Callouts radius 16, padding 14.
 
 ## Welcome (`OC-Onboarding-Welcome`)
