@@ -6,3 +6,6 @@
 .env.keys
 .env.local
 .env.*.local
+
+# Supabase Studio saves SQL editor queries here (local scratch).
+snippets/
