@@ -127,3 +127,30 @@ UI doc: `design/ui/feedback-surveys-ui.md`.
 2. **Later or skip.** Check-in row › ⋮ → "Later" (snooze choices) or "Skip" → toast "Skipped. See you next time." with Undo.
 3. **Join the circle.** App open → OC-FoundersInvite → "Join the circle" (or "Not now"; twice hides it for good). Leave: Menu › Family › Founders' circle → "Leave the circle" → dialog.
 4. **Admin.** Menu › Settings › Family check-ins → pause, cadence, "Ask these next", channels → "Send a check-in now", "Preview a form" → OC-Checkin in preview, or "Reset our check-in history" → dialog.
+
+# Onboarding — routes and flows (specs 084–089)
+
+UI doc: `design/ui/OC-Onboarding.md`. No tab bar, no app header. From 600 px a centred column, from 960 px a step panel beside the step (spec 089); same routes.
+
+| Screen | Route | Presentation | Spec |
+| --- | --- | --- | --- |
+| OC-Onboarding-Welcome | `/onboarding` (signed in, no member row) | page | 084 |
+| OC-Onboarding-AboutYou | `/onboarding/about-you` (create, step 1 of 6) | page (push) | 084 |
+| OC-Onboarding-NameCocon | `/onboarding/name-cocon` (step 2 of 6; creates the family) | page (push) | 084 |
+| OC-Onboarding-Settings | `/onboarding/settings` (step 3 of 6) | page (push) | 085 |
+| OC-Onboarding-Assistant | `/onboarding/assistant` (step 4 of 6, optional) | page (push) | 087 |
+| OC-Onboarding-Plan | `/onboarding/plan` (step 5 of 6, optional, create only) | page (push) | 088 |
+| OC-Onboarding-Invite | `/onboarding/invite` (step 6 of 6, create only) | page (push) | 086 |
+| OC-Onboarding-JoinCode | `/onboarding/join` (join, step 1 of 4; `?code=` from a link) | page (push) | 084, 086 |
+| OC-Onboarding-JoinAboutYou | `/onboarding/about-you` on the join path (step 2 of 4) | page (push) | 084 |
+| OC-Onboarding-JoinSettings | `/onboarding/join-settings` (step 3 of 4) | page (push) | 085 |
+| OC-Onboarding-JoinAssistant | `/onboarding/join-assistant` (step 4 of 4, optional) | page (push) | 087 |
+| OC-Onboarding-JoinDone | `/onboarding/join-done` (You're in) | page | 084 |
+| Invite link | `/join/[token]` (public, no tab bar; already exists, spec 003): keeps the token through sign-in, then opens `/onboarding/join` with the code filled | redirect | 084, 086 |
+
+## Flows
+
+1. **Create a Cocon.** Sign in (first time, no family) → Welcome → "+ Create our Cocon" → About you → Name your Cocon ("Create The {name} Cocon" creates the family) → Settings ("Looks good") → Assistant (Connect, later or Skip) → Plan → Invite ("Send invite" or "Done for now, open our Cocon") → Home.
+2. **Join with a code.** Welcome → "Join my family's Cocon" → Join (6 digits; the invite card shows on the 6th) → "Join the {family} Cocon" → About you → Your settings → Assistant → You're in → "Open our Cocon" → Home.
+3. **Join with a link.** Open `/join/[token]` → sign in → Join with the code filled and the card showing (Welcome skipped) → same as flow 2. Already in a family: "You're already in the {family} Cocon. One Cocon per person for now." → "Open my Cocon".
+4. **Come back later.** Close the app mid-way → reopen on any device → the saved step. Once finished, onboarding never shows again.

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Name your Cocon</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+button,input{font-family:inherit}
+input:focus{outline:none;border-color:#5A6820}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FFF8E3;font-family:Nunito, ui-rounded, system-ui, sans-serif;color:#2A2414;padding:56px 20px 28px;display:flex;flex-direction:column;gap:18px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="OC-Onboarding-AboutYou.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:999px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex-grow:1;display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:6px" role="img" aria-label="Step 2 of 6">
+      <div style="height:6px;border-radius:999px;background:#A9B46A"></div>
+      <div style="height:6px;border-radius:999px;background:#5A6820"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+    <span style="font-size:13px;font-weight:900;letter-spacing:0.7px;text-transform:uppercase;color:#5A503A">Step 2 of 6</span>
+    <h1 style="margin:0;font-size:28px;line-height:1.1;font-weight:900;letter-spacing:-0.5px">Name your family's Cocon</h1>
+    <p style="margin:0;font-size:16px;line-height:1.45;font-weight:600;color:#5A503A">This is what your family sees when they join, and at the top of Home.</p>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <label for="fam" style="font-size:16px;font-weight:800">Family name</label>
+    <input id="fam" value="{{family}}" onInput="{{type}}" style="height:54px;box-sizing:border-box;border:2px solid #5A6820;border-radius:16px;background:#FFFFFF;padding:0 16px;font-size:17px;font-weight:700;color:#2A2414">
+    <span style="font-size:13px;font-weight:600;color:#5A503A">Usually your last name. You can change it any time in Settings.</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:13px;font-weight:900;letter-spacing:0.7px;text-transform:uppercase;color:#5A503A">Preview</span>
+    <div style="background:#FFF0C9;border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:52px;height:52px;border-radius:16px;background:#FFCF5C;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path><path d="M10 20v-5h4v5"></path></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+          <span style="font-size:22px;line-height:1.2;font-weight:900;letter-spacing:-0.3px">{{coconName}}</span>
+          <span style="font-size:15px;font-weight:600;color:#5A503A">1 member · Gabriel</span>
+        </div>
+      </div>
+      <div style="background:#FFFFFF;border-radius:16px;padding:12px 14px;font-size:15px;font-weight:600;line-height:1.45;color:#2A2414">“Gabriel invited you to join {{coconName}} on Our Cocon.”</div>
+    </div>
+  </div>
+
+  <div style="flex-grow:1"></div>
+  <a href="OC-Onboarding-Settings.dc.html" style="height:58px;border-radius:999px;background:#2A2414;color:#fff;text-decoration:none;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">Create {{coconName}}</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { family: 'Martin' }; }
+  renderVals() {
+    const f = (this.state.family || '').trim();
+    return {
+      family: this.state.family,
+      type: (e) => this.setState({ family: e.target.value }),
+      coconName: f ? 'The ' + f + ' Cocon' : 'Our Cocon'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -120,6 +120,12 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 79 | 081 Feedback modules and question selector | 079, 080 | None |
 | 80 | 082 Check-in form and check-in reminder | 081, 046, 054, 056, 057, 058, 059, 065 | OC-CheckinReminderRow, OC-Checkin, OC-CheckinDone |
 | 81 | 083 Check-in email, admin override and results | 082, 029 | OC-CheckinEmail, OC-AdminCheckins |
+| 82 | 084 Onboarding flow (create or join a Cocon) | 003, 029, 033, 076 | OC-Onboarding-Welcome, -AboutYou, -NameCocon, -JoinCode, -JoinAboutYou, -JoinDone (UI doc: OC-Onboarding.md) |
+| 83 | 085 Settings pre-filled from the device | 084, 003, 021, 027, 029, 071, 076 | OC-Onboarding-Settings, OC-Onboarding-JoinSettings |
+| 84 | 086 Invite code and link, valid 24 hours | 084, 003, 033, 054 | OC-Onboarding-Invite, OC-Onboarding-JoinCode |
+| 85 | 087 AI assistant step (create and join) | 084, 025 | OC-Onboarding-Assistant, OC-Onboarding-JoinAssistant |
+| 86 | 088 Free trial explainer and founding families | 084, 080, 081–083 | OC-Onboarding-Plan |
+| 87 | 089 Onboarding on larger screens | 084–088, 063 | OC-Onboarding-Wide-*, OC-Onboarding-Medium-JoinCode |
 | — | 032 Later: deferred tasks, by priority | — | — |
 
 Specs 001–027 finish recipes and groceries. The calendar (033–044) comes next; Home (028), the Menu (029) and the accessibility pass (030) are built last because they span every module. Phone notifications (046–049) follow, in that order, then the top bar (050) across every pushed screen.
@@ -208,3 +214,4 @@ These have no drawn screen; their UI spec is the source of truth: sign-in, set u
 - 2026-11-28: Build order rows 74–76: languages, specs 076, 078, 077 (the app and the catalog in French and Spanish, then the translations editor). Decision 1 updated.
 - 2026-11-28: Decisions 15 and 30: French and Spanish parsing and catalog names (spec 078).
 - 2026-11-29: Build order rows 77–81: feedback check-ins for the Founders' circle, specs 079–083 (usage tracking, the circle, question modules and selector, the form and its reminder, email and admin), from the feedback surveys handoff. Build plan: `specs/BUILD-PLAN-feedback-surveys.md`.
+- 2026-11-30: Build order rows 82–87: onboarding, specs 084–089 (flow, device defaults, 24-hour invites, assistant step, plan explainer, larger screens), from the onboarding design handoff. Build plan: `specs/BUILD-PLAN-onboarding.md`.

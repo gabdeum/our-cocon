@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Join · AI assistant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FFF8E3;font-family:Nunito, ui-rounded, system-ui, sans-serif;color:#2A2414;padding:56px 20px 28px;display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="OC-Onboarding-JoinSettings.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:999px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex-grow:1;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px" role="img" aria-label="Step 4 of 4">
+      <div style="height:6px;border-radius:999px;background:#A9B46A"></div>
+      <div style="height:6px;border-radius:999px;background:#A9B46A"></div>
+      <div style="height:6px;border-radius:999px;background:#A9B46A"></div>
+      <div style="height:6px;border-radius:999px;background:#5A6820"></div>
+    </div>
+    <a href="OC-Onboarding-JoinDone.dc.html" style="height:44px;display:flex;align-items:center;font-size:15px;font-weight:800;text-decoration:none;padding:0 4px">Skip</a>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:13px;font-weight:900;letter-spacing:0.7px;text-transform:uppercase;color:#5A503A">Last step · Optional</span>
+    <h1 style="margin:0;font-size:28px;line-height:1.1;font-weight:900;letter-spacing:-0.5px">Ask your AI assistant to help the family</h1>
+    <p style="margin:0;font-size:16px;line-height:1.45;font-weight:600;color:#5A503A">Your assistant already knows you best, so it's the best helper to add events, set reminders and create recipes in the Martin Cocon, your way.</p>
+  </div>
+
+  <div style="background:#FFF0C9;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px">
+    <span aria-hidden="true" style="width:36px;height:36px;border-radius:999px;background:#FFCF5C;color:#2A2414;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">G</span>
+    <span style="font-size:15px;font-weight:600;line-height:1.4">Gabriel already uses <strong style="font-weight:900">Claude</strong> with your Cocon.</span>
+  </div>
+
+  <div role="radiogroup" aria-label="Your assistant" style="display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+      <button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="{{o.card}}">
+        <span style="width:44px;height:44px;border-radius:14px;background:#FFF0C9;color:#2A2414;font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">{{o.initial}}</span>
+        <span style="flex-grow:1;display:flex;flex-direction:column;gap:2px;text-align:left">
+          <span style="font-size:17px;font-weight:900;color:#2A2414">{{o.label}}</span>
+          <span style="font-size:13px;font-weight:600;color:#5A503A">{{o.sub}}</span>
+        </span>
+        <span style="{{o.radio}}"><span style="{{o.radioDot}}"></span></span>
+      </button>
+    </sc-for>
+  </div>
+
+  <p style="margin:0;font-size:13px;font-weight:600;line-height:1.4;color:#5A503A">You connect with your own account. Changes are marked “Added by Léa via {{name}}”, so the family always knows who did what, and can be undone.</p>
+
+  <div style="flex-grow:1"></div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <a href="OC-Onboarding-JoinDone.dc.html" style="height:58px;border-radius:999px;background:#2A2414;color:#fff;text-decoration:none;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">Connect {{name}}</a>
+    <a href="OC-Onboarding-JoinDone.dc.html" style="height:44px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;text-decoration:none">I'll do it later in Settings</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { picked: 'claude' }; }
+  renderVals() {
+    const list = [
+      { id: 'chatgpt', label: 'ChatGPT', initial: 'C', sub: 'Takes about a minute' },
+      { id: 'claude', label: 'Claude', initial: 'C', sub: 'Same as Gabriel · about a minute' },
+      { id: 'gemini', label: 'Gemini', initial: 'G', sub: 'Takes about a minute' }
+    ];
+    const cur = list.find((o) => o.id === this.state.picked);
+    return {
+      name: cur.label,
+      opts: list.map((o) => {
+        const on = o.id === this.state.picked;
+        return {
+          label: o.label, initial: o.initial, sub: o.sub, on: on ? 'true' : 'false',
+          pick: () => this.setState({ picked: o.id }),
+          card: 'width:100%;min-height:64px;border-radius:22px;padding:10px 14px;display:flex;align-items:center;gap:12px;background:#FFFFFF;border:2px solid ' + (on ? '#5A6820' : '#FFFFFF'),
+          radio: 'width:24px;height:24px;border-radius:999px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:2px solid ' + (on ? '#5A6820' : '#CDBF95'),
+          radioDot: 'width:12px;height:12px;border-radius:999px;background:' + (on ? '#5A6820' : 'transparent')
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
