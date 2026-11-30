@@ -25,7 +25,7 @@ import { trackAppOpened } from '../lib/app-opened';
 import { useLayoutAnalytics } from '../lib/layout-analytics';
 import { presentation } from '../lib/navigation';
 import { supabase } from '../lib/supabase';
-import { gateRedirect, openedPath, SessionProvider, useSession } from '../lib/session';
+import { gateRedirect, onboardingStep, openedPath, SessionProvider, useSession } from '../lib/session';
 import { createQueryClient, persistMaxAge, queryPersister, shouldPersistQuery } from '../lib/query';
 import { watchConnection } from '../lib/online';
 import { SyncProvider } from '../lib/sync';
@@ -56,7 +56,7 @@ import { trackUsage } from '../lib/usage';
 import { TimerAlerts } from '../components/timers/TimerAlerts';
 
 /**
- * Sends people where their sign-in state allows (spec 003): sign in, set up a family, or the app.
+ * Sends people where their sign-in state allows (spec 003): sign in, onboarding (spec 084), or the app.
  * A link opened signed out comes back after signing in (spec 054 FR-002); signing out goes to Welcome.
  */
 function SessionGate() {
@@ -66,7 +66,7 @@ function SessionGate() {
   const params = useGlobalSearchParams();
   const [wasSignedIn, setWasSignedIn] = useState(false);
   if (!wasSignedIn && (state.status === 'ready' || state.status === 'noFamily')) setWasSignedIn(true);
-  const target = gateRedirect(state.status, segments, wasSignedIn ? undefined : openedPath(pathname, segments, params));
+  const target = gateRedirect(state.status, segments, wasSignedIn ? undefined : openedPath(pathname, segments, params), onboardingStep(state));
   useEffect(() => {
     if (target) router.replace(target as Href);
   }, [target]);

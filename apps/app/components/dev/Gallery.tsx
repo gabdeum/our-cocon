@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import {
   AmountField,
+  CodeInput,
   CheckinOutcome,
   CheckinRow,
   ChoiceGroup,
@@ -524,6 +525,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         <CheckinRow title="2-minute check-in" detail="Back tomorrow" snoozed="Snoozed" onOpen={noop} openLabel="Open the 2-minute check-in" onMenu={noop} menuLabel="More for the check-in" last />
         <View className="flex-row items-center gap-12">
           <QuestionProgress count={5} current={1} label="Question 2 of 5" />
+          <QuestionProgress thin count={6} current={0} label="Step 1 of 6" />
         </View>
         <Callout variant="context" icon="clock" text="You’ve used cooking mode on 6 days lately" />
         <ChoiceGroup label="Rating from 1 to 5">
@@ -686,6 +688,24 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
             ...(['mint', 'lilac', 'peach', 'pistachio', 'clay'] as const).map((color) => ({ color, state: 'free' as const, accessibilityLabel: `${color}, free` })),
           ]}
         />
+      </Section>
+
+      <Section group="Controls" title="ColorSwatch round (spec 084)">
+        <ColorSwatch
+          variant="round"
+          label="Your colour"
+          onSelect={noop}
+          options={[
+            { color: 'honey', state: 'taken', initial: 'G', caption: 'Gabriel', accessibilityLabel: 'Honey, taken by Gabriel' },
+            { color: 'rose', state: 'selected', caption: 'Rose', accessibilityLabel: 'Rose' },
+            ...(['sky', 'mint', 'lilac', 'peach', 'pistachio', 'clay'] as const).map((color) => ({ color, state: 'free' as const, caption: color, accessibilityLabel: color })),
+          ]}
+        />
+      </Section>
+
+      <Section group="Controls" title="CodeInput (spec 084)">
+        <CodeInput label="Invite code" value="4829" onChange={noop} digitLabel={(n) => `Digit ${n}`} hint="Pasting the whole link works too." />
+        <CodeInput label="Invite code" value="123456" onChange={noop} digitLabel={(n) => `Digit ${n}`} warning="We can't find that code. Check the numbers or ask for the link." />
       </Section>
 
       <Section group="Display" title="StatusBanner">
