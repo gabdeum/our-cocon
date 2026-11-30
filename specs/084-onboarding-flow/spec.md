@@ -91,3 +91,4 @@ Léa taps "Join my family's Cocon", types 482 917, sees "The Martin Cocon · Gab
   - The settings, assistant, plan and invite steps move on without content until 085–088.
 - 2026-11-30: L187 done with it: Settings › Family has a "Family name" row (owner only; other members see the name). Name your Cocon's "change it any time in Settings" now holds.
 - 2026-11-30 (085): the Settings and join Settings steps are real (spec 085); Assistant, Plan and Invite still move on until 086–088.
+- 2026-11-30: the step bar (back, progress, Skip) stays fixed at the top while the step scrolls; the Cocon mark replaces the house on Welcome, in the Name your Cocon preview, and top right of the step bar when there's no Skip (Gabriel).

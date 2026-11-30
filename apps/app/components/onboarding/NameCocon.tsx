@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { IconTile, Text, TextField } from '@cocon/ui';
+import { Logo, Text, TextField } from '@cocon/ui';
 import { OnboardingFamilyName } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { OnboardingFrame } from './OnboardingFrame';
@@ -59,7 +59,9 @@ export function NameCocon({ position, initialFamily, displayName, onBack, onSubm
         </Text>
         <View className="gap-14 rounded-2xl bg-surface-soft p-18">
           <View className="flex-row items-center gap-12">
-            <IconTile icon="home" tone="honey" size="lg" />
+            <View aria-hidden className="h-control-lg w-control-lg items-center justify-center rounded-lg bg-surface-card">
+              <Logo size={32} />
+            </View>
             <View className="flex-1 gap-2">
               <Text size={22} weight="900">
                 {cocon}

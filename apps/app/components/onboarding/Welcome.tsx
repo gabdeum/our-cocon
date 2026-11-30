@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { Pressable, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Button, Icon, Link, Text, WelcomeHero } from '@cocon/ui';
+import { Button, Link, Logo, Text, WelcomeHero } from '@cocon/ui';
 import { strings } from '../../strings';
 
 const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -35,7 +35,7 @@ export function Welcome({ languageName, onLanguage, onCreate, onJoin, onSignIn }
       <View className="gap-24">
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-8">
-            <Icon name="home" size={28} color="olive" />
+            <Logo size={28} />
             <Text size={18} weight="900">
               {t.brand}
             </Text>

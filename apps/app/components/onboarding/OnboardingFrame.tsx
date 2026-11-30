@@ -1,7 +1,7 @@
 import { useContext, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Button, IconButton, Link, QuestionProgress, Text } from '@cocon/ui';
+import { Button, IconButton, Link, Logo, QuestionProgress, Text } from '@cocon/ui';
 import { strings } from '../../strings';
 
 const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -36,19 +36,19 @@ export function OnboardingFrame({ position, noOverline = false, overline, onBack
   const over = noOverline ? undefined : (overline ?? (position ? t.step(position.n, position.of) : undefined));
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-surface-page">
-      <ScrollView
-        className="flex-1"
-        keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-16 px-20 pb-16"
-        contentContainerStyle={{ paddingTop: insets.top + 16 }}
-      >
-        {position || onBack || onSkip ? (
-          <View className="min-h-control-md flex-row items-center gap-12">
-            {onBack ? <IconButton icon="back" label={t.back} variant="round" className="h-control-md w-control-md" onPress={onBack} /> : null}
-            {position ? <QuestionProgress thin count={position.of} current={position.n - 1} label={t.step(position.n, position.of)} /> : <View className="flex-1" />}
-            {onSkip ? <Link label={t.skip} onPress={onSkip} /> : null}
+      {/* The steps stay at the top while the content scrolls; Skip, or else the Cocon mark, top right. */}
+      <View className="min-h-control-md flex-row items-center gap-12 bg-surface-page px-20 pb-8" style={{ paddingTop: insets.top + 16 }}>
+        {onBack ? <IconButton icon="back" label={t.back} variant="round" className="h-control-md w-control-md" onPress={onBack} /> : null}
+        {position ? <QuestionProgress thin count={position.of} current={position.n - 1} label={t.step(position.n, position.of)} /> : <View className="flex-1" />}
+        {onSkip ? (
+          <Link label={t.skip} onPress={onSkip} />
+        ) : (
+          <View aria-hidden>
+            <Logo size={28} />
           </View>
-        ) : null}
+        )}
+      </View>
+      <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-16 px-20 pb-16 pt-8">
         <View className="gap-8">
           {over ? (
             <Text size={13} weight="900" color="ink-muted" uppercase>
