@@ -363,6 +363,15 @@ export const events = {
   founders_joined: z.strictObject({ places_left: z.int().min(0) }),
   founders_join_full: z.strictObject({}),
   founders_left: z.strictObject({ days_in_circle: z.int().min(0) }),
+  // Spec 081 (server events, sent by the notifier): a check-in created for a founder household,
+  // its sets as `feature.scenario` (keys only, never answers) and its questions before the closing
+  // one; or a household due one with no set left to ask.
+  checkin_created: z.strictObject({
+    sets: z.array(z.string().regex(/^[a-z_]{1,40}\.(heavy|light|lapsed|never_used)$/)).min(1).max(2),
+    question_count: z.int().min(1).max(5),
+    source: z.enum(['auto', 'override']),
+  }),
+  checkin_skipped_nothing_left: z.strictObject({}),
 } as const;
 
 export type EventName = keyof typeof events;

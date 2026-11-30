@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit --pretty false"
   },
   "dependencies": {
-    "@cocon/schemas": "workspace:*"
+    "@cocon/schemas": "workspace:*",
+    "zod": "^4.6.7"
   }
 }
