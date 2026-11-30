@@ -21,6 +21,9 @@ describe('gateRedirect', () => {
     expect(gateRedirect('noFamily', ['onboarding', 'about-you'])).toBeNull();
     expect(gateRedirect('noFamily', ['onboarding', 'name-cocon'])).toBeNull();
     expect(gateRedirect('noFamily', ['onboarding', 'join'])).toBeNull();
+    // Welcome's language pill (FR-008).
+    expect(gateRedirect('noFamily', ['settings', 'language'])).toBeNull();
+    expect(gateRedirect('noFamily', ['settings', 'family'])).toBe('/onboarding');
     // Steps after the family is made need one.
     expect(gateRedirect('noFamily', ['onboarding', 'settings'])).toBe('/onboarding');
     expect(gateRedirect('noFamily', ['join', '[token]'])).toBeNull();

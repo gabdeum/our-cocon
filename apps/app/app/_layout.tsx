@@ -283,6 +283,7 @@ export default function RootLayout() {
                   <Stack.Screen name="(tabs)" options={tier === 'expanded' ? { animation: 'none' } : undefined} />
                   <Stack.Screen name="welcome/index" />
                   <Stack.Screen name="welcome/family" options={presentation.stack} />
+                  <Stack.Screen name="onboarding" />
                   <Stack.Screen name="auth/callback" />
                   <Stack.Screen name="auth/confirm" />
                   <Stack.Screen name="join/[token]" />

@@ -85,6 +85,7 @@ export { CalendarHeader, type CalendarHeaderChip, type CalendarHeaderProps } fro
 export { ComingUpRow, MiniMonth, type ComingUpRowProps, type MiniMonthDay, type MiniMonthProps } from './components/MiniMonth';
 export { ColorSwatch, type ColorSwatchProps, type SwatchOption } from './components/ColorSwatch';
 export { CodeInput, type CodeInputProps } from './components/CodeInput';
+export { WelcomeHero } from './components/WelcomeHero';
 export { StatusBanner, Presence, AwakeChip, SuccessPanel } from './components/StatusBanner';
 export { StepCard, StepFootnote, StepRow, StepText, TimerRow, type StepTextPart, type TimerState } from './components/StepCard';
 export { CookTimerCard, TimerCard, type TimersScreenState } from './components/TimerCard';

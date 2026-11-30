@@ -136,3 +136,25 @@ revoke all on function public.set_onboarding_step(text, boolean), public.create_
   public.rename_family(text) from public, anon;
 grant execute on function public.set_onboarding_step(text, boolean), public.create_family(text, text, public.member_color),
   public.rename_family(text) to authenticated;
+
+-- The invite card (OC-Onboarding-JoinCode): who's already in, first names and colours only, in join
+-- order (spec 086 FR-005 returns the same for a code). Account and managed members.
+create or replace function public.invite_status(token text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  inv public.invites;
+begin
+  inv := public._open_invite(token);
+  if inv.id is null then
+    return jsonb_build_object('status', 'expired');
+  end if;
+  return jsonb_strip_nulls(jsonb_build_object(
+    'status', 'valid',
+    'family_name', (select name from public.families where id = inv.family_id),
+    'inviter_name', (select display_name from public.members where user_id = inv.created_by),
+    'member_name', (select display_name from public.members where id = inv.member_id),
+    'members', (select coalesce(jsonb_agg(jsonb_build_object('name', split_part(m.display_name, ' ', 1), 'color', m.color) order by m.joined_at, m.created_at), '[]'::jsonb)
+                from public.members m where m.family_id = inv.family_id)
+  ));
+end;
+$$;

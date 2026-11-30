@@ -1,0 +1,163 @@
+// Spec 084: the onboarding screens. About you (FR-003, FR-004, FR-004b, FR-004c), Name your Cocon
+// (US1.2, FR-005), Join (US2.1, US3) and Welcome.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { AboutYou } from './AboutYou';
+import { JoinCode } from './JoinCode';
+import { NameCocon } from './NameCocon';
+import { Welcome } from './Welcome';
+import { fakeApi, flush } from '../../test/fakes';
+import { expectAccessible } from '../../test/axe';
+
+afterEach(cleanup);
+
+const token = 'a'.repeat(43);
+
+describe('Welcome', () => {
+  it('offers both paths, sign-in and the language (FR-008, FR-009)', async () => {
+    const props = { languageName: 'English', onLanguage: vi.fn(), onCreate: vi.fn(), onJoin: vi.fn(), onSignIn: vi.fn() };
+    const { container } = render(<Welcome {...props} />);
+    expect(screen.getByRole('heading', { name: "Your family's recipes, groceries and plans, in one cosy place." })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Create our Cocon' }));
+    fireEvent.click(screen.getByRole('button', { name: "Join my family's Cocon" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Language: English. Change language' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(props.onCreate).toHaveBeenCalled();
+    expect(props.onJoin).toHaveBeenCalled();
+    expect(props.onLanguage).toHaveBeenCalled();
+    expect(props.onSignIn).toHaveBeenCalled();
+    await expectAccessible(container);
+  });
+});
+
+describe('About you', () => {
+  it('create: step 1 of 6, all 8 colours free, the first picked, name required', async () => {
+    const onSubmit = vi.fn().mockResolvedValue('ok');
+    const { container } = render(<AboutYou kind="create" position={{ n: 1, of: 6 }} initialName="" initialColour={null} others={[]} onBack={vi.fn()} onSubmit={onSubmit} />);
+    expect(screen.getByText('Step 1 of 6')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'What should your family call you?' })).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(8);
+    expect(screen.getByRole('radio', { name: 'Honey' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await flush();
+    expect(screen.getByText("Add your name so your family knows it's you.")).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Your first name'), { target: { value: 'Gabriel' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Sky' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await flush();
+    expect(onSubmit).toHaveBeenCalledWith('Gabriel', 'sky', { wasPreselected: false, freeCount: 8 });
+    await expectAccessible(container);
+  });
+
+  it("join: colours others have show their name and can't be picked; the first free one is picked", () => {
+    render(
+      <AboutYou
+        kind="join"
+        position={{ n: 2, of: 4 }}
+        initialName="Léa"
+        initialColour="honey"
+        others={[
+          { color: 'honey', name: 'Gabriel' },
+          { color: 'peach', name: 'Marie' },
+        ]}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('6 of 8 free')).toBeTruthy();
+    const taken = screen.getByRole('radio', { name: 'Peach, taken by Marie' });
+    expect(taken.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'Rose' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText('Colours with a letter are taken, so everyone stays easy to tell apart in the calendar.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  });
+
+  it('every colour is pickable once all 8 are taken (FR-004b)', () => {
+    const others = (['honey', 'rose', 'sky', 'mint', 'lilac', 'peach', 'pistachio', 'clay'] as const).map((color) => ({ color, name: 'X' }));
+    render(<AboutYou kind="join" position={{ n: 2, of: 4 }} initialName="Léa" initialColour="honey" others={others} onSubmit={vi.fn()} />);
+    expect(screen.getByText('All colours are taken, so pick any. Your initial keeps you apart.')).toBeTruthy();
+    expect(screen.getAllByRole('radio').every((r) => r.getAttribute('aria-disabled') !== 'true')).toBe(true);
+  });
+
+  it('stays on the screen when the colour was just taken (FR-004c)', async () => {
+    const onSubmit = vi.fn().mockResolvedValue('color_taken');
+    render(<AboutYou kind="join" position={{ n: 2, of: 4 }} initialName="Léa" initialColour="rose" others={[]} onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await flush();
+    expect(screen.getByRole('alert').textContent).toBe('Someone just picked that colour. Choose another.');
+    expect((screen.getByLabelText('Your first name') as HTMLInputElement).value).toBe('Léa');
+  });
+});
+
+describe('Name your Cocon', () => {
+  it('names the button and preview as you type, "Our Cocon" when empty (US1.2, FR-005)', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<NameCocon position={{ n: 2, of: 6 }} initialFamily="" displayName="Gabriel" onBack={vi.fn()} onSubmit={onSubmit} />);
+    expect(screen.getByRole('button', { name: 'Create Our Cocon' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Family name'), { target: { value: 'Martin' } });
+    expect(screen.getByText('The Martin Cocon')).toBeTruthy();
+    expect(screen.getByText('“Gabriel invited you to join The Martin Cocon on Our Cocon.”')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Create The Martin Cocon' }));
+    await flush();
+    expect(onSubmit).toHaveBeenCalledWith('The Martin Cocon', true);
+  });
+
+  it('keeps what was typed when saving fails', async () => {
+    render(<NameCocon position={{ n: 2, of: 6 }} initialFamily="Martin" displayName="Gabriel" onBack={vi.fn()} onSubmit={vi.fn().mockResolvedValue(false)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create The Martin Cocon' }));
+    await flush();
+    expect(screen.getByRole('alert').textContent).toBe("Couldn't save. Check your connection and try again.");
+    expect((screen.getByLabelText('Family name') as HTMLInputElement).value).toBe('Martin');
+  });
+});
+
+describe('Join', () => {
+  const found = {
+    status: 'valid' as const,
+    family_name: 'The Martin Cocon',
+    inviter_name: 'Gabriel',
+    members: [
+      { name: 'Gabriel', color: 'honey' as const },
+      { name: 'Marie', color: 'peach' as const },
+    ],
+  };
+
+  it('shows the invite card straight away from a link (US3)', async () => {
+    const api = fakeApi({ inviteStatus: vi.fn().mockResolvedValue({ ok: true, data: found }) });
+    const onJoin = vi.fn().mockResolvedValue(null);
+    const { container } = render(<JoinCode initialToken={token} position={{ n: 1, of: 4 }} api={api} onBack={vi.fn()} onJoin={onJoin} />);
+    await flush();
+    expect(screen.getByText('The Martin Cocon')).toBeTruthy();
+    expect(screen.getByText('Gabriel invited you · 2 members')).toBeTruthy();
+    expect(screen.getByText('Gabriel and Marie')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Join The Martin Cocon' }));
+    await flush();
+    expect(onJoin).toHaveBeenCalledWith(token, found);
+    await expectAccessible(container);
+  });
+
+  it('finds the invite from a pasted link (US2.1)', async () => {
+    const api = fakeApi({ inviteStatus: vi.fn().mockResolvedValue({ ok: true, data: found }) });
+    render(<JoinCode initialToken={null} position={{ n: 1, of: 4 }} api={api} onBack={vi.fn()} onJoin={vi.fn()} />);
+    expect(screen.getByText('No code? Ask whoever invited you to resend it')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Digit 1'), { target: { value: `https://app.ourcocon.com/join/${token}` } });
+    await flush();
+    expect(api.inviteStatus).toHaveBeenCalledWith(token);
+    expect(screen.getByText('Invite found', { exact: false })).toBeTruthy();
+  });
+
+  it('says an old link has expired, with no card', async () => {
+    const api = fakeApi({ inviteStatus: vi.fn().mockResolvedValue({ ok: true, data: { status: 'expired' } }) });
+    render(<JoinCode initialToken={token} position={{ n: 1, of: 4 }} api={api} onBack={vi.fn()} onJoin={vi.fn()} />);
+    await flush();
+    expect(screen.getByRole('alert').textContent).toContain('This invite has expired. Ask for a new one.');
+    expect(screen.queryByText('Invite found', { exact: false })).toBeNull();
+  });
+
+  it('reads "Join as James?" for a managed member\'s invite', async () => {
+    const api = fakeApi({ inviteStatus: vi.fn().mockResolvedValue({ ok: true, data: { ...found, member_name: 'James' } }) });
+    render(<JoinCode initialToken={token} position={{ n: 1, of: 4 }} api={api} onBack={vi.fn()} onJoin={vi.fn()} />);
+    await flush();
+    expect(screen.getByText('Join as James?')).toBeTruthy();
+  });
+});

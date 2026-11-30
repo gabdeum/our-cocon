@@ -16,13 +16,6 @@ export const SignInMethod = z.enum(['email', 'google', 'apple']);
 export type MemberRole = z.infer<typeof MemberRole>;
 export type SignInMethod = z.infer<typeof SignInMethod>;
 
-/** What invite_status returns. `member_name`: the link is for that member without the app (spec 033 FR-006). */
-export const InviteStatus = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('valid'), family_name: z.string(), inviter_name: z.string(), member_name: z.string().optional() }),
-  z.object({ status: z.literal('expired') }),
-]);
-export type InviteStatus = z.infer<typeof InviteStatus>;
-
 /** What accept_invite returns; `days_since_added` when the account was linked to a member without the app. */
 export const InviteAccepted = z.object({ days_since_sent: z.int().min(0), days_since_added: z.int().min(0).optional() });
 export type InviteAccepted = z.infer<typeof InviteAccepted>;
@@ -39,6 +32,31 @@ export type MemberColor = z.infer<typeof MemberColor>;
 export function nextMemberColor(taken: readonly MemberColor[]): MemberColor {
   return MEMBER_COLORS.find((c) => !taken.includes(c)) ?? MEMBER_COLORS[taken.length % MEMBER_COLORS.length] ?? 'honey';
 }
+
+/** A member on the invite card (spec 084): first name and colour only. */
+export const InviteMember = z.object({ name: z.string(), color: MemberColor });
+export type InviteMember = z.infer<typeof InviteMember>;
+
+/**
+ * What invite_status returns. `member_name`: the link is for that member without the app (spec 033
+ * FR-006). `members`: who's already in, in join order (spec 084's invite card).
+ */
+export const InviteStatus = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('valid'),
+    family_name: z.string(),
+    inviter_name: z.string(),
+    member_name: z.string().optional(),
+    members: z.array(InviteMember).default([]),
+  }),
+  z.object({ status: z.literal('expired') }),
+]);
+export type InviteStatus = z.infer<typeof InviteStatus>;
+
+/** Spec 084 FR-004, FR-005: names typed during onboarding (the database allows up to 40 and 60). */
+export const OnboardingName = z.string().trim().min(1).max(30);
+export const OnboardingFamilyName = z.string().trim().max(30);
+
 
 /** Spec 033 FR-001: account members signed in; managed members have no account. */
 export type MemberKind = 'account' | 'managed';

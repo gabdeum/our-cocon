@@ -1,0 +1,78 @@
+import { useContext, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { Button, IconButton, Link, QuestionProgress, Text } from '@cocon/ui';
+import { strings } from '../../strings';
+
+const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
+const t = strings.onboarding;
+
+export interface OnboardingFrameProps {
+  /** "Step 3 of 6"; the progress bar and overline are left out without it (Welcome, You're in). */
+  position?: { n: number; of: number } | null;
+  /** The overline with "· Optional" (Assistant, Plan), or "Last step · Optional". */
+  overline?: string;
+  onBack?: () => void;
+  onSkip?: () => void;
+  title: string;
+  lead?: string;
+  children?: ReactNode;
+  main: { label: string; onPress: () => void; busy?: boolean; inactive?: boolean; icon?: 'plus' | 'share' | 'link' };
+  secondary?: { label: string; onPress: () => void };
+  /** A line under the main button that isn't an action (Join's "No code? …"). */
+  note?: string;
+}
+
+/**
+ * The frame every onboarding step shares (OC-Onboarding.md › Shared frame): round back button and
+ * progress bar, optional Skip; overline, title 28/900 and lead; the step's content scrolls; the main
+ * button stays pinned at the bottom with its text button under it. No tab bar, no app header.
+ */
+export function OnboardingFrame({ position, overline, onBack, onSkip, title, lead, children, main, secondary, note }: OnboardingFrameProps) {
+  // Outside a SafeAreaProvider (tests): no insets.
+  const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
+  const over = overline ?? (position ? t.step(position.n, position.of) : undefined);
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-surface-page">
+      <ScrollView
+        className="flex-1"
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="gap-16 px-20 pb-16"
+        contentContainerStyle={{ paddingTop: insets.top + 16 }}
+      >
+        {position || onBack || onSkip ? (
+          <View className="min-h-control-md flex-row items-center gap-12">
+            {onBack ? <IconButton icon="back" label={t.back} variant="round" className="h-control-md w-control-md" onPress={onBack} /> : null}
+            {position ? <QuestionProgress thin count={position.of} current={position.n - 1} label={t.step(position.n, position.of)} /> : <View className="flex-1" />}
+            {onSkip ? <Link label={t.skip} onPress={onSkip} /> : null}
+          </View>
+        ) : null}
+        <View className="gap-8">
+          {over ? (
+            <Text size={13} weight="900" color="ink-muted" uppercase>
+              {over}
+            </Text>
+          ) : null}
+          <Text variant="displayLg" role="heading" aria-level={1}>
+            {title}
+          </Text>
+          {lead ? (
+            <Text size={16} weight="600" color="ink-muted">
+              {lead}
+            </Text>
+          ) : null}
+        </View>
+        {children}
+      </ScrollView>
+      <View className="gap-4 px-20 pt-8" style={{ paddingBottom: insets.bottom + 28 }}>
+        <Button label={main.label} variant="ink" block icon={main.icon} busy={main.busy} busyLabel={t.saving} inactive={main.inactive} onPress={main.onPress} />
+        {secondary ? <Link label={secondary.label} className="self-center" onPress={secondary.onPress} /> : null}
+        {note ? (
+          <Text size={15} weight="700" color="ink-muted" align="center" className="py-12">
+            {note}
+          </Text>
+        ) : null}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}

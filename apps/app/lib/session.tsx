@@ -190,10 +190,13 @@ export function gateRedirect(
     }
     case 'noFamily':
       if (first === 'join' || first === 'auth' || first === 'r' || first === 'e' || first === 'oauth') return null;
+      // Welcome's language pill (spec 084 FR-008) opens the Language page.
+      if (first === 'settings' && second === 'language') return null;
       return first === 'onboarding' && BEFORE_FAMILY.has(second) ? null : '/onboarding';
     case 'ready':
       if (resumeStep) {
         if (first === 'onboarding' || first === 'join' || first === 'auth' || first === 'oauth') return null;
+        if (first === 'settings' && second === 'language') return null;
         return `/onboarding/${resumeStep}`;
       }
       return first === 'welcome' || first === 'onboarding' ? '/' : null;
