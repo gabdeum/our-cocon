@@ -97,7 +97,7 @@ The specs inside each PR:
   - `lib/device-defaults.ts` and its tests (en-US, en-GB, fr-FR, de-DE, en-AU, detection throws).
   - The Settings and JoinSettings steps, saved in one call through a new RPC `save_onboarding_settings` (member's calendar settings, language, the family's units and store profile).
   - Events.
-- [ ] **086 Invites with a code, valid 24 hours.** Depends on 084.
+- [x] **086 Invites with a code, valid 24 hours** (PR B: https://github.com/gabdeum/our-cocon/pull/152, branch `086-088-onboarding-steps`, base `084-085-onboarding-flow`, draft until 088). Decisions: `create_invite` kept and now returns the family invite (many tests use it); wrong codes counted per email hash (survives account deletion) plus a global brake of 100 a minute; stopped codes read "not found", expired ones for 7 days only, first names only; the QR is drawn from `qrcode` + `react-native-svg` (`react-native-qrcode-svg` ships JSX the tests can't load); `invite_shared` has `source` (Q8); per-IP limit is 032-later L2. Security review: no High; Mediums fixed.
   - **Migration (Q4):** `code`, stored token, multi-use family invite, `revoke_invite`, `current_invite`, `lookup_invite(code)`, the failure table and its rate limit. SQL tests with a fake clock and the rate limit.
   - **Components:** `CodeInput` (6 boxes, paste fills them all, a pasted link works) and `InviteQr` (`react-native-qrcode-svg`).
   - **Screens:** the Invite step, the JoinCode lookup and its error states, the Settings › Family invite sheet and revoke, and `lib/invite.ts` updated.
