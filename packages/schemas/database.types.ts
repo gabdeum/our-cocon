@@ -929,14 +929,14 @@ isOneToOne: false
                   ]
                 },"reminders": {
                   Row: {
-                    "assignee_id": string | null,"completed_at": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"due_at": string,"family_id": string,"has_time": boolean,"id": string,"next_due_at": string | null,"notes": string | null,"repeat_from": string | null,"repeat_rule": Json | null,"rollover": string,"snoozed_until": string | null,"source": string,"title": string,"updated_at": string,"updated_by": string | null
+                    "assignee_id": string | null,"completed_at": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"due_at": string,"family_id": string,"has_time": boolean,"id": string,"kind": string,"next_due_at": string | null,"notes": string | null,"repeat_from": string | null,"repeat_rule": Json | null,"rollover": string,"snoozed_until": string | null,"source": string,"survey_instance_id": string | null,"title": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"due_at": string,"family_id": string,"has_time": boolean,"id"?: string,"next_due_at"?: string | null,"notes"?: string | null,"repeat_from"?: string | null,"repeat_rule"?: Json | null,"rollover": string,"snoozed_until"?: string | null,"source"?: string,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"due_at": string,"family_id": string,"has_time": boolean,"id"?: string,"kind"?: string,"next_due_at"?: string | null,"notes"?: string | null,"repeat_from"?: string | null,"repeat_rule"?: Json | null,"rollover": string,"snoozed_until"?: string | null,"source"?: string,"survey_instance_id"?: string | null,"title": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"due_at"?: string,"family_id"?: string,"has_time"?: boolean,"id"?: string,"next_due_at"?: string | null,"notes"?: string | null,"repeat_from"?: string | null,"repeat_rule"?: Json | null,"rollover"?: string,"snoozed_until"?: string | null,"source"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"due_at"?: string,"family_id"?: string,"has_time"?: boolean,"id"?: string,"kind"?: string,"next_due_at"?: string | null,"notes"?: string | null,"repeat_from"?: string | null,"repeat_rule"?: Json | null,"rollover"?: string,"snoozed_until"?: string | null,"source"?: string,"survey_instance_id"?: string | null,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -950,6 +950,12 @@ isOneToOne: false
       columns: ["family_id"]
 isOneToOne: false
       referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_survey_instance_id_fkey"
+      columns: ["survey_instance_id"]
+isOneToOne: false
+      referencedRelation: "survey_instances"
       referencedColumns: ["id"]
     }
                   ]
@@ -1027,14 +1033,14 @@ isOneToOne: false
                   ]
                 },"survey_instances": {
                   Row: {
-                    "created_at": string,"expires_at": string,"family_id": string,"id": string,"sets": NonNullable<Json>,"snapshot": NonNullable<Json>,"source": string,"status": string
+                    "created_at": string,"expires_at": string,"family_id": string,"first_completed_at": string | null,"first_completed_by": string | null,"id": string,"sets": NonNullable<Json>,"snapshot": NonNullable<Json>,"source": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"expires_at"?: string,"family_id": string,"id"?: string,"sets": NonNullable<Json>,"snapshot": NonNullable<Json>,"source"?: string,"status"?: string
+                    "created_at"?: string,"expires_at"?: string,"family_id": string,"first_completed_at"?: string | null,"first_completed_by"?: string | null,"id"?: string,"sets": NonNullable<Json>,"snapshot": NonNullable<Json>,"source"?: string,"status"?: string
                   }
                   Update: {
-                    "created_at"?: string,"expires_at"?: string,"family_id"?: string,"id"?: string,"sets"?: NonNullable<Json>,"snapshot"?: NonNullable<Json>,"source"?: string,"status"?: string
+                    "created_at"?: string,"expires_at"?: string,"family_id"?: string,"first_completed_at"?: string | null,"first_completed_by"?: string | null,"id"?: string,"sets"?: NonNullable<Json>,"snapshot"?: NonNullable<Json>,"source"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -1043,6 +1049,58 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "families"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "survey_instances_first_completed_by_fkey"
+      columns: ["first_completed_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"survey_recipients": {
+                  Row: {
+                    "completed_at": string | null,"emailed_at": string | null,"family_id": string,"followed_up_at": string | null,"instance_id": string,"member_id": string,"pushed_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string | null,"emailed_at"?: string | null,"family_id": string,"followed_up_at"?: string | null,"instance_id": string,"member_id": string,"pushed_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "completed_at"?: string | null,"emailed_at"?: string | null,"family_id"?: string,"followed_up_at"?: string | null,"instance_id"?: string,"member_id"?: string,"pushed_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "survey_recipients_instance_id_family_id_fkey"
+      columns: ["instance_id","family_id"]
+isOneToOne: false
+      referencedRelation: "survey_instances"
+      referencedColumns: ["id","family_id"]
+    },{
+      foreignKeyName: "survey_recipients_member_id_family_id_fkey"
+      columns: ["member_id","family_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id","family_id"]
+    }
+                  ]
+                },"survey_responses": {
+                  Row: {
+                    "answered_at": string,"family_id": string,"instance_id": string,"member_id": string,"question_id": string,"value": Json | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string,"family_id": string,"instance_id": string,"member_id": string,"question_id": string,"value"?: Json | null
+                  }
+                  Update: {
+                    "answered_at"?: string,"family_id"?: string,"instance_id"?: string,"member_id"?: string,"question_id"?: string,"value"?: Json | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "survey_responses_instance_id_member_id_fkey"
+      columns: ["instance_id","member_id"]
+isOneToOne: false
+      referencedRelation: "survey_recipients"
+      referencedColumns: ["instance_id","member_id"]
     }
                   ]
                 }
@@ -1084,6 +1142,12 @@ isOneToOne: false
 "_assistant_for_redirects":
 { Args: { "uris": string }; Returns: string
                            },
+"_checkin_answer_ok":
+{ Args: { "q": Json,"v": Json }; Returns: boolean
+                           },
+"_close_my_checkin_reminder":
+{ Args: { "p_done": boolean,"p_instance": string,"p_member": string }; Returns: undefined
+                           },
 "_created_event":
 { Args: { "eid": string }; Returns: boolean
                            },
@@ -1103,6 +1167,9 @@ isOneToOne: false
                            },
 "_family_today":
 { Args: { "fam": string }; Returns: string
+                           },
+"_finish_survey_instance":
+{ Args: { "p_instance": string }; Returns: undefined
                            },
 "_fold":
 { Args: { "t": string }; Returns: string
@@ -1206,6 +1273,23 @@ isOneToOne: false
 "_my_away_time_zone":
 { Args: { "p_family": string }; Returns: string
                            },
+"_my_checkin":
+{ Args: { "p_instance": string }; Returns: {
+              "completed_at": string | null,
+"emailed_at": string | null,
+"family_id": string,
+"followed_up_at": string | null,
+"instance_id": string,
+"member_id": string,
+"pushed_at": string | null,
+"status": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "survey_recipients"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "_my_member_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1245,7 +1329,7 @@ isOneToOne: false
                            },
 "_reminder_state":
 { Args: { "p_family": string,"p_now": string,"p_tz": string }; Returns: {
-              "assignee_id": string,"created_at": string,"created_by": string,"due_at": string,"due_on": string,"has_time": boolean,"id": string,"late_days": number,"late_from": string,"late_hours": number,"next_due_at": string,"notes": string,"on_home": boolean,"repeat_from": string,"repeat_rule": Json,"rollover": string,"section": string,"snoozed": boolean,"snoozed_until": string,"sort_at": string,"source": string,"title": string,"updated_at": string
+              "assignee_id": string,"created_at": string,"created_by": string,"due_at": string,"due_on": string,"has_time": boolean,"id": string,"kind": string,"late_days": number,"late_from": string,"late_hours": number,"next_due_at": string,"notes": string,"on_home": boolean,"repeat_from": string,"repeat_rule": Json,"rollover": string,"section": string,"snoozed": boolean,"snoozed_until": string,"sort_at": string,"source": string,"survey_instance_id": string,"title": string,"updated_at": string
             }[]
                            },
 "_reminder_time_zone":
@@ -1346,6 +1430,11 @@ isOneToOne: false
 "checkin_due_families":
 { Args: { "p_now": string }; Returns: {
               "family_id": string,"time_zone": string,"today": string
+            }[]
+                           },
+"checkin_push_candidates":
+{ Args: { "p_now": string }; Returns: {
+              "due_at": string,"expires_at": string,"family_id": string,"instance_id": string,"kind": string,"member_id": string,"snapshot": Json,"time_zone": string
             }[]
                            },
 "claim_home_time_zone":
@@ -1488,6 +1577,9 @@ isOneToOne: false
 "request_source":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"save_checkin_answer":
+{ Args: { "p_instance": string,"p_question": string,"p_value": Json }; Returns: undefined
+                           },
 "save_event":
 { Args: { "p_event": Json,"p_id"?: string,"p_members": Json,"p_surprise"?: Json }; Returns: string
                            },
@@ -1560,8 +1652,14 @@ isOneToOne: false
 "shared_recipe":
 { Args: { "p_token": string }; Returns: Json
                            },
+"skip_checkin":
+{ Args: { "p_instance": string }; Returns: undefined
+                           },
 "split_event":
 { Args: { "p_before": Json,"p_event": Json,"p_from": string,"p_id": string,"p_members": Json,"p_surprise"?: Json }; Returns: string
+                           },
+"submit_checkin":
+{ Args: { "p_instance": string }; Returns: boolean
                            },
 "suggest_event_titles":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: {
@@ -1617,6 +1715,9 @@ isOneToOne: false
                            },
 "unregister_push_device":
 { Args: { "p_device_id": string }; Returns: undefined
+                           },
+"unskip_checkin":
+{ Args: { "p_instance": string }; Returns: undefined
                            }
           }
           Enums: {

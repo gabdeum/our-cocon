@@ -181,6 +181,8 @@ export function placedReminder(fields: Partial<PlacedReminder>): PlacedReminder 
     on_home: true,
     sort_at: due_at,
     snoozed: false,
+    kind: 'task',
+    survey_instance_id: null,
     ...fields,
   };
 }

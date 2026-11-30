@@ -8,9 +8,9 @@ A household app for families, run from the app or from any AI assistant through 
 | --- | --- |
 | `pnpm dev` | Local Supabase (CLI) + Expo web + MCP server |
 | `pnpm dev:phone` | Same, served to the development build on an iPhone (same, trusted Wi-Fi; Expo Go can't do notifications) |
-| `pnpm check` | Lint, type check and tests for changed packages. Run before saying a task is done |
+| `pnpm check` | Lint, type check and tests for changed packages. Don't run it during spec builds: CI does (see Workflow) |
 | `pnpm test <path>` | Tests for one file or folder while iterating |
-| `pnpm test:all` | Full suite, once before opening a PR (CI runs it too) |
+| `pnpm test:all` | Full suite. CI runs it on every push; don't run it locally |
 | `pnpm db:new <name>` · `pnpm db:types` | New migration · regenerate DB types |
 | `pnpm theme` | Regenerate the theme from `design/system/tokens.json` |
 | `pnpm translations` | Page on localhost to read and edit every string in every language, and the ingredient catalog (writes the files; nothing is committed) |
@@ -57,7 +57,7 @@ The web app ships through the server (`docs/operations.md`). The iPhone app ship
 ## Workflow
 
 - One spec per session: run `/build-spec NNN` in plan mode, wait for approval, then build.
-- Done means `pnpm check` passes, the spec's Changelog is updated, the PR lists new events, and the PR and final message end with "How to test on dev" (any restart, migration or reset needed first, then the steps; see the `build-spec` skill).
+- Done means CI is green on the PR (no local `pnpm check`: it takes 10+ minutes and runs out of memory here; fix failures from `gh run view --log-failed` and push again), the spec's Changelog is updated, the PR lists new events, and the PR and final message end with "How to test on dev" (any restart, migration or reset needed first, then the steps; see the `build-spec` skill).
 - Changes touching auth, RLS, share links, the MCP server or user data: run the `security-reviewer` subagent before finishing.
 - Use subagents (Explore, `reviewer`) for broad searches and reviews to keep this session small.
 - Product questions are decided (specs/README.md). Ask only if something truly isn't covered.

@@ -19,6 +19,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placehol
   size?: 'md' | 'sm' | 'title';
   /** Read by screen readers only: rows whose design labels them by place (OC-EditIngredients). */
   labelHidden?: boolean;
+  /** Spec 082: the check-in's long answer, min 140 tall, growing to 6 lines then scrolling. */
+  tall?: boolean;
   /** Inside a white card (OC-CalAddMore's surprise card): the input takes the page's cream. */
   onCard?: boolean;
   className?: string;
@@ -39,7 +41,7 @@ export function FieldWarning({ text, nativeID }: { text: string; nativeID?: stri
 }
 
 /** Labelled input with a hint and a friendly warning (TextField README). `multiline` is the textarea. */
-export function TextField({ label, optionalLabel, hint, counter, warning, size = 'md', labelHidden, multiline, onCard, className, onFocus, onBlur, ref, ...props }: TextFieldProps) {
+export function TextField({ label, optionalLabel, hint, counter, warning, size = 'md', labelHidden, multiline, tall, onCard, className, onFocus, onBlur, ref, ...props }: TextFieldProps) {
   const colors = useThemeColors();
   const [focused, setFocused] = useState(false);
   const hintId = useId();
@@ -80,7 +82,7 @@ export function TextField({ label, optionalLabel, hint, counter, warning, size =
         }}
         className={cn(
           'w-full border-2 web:outline-none',
-          multiline ? 'min-h-[76px] rounded-lg px-16 py-12' : sm ? 'h-[46px] rounded-[12px] px-12' : size === 'title' ? 'h-[56px] rounded-lg px-16' : 'h-control-lg rounded-lg px-16',
+          multiline ? cn(tall ? 'max-h-[164px] min-h-[140px]' : 'min-h-[76px]', 'rounded-lg px-16 py-12') : sm ? 'h-[46px] rounded-[12px] px-12' : size === 'title' ? 'h-[56px] rounded-lg px-16' : 'h-control-lg rounded-lg px-16',
           warning ? 'border-warn-border bg-warn-soft text-warn' : cn(onCard ? 'bg-surface-page text-ink' : 'bg-surface-card text-ink', focused ? 'border-olive' : 'border-line-strong'),
         )}
         style={text}

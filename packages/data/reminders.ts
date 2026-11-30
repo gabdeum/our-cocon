@@ -30,6 +30,9 @@ const Stored = z.object({
   created_by: z.uuid().nullable(),
   created_at: Instant,
   updated_at: Instant,
+  /** Spec 082: a family check-in (opens its form; it can't be ticked), else a task. */
+  kind: z.enum(['task', 'checkin']).default('task'),
+  survey_instance_id: z.uuid().nullable().default(null),
 });
 export type StoredReminder = z.infer<typeof Stored>;
 
@@ -75,7 +78,7 @@ const CATCH_UP_AT_ONCE = 10;
 const PAGE = 20;
 /** Overdue and Today show up to 50 on the first call (FR-012). */
 const FIRST_PAGE = 50;
-const STORED = 'id, title, notes, assignee_id, due_at, has_time, repeat_rule, repeat_from, next_due_at, rollover, snoozed_until, source, created_by, created_at, updated_at';
+const STORED = 'id, title, notes, assignee_id, due_at, has_time, repeat_rule, repeat_from, next_due_at, rollover, snoozed_until, source, created_by, created_at, updated_at, kind, survey_instance_id';
 const Cursor = z.tuple([Instant, z.uuid()]);
 
 function cursorOf(r: PlacedReminder): string {
@@ -358,7 +361,8 @@ export async function loadRemindersDoneToday(client: Pick<Db, 'from'>, tz: strin
   const since = zonedInstant(todayIn(zone, now), '00:00', zone).toISOString();
   const [occurrences, oneOffs] = await Promise.all([
     client.from('reminder_occurrences').select('reminder_id, due_at, closed_at').eq('status', 'done').gte('closed_at', since).order('closed_at', { ascending: false }).limit(DONE_AT_ONCE),
-    client.from('reminders').select(`${STORED}, completed_at`).gte('completed_at', since).is('repeat_rule', null).is('deleted_at', null).order('completed_at', { ascending: false }).limit(DONE_AT_ONCE),
+    // Spec 082: a sent check-in isn't a done task.
+    client.from('reminders').select(`${STORED}, completed_at`).gte('completed_at', since).is('repeat_rule', null).is('deleted_at', null).eq('kind', 'task').order('completed_at', { ascending: false }).limit(DONE_AT_ONCE),
   ]);
   if (occurrences.error) throw occurrences.error;
   if (oneOffs.error) throw oneOffs.error;

@@ -5,6 +5,7 @@ import { hasOpenReminders, loadRemindersHome } from '@cocon/data';
 import { useOnline } from '../../lib/online';
 import { useReminderActions, useReminderContext } from '../../lib/reminder-actions';
 import { FETCH_ON_OPEN, freshReminders, remindersExistKey, remindersHomeKey } from '../../lib/reminders';
+import { CheckinReminderRow } from '../checkin/CheckinReminderRow';
 import { ReminderDrawerHost, type OpenDrawer } from './ReminderDrawerHost';
 import { RemindersCard } from './RemindersCard';
 
@@ -49,6 +50,7 @@ export function HomeReminders() {
         onOpen={(row) => setDrawer({ row, source: 'home' })}
         onAdd={() => go('/reminders/new')}
         onSeeAll={() => go('/reminders')}
+        renderCheckin={(row, last) => <CheckinReminderRow row={row} today={ctx.today} tz={ctx.tz} use24h={ctx.use24h} readOnly={!online} last={last} />}
       />
       {drawer ? <ReminderDrawerHost open={drawer} ctx={ctx} actions={actions} onClose={() => setDrawer(null)} /> : null}
     </>

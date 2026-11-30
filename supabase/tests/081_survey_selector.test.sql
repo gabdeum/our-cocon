@@ -72,7 +72,9 @@ select is(pg_temp.due('demanges', '2026-12-16 09:00Z'), true, 'the next day, aga
 select public.mark_survey_checked(pg_temp.id('demanges'), '2026-12-14');
 select is((select checked_on from public.survey_checks where family_id = pg_temp.id('demanges')), '2026-12-15'::date, 'an older day never moves it back');
 
--- FR-009: a check-in, open for 7 days.
+-- FR-009: a check-in, open for 7 days, made by the notifier (the service role, nobody signed in).
+select pg_temp.login(null, 'service_role');
+reset role;
 insert into ids select 'first', public.create_survey_instance(pg_temp.id('demanges'), pg_temp.set('recipes', 'heavy', 1), '{"sets": []}', 'auto', '2026-12-16 09:00Z');
 select results_eq($$ select status, source, expires_at from public.survey_instances where id = pg_temp.id('first') $$,
   $$ values ('open', 'auto', '2026-12-23 09:00Z'::timestamptz) $$, 'open, from the selector, for 7 days');

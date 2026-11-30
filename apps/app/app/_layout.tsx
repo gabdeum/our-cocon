@@ -305,6 +305,7 @@ export default function RootLayout() {
                   <Stack.Screen name="calendar/[id]/index" options={card(presentation.stack)} />
                   <Stack.Screen name="calendar/[id]/edit" options={presentation.sheet} />
                   <Stack.Screen name="calendar/[id]/share" options={presentation.sheet} />
+                  <Stack.Screen name="checkin/[instanceId]" options={card(presentation.fullScreen)} />
                   <Stack.Screen name="reminders/index" options={railPage} />
                   <Stack.Screen name="reminders/new" options={presentation.sheet} />
                   <Stack.Screen name="reminders/[id]/edit" options={presentation.sheet} />

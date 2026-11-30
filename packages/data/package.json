@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@cocon/calendar": "workspace:*",
+    "@cocon/feedback": "workspace:*",
     "@cocon/quantity": "workspace:*",
     "@cocon/reminders": "workspace:*",
     "@cocon/schemas": "workspace:*",

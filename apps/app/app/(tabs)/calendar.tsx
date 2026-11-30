@@ -5,8 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import { loadCalendarSettings, loadEvents, loadRemindersDoneToday, loadRemindersInRange, type PlacedReminder } from '@cocon/data';
 import { addDays, dateLabel, todayIn } from '@cocon/calendar';
 import { CalendarScreen } from '../../components/calendar/CalendarScreen';
+import { CheckinMenu } from '../../components/checkin/CheckinMenu';
 import { ReminderDrawerHost, type OpenDrawer } from '../../components/reminders/ReminderDrawerHost';
 import { calendarRemindersKey, type CalendarReminders } from '../../lib/calendar-reminders';
+import { openCheckin } from '../../lib/checkins';
 import { freshReminders, remindersDoneKey } from '../../lib/reminders';
 import { useOnline } from '../../lib/online';
 import { useReminderActions, useReminderContext } from '../../lib/reminder-actions';
@@ -59,6 +61,7 @@ export default function CalendarTab() {
   const online = useOnline();
   const toast = useToast();
   const [drawer, setDrawer] = useState<OpenDrawer | null>(null);
+  const [checkinRow, setCheckinRow] = useState<PlacedReminder | null>(null);
   const earliest = addDays(today, -REMINDER_PAST_DAYS);
   const remindersFrom = eventDays ? (eventDays.from > earliest ? eventDays.from : earliest) : '';
   const remindersTo = eventDays ? (eventDays.to < addDays(remindersFrom, REMINDER_DAYS) ? eventDays.to : addDays(remindersFrom, REMINDER_DAYS)) : '';
@@ -87,9 +90,11 @@ export default function CalendarTab() {
       onTick: (row: PlacedReminder) => void latest.current.tick(row, 'calendar'),
       onUntick: (id, dueAt) => void latest.current.untick(id, freshReminders(doneToday, online)?.find((d) => d.row.id === id && d.row.due_at === dueAt)),
       onNotYet: (date) => toast.show({ text: strings.calendar.reminders.notYet(dateLabel(date)) }),
-      onOpen: (row) => setDrawer({ row, source: 'calendar' }),
+      // Spec 082: a check-in opens its form, and its ⋮ its menu.
+      onOpen: (row) => (row.kind === 'checkin' && row.survey_instance_id ? openCheckin(row.survey_instance_id) : setDrawer({ row, source: 'calendar' })),
+      onMenu: (row) => setCheckinRow(row),
     }),
-    [reminderRows, doneToday, ticked, gone, online, toast, setDrawer],
+    [reminderRows, doneToday, ticked, gone, online, toast, setDrawer, setCheckinRow],
   );
 
   // Once each time the tab opens, with the view it opens on; switching views sends calendar_view_changed.
@@ -128,6 +133,7 @@ export default function CalendarTab() {
       reminders={reminders}
     />
     {drawer ? <ReminderDrawerHost open={drawer} ctx={ctx} actions={actions} onClose={() => setDrawer(null)} /> : null}
+    {checkinRow ? <CheckinMenu row={checkinRow} onClose={() => setCheckinRow(null)} /> : null}
     </>
   );
 }

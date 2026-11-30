@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { cn, focusRing } from '../cn';
 import { Fill, isTravelLook, TravelMark, type EventColor } from './EventChip';
-import { ReminderListText, ReminderTick, type ReminderListItem, type ReminderListRowProps } from './EventListRow';
+import { ReminderListText, ReminderMenuButton, ReminderTick, type ReminderListItem, type ReminderListRowProps } from './EventListRow';
 import { Icon } from './Icon';
 import { Tag } from './Tag';
 import { Text } from './Text';
@@ -148,11 +148,12 @@ export function DayEventRow({ event, onPress }: { event: DayEventItem; onPress: 
 }
 
 /** SlotBand README › Reminder row (spec 058): the agenda's reminder row in the day's white card, radius 20. */
-export function DayReminderRow({ item, onToggle, onOpen, disabled }: ReminderListRowProps) {
+export function DayReminderRow({ item, onToggle, onOpen, disabled, menu }: ReminderListRowProps) {
   return (
     <View className="min-h-[64px] flex-row items-center gap-12 rounded-[20px] bg-surface-card py-6 pl-12 pr-14">
       <ReminderTick item={item} onToggle={onToggle} disabled={disabled} />
       <ReminderListText item={item} onOpen={onOpen} />
+      <ReminderMenuButton menu={menu} />
     </View>
   );
 }

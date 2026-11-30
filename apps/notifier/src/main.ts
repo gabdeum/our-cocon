@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createNotifier } from '@cocon/notify';
 import type { Database } from '@cocon/schemas';
 import { createNotifierAnalytics } from './analytics.js';
+import { createCheckinPushJob } from './checkin-pushes.js';
 import { createCheckinJob } from './checkins.js';
 import { loadConfig } from './config.js';
 import { createReminderJob } from './reminders.js';
@@ -15,11 +16,13 @@ const analytics = createNotifierAnalytics(config);
 const reminders = createReminderJob(db, notifier, analytics.forFamily);
 const todo = createTodoJob(db, notifier, analytics.forFamily);
 const checkins = createCheckinJob(db, analytics.forFamily);
+const checkinPushes = createCheckinPushJob(db, notifier);
 
 const jobs: Job[] = [
   { name: 'reminders', run: reminders.run },
   { name: 'todo', run: todo.run },
   { name: 'checkins', run: checkins.run },
+  { name: 'checkin-pushes', run: checkinPushes.run },
   {
     name: 'receipts',
     run: async () => {

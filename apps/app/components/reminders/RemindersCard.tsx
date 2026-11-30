@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { PlacedReminder } from '@cocon/data';
 import { CalCard, ReminderRow, Text } from '@cocon/ui';
@@ -23,6 +24,8 @@ export interface RemindersCardProps {
   onOpen: (row: PlacedReminder) => void;
   onAdd: () => void;
   onSeeAll: () => void;
+  /** Spec 082: a check-in's row (it opens its form; no tick box). */
+  renderCheckin?: (row: PlacedReminder, last: boolean) => ReactNode;
 }
 
 /**
@@ -46,7 +49,11 @@ export function RemindersCard(p: RemindersCardProps) {
       >
         {p.rows.length ? (
           <View>
-            {p.rows.map(({ row, done }, i) => (
+            {p.rows.map(({ row, done }, i) =>
+              // Spec 082: a check-in opens its form; it comes first.
+              row.kind === 'checkin' && !done && p.renderCheckin ? (
+                <View key={row.id}>{p.renderCheckin(row, i === p.rows.length - 1)}</View>
+              ) : (
               <ReminderRow
                 key={row.id}
                 title={row.title}
@@ -62,7 +69,8 @@ export function RemindersCard(p: RemindersCardProps) {
                 onOpen={done ? undefined : () => p.onOpen(row)}
                 openLabel={r.open(row.title)}
               />
-            ))}
+              ),
+            )}
           </View>
         ) : null}
     </CalCard>

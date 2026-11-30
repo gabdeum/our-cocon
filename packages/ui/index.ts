@@ -95,7 +95,10 @@ export { TabBar, TAB_LABEL_MIN_SCALE, type TabBarItem, type TabBarProps } from '
 export { NavRail, type NavRailProps } from './components/NavRail';
 export { BottomSheet, SheetFooter, type BottomSheetProps } from './components/BottomSheet';
 export { Dialog, type DialogProps } from './components/Dialog';
-export { FormProgress, CookProgress, StepBar } from './components/Progress';
+export { FormProgress, CookProgress, QuestionProgress, StepBar } from './components/Progress';
+export { CheckinRow, type CheckinRowProps } from './components/CheckinRow';
+export { CheckinOutcome, type CheckinOutcomeProps } from './components/CheckinOutcome';
+export { ChoiceGroup, ChoiceRow, type ChoiceRowProps } from './components/ChoiceRow';
 export { CookLayout, CookSection, cookColumns, cookStepHeight, type CookLayoutProps, type CookSectionProps } from './components/CookLayout';
 export { CookStepList, type CookStepListItem, type CookStepListProps } from './components/CookStepList';
 export { PhotoViewer, StepPhoto, type PhotoViewerProps, type StepPhotoProps } from './components/PhotoViewer';

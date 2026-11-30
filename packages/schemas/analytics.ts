@@ -38,6 +38,10 @@ export type HomeCardState = z.infer<typeof HomeCardState>;
 
 export const MAX_TRACKED_STEPS = 200;
 
+// Spec 082: a check-in question's stable id and type (packages/feedback), never its text.
+const CheckinQuestionId = z.string().regex(/^[a-z0-9_.]{1,120}$/);
+const CheckinQuestionType = z.enum(['rating_5', 'single_choice', 'multi_choice', 'top_n', 'yes_no', 'short_text', 'long_text']);
+
 /**
  * Every tracked user action. Each spec's Tracking table lists its events; add them here.
  * Props are closed (`strict`) so no user content (names, emails, recipe or grocery text)
@@ -372,6 +376,15 @@ export const events = {
     source: z.enum(['auto', 'override']),
   }),
   checkin_skipped_nothing_left: z.strictObject({}),
+  // Spec 082: the check-in form and its reminder. Question ids and types are the modules' keys,
+  // never answers.
+  checkin_opened: z.strictObject({ instance_id: z.uuid(), entry: z.enum(['reminder', 'push', 'email']) }),
+  checkin_question_answered: z.strictObject({ question_id: CheckinQuestionId, type: CheckinQuestionType }),
+  checkin_question_skipped: z.strictObject({ question_id: CheckinQuestionId }),
+  checkin_closed_early: z.strictObject({ answered: z.int().min(0), total: z.int().min(1) }),
+  checkin_sent: z.strictObject({ answered: z.int().min(0), total: z.int().min(1), duration_s: z.int().min(0) }),
+  checkin_skipped: z.strictObject({}),
+  checkin_snoozed: z.strictObject({ option: ReminderSnoozeOption }),
 } as const;
 
 export type EventName = keyof typeof events;

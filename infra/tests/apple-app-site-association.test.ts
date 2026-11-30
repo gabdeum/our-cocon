@@ -21,7 +21,7 @@ it("opens every page in Our Cocon, but not an assistant's connection, Google's w
   expect(aasa.applinks.details).toHaveLength(1);
   expect(details.appIDs).toEqual(['59TR87TBX2.com.ourcocon.app']);
   const inApp = (path: string) => opensInApp(details.components, path);
-  for (const path of ['/', '/auth/confirm', '/recipes', '/recipes/3f6c1d1e-7f0a-4c55-9a52-1b2d3c4e5f60', '/calendar/3f6c1d1e-7f0a-4c55-9a52-1b2d3c4e5f60', '/settings/notifications', '/groceries', '/r/abc', '/e/abc', '/join/abc', '/welcome']) {
+  for (const path of ['/', '/auth/confirm', '/recipes', '/recipes/3f6c1d1e-7f0a-4c55-9a52-1b2d3c4e5f60', '/calendar/3f6c1d1e-7f0a-4c55-9a52-1b2d3c4e5f60', '/settings/notifications', '/groceries', '/r/abc', '/e/abc', '/join/abc', '/welcome', '/checkin/3f6c1d1e-7f0a-4c55-9a52-1b2d3c4e5f60']) {
     expect(inApp(path), path).toBe(true);
   }
   for (const path of ['/oauth/consent', '/auth/callback', '/dev/gallery', '/email/sign-in.html', '/_expo/static/js/web/index.js', '/assets/icon.png', '/config.js', '/favicon.ico', '/.well-known/apple-app-site-association']) {

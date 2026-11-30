@@ -110,4 +110,13 @@ describe('RemindersCard', () => {
     expect(p.onToggle).not.toHaveBeenCalled();
     expect(p.onAdd).not.toHaveBeenCalled();
   });
+
+  it('spec 082: a check-in is drawn by its own row, never with a tick box', () => {
+    const checkin = placedReminder({ title: '2-minute check-in', kind: 'checkin', survey_instance_id: '0f8fad5b-d9cb-469f-a165-70867728950e', has_time: false });
+    const renderCheckin = vi.fn((row: { id: string }) => <span>Check-in {row.id === checkin.id ? 'row' : '?'}</span>);
+    setup({ rows: [{ row: checkin, done: false }, { row: plants, done: false }], renderCheckin });
+    expect(screen.getByText('Check-in row')).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: 'Mark done: 2-minute check-in' })).toBeNull();
+    expect(renderCheckin).toHaveBeenCalledWith(checkin, false);
+  });
 });

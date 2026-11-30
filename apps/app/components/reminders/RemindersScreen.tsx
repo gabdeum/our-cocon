@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { PlacedReminder } from '@cocon/data';
 import { Button, IconButton, PushedScreen, ReminderMore, ReminderRow, SegmentedControl, TabHeader, Text } from '@cocon/ui';
@@ -38,6 +39,8 @@ export interface RemindersScreenProps {
   onAdd: () => void;
   /** Left out beside the rail from 960, which is the way out there. */
   onBack?: () => void;
+  /** Spec 082: a check-in's row (it opens its form; no tick box). */
+  renderCheckin?: (row: PlacedReminder, last: boolean) => ReactNode;
 }
 
 /**
@@ -48,7 +51,11 @@ export interface RemindersScreenProps {
  */
 export function RemindersScreen(p: RemindersScreenProps) {
   const o = { today: p.today, tz: p.tz, use24h: p.use24h, where: 'list' as const };
-  const row = (x: PlacedReminder, done: boolean, last: boolean, detail?: string, locked = false) => (
+  const row = (x: PlacedReminder, done: boolean, last: boolean, detail?: string, locked = false) =>
+    // Spec 082: a check-in opens its form (no tick box); first in Today.
+    x.kind === 'checkin' && !done && p.renderCheckin ? (
+      <View key={x.id}>{p.renderCheckin(x, last)}</View>
+    ) : (
     <ReminderRow
       key={`${x.id}|${x.due_at}|${done}`}
       title={x.title}

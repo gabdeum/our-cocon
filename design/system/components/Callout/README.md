@@ -11,6 +11,7 @@ A tinted block that adds context: chef's tips, temperature checks, AI hints, not
 | `--ai` | sage | "AI" badge (white, radius 8, 12/900, padding 3 7) + 14/700 text |
 | `--info` | sage | Optional icon + 15/700 text ("View only. Anyone with the link can read…") |
 | `--warn` | warn-soft | warn text 15/700, warning icon |
+| `--context` | sage | Optional icon 20 and 15/700 text, both `olive-deep`: a check-in's context line, "You've used cooking mode on 6 days lately" (spec 082) |
 
 All variants: radius 16 (18 in cooking mode), padding 12 14, icon gap 10, line-height 1.4.
 

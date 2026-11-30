@@ -4,7 +4,7 @@ import { BottomSheet, DayEventRow, DayReminderRow, IconButton, Text, TogglePill 
 import type { DayBandItem } from '@cocon/ui';
 import { layoutDaySheet, type DayViewContext } from '../../lib/calendar-day';
 import type { MonthOccurrence } from '../../lib/calendar-month';
-import { placeForScreen, pressReminderBox, type CalendarReminder, type CalendarReminders } from '../../lib/calendar-reminders';
+import { checkinMenu, placeForScreen, pressReminderBox, type CalendarReminder, type CalendarReminders } from '../../lib/calendar-reminders';
 import { strings } from '../../strings';
 
 const s = strings.calendar.month.sheet;
@@ -69,6 +69,8 @@ export function DayRow({
       item={row}
       disabled={reminders?.readOnly}
       onToggle={() => x && reminders && pressReminderBox(x, reminders)}
+      // The check-in's menu is a sheet of its own, as the drawer.
+      menu={checkinMenu(x, reminders && { readOnly: reminders.readOnly, onMenu: (r) => (onLeave?.(), reminders.onMenu?.(r)) })}
       onOpen={() => {
         if (!x || !reminders) return;
         // The drawer is a sheet of its own.

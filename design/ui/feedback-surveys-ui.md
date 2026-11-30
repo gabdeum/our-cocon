@@ -46,6 +46,13 @@ Not mocked: the full Home, the reminders lists, the calendar. Keep them as they 
 
 - Closing question (always last): overline "Last one", prompt "Anything you wish Cocon could do?", hint "Ideas, annoyances, anything. Optional.", `long_text`.
 
+### Copy not drawn (spec 082)
+
+- Row: screen-reader name "Open the 2-minute check-in"; ⋮ "More for the check-in". Snoozed: the "Snoozed" pill in the tag's place, sub-line "Snoozed until Thu, Nov 12".
+- ⋮ menu sheet: title "2-minute check-in"; group "Later" with the drawer's snooze choices and "Pick a date…"; then "Skip".
+- Form: progress "Question 2 of 5"; rating group "Rating from 1 to 5"; "Other…" field named "Your answer"; Send busy "Sending…".
+- Expired or skipped link: the done screen's layout with a soft speech-bubble disc, "This check-in has closed. Your next one comes in about 2 weeks." and "Back to home". Couldn't load: "Couldn't open the check-in. Check your connection and try again."
+
 ## Done screen
 
 - Centered column, top padding 120. Check disc 96 `sage` with check 44 `olive-deep`.

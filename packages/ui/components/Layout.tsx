@@ -182,6 +182,7 @@ export function FormScreen({
   scrollEnabled = true,
   card = false,
   onDismiss,
+  footer,
 }: {
   bar: ReactNode;
   children: ReactNode;
@@ -189,8 +190,11 @@ export function FormScreen({
   scrollEnabled?: boolean;
   card?: boolean;
   onDismiss?: () => void;
+  /** Pinned under the fields, 8 apart (spec 082's Next and "Skip this question"). */
+  footer?: ReactNode;
 }) {
   const wide = useWideEdges();
+  const foot = footer ? <View className={cn('items-center gap-8 pb-[28px] pt-12', wide ? 'px-24' : 'px-20')}>{footer}</View> : null;
   const { width } = useLayoutTier();
   const body = (
     <ScrollView
@@ -212,6 +216,7 @@ export function FormScreen({
         <View role="dialog" aria-modal testID="form-card" className="flex-1 overflow-hidden rounded-sheet bg-surface-page" style={{ width: Math.min(theme.layout.card, width - 48) }}>
           <View className="px-24 pb-[14px] pt-20">{bar}</View>
           {body}
+          {foot}
         </View>
         <ToastHost />
       </View>
@@ -223,6 +228,7 @@ export function FormScreen({
         {bar}
       </View>
       {body}
+      {foot}
       <ToastHost />
     </View>
   );

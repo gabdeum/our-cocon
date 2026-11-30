@@ -93,6 +93,9 @@ export function placeReminders(rows: readonly PlacedReminder[], ctx: PlaceContex
     const overdue = !o.future && x.section === 'overdue' && date > x.due_on;
     const sub = o.done ? (o.detail ?? r.doneJustNow) : overdue ? c.lateSub(name, wasDue(x.due_on, ctx.today)) : c.sub(time ? formatTime(time, ctx.use24h) : r.anyTime, name);
     const late = o.future || o.done ? null : lateBadge(x);
+    // Spec 082: a check-in's title is the app's, in the member's language; it can't be ticked.
+    const checkin = x.kind === 'checkin';
+    const title = checkin ? strings.checkin.title : x.title;
     out.set(key, {
       key,
       date,
@@ -103,15 +106,16 @@ export function placeReminders(rows: readonly PlacedReminder[], ctx: PlaceContex
       item: {
         kind: 'reminder',
         key,
-        title: x.title,
+        title,
+        checkin,
         sub,
         late,
         snoozed: x.snoozed && !o.future && !o.done ? r.snoozedPill : undefined,
         done: o.done,
         future: o.future,
         locked: o.locked,
-        toggleLabel: o.future ? c.notYetLabel(x.title) : o.done ? r.markNotDone(x.title) : r.markDone(x.title),
-        label: c.rowLabel(x.title, sub, late),
+        toggleLabel: o.future ? c.notYetLabel(title) : o.done ? r.markNotDone(title) : r.markDone(title),
+        label: c.rowLabel(title, sub, late),
       },
     });
   };
@@ -224,8 +228,17 @@ export interface CalendarReminders {
   onUntick: (id: string, dueAt: string) => void;
   /** A later repeat's box, pressed before its day (FR-003). */
   onNotYet: (date: string) => void;
-  /** The drawer (057 FR-005). */
+  /** The drawer (057 FR-005); a check-in's form (spec 082). */
   onOpen: (row: PlacedReminder) => void;
+  /** Spec 082: a check-in's ⋮ (Later, Skip). */
+  onMenu?: (row: PlacedReminder) => void;
+}
+
+/** Spec 082: the ⋮ on a check-in's row; none on a task's. */
+export function checkinMenu(x: CalendarReminder | undefined, on: Pick<CalendarReminders, 'onMenu' | 'readOnly'> | undefined) {
+  if (!x || !on?.onMenu || on.readOnly || x.row.kind !== 'checkin' || x.item.done) return undefined;
+  const open = on.onMenu;
+  return { label: strings.checkin.more, onPress: () => open(x.row) };
 }
 
 /** A reminder's box: ticks it, unticks it (Undo), or says "Not yet" for a later repeat. */

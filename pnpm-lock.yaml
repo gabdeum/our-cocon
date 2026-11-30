@@ -457,6 +457,9 @@ importers:
       '@cocon/calendar':
         specifier: workspace:*
         version: link:../calendar
+      '@cocon/feedback':
+        specifier: workspace:*
+        version: link:../feedback
       '@cocon/quantity':
         specifier: workspace:*
         version: link:../quantity
