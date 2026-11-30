@@ -196,6 +196,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
   const [moreOpen, setMoreOpen] = useState(false);
   const [photo, setPhoto] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
+  const [displaySheet, setDisplaySheet] = useState(false);
   const [times, setTimes] = useState({ start: '18:00', end: '' });
   const [dialog, setDialog] = useState(false);
   const [scopeDialog, setScopeDialog] = useState(false);
@@ -546,6 +547,9 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <IconTile icon="plus" tone="honey" />
           <IconTile letters="C" tone="peach" />
           <IconTile letters="Ge" tone="soft" />
+          <IconTile icon="chat" tone="sage" iconColor="oliveDeep" round />
+          <IconTile icon="gift" tone="honey" round />
+          <IconTile icon="sun" tone="soft" round />
         </PillRow>
       </Section>
 
@@ -1079,7 +1083,22 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <Button label="Open sheet" variant="soft" onPress={() => setSheet(true)} />
           <Button label="Sheet route" variant="soft" onPress={onOpenSheetRoute} />
           <Button label="Full-screen modal" variant="soft" onPress={onOpenModalRoute} />
+          <Button label="Display title" variant="soft" onPress={() => setDisplaySheet(true)} />
         </PillRow>
+        <BottomSheet
+          visible={displaySheet}
+          onClose={() => setDisplaySheet(false)}
+          titleSize="display"
+          eyebrow={<Tag label="37 of 100 places left" tone="honey" />}
+          title="Join the Founders' circle"
+          lead="Help shape Cocon for families like yours, and stay free for longer."
+          closeLabel="Close"
+          footer={<Button label="Join the circle" variant="ink" block onPress={() => setDisplaySheet(false)} />}
+        >
+          <ListGroup>
+            <ListRow title="A 2-minute check-in every 2 weeks" sub="Right in the app, about what you use" last />
+          </ListGroup>
+        </BottomSheet>
         <BottomSheet
           visible={sheet}
           onClose={() => setSheet(false)}

@@ -33,6 +33,10 @@ export function fakeApi(overrides: Partial<Record<keyof FamilyApi, unknown>> = {
     managedMemberUpcomingEvents: vi.fn(() => ok(0)),
     setMemberColor: vi.fn(() => ok(undefined)),
     claimHomeTimeZone: vi.fn(() => ok(undefined)),
+    foundersPlacesLeft: vi.fn(() => ok(37)),
+    joinFoundersCircle: vi.fn(() => ok(36)),
+    dismissFoundersInvite: vi.fn(() => ok(1)),
+    leaveFoundersCircle: vi.fn(() => ok(12)),
     ...overrides,
   } as unknown as { [K in keyof FamilyApi]: FamilyApi[K] & ReturnType<typeof vi.fn> };
 }
@@ -46,6 +50,9 @@ export const family: Family = {
   source: 'app',
   created_at: '2026-10-01T10:00:00Z',
   updated_at: '2026-10-01T10:00:00Z',
+  founders_joined_at: null,
+  founders_left_at: null,
+  founders_invite_dismissals: 0,
 };
 
 function member(user_id: string, display_name: string, role: Member['role'], color: Member['color'], joined_at: string): AccountMember {

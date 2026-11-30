@@ -49,6 +49,13 @@ export interface BottomSheetProps {
    * New reminder". `title` still names the dialog for screen readers.
    */
   titleSwitch?: { label: string; segments: Segment<string>[]; value: string; onChange: (key: string) => void };
+  /**
+   * `display`: a 28/900 title (`display-lg`) with a 16/600 lead, 8 apart, for a sheet that invites
+   * rather than asks (OC-FoundersInvite, spec 080). Bottom sheet and card only; a popover keeps 18.
+   */
+  titleSize?: 'default' | 'display';
+  /** A small label above the title, left-aligned: OC-FoundersInvite's "37 of 100 places left" Tag. */
+  eyebrow?: ReactNode;
 }
 
 const SWIPE_CLOSE = 80;
@@ -247,9 +254,12 @@ function Header({
   titleSwitch,
   titleId,
   titleRef,
+  titleSize,
+  eyebrow,
   small,
   close,
-}: Pick<Parts, 'title' | 'lead' | 'leading' | 'hero' | 'headerAction' | 'titleSwitch' | 'titleId' | 'titleRef'> & { small?: boolean; close: ReactNode }) {
+}: Pick<Parts, 'title' | 'lead' | 'leading' | 'hero' | 'headerAction' | 'titleSwitch' | 'titleId' | 'titleRef' | 'titleSize' | 'eyebrow'> & { small?: boolean; close: ReactNode }) {
+  const display = titleSize === 'display' && !small;
   const heading = titleSwitch ? (
     <SegmentedControl variant="pill" label={titleSwitch.label} segments={titleSwitch.segments} value={titleSwitch.value} onChange={titleSwitch.onChange} />
   ) : small ? (
@@ -257,7 +267,7 @@ function Header({
       {title}
     </Text>
   ) : (
-    <Text variant="titleLg" role="heading" nativeID={titleId} align={hero != null ? 'center' : undefined}>
+    <Text variant={display ? 'displayLg' : 'titleLg'} role="heading" nativeID={titleId} align={hero != null ? 'center' : undefined}>
       {title}
     </Text>
   );
@@ -280,7 +290,8 @@ function Header({
     );
   // The title and its button (✕, "Edit") centred on each other; the lead runs under both.
   return (
-    <View>
+    <View className={cn(display && 'gap-8')}>
+      {eyebrow != null ? <View className="flex-row">{eyebrow}</View> : null}
       <View className="flex-row items-center gap-12">
         <View ref={titleRef} tabIndex={-1} className="min-w-0 flex-1 web:outline-none">
           {heading}
@@ -289,7 +300,7 @@ function Header({
         {close}
       </View>
       {lead ? (
-        <Text size={15} weight="600" color="ink-muted" className="mt-4" style={{ lineHeight: 15 * 1.45 }}>
+        <Text size={display ? 16 : 15} weight="600" color="ink-muted" className={cn(!display && 'mt-4')} style={{ lineHeight: (display ? 16 : 15) * 1.45 }}>
           {lead}
         </Text>
       ) : null}

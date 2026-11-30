@@ -84,6 +84,10 @@ export const FamilyError = z.enum([
   'owner_must_delete_family',
   'not_managed',
   'color_taken',
+  // Spec 080.
+  'founders_full',
+  'founders_not_yet',
+  'not_a_founder',
 ]);
 export type FamilyError = z.infer<typeof FamilyError>;
 

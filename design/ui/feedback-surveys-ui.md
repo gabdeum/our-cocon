@@ -63,7 +63,9 @@ Not mocked: the full Home, the reminders lists, the calendar. Keep them as they 
   1. sage disc, speech bubble: "A 2-minute check-in every 2 weeks" / "Right in the app, about what you use"
   2. honey disc, gift: "+1 month free for each one" / "On top of your first free month"
   3. soft disc, sun: "Your ideas, built first" / "Skip a check-in anytime, no penalty"
-- "Join the circle" ink pill 58; "Not now" link 15/700 `olive`.
+- "Join the circle" ink pill 58 (busy "Joining…"); "Not now" link 15/700 `olive`. Closing it with the scrim or a swipe counts as "Not now".
+- Full when joining: the sheet closes and a toast says "The Founders' circle just filled up. Thanks for your interest!". Any other failure: warn toast "We couldn't add you right now. Try again in a moment.", and the sheet stays open.
+- Settings › Family's Founders' circle row and its leave dialog: see `OC-SettingsFamily.md` (not drawn).
 
 ## Email
 

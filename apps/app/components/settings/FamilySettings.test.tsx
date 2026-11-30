@@ -328,3 +328,62 @@ describe('My color (spec 033 US3)', () => {
     expect(screen.getByText('Someone else just took that color. Pick another.')).toBeTruthy();
   });
 });
+
+// Spec 080 FR-008: the Founders' circle row, for founders only, and leaving it.
+describe("Founders' circle", () => {
+  const founder = { ...family, founders_joined_at: '2026-11-01T10:00:00Z' };
+
+  it('is not there for a household that is not in the circle', () => {
+    setup();
+    expect(screen.queryByRole('heading', { name: "Founders' circle" })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Leave the circle' })).toBeNull();
+  });
+
+  it('is not there once the household left', () => {
+    setup({ family: { ...founder, founders_left_at: '2026-11-20T10:00:00Z' } });
+    expect(screen.queryByRole('heading', { name: "Founders' circle" })).toBeNull();
+  });
+
+  it('shows between My color and Your account for a founder, for any member', () => {
+    setup({ me: alex, family: founder });
+    const headings = screen.getAllByRole('heading').map((h) => h.textContent);
+    expect(headings).toEqual(['Members', 'My color', "Founders' circle", 'Your account']);
+    expect(screen.getByText('Your family is a founder')).toBeTruthy();
+    expect(screen.getByText('A 2-minute check-in every 2 weeks')).toBeTruthy();
+  });
+
+  it('asks before leaving, then leaves and tracks the days in the circle', async () => {
+    const { api, tracker, onChanged } = setup({ family: founder });
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the circle' }));
+    expect(screen.getByText("Leave the Founders' circle?")).toBeTruthy();
+    expect(screen.getByText("Check-ins stop, and your place goes to nobody else. Free time you've already earned stays.")).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    await flush();
+    expect(api.leaveFoundersCircle).toHaveBeenCalledOnce();
+    expect(tracker.track).toHaveBeenCalledWith('founders_left', { days_in_circle: 12 });
+    expect(onChanged).toHaveBeenCalled();
+    await expectAccessible();
+  });
+
+  it('"Stay" keeps the household in the circle', () => {
+    const { api } = setup({ family: founder });
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the circle' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    expect(api.leaveFoundersCircle).not.toHaveBeenCalled();
+    expect(screen.queryByText("Leave the Founders' circle?")).toBeNull();
+  });
+
+  it('says so when leaving fails', async () => {
+    const { tracker } = setup({ family: founder }, fakeApi({ leaveFoundersCircle: vi.fn().mockResolvedValue({ ok: false, error: 'failed' }) }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the circle' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    await flush();
+    expect(screen.getByText("Couldn't save. Try again.")).toBeTruthy();
+    expect(tracker.track).not.toHaveBeenCalledWith('founders_left', expect.anything());
+  });
+
+  it('can’t be left offline', () => {
+    setup({ family: founder, readOnly: true });
+    expect(screen.getByRole('button', { name: 'Leave the circle' }).getAttribute('aria-disabled')).toBe('true');
+  });
+});

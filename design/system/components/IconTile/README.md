@@ -10,6 +10,7 @@ A small square with one icon that leads a card and says what kind of thing the c
 | Fill | `--sage` or `--honey`; Menu rows and app tiles `--soft`; assistants: `--peach` (Claude), `--sage` (ChatGPT), `--soft` (surface-soft, Gemini) |
 | Icon | 20 px (`icon-sm`), ink |
 | Letters | instead of the icon: 16/900 ink, one or two letters ("C", "Ge") |
+| Round | `round`: a circle of the same size instead of the rounded square. The Founders' circle invite's 40 discs (spec 080): sage with the icon in `olive-deep` (`iconColor`), honey and soft with ink |
 | Layout | first in a card's row, gap 12 to the text, aligned to the top |
 
 ## States
