@@ -10,7 +10,7 @@ const t = strings.onboarding.welcome;
 
 /** The hero's sample family (OC-Onboarding-Welcome): decoration, not people. */
 const HERO = [
-  { initial: 'M', color: 'rose' },
+  { initial: 'E', color: 'rose' },
   { initial: 'G', color: 'honey' },
   { initial: 'J', color: 'sky' },
 ] as const;

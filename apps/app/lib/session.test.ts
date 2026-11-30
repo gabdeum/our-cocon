@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gateRedirect, onboardingStep, openedPath, type AccountMember, type Family } from './session';
+import { gateCovers, gateRedirect, onboardingStep, openedPath, type AccountMember, type Family } from './session';
 
 describe('gateRedirect', () => {
   it('sends signed-out people to sign in, except on public pages', () => {
@@ -79,5 +79,21 @@ describe('openedPath', () => {
     expect(openedPath('/calendar/abc', ['calendar', '[id]'], { id: 'abc', date: '2026-11-12' })).toBe('/calendar/abc?date=2026-11-12');
     expect(openedPath('/recipes/abc/cook', ['recipes', '[id]', 'cook'], { id: 'abc', step: 's 1' })).toBe('/recipes/abc/cook?step=s+1');
     expect(openedPath('/recipes', ['(tabs)', 'recipes'], {})).toBe('/recipes');
+  });
+});
+
+describe('gate cover (no flash of empty tabs before onboarding)', () => {
+  it('hides the screen while a redirect is on its way', () => {
+    expect(gateCovers('noFamily', ['(tabs)'], '/onboarding')).toBe(true);
+  });
+  it('hides an app page while the family loads, but not Welcome, Join or a shared link', () => {
+    expect(gateCovers('loading', ['(tabs)'], null)).toBe(true);
+    expect(gateCovers('loading', ['welcome'], null)).toBe(false);
+    expect(gateCovers('loading', ['join', '[token]'], null)).toBe(false);
+    expect(gateCovers('loading', ['r', '[token]'], null)).toBe(false);
+  });
+  it('shows the page once nothing is pending', () => {
+    expect(gateCovers('ready', ['(tabs)'], null)).toBe(false);
+    expect(gateCovers('noFamily', ['onboarding'], null)).toBe(false);
   });
 });

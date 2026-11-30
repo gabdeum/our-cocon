@@ -78,8 +78,8 @@ export const fr: Strings = {
     welcome: {
       brand: 'Our Cocon',
       language: (language: string) => `Langue : ${language}. Changer de langue`,
-      title: 'Les recettes, les courses et les projets de votre famille, dans un seul endroit douillet.',
-      lead: "Un Cocon, c'est l'espace partagé de votre famille. Créez-en un, ou rejoignez celui de votre famille.",
+      title: 'Tout ce que votre famille partage, dans un seul endroit douillet.',
+      lead: "Projets, rappels, courses, recettes et plus encore : un Cocon, c'est l'espace partagé de votre famille. Créez-en un, ou rejoignez celui de votre famille.",
       create: 'Créer notre Cocon',
       join: 'Rejoindre le Cocon de ma famille',
       haveAccount: 'Vous avez déjà un compte ?',

@@ -23,7 +23,7 @@ describe('Welcome', () => {
     const pickLanguage = vi.fn();
     const props = { languageName: 'English', language: { setting: 'automatic' as const, deviceLanguage: 'en' as const, onChoose: pickLanguage }, onCreate: vi.fn(), onJoin: vi.fn(), onSignIn: vi.fn() };
     const { container } = render(<Welcome {...props} />);
-    expect(screen.getByRole('heading', { name: "Your family's recipes, groceries and plans, in one cosy place." })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: "Everything your family shares, in one cosy place." })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create our Cocon' }));
     fireEvent.click(screen.getByRole('button', { name: "Join my family's Cocon" }));
     // The language pill opens Menu › Language's choices in the app's menu sheet (a popover under it from 600).
