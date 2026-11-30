@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings, pre-filled</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FFF8E3;font-family:Nunito, ui-rounded, system-ui, sans-serif;color:#2A2414;padding:56px 20px 28px;display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="OC-Onboarding-NameCocon.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:999px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex-grow:1;display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:6px" role="img" aria-label="Step 3 of 6">
+      <div style="height:6px;border-radius:999px;background:#A9B46A"></div>
+      <div style="height:6px;border-radius:999px;background:#A9B46A"></div>
+      <div style="height:6px;border-radius:999px;background:#5A6820"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <h1 style="margin:0;font-size:28px;line-height:1.1;font-weight:900;letter-spacing:-0.5px">We set things up for you</h1>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:999px;background:#D9E3A8;color:#424D17;font-size:12px;font-weight:800">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#424D17" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+        From your phone
+      </span>
+      <span style="font-size:15px;font-weight:600;color:#5A503A">Tap anything to change it.</span>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:13px;font-weight:900;letter-spacing:0.7px;text-transform:uppercase;color:#5A503A">Just for you</span>
+    <div style="background:#FFFFFF;border-radius:22px;overflow:hidden">
+      <button style="width:100%;min-height:58px;border:none;background:transparent;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border-bottom:1.5px solid #F2E6C4">
+        <span style="font-size:16px;font-weight:700;color:#2A2414">Language</span>
+        <span style="display:flex;align-items:center;gap:6px;font-size:16px;font-weight:800;color:#5A503A">English<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A503A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></span>
+      </button>
+      <div style="padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:700">Time format</span><span style="font-size:13px;font-weight:600;color:#5A503A">{{timeSample}}</span></div>
+        <div role="group" aria-label="Time format" style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:4px;padding:4px;border-radius:14px;background:#FFF0C9">
+          <sc-for list="{{timeOpts}}" as="o" hint-placeholder-count="2">
+            <button aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:13px;font-weight:900;letter-spacing:0.7px;text-transform:uppercase;color:#5A503A">For the whole family</span>
+    <div style="background:#FFFFFF;border-radius:22px;overflow:hidden">
+      <div style="padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px;border-bottom:1.5px solid #F2E6C4">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:700">Units</span><span style="font-size:13px;font-weight:600;color:#5A503A">{{unitSample}}</span></div>
+        <div role="group" aria-label="Units" style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:4px;padding:4px;border-radius:14px;background:#FFF0C9">
+          <sc-for list="{{unitOpts}}" as="o" hint-placeholder-count="2">
+            <button aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <button style="width:100%;min-height:62px;border:none;background:transparent;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border-bottom:1.5px solid #F2E6C4">
+        <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:700;color:#2A2414">Where you shop</span><span style="font-size:13px;font-weight:600;color:#5A503A">Pack sizes on the grocery list</span></span>
+        <span style="display:flex;align-items:center;gap:6px;font-size:16px;font-weight:800;color:#5A503A">{{store}}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A503A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></span>
+      </button>
+      <button style="width:100%;min-height:58px;border:none;background:transparent;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left">
+        <span style="font-size:16px;font-weight:700;color:#2A2414">Week starts on</span>
+        <span style="display:flex;align-items:center;gap:6px;font-size:16px;font-weight:800;color:#5A503A">Monday<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A503A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></span>
+      </button>
+    </div>
+  </div>
+
+  <div style="flex-grow:1"></div>
+  <a href="OC-Onboarding-Assistant.dc.html" style="height:58px;border-radius:999px;background:#2A2414;color:#fff;text-decoration:none;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">Looks good</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { time: '24', units: 'metric' }; }
+  renderVals() {
+    const seg = (on) => 'height:40px;border:none;border-radius:11px;font-size:15px;font-weight:800;' + (on ? 'background:#FFFFFF;color:#2A2414;box-shadow:0 1px 3px rgba(42,36,20,0.15)' : 'background:transparent;color:#5A503A');
+    const mk = (key, opts) => opts.map((o) => ({ label: o.label, on: this.state[key] === o.id ? 'true' : 'false', style: seg(this.state[key] === o.id), pick: () => this.setState({ [key]: o.id }) }));
+    const metric = this.state.units === 'metric';
+    return {
+      timeOpts: mk('time', [{ id: '24', label: '24-hour' }, { id: '12', label: '12-hour' }]),
+      unitOpts: mk('units', [{ id: 'metric', label: 'Metric' }, { id: 'us', label: 'Imperial' }]),
+      timeSample: this.state.time === '24' ? 'Dinner at 19:30' : 'Dinner at 7:30 pm',
+      unitSample: metric ? '250 g · 200 ml · 180 °C' : '1 cup · 7 oz · 350 °F',
+      store: metric ? 'Europe' : 'US'
+    };
+  }
+}
+</script>
+</body>
+</html>

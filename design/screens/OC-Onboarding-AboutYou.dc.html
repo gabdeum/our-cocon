@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>About you</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+button,input{font-family:inherit}
+input:focus{outline:none;border-color:#5A6820}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FFF8E3;font-family:Nunito, ui-rounded, system-ui, sans-serif;color:#2A2414;padding:52px 20px 24px;display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="OC-Onboarding-Welcome.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:999px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex-grow:1;display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:6px" role="img" aria-label="Step 1 of 6">
+      <div style="height:6px;border-radius:999px;background:#5A6820"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+      <div style="height:6px;border-radius:999px;background:#EEDFB5"></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+    <span style="font-size:13px;font-weight:900;letter-spacing:0.7px;text-transform:uppercase;color:#5A503A">Step 1 of 6</span>
+    <h1 style="margin:0;font-size:28px;line-height:1.1;font-weight:900;letter-spacing:-0.5px">What should your family call you?</h1>
+    <p style="margin:0;font-size:16px;line-height:1.45;font-weight:600;color:#5A503A">Your name shows on lists, recipes and the calendar, so everyone knows who added what.</p>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <label for="first" style="font-size:16px;font-weight:800">Your first name</label>
+    <input id="first" value="Gabriel" style="height:54px;box-sizing:border-box;border:2px solid #5A6820;border-radius:16px;background:#FFFFFF;padding:0 16px;font-size:17px;font-weight:700;color:#2A2414">
+    <span style="font-size:13px;font-weight:600;color:#5A503A">Filled in from your account. A nickname works too.</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <span id="colourLabel" style="font-size:16px;font-weight:800">Your colour</span>
+    <div role="radiogroup" aria-labelledby="colourLabel" style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:8px">
+      <sc-for list="{{swatches}}" as="s" hint-placeholder-count="8">
+        <button role="radio" aria-checked="{{s.checked}}" aria-label="{{s.label}}" onClick="{{s.pick}}" style="{{s.cell}}">
+          <span style="{{s.ring}}"><span style="{{s.dot}}"></span></span>
+          <span style="font-size:13px;font-weight:700;color:#5A503A">{{s.label}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <span style="font-size:13px;font-weight:600;color:#5A503A">Used for your avatar and your events in the calendar.</span>
+  </div>
+
+  <div style="background:#FFFFFF;border-radius:22px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-top:4px">
+    <span style="{{previewDot}}">{{initial}}</span>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <span style="font-size:16px;font-weight:800">Leek &amp; bacon quiche</span>
+      <span style="font-size:13px;font-weight:600;color:#5A503A">Added by Gabriel · just now</span>
+    </div>
+  </div>
+
+  <div style="flex-grow:1"></div>
+  <a href="OC-Onboarding-NameCocon.dc.html" style="height:58px;border-radius:999px;background:#2A2414;color:#fff;text-decoration:none;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">Continue</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { picked: 'honey' }; }
+  renderVals() {
+    const list = [
+      { id: 'honey', label: 'Honey', bg: '#FFCF5C' }, { id: 'rose', label: 'Rose', bg: '#F2B8B5' },
+      { id: 'sky', label: 'Sky', bg: '#B9D7EA' }, { id: 'mint', label: 'Mint', bg: '#BFE3CF' },
+      { id: 'lilac', label: 'Lilac', bg: '#D6C8EC' }, { id: 'peach', label: 'Peach', bg: '#F5D9A8' },
+      { id: 'pistachio', label: 'Pistachio', bg: '#D9E3A8' }, { id: 'clay', label: 'Clay', bg: '#E3A87F' }
+    ];
+    const cur = list.find((c) => c.id === this.state.picked);
+    return {
+      initial: 'G',
+      previewDot: 'width:44px;height:44px;border-radius:999px;background:' + cur.bg + ';color:#2A2414;font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0',
+      swatches: list.map((c) => {
+        const on = c.id === this.state.picked;
+        return {
+          label: c.label, checked: on ? 'true' : 'false', pick: () => this.setState({ picked: c.id }),
+          cell: 'min-height:78px;border:none;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer',
+          ring: 'width:58px;height:58px;border-radius:999px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:3px solid ' + (on ? '#5A6820' : 'transparent'),
+          dot: 'width:46px;height:46px;border-radius:999px;background:' + c.bg
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
