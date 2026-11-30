@@ -335,14 +335,14 @@ isOneToOne: false
                   ]
                 },"families": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"name": string,"owner_id": string,"source": string,"updated_at": string,"updated_by": string | null
+                    "created_at": string,"created_by": string | null,"founders_invite_dismissals": number,"founders_joined_at": string | null,"founders_left_at": string | null,"id": string,"name": string,"owner_id": string,"source": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"owner_id": string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"founders_invite_dismissals"?: number,"founders_joined_at"?: string | null,"founders_left_at"?: string | null,"id"?: string,"name": string,"owner_id": string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"owner_id"?: string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"founders_invite_dismissals"?: number,"founders_joined_at"?: string | null,"founders_left_at"?: string | null,"id"?: string,"name"?: string,"owner_id"?: string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -458,6 +458,20 @@ isOneToOne: false
       referencedRelation: "families"
       referencedColumns: ["id"]
     }
+                  ]
+                },"founders_places": {
+                  Row: {
+                    "family_id": string,"joined_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "family_id": string,"joined_at"?: string
+                  }
+                  Update: {
+                    "family_id"?: string,"joined_at"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"grocery_items": {
                   Row: {
@@ -1278,6 +1292,9 @@ isOneToOne: false
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"dismiss_founders_invite":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "family_quiet_hours":
 { Args: Record<PropertyKey, never>; Returns: {
               "member_id": string,"quiet_from": string,"quiet_to": string,"time_format": string
@@ -1293,8 +1310,20 @@ isOneToOne: false
               "feature": Database["public"]['Enums']["usage_feature"],"first_day": string,"last_day": string
             }[]
                            },
+"founders_cap":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"founders_places_left":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "invite_status":
 { Args: { "token": string }; Returns: Json
+                           },
+"join_founders_circle":
+{ Args: { "p_family_id": string }; Returns: number
+                           },
+"leave_founders_circle":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "make_owner":
 { Args: { "member_id": string }; Returns: undefined

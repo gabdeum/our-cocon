@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { InviteAccepted, InviteStatus, TimeZone, familyErrorOf, type FamilyError, type LanguageSetting, type MemberColor } from '@cocon/schemas';
 import type { Client } from './supabase';
 
@@ -55,6 +56,11 @@ export function familyApi(client: Pick<Client, 'rpc' | 'functions'>) {
     setMemberColor: (memberId: string, color: MemberColor) => call(() => client.rpc('set_member_color', { member_id: memberId, pick: color }), nothing),
     /** Spec 035: the family's home time zone, from the first device that opens the app (a no-op once set). */
     claimHomeTimeZone: (timeZone: string) => call(() => client.rpc('claim_home_time_zone', { tz: TimeZone.parse(timeZone) }), nothing),
+    // Spec 080: the Founders' circle. Joining returns the places left; leaving, the days in the circle.
+    foundersPlacesLeft: () => call(() => client.rpc('founders_places_left'), Number),
+    joinFoundersCircle: (familyId: string) => call(() => client.rpc('join_founders_circle', { p_family_id: z.uuid().parse(familyId) }), Number),
+    dismissFoundersInvite: () => call(() => client.rpc('dismiss_founders_invite'), Number),
+    leaveFoundersCircle: () => call(() => client.rpc('leave_founders_circle'), Number),
   };
 }
 

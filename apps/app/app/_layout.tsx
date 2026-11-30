@@ -36,6 +36,7 @@ import { clearPendingSave } from '../lib/pending-save';
 import { ToastProvider, useToast } from '../lib/toast';
 import { NotificationsProvider, useNotifications } from '../lib/notifications-context';
 import { TravelHost } from '../components/calendar/TravelHost';
+import { FoundersInviteHost } from '../components/founders/FoundersInviteHost';
 import { nativeNotifications } from '../lib/notifications-native';
 import { clearPrefs, unregisterDevice } from '../lib/notifications';
 import { timerAlarmNotifications, timerNotifications } from '../lib/timer-notifications';
@@ -79,6 +80,20 @@ function FamilySync({ children }: { children: ReactNode }) {
     <SyncProvider client={supabase} familyId={state.status === 'ready' ? state.family.id : null}>
       {children}
     </SyncProvider>
+  );
+}
+
+/**
+ * The sheets that open by themselves on an app open, one at a time: the travel sheet (spec 071),
+ * then the Founders' circle invite (spec 080).
+ */
+function OpeningSheets() {
+  const [travelling, setTravelling] = useState(false);
+  return (
+    <>
+      <TravelHost onAsking={setTravelling} />
+      <FoundersInviteHost waiting={travelling} />
+    </>
   );
 }
 
@@ -261,7 +276,7 @@ export default function RootLayout() {
               <CalendarPrefsProvider>
               <LanguageProvider>
                 <SessionGate />
-                <TravelHost />
+                <OpeningSheets />
                 <NavigationTheme value={navigationTheme}>
                 <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
                   {/* From 960, back from Reminders or Timers opened on their own (a notification): the tabs appear in place too. */}

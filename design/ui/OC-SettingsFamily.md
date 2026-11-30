@@ -1,12 +1,13 @@
 # OC-SettingsFamily — Family and your account
 
-Source `screens/OC-SettingsFamily.dc.html` · Route `/settings/family` · Specs 003, 033, 029 · Sign-in pages: OC-Welcome.md
+Source `screens/OC-SettingsFamily.dc.html` · Route `/settings/family` · Specs 003, 033, 029, 080 · Sign-in pages: OC-Welcome.md
 
 ## Layout
 1. TopBar (spec 050): back "Back to Menu", title "Family" (`titleMode="always"`); then the lead "Who's in the family, and your own account."
 2. **Members**: rows — avatar in member color, name, sub-line "Has the app" or "Added by {name}", trailing "Owner" / "Can edit" / "No account". Then two dashed buttons side by side "+ Invite someone" · "+ Add without app", and hint "Add kids or anyone who won't use the app. They get a color in the calendar, and you choose who takes them to things."
 3. **My color** / "Your events show in this color for everyone. Taken colors show who has them.": 4 × 2 ColorSwatch grid (60 tall, radius 18): Honey, Rose, Sky, Mint, Lilac, Peach, Pistachio, Clay. Mine has a double ring; taken ones show the initial and can't be picked. Tapping a free one saves at once. (Moved here from OC-CalSettings, spec 033; the canvas still shows it there.)
-4. **Your account**: "Your name" row with the name and a chevron; "Sign out" (olive link row); below the card, danger link "Delete my account" → Dialog "Delete your account?" · "Your recipes and events stay with the family. You'll be signed out on every device." · danger "Delete my account" · soft "Keep it".
+4. **Founders' circle** (spec 080, founders only; not drawn): a card with one row: icon tile `chat`, "Your family is a founder", sub-line "A 2-minute check-in every 2 weeks". Below the card, danger link "Leave the circle" → Dialog (warning icon) "Leave the Founders' circle?" · "Check-ins stop, and your place goes to nobody else. Free time you've already earned stays." · danger "Leave" · soft "Stay". Leaving hides the section. Disabled offline.
+5. **Your account**: "Your name" row with the name and a chevron; "Sign out" (olive link row); below the card, danger link "Delete my account" → Dialog "Delete your account?" · "Your recipes and events stay with the family. You'll be signed out on every device." · danger "Delete my account" · soft "Keep it".
 
 ## Add without app (sheet, not drawn)
 Title "Add a family member"; lead "For kids or anyone who won't use the app."; "Name" input; "Color" swatches (free ones first, the first free one picked); ink "Add" (busy "Adding…"). Error: "Give them a name."

@@ -50,3 +50,18 @@ Up to 100 households join the Founders' circle. They get regular in-app check-in
 
 - 2026-11-29 · First version.
 - 2026-11-29 · Filed from the hand-off: numbered (R1–R5 → 079–083), names matched to the code (`families`, `family_id`, `assignee_id`, `source`), "Depends on" pointed at real specs, check-ins translated (spec 076), no `menu` feature key, Later and Skip behind a ⋮ on the check-in row.
+- 2026-11-30 · Built.
+  - **Database:** a migration adds the three `families` columns and the functions `join_founders_circle`, `founders_places_left`, `dismiss_founders_invite`, `leave_founders_circle` and `founders_cap`. The columns change only through these functions, and AI assistants can't call any of them.
+  - **Security review:**
+    - Places taken are counted from their own record, `founders_places`, which has no link to `families`. A household that is deleted, or whose owner deletes their account, keeps its place taken (FR-002).
+    - The database refuses a join before the household's 7th day (`founders_not_yet`), so a script can't fill the circle with new households.
+  - **App:** the invite sheet opens from the root, and Settings › Family gets a Founders' circle section. Both have strings in en, fr and es, and send the 5 events.
+  - **Design system:** new `chat`, `gift` and `sun` icons; `IconTile` gains `round` and `iconColor`; `BottomSheet` gains `titleSize="display"` and `eyebrow`.
+  - **Deviations:**
+    - The Settings row isn't drawn. Its copy is in `design/ui/OC-SettingsFamily.md`.
+    - The Leave dialog shows a warning icon.
+    - A join failure shows as a warn toast while the sheet stays open.
+    - Closing the sheet with the scrim or a swipe counts as "Not now".
+    - The invite waits while the travel sheet (071) is open.
+    - Expiring open check-ins on leave (FR-008) comes with 082, which owns check-ins.
+    - SC-001 is tested as 11 joins racing for the last 10 places, because the cap counts every household in the database.

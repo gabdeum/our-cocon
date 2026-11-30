@@ -18,7 +18,7 @@ const EXAMPLE = '16:00';
  * zone against the family's and the member's own. Another zone: the drawer (FR-001); back on the
  * family's clock: the member's own times go back without asking (FR-005).
  */
-export function TravelHost() {
+export function TravelHost({ onAsking }: { onAsking?: (asking: boolean) => void } = {}) {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -57,6 +57,8 @@ export function TravelHost() {
     if (asking && asked.current !== asking) tracker.track('travel_time_zone_asked', {});
     asked.current = asking;
   }, [asking, tracker]);
+  // Spec 080: the Founders' circle invite waits while this sheet is up.
+  useEffect(() => onAsking?.(asking !== null), [asking, onAsking]);
 
   // FR-005: back on the family's clock: the member's own times go back, without asking.
   const back = step?.kind === 'back';

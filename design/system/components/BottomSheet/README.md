@@ -32,7 +32,7 @@ Menus today: cooking mode's settings, a grocery item's ⋮ menu (and its Move to
 | Scrim | `scrim` over the whole screen; tapping it closes the sheet (unless there are unsaved changes) |
 | Sheet | surface-page, top radius 32, padding 12 20 28, gap 16; hugs content up to 92% of the screen height |
 | Handle | 44 × 5, radius 3, line-handle, centred |
-| Header | title 24/900; optional lead 15/600 muted, under the title and its button; optional close IconButton `--soft` (`closeButton`) or a "Clear all" / "Edit" link on the right, vertically centred on the title (spec 058); optional leading Avatar 48 before the title, centred on it (OC-CalBusy, spec 043); or a hero above it (IconTile `xl`), with the title and lead centred under it (OC-NotifAsk, spec 046) |
+| Header | title 24/900; optional lead 15/600 muted, under the title and its button; optional close IconButton `--soft` (`closeButton`) or a "Clear all" / "Edit" link on the right, vertically centred on the title (spec 058); optional leading Avatar 48 before the title, centred on it (OC-CalBusy, spec 043); or a hero above it (IconTile `xl`), with the title and lead centred under it (OC-NotifAsk, spec 046); or `titleSize: display`: title 28/900 −0.5 (`display-lg`) and lead 16/600 muted, 8 apart, with an optional `eyebrow` (a Tag) above the title, all left-aligned (OC-FoundersInvite, spec 080) |
 | Body | scrolls if it overflows; sections start with 15–16/900 headings ("1. Which ingredient?") |
 | Footer | fixed: one full-width ink button, or soft Cancel (≈110) + ink primary |
 | Floating | optional round button (IconButton `fab`) over the bottom-right, 20 from the side and 34 from the bottom; the body keeps 72 px clear under it (the month's day sheet, spec 037) |

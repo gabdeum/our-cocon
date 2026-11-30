@@ -355,6 +355,14 @@ export const events = {
   }),
   // Spec 076: a person picked a language (Menu › Language), or went back to the device's.
   language_changed: z.strictObject({ language: LanguageSetting }),
+  // Spec 080: the Founders' circle invite shown (once per app open at most), "Not now" (the
+  // household's count, 2 hides it for good), a join and a join refused because the circle is full,
+  // and leaving from Settings › Family (whole days since joining).
+  founders_invite_shown: z.strictObject({ places_left: z.int().min(0) }),
+  founders_invite_dismissed: z.strictObject({ dismissal_count: z.int().min(1).max(2) }),
+  founders_joined: z.strictObject({ places_left: z.int().min(0) }),
+  founders_join_full: z.strictObject({}),
+  founders_left: z.strictObject({ days_in_circle: z.int().min(0) }),
 } as const;
 
 export type EventName = keyof typeof events;

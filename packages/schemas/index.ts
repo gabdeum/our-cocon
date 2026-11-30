@@ -4,6 +4,7 @@ export * from './calendar';
 export * from './catalog';
 export * from './cook';
 export * from './family';
+export * from './founders';
 export * from './groceries';
 export * from './ingredient-text';
 export * from './notes';

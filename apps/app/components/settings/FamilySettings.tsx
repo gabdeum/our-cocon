@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { BottomSheet, Button, ColorSwatch, Dialog, Lead, Link, ListGroup, ListRow, PushedScreen, SheetFooter, Text, TextField, type SwatchOption } from '@cocon/ui';
-import { DisplayName, MEMBER_COLORS, memberInitials, memberKind, nextMemberColor, type MemberColor, type Tracker } from '@cocon/schemas';
+import { DisplayName, MEMBER_COLORS, isFounder, memberInitials, memberKind, nextMemberColor, type MemberColor, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { useToast } from '../../lib/toast';
 import type { FamilyApi } from '../../lib/family';
@@ -31,6 +31,7 @@ type Confirm =
   | { kind: 'removeManaged'; member: Member; upcoming: number }
   | { kind: 'deleteFamily' }
   | { kind: 'deleteAccount' }
+  | { kind: 'leaveFounders' }
   | null;
 
 /** A name being typed: a new member without the app (with their color), or a rename. */
@@ -122,12 +123,12 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
     setConfirm({ kind: 'removeManaged', member, upcoming: upcoming.data });
   }
 
-  async function run(action: () => Promise<{ ok: boolean }>, after?: () => void) {
+  async function run<T>(action: () => Promise<{ ok: true; data: T } | { ok: false }>, after?: (data: T) => void) {
     setConfirm(null);
     setSelected(null);
     const result = await action();
     if (!result.ok) return toast.show({ text: f.actionFailed, tone: 'warn' });
-    after?.();
+    after?.(result.data);
     await onChanged();
   }
 
@@ -180,6 +181,8 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
           tracker.track('family_deleted', { member_count: result.data });
           await onChanged();
         })();
+      case 'leaveFounders':
+        return void run(api.leaveFoundersCircle, (days) => tracker.track('founders_left', { days_in_circle: days }));
       case 'deleteAccount':
         return void (async () => {
           setConfirm(null);
@@ -223,6 +226,8 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
         return { icon: 'warning' as const, title: f.ownerTitle(confirm.member.display_name), body: f.ownerBody, confirmLabel: f.ownerConfirm, cancelLabel: f.ownerCancel };
       case 'deleteFamily':
         return { icon: 'trash' as const, title: a.deleteFamilyTitle(family.name), body: a.deleteFamilyBody(members.length), confirmLabel: a.deleteFamilyConfirm, cancelLabel: a.keep };
+      case 'leaveFounders':
+        return { icon: 'warning' as const, title: f.foundersLeaveTitle, body: f.foundersLeaveBody, confirmLabel: f.foundersLeaveConfirm, cancelLabel: f.foundersStay };
       case 'deleteAccount':
         return { icon: 'trash' as const, title: a.deleteAccountTitle, body: a.deleteAccountBody, confirmLabel: a.deleteAccountConfirm, cancelLabel: a.keep };
       default:
@@ -280,6 +285,17 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
         </Text>
         <ColorSwatch label={f.myColor} options={swatches(members, initials, me, me.color, true)} disabled={readOnly} onSelect={(c) => void setColor(me, c)} />
       </View>
+
+      {/* Spec 080 FR-008: founders only (build plan Q9); gone once they leave. */}
+      {isFounder(family) ? (
+        <View className="gap-8">
+          <Heading>{f.foundersHeading}</Heading>
+          <ListGroup>
+            <ListRow title={f.foundersTitle} sub={f.foundersSub} leading={{ kind: 'icon', icon: 'chat' }} last />
+          </ListGroup>
+          <Link label={f.foundersLeave} tone="danger" disabled={readOnly} onPress={() => setConfirm({ kind: 'leaveFounders' })} />
+        </View>
+      ) : null}
 
       <View className="gap-8">
         <Heading>{a.heading}</Heading>
