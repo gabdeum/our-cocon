@@ -77,6 +77,7 @@ Placeholders: O1 → 084, O2 → 085, O3 → 086, O4 → 087, O5 → 088, O6 →
 - **Q8 Events.** Keep `family_created` and `invite_accepted`, which existing funnels use. Add every `onboarding_*` event from the specs, plus `invite_created`, `invite_shared` (`method`, `source`) and `invite_lookup`. Retire `invite_sent` (replaced by `invite_shared`) and `invite_expired_seen` (replaced by `invite_lookup` with `result: expired`). The spec's `onboarding_completed.plan_track` becomes `founders` (bool).
 - **Q9 Already in a family.** Keep spec 003's behaviour: a person who is the only member of their own family can swap to the invited one (the confirm dialog). Otherwise they see the spec's "You're already in the {family} Cocon" with "Open my Cocon".
 - **Q10 Medium-size screens.** Only Join is drawn at 600–959 px. The other steps follow 089 FR-003 without their own drawings.
+- **Q11 Family name on the join screens (Gabriel, 2026-11-30).** Use the saved full name ("Join The Martin Cocon"). Join About you's title is "What should your family call you?", as on create, because the surname isn't stored on its own.
 
 ## PRs (in build order)
 **Grouping (Gabriel, 2026-11-30): 3 PRs**, with one commit per spec inside each PR, `/build-spec NNN` for each spec in turn, and a `/compact` between specs.

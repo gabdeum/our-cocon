@@ -28,6 +28,8 @@ insert into public.members (id, user_id, family_id, role, display_name, color, j
   ('c0c0b000-0000-4000-8000-00000000000a', 'c0c0a000-0000-4000-8000-00000000000a', 'c0c0f000-0000-4000-8000-000000000001', 'owner', 'Gabriel', 'honey', now() - interval '3 days', 'c0c0a000-0000-4000-8000-00000000000a'),
   ('c0c0b000-0000-4000-8000-00000000000b', 'c0c0a000-0000-4000-8000-00000000000b', 'c0c0f000-0000-4000-8000-000000000001', 'editor', 'Alex', 'rose', now() - interval '2 days', 'c0c0a000-0000-4000-8000-00000000000b'),
   ('c0c0b000-0000-4000-8000-00000000000c', 'c0c0a000-0000-4000-8000-00000000000c', 'c0c0f000-0000-4000-8000-000000000001', 'editor', 'Mia', 'sky', now() - interval '1 day', 'c0c0a000-0000-4000-8000-00000000000c');
+-- Spec 084: the seed family is past onboarding.
+update public.members set onboarding_completed_at = now() where family_id = 'c0c0f000-0000-4000-8000-000000000001';
 -- James (spec 033): no account, added by Gabriel.
 insert into public.members (id, family_id, role, display_name, color, managed_by, joined_at, created_by) values
   ('c0c0b000-0000-4000-8000-00000000000d', 'c0c0f000-0000-4000-8000-000000000001', 'editor', 'James', 'mint', 'c0c0b000-0000-4000-8000-00000000000a', now() - interval '12 hours', 'c0c0a000-0000-4000-8000-00000000000a');
