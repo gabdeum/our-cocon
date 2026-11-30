@@ -2,7 +2,7 @@
 
 /** The app's top-level keys by theme (FR-002). A new key without one fails `translations.test.ts`. */
 export const THEMES: Record<string, readonly string[]> = {
-  'Getting started': ['app', 'welcome', 'join', 'oauthConsent'],
+  'Getting started': ['app', 'welcome', 'onboarding', 'join', 'oauthConsent'],
   'Home & activity': ['home', 'calCard', 'activity'],
   Recipes: ['recipes', 'filters', 'recipePage', 'scaleSheet', 'convertSheet', 'recipeForm', 'deleteRecipe', 'recipeSettings', 'cuisines', 'recipe', 'cupsOf'],
   'Cooking & timers': ['cook', 'cookDone', 'timers', 'timerPill', 'timersScreen', 'liveTimer'],
