@@ -70,7 +70,12 @@ Defaults accepted with the plan (2026-11-29):
     - the Settings › Family row and its leave `Dialog` (Q9);
     - strings in en/fr/es; 5 events.
   - **Tests:** 101 joins at once → 100 founders.
-- [ ] **081 Feedback modules and selector**: `081-feedback-modules-and-selector`, from 080.
+- [x] **081 Feedback modules and selector**: `081-feedback-modules-and-selector`, from main (#146 merged). **PR #147** https://github.com/gabdeum/our-cocon/pull/147.
+  - **For 082:**
+    - Render the form from `survey_instances.snapshot` (parse it with `CheckinSnapshot` from `@cocon/feedback`); the intro's `{activeDays}` comes from each set's `activeDays`.
+    - Add removing the check-in reminders to `expire_survey_instances` (Q6), and write `survey_coverage` on a household's first answer in a set (032-later L176).
+  - **Added:** `survey_checks` (looked at once per home day); 079's purge now locks the families it rolls up.
+  - Below, the original plan:
   - **Package:** `packages/feedback`:
     - `defineFeedback`, the question types and the closing question;
     - 6 modules in en/fr/es;
