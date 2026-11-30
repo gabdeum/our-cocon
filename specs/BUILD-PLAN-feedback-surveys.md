@@ -58,7 +58,10 @@ Defaults accepted with the plan (2026-11-29):
     - **Recording:** `track_usage(feature)` from the app; statement-level triggers on insert and update of recipes, grocery items, events and reminders (only for the member's own family); an assistant's write also counts for `assistant`. Only members' writes count.
     - **Retention:** the nightly purge (`purge_feature_usage`) drops days over 120 days old.
   - **For 081:** call `feature_usage_score(family, from, to)` with the service role for active days and the last day used; call `feature_usage_seen(family)` for "never used".
-- [ ] **080 Founders' circle**: `080-founders-circle`, from 079.
+- [x] **080 Founders' circle**: `080-founders-circle`, from main (#145 merged). **PR #146** https://github.com/gabdeum/our-cocon/pull/146.
+  - **Security review fixes:** places taken live in `founders_places`, which has no link to `families`, so a deleted household keeps its place taken. The database refuses a join before day 7 (`founders_not_yet`).
+  - **For 081 and 082:** "is a founder" is `isFounder(family)` in `@cocon/schemas`: joined and not left. 082 FR-008 still has to expire open check-ins on leave.
+  - Below, the original plan:
   - **Migration:**
     - `families.founders_joined_at`, `founders_left_at`, `founders_invite_dismissals`;
     - `join_founders_circle`, `founders_places_left`, `leave_founders_circle`, `dismiss_founders_invite` (Q8).
