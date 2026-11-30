@@ -59,6 +59,8 @@ Emails every founder member when a check-in opens, gives you (the app owner) an 
 
 - **Sender address:** `hello@ourcocon.com` assumed. Change if you use another.
 - **Anonymous text view:** `checkin_text_answers` hides who wrote what. Add `family_id` if you want to follow up with a family.
+- **Resend key in the notifier:** the notifier uses the same Resend key as sign-in emails and alerts. Optionally make a "Sending access" key for `ourcocon.com` only and seal it for the notifier.
+- **Cloudflare rate limit:** add `/functions/v1/checkin-unsubscribe` to the "Signed-out pages" rule (docs/operations.md › After the first deploy, step 5).
 
 ## Changelog
 
@@ -69,6 +71,7 @@ Emails every founder member when a check-in opens, gives you (the app owner) an 
   - **Unsubscribe link** carries a random per-recipient token (`survey_recipients.unsubscribe_token`, readable only by that member) instead of an HMAC (FR-003), so there's no link secret to keep on the server. It's the `checkin-unsubscribe` Edge Function (GET from the footer, POST for the mail app's one-click unsubscribe).
   - **App admin** is an `app_admins(user_id)` table and `is_app_admin()`, not a column (build plan Q7: members can edit their own row).
   - **Send now** sets `survey_overrides.send_requested_at`; the notifier's next minute runs the selector (it needs the service role's usage data). The request and `forced_sets` are cleared after.
+  - **Security review:** the footer link (GET) changes nothing and shows a "Stop check-in emails" button, because mail scanners open every link; that button and the mail app's own one-click unsubscribe (POST) stop the emails. `is_app_admin()` is never true for an AI assistant's token. The endpoint is in Cloudflare's "Signed-out pages" rate limit (docs/operations.md). Reset deletes for good, with no activity row: check-in answers are feedback, not family content.
   - **`checkin_email_unsubscribed`** is sent by the notifier (Edge Functions have no PostHog key on the server), once per use of the link.
   - **Email** is plain HTML and text from `packages/feedback/email.ts`, no React Email. Its intro says "the things your family used most these past 2 weeks" only when every set is `heavy` or `light`.
   - **Admin screen:** usual TopBar and heading; no info icon on the callout (none in the design system, 032-later L186); copy not drawn is in `design/ui/OC-AdminCheckins.md`. New component: `RemovablePill` (with `AddPill`).

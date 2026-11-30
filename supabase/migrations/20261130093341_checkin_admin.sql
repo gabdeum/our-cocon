@@ -5,7 +5,8 @@
 -- --- App admins (FR-005, build plan Q7) ----------------------------------------------------------
 
 -- The app owner, set by hand in SQL (docs/operations.md). Not a family role. Nobody reads or writes
--- it through the API; `is_app_admin()` answers for the signed-in person.
+-- it through the API; `is_app_admin()` answers for the signed-in person, in the app only: never
+-- for an AI assistant's token (`client_id`), even one the admin connected.
 create table public.app_admins (
   user_id uuid primary key references auth.users (id) on delete cascade,
   created_at timestamptz not null default now()
@@ -15,7 +16,9 @@ revoke all on public.app_admins from anon, authenticated;
 
 create function public.is_app_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select auth.uid() is not null and exists (select 1 from public.app_admins a where a.user_id = auth.uid())
+  select auth.uid() is not null
+    and coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}') ->> 'client_id' is null
+    and exists (select 1 from public.app_admins a where a.user_id = auth.uid())
 $$;
 revoke all on function public.is_app_admin() from public, anon;
 grant execute on function public.is_app_admin() to authenticated, service_role;

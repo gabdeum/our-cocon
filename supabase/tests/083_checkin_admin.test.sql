@@ -3,16 +3,18 @@
 -- members who haven't opted out; the unsubscribe stops emails only; reset empties the household's
 -- check-ins; the results views leave override households out and only the service role reads them.
 begin;
-select plan(33);
+select plan(39);
 
-create function pg_temp.login(uid uuid, r text default 'authenticated') returns void language plpgsql as $$
+create function pg_temp.login(uid uuid, r text default 'authenticated', client text default null) returns void language plpgsql as $$
 begin
   reset role;
-  perform set_config('request.jwt.claims', jsonb_strip_nulls(jsonb_build_object('sub', uid, 'role', r))::text, true);
+  perform set_config('request.jwt.claims', jsonb_strip_nulls(jsonb_build_object('sub', uid, 'role', r, 'client_id', client))::text, true);
   execute format('set local role %I', r);
 end;
 $$;
-grant execute on function pg_temp.login(uuid, text) to public;
+grant execute on function pg_temp.login(uuid, text, text) to public;
+grant usage on schema extensions to cocon_assistant;
+grant execute on all functions in schema extensions to cocon_assistant;
 create temp table ids (name text primary key, id uuid);
 create temp table tokens (name text primary key, token text);
 grant all on ids, tokens to public;
@@ -67,6 +69,17 @@ select throws_ok($$ insert into public.survey_overrides (family_id) values (pg_t
 select throws_ok($$ select public.admin_send_checkin_now() $$, '42501', 'not_admin', 'nor send one now');
 select throws_ok($$ select public.admin_reset_checkins() $$, '42501', 'not_admin', 'nor reset');
 select throws_ok($$ select count(*) from public.app_admins $$, '42501', null, 'nor read who the admins are');
+
+-- An assistant the admin connected is never the admin (security review).
+select pg_temp.login('00000000-0000-0000-0000-00000000083a', 'cocon_assistant', 'c83');
+select throws_ok($$ select public.is_app_admin() $$, '42501', null, 'an assistant can''t ask whether it''s admin');
+select throws_ok($$ select public.admin_send_checkin_now() $$, '42501', null, 'nor send one now');
+select throws_ok($$ select public.admin_reset_checkins() $$, '42501', null, 'nor reset');
+select throws_ok($$ select count(*) from public.survey_overrides $$, '42501', null, 'nor read the override');
+select throws_ok($$ select count(*) from public.survey_recipients $$, '42501', null, 'nor the unsubscribe tokens');
+-- Even as `authenticated` with an assistant's token (if the token hook ever let one through).
+select pg_temp.login('00000000-0000-0000-0000-00000000083a', 'authenticated', 'c83');
+select is(public.is_app_admin(), false, 'an assistant''s token is never the admin');
 
 -- An admin: their own household only.
 select pg_temp.login('00000000-0000-0000-0000-00000000083a');

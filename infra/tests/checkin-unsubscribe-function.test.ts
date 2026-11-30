@@ -8,15 +8,25 @@ const deps = (setting: string | null = 'automatic'): Deps & { unsubscribe: Retur
 const req = (query: string, init: RequestInit = {}) => new Request(`http://kong:8000/functions/v1/checkin-unsubscribe${query}`, init);
 
 describe('checkin-unsubscribe endpoint', () => {
-  it('GET: stops check-in emails and says the reminder stays, in the member\'s language', async () => {
-    const d = deps('fr');
-    const res = await handle(req(`?t=${token}`), d);
+  it('GET (the footer link, or a mail scanner) changes nothing: it shows the button', async () => {
+    const d = deps();
+    const res = await handle(req(`?t=${token}`, { headers: { 'accept-language': 'fr-FR' } }), d);
+    expect(d.unsubscribe).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain(WORDS.fr.ask);
+    expect(html).toContain(`<form method="post" action="?t=${token}"`);
+    expect(html).toContain(WORDS.fr.button);
+  });
+
+  it('the button stops check-in emails and says the reminder stays, in the member\'s language', async () => {
+    const d = deps('es');
+    const res = await handle(req(`?t=${token}`, { method: 'POST', headers: { accept: 'text/html' } }), d);
     expect(d.unsubscribe).toHaveBeenCalledWith(token);
     expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toContain('text/html');
     const html = await res.text();
-    expect(html).toContain(WORDS.fr.done);
-    expect(html).toContain(WORDS.fr.stays);
+    expect(html).toContain(WORDS.es.done);
+    expect(html).toContain(WORDS.es.stays);
   });
 
   it('POST: the mail app\'s one-click unsubscribe (RFC 8058)', async () => {
@@ -32,8 +42,8 @@ describe('checkin-unsubscribe endpoint', () => {
     expect(d.unsubscribe).not.toHaveBeenCalled();
     expect(bad.status).toBe(404);
     expect(await bad.text()).toContain(WORDS.es.broken);
-    expect((await handle(req(`?t=${token}`), d)).status).toBe(404);
     expect((await handle(req(`?t=${token}`, { method: 'POST' }), d)).status).toBe(404);
+    expect(await (await handle(req(`?t=${token}`, { method: 'POST', headers: { accept: 'text/html' } }), d)).text()).toContain(WORDS.en.broken);
   });
 
   it('refuses other methods', async () => {
