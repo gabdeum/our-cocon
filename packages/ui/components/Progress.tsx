@@ -91,3 +91,17 @@ export function StepBar({ count, current }: { count: number; current: number }) 
     </View>
   );
 }
+
+/**
+ * Spec 082: a check-in's questions (Progress README › Question bar): one 8-tall segment per
+ * question, gap 6, display only; `role="progressbar"` named "Question 2 of 5".
+ */
+export function QuestionProgress({ count, current, label }: { count: number; current: number; label: string }) {
+  return (
+    <View role="progressbar" aria-label={label} aria-valuemin={1} aria-valuemax={count} aria-valuenow={current + 1} className="flex-1 flex-row gap-6">
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} className={cn('h-8 flex-1 rounded-pill', segment(i, current))} />
+      ))}
+    </View>
+  );
+}

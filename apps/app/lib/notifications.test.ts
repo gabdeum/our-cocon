@@ -110,6 +110,8 @@ describe('openedRoute (FR-006)', () => {
     expect(openedRoute({ kind: 'reminder', route: event })).toEqual({ kind: 'reminder', route: event });
     const todo = '/reminders?open=0f8fad5b-d9cb-469f-a165-70867728950e';
     expect(openedRoute({ kind: 'todo', route: todo, due_at: '2026-11-11T14:00:00Z' })).toEqual({ kind: 'todo', route: todo });
+    const checkin = '/checkin/0f8fad5b-d9cb-469f-a165-70867728950e?entry=push';
+    expect(openedRoute({ kind: 'checkin', route: checkin })).toEqual({ kind: 'checkin', route: checkin });
   });
 
   it.each([
@@ -119,6 +121,8 @@ describe('openedRoute (FR-006)', () => {
     [{ kind: 'reminder', route: '/calendar/x?date=2026-11-03' }],
     [{ kind: 'todo', route: '/reminders?open=x' }],
     [{ kind: 'todo', route: '/reminders?open=0f8fad5b-d9cb-469f-a165-70867728950e&next=/oauth' }],
+    [{ kind: 'checkin', route: '/checkin/0f8fad5b-d9cb-469f-a165-70867728950e' }],
+    [{ kind: 'checkin', route: '/checkin/0f8fad5b-d9cb-469f-a165-70867728950e?entry=push&next=/oauth' }],
     [{ kind: 'other', route: '/timers' }],
     [null],
     ['/timers'],

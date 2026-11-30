@@ -6,7 +6,7 @@ import type { StoredEvent } from '@cocon/data';
 import { AllDayRow, ComingUpRow, DayReminderRow, FloatingAdd, MemberCount, MiniMonth, SlotBand, splitColumns, Swipeable, Text, tabBottomPad, theme, useLayoutTier, type DayBand } from '@cocon/ui';
 import { comingUp, miniMonth } from '../../lib/calendar-aside';
 import { layoutDayView } from '../../lib/calendar-day';
-import { placeForScreen, pressReminderBox, type CalendarReminders } from '../../lib/calendar-reminders';
+import { checkinMenu, placeForScreen, pressReminderBox, type CalendarReminders } from '../../lib/calendar-reminders';
 import { eventWindow, firstOfMonth, memberLook, monthOccurrences, monthRange, parseOccurrenceKey, weekdayLetters, type MonthOccurrence } from '../../lib/calendar-month';
 import { useNow } from '../../lib/use-now';
 import { useCalendarDisplay } from '../../lib/calendar-prefs';
@@ -109,7 +109,7 @@ export function DayView({ members, myMemberId, events, slotTimes, hidden, date, 
               </Text>
               {day.allDay.map((a) =>
                 a.kind === 'reminder' ? (
-                  <DayReminderRow key={a.key} item={a} onToggle={() => toggleReminder(a.key)} onOpen={() => openReminder(a.key)} disabled={reminders?.readOnly} />
+                  <DayReminderRow key={a.key} item={a} onToggle={() => toggleReminder(a.key)} onOpen={() => openReminder(a.key)} disabled={reminders?.readOnly} menu={checkinMenu(placed.get(a.key), reminders)} />
                 ) : (
                   <AllDayRow key={a.key} item={a} onPress={(key) => openEvent(key)} />
                 ),

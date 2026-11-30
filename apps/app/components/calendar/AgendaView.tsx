@@ -6,7 +6,7 @@ import { EventListGroup, EventListRow, FloatingAdd, ReminderListRow, Text, useRe
 import { AGENDA_EMPTY_PAGES, AGENDA_MAX_PAGES, agendaWindow, layoutAgenda } from '../../lib/calendar-agenda';
 import { memberLook, monthOccurrences, parseOccurrenceKey } from '../../lib/calendar-month';
 import { getAgendaPlace, setAgendaPlace } from '../../lib/agenda-session';
-import { placeForScreen, pressReminderBox, type CalendarReminders } from '../../lib/calendar-reminders';
+import { checkinMenu, placeForScreen, pressReminderBox, type CalendarReminders } from '../../lib/calendar-reminders';
 import { useNow } from '../../lib/use-now';
 import { useCalendarDisplay } from '../../lib/calendar-prefs';
 import type { Member } from '../../lib/session';
@@ -156,6 +156,7 @@ export function AgendaView({
                   disabled={reminders?.readOnly}
                   onToggle={() => x && reminders && pressReminderBox(x, reminders)}
                   onOpen={() => x && reminders?.onOpen(x.row)}
+                  menu={checkinMenu(x, reminders)}
                 />
               );
             })}

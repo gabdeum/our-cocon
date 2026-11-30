@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { cn, focusRing } from '../cn';
 import { Fill, isTravelLook, TravelMark, type EventColor } from './EventChip';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 import { Tag, type TagTone } from './Tag';
 import { Text } from './Text';
 
@@ -158,6 +159,8 @@ export interface ReminderListItem {
   toggleLabel: string;
   /** For screen readers: the whole row in one sentence. */
   label: string;
+  /** Spec 082: a family check-in. A honey disc in the tick box's place (it can't be ticked); the row opens its form. */
+  checkin?: boolean;
 }
 
 export interface ReminderListRowProps {
@@ -166,6 +169,8 @@ export interface ReminderListRowProps {
   onOpen: () => void;
   /** Offline: the box keeps its look, not pressable. */
   disabled?: boolean;
+  /** Spec 082: a check-in's ⋮ (Later, Skip), at the row's end. */
+  menu?: { label: string; onPress: () => void; expanded?: boolean };
 }
 
 /**
@@ -174,6 +179,15 @@ export interface ReminderListRowProps {
  * why); the web keeps `aria-disabled` only on boxes that can't be pressed, so its name says it too.
  */
 export function ReminderTick({ item, onToggle, disabled }: Omit<ReminderListRowProps, 'onOpen'>) {
+  if (item.checkin) {
+    return (
+      <View aria-hidden className="-mx-8 h-control-md w-[44px] flex-none items-center justify-center">
+        <View className="h-[32px] w-[32px] items-center justify-center rounded-full bg-honey">
+          <Icon name="chat" size={18} color="ink" />
+        </View>
+      </View>
+    );
+  }
   const off = disabled || item.future || item.locked;
   return (
     <Pressable
@@ -195,6 +209,11 @@ export function ReminderTick({ item, onToggle, disabled }: Omit<ReminderListRowP
   );
 }
 
+/** Spec 082: a check-in's ⋮ in the calendar. */
+export function ReminderMenuButton({ menu }: Pick<ReminderListRowProps, 'menu'>) {
+  return menu ? <IconButton icon="more-vertical" label={menu.label} variant="soft" expanded={menu.expanded} aria-haspopup="menu" onPress={menu.onPress} className="flex-none" /> : null;
+}
+
 /** The title, sub-line and late badge of a reminder in the calendar: one button that opens the drawer (not when done). */
 export function ReminderListText({ item, onOpen }: Pick<ReminderListRowProps, 'item' | 'onOpen'>) {
   const text = (
@@ -214,7 +233,7 @@ export function ReminderListText({ item, onOpen }: Pick<ReminderListRowProps, 'i
           {text}
         </View>
       ) : (
-        <Pressable role="button" aria-label={item.label} aria-haspopup="dialog" onPress={onOpen} className={cn('min-w-0 flex-1 rounded-[8px] py-2 active:bg-surface-soft', focusRing)}>
+        <Pressable role="button" aria-label={item.label} aria-haspopup={item.checkin ? undefined : 'dialog'} onPress={onOpen} className={cn('min-w-0 flex-1 rounded-[8px] py-2 active:bg-surface-soft', focusRing)}>
           {text}
         </Pressable>
       )}
@@ -239,11 +258,12 @@ export function ReminderListText({ item, onOpen }: Pick<ReminderListRowProps, 'i
  * ListRow README › Reminder in the calendar (OC-CalAgendaReminders): tick box, title and sub-line,
  * late badge; min 64 like an event row, so the two sit in one card but never look alike.
  */
-export function ReminderListRow({ item, onToggle, onOpen, disabled, last }: ReminderListRowProps & { last?: boolean }) {
+export function ReminderListRow({ item, onToggle, onOpen, disabled, menu, last }: ReminderListRowProps & { last?: boolean }) {
   return (
     <View role="listitem" className={cn('min-h-[64px] flex-row items-center gap-12 py-6', !last && 'border-b-[1.5px] border-line')}>
       <ReminderTick item={item} onToggle={onToggle} disabled={disabled} />
       <ReminderListText item={item} onOpen={onOpen} />
+      <ReminderMenuButton menu={menu} />
     </View>
   );
 }

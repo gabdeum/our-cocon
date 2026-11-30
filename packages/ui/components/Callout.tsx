@@ -3,14 +3,14 @@ import { cn } from '../cn';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-export type CalloutVariant = 'tip' | 'temp' | 'ai' | 'info' | 'warn';
+export type CalloutVariant = 'tip' | 'temp' | 'ai' | 'info' | 'warn' | 'context';
 
 export interface CalloutProps {
   variant: CalloutVariant;
   text: string;
   /** tip: "Chef's tip" · temp: "Temperature check:" · ai: "AI" (badge). */
   label?: string;
-  /** info only: optional icon. */
+  /** info and context: optional icon. */
   icon?: IconName;
   /** Cooking mode: radius 18, tip text 16. */
   cook?: boolean;
@@ -38,9 +38,11 @@ export function Callout({ variant, text, label, icon, cook, className }: Callout
   }
 
   const iconName: IconName | undefined = variant === 'temp' ? 'thermometer' : variant === 'warn' ? 'warning' : icon;
+  // Spec 082: the check-in's context line, sage with olive-deep text and icon (OC-Checkin).
+  const tone = variant === 'warn' ? 'warn' : variant === 'context' ? 'olive-deep' : 'ink';
   return (
     // A warning is said as soon as it shows: it's usually why something didn't work (spec 030).
-    <View role={variant === 'warn' ? 'alert' : undefined} className={cn(box, 'flex-row items-start gap-10')}>
+    <View role={variant === 'warn' ? 'alert' : undefined} className={cn(box, 'flex-row gap-10', variant === 'context' ? 'items-center' : 'items-start')}>
       {variant === 'ai' && label ? (
         <View className="rounded-[8px] bg-surface-card px-[7px] py-[3px]">
           <Text size={12} weight="900">
@@ -48,8 +50,8 @@ export function Callout({ variant, text, label, icon, cook, className }: Callout
           </Text>
         </View>
       ) : null}
-      {iconName ? <Icon name={iconName} color={variant === 'warn' ? 'warn' : 'ink'} /> : null}
-      <Text size={variant === 'ai' ? 14 : 15} weight="700" color={variant === 'warn' ? 'warn' : 'ink'} className="flex-1" style={lh(variant === 'ai' ? 14 : 15)}>
+      {iconName ? <Icon name={iconName} color={tone === 'olive-deep' ? 'oliveDeep' : tone} /> : null}
+      <Text size={variant === 'ai' ? 14 : 15} weight="700" color={tone} className="flex-1" style={lh(variant === 'ai' ? 14 : 15)}>
         {variant === 'temp' && label ? (
           <Text size={15} weight="900">
             {label}{' '}

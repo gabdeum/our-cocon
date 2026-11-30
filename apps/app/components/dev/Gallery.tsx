@@ -5,6 +5,11 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import {
   AmountField,
+  CheckinOutcome,
+  CheckinRow,
+  ChoiceGroup,
+  ChoiceRow,
+  QuestionProgress,
   AvatarStack,
   Avatar,
   ColorSwatch,
@@ -510,6 +515,33 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           onToggle={noop}
           onOpen={noop}
         />
+      </Section>
+
+      <Section group="Reminders" title="CheckinRow, QuestionProgress, Callout (context), ChoiceRow (spec 082)">
+        <CheckinRow title="2-minute check-in" detail="Cooking mode and groceries · 5 questions" tag="+1 month" onOpen={noop} openLabel="Open the 2-minute check-in" onMenu={noop} menuLabel="More for the check-in" />
+        <CheckinRow title="2-minute check-in" detail="Back tomorrow" snoozed="Snoozed" onOpen={noop} openLabel="Open the 2-minute check-in" onMenu={noop} menuLabel="More for the check-in" last />
+        <View className="flex-row items-center gap-12">
+          <QuestionProgress count={5} current={1} label="Question 2 of 5" />
+        </View>
+        <Callout variant="context" icon="clock" text="You’ve used cooking mode on 6 days lately" />
+        <ChoiceGroup label="Rating from 1 to 5">
+          <ChoiceRow label="Useful" mark={{ number: 3 }} selected={false} onPress={noop} />
+          <ChoiceRow label="Very useful" mark={{ number: 4 }} selected onPress={noop} />
+        </ChoiceGroup>
+        <ChoiceGroup label="Where?">
+          <ChoiceRow label="On paper" mark="radio" selected onPress={noop} />
+          <ChoiceRow label="In an app" mark="radio" selected={false} onPress={noop} />
+        </ChoiceGroup>
+        <ChoiceGroup label="Pick up to 2" multiple>
+          <ChoiceRow label="Timers" mark="checkbox" selected onPress={noop} />
+          <ChoiceRow label="Big text" mark="checkbox" selected onPress={noop} />
+          <ChoiceRow label="Screen on" mark="checkbox" selected={false} dimmed onPress={noop} />
+        </ChoiceGroup>
+        <ChoiceGroup label="Did you know?" row>
+          <ChoiceRow label="Yes" size="pill" selected onPress={noop} />
+          <ChoiceRow label="No" size="pill" selected={false} onPress={noop} />
+        </ChoiceGroup>
+        <CheckinOutcome tone="done" iconLabel="Done" title="Thanks, that really helps" body="Your answers go straight into what we build next for your family." reward={{ title: '+1 month free' }} footnote="Next check-in in about 2 weeks." />
       </Section>
 
       <Section group="Actions" title="Pill">

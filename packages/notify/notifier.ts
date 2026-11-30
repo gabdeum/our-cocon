@@ -6,7 +6,7 @@ import { getReceipts, sendPushes, type ExpoOptions, type PushMessage, type PushT
 export type ServiceDb = SupabaseClient<Database>;
 
 /** `reminder`: an event's (spec 049); `todo`: a reminder to do (spec 059). */
-export type LogKind = 'timer_done' | 'reminder' | 'todo' | 'test';
+export type LogKind = 'timer_done' | 'reminder' | 'todo' | 'checkin' | 'test';
 
 /** A phone a notification goes to, for wording it the way that phone shows times (spec 049). */
 export type Device = { member_id: string; prefs: NotificationPrefs & { clock_24h?: boolean; lang?: AppLanguage } };
@@ -63,7 +63,8 @@ export function createNotifier(db: ServiceDb, expo: ExpoOptions, now: () => Date
     const devices = (data ?? [])
       .map((d) => ({ ...d, prefs: prefsOf(d.prefs) }))
       .filter((d) => n.kind !== 'reminder' || (d.prefs.reminders_on && (!allOnly.has(d.member_id) || d.prefs.reminders_scope === 'all')))
-      .filter((d) => n.kind !== 'todo' || d.prefs.todo_on);
+      // Check-ins (spec 082) are reminders to the person: the same switch.
+      .filter((d) => (n.kind !== 'todo' && n.kind !== 'checkin') || d.prefs.todo_on);
     if (devices.length === 0) return { sent: 0, failed: 0 };
 
     const messages: PushMessage[] = devices.map((d) => ({

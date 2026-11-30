@@ -47,7 +47,10 @@ export function shownReminder(r: PlacedReminder, cal: Calendar, ctx: Pick<ToolCo
 /** The reminder as stored, or the sentence saying it's gone (deleted, or not this family's). */
 export async function storedReminder(ctx: Pick<ToolContext, 'db'>, id: string): Promise<StoredReminder & { completed: boolean }> {
   try {
-    return await loadReminder(ctx.db, id);
+    const r = await loadReminder(ctx.db, id);
+    // Spec 082: a family check-in is the member's own, answered in the app; never an assistant's.
+    if (r.kind === 'checkin') throw new ToolError(notFound);
+    return r;
   } catch (error) {
     if (error instanceof Error && error.message === 'This reminder was deleted.') throw new ToolError(notFound);
     throw error;
