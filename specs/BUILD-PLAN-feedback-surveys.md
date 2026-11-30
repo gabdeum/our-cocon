@@ -85,7 +85,16 @@ Defaults accepted with the plan (2026-11-29):
   - **Notifier:** the selector job at 09:00.
   - **Events:** `checkin_created`, `checkin_skipped_nothing_left`.
   - **Tests:** SC-001–005.
-- [ ] **082 Check-in form and check-in reminder**: `082-checkin-form-and-reminder`, from 081.
+- [x] **082 Check-in form and check-in reminder**: `082-checkin-form-and-reminder`, from main (#147 merged). **PR #148** https://github.com/gabdeum/our-cocon/pull/148.
+  - **Security review fixes:**
+    - a restrictive policy keeps each check-in reminder to its own member and away from assistants;
+    - a trigger stops occurrences on check-ins;
+    - answers are checked the same way in the database and the app.
+  - **For 083:**
+    - the email links to `/checkin/<id>?entry=email`, and the route already reads `entry`;
+    - `survey_recipients.emailed_at` exists;
+    - the first sender is `survey_instances.first_completed_at` / `first_completed_by` (FR-014, for the entitlements spec).
+  - Below, the original plan:
   - **Migration:**
     - `reminders.kind`, `survey_instance_id`;
     - `survey_recipients`, `survey_responses`;
