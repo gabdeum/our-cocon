@@ -566,6 +566,10 @@ export const es: Strings = {
       back: 'Volver al menú',
       title: 'Familia',
       lead: 'Quién está en la familia, y tu propia cuenta.',
+      // 032-later L187: the owner renames the family.
+      familyName: 'Nombre de la familia',
+      familyNameHint: 'Toda la familia lo ve, y aparece en las invitaciones.',
+      familyNameMissing: 'Dale un nombre a tu familia.',
       heading: 'Miembros',
       owner: 'Propietario',
       editor: 'Puede editar',

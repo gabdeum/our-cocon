@@ -89,3 +89,4 @@ Léa taps "Join my family's Cocon", types 482 917, sees "The Martin Cocon · Gab
   - The colour-taken check runs when About you saves (`set_member_color`), not in `accept_invite`.
   - Typed 6-digit codes find nothing until 086; a pasted link works.
   - The settings, assistant, plan and invite steps move on without content until 085–088.
+- 2026-11-30: L187 done with it: Settings › Family has a "Family name" row (owner only; other members see the name). Name your Cocon's "change it any time in Settings" now holds.

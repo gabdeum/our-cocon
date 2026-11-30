@@ -566,6 +566,10 @@ export const strings = {
       back: 'Back to Menu',
       title: 'Family',
       lead: "Who's in the family, and your own account.",
+      // 032-later L187: the owner renames the family.
+      familyName: 'Family name',
+      familyNameHint: 'Everyone in the family sees it, and it shows on invites.',
+      familyNameMissing: 'Give your family a name.',
       heading: 'Members',
       owner: 'Owner',
       editor: 'Can edit',
