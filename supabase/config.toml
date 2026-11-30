@@ -457,3 +457,7 @@ verify_jwt = false
 
 [functions.delete-account]
 verify_jwt = false
+
+# Spec 083 FR-003: the check-in email's one-click unsubscribe, signed out; it checks its token itself.
+[functions.checkin-unsubscribe]
+verify_jwt = false

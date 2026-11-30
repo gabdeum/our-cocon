@@ -49,6 +49,8 @@ import {
   MonthPicker,
   Overline,
   PersonPill,
+  RemovablePill,
+  AddPill,
   Pill,
   PillRow,
   Presence,
@@ -554,6 +556,13 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <Choice label="Classic" selected />
           <Choice label="Vegetarian" />
           <PersonPill label="Gabriel" initial="G" color="honey" />
+        </PillRow>
+      </Section>
+
+      <Section group="Actions" title="RemovablePill (spec 083)">
+        <PillRow>
+          <RemovablePill label="Cooking mode · used a lot" removeLabel="Remove Cooking mode, used a lot" onRemove={() => undefined} />
+          <AddPill label="+ Add questions" />
         </PillRow>
       </Section>
 

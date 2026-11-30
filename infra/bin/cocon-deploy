@@ -77,7 +77,7 @@ rm -rf "$staged"
 docker restart "$(stack_container "$env" functions)" >/dev/null || die "could not restart Supabase functions on $env"
 
 # The notifier's own settings (spec 046): the service role key, Supabase's API inside Docker rather
-# than back out through Cloudflare, and the Expo access token (sealed on its own as
+# than back out through Cloudflare, the Resend key (spec 083) and the Expo access token (sealed on its own as
 # <env>-expo-access-token, so no other container gets it; optional until it's set).
 key=$(env_value "$COCON_RUN/$env/supabase.env" SERVICE_ROLE_KEY)
 [ -n "$key" ] || die "SERVICE_ROLE_KEY is missing from $env's Supabase settings"
@@ -87,7 +87,16 @@ if cocon-secrets has "$env-expo-access-token"; then
   expo=$(cat "$COCON_RUN/$env/expo-access-token")
   rm -f "$COCON_RUN/$env/expo-access-token"
 fi
-(umask 077 && printf 'SUPABASE_URL=http://%s-api:8000\nSERVICE_ROLE_KEY=%s\nEXPO_ACCESS_TOKEN=%s\n' "$env" "$key" "$expo" >"$COCON_RUN/$env/notifier.env")
+# Spec 083: check-in emails go through Resend (the same sealed key as sign-in emails; none while
+# it isn't sealed), and their unsubscribe link points at Supabase's public address (app.env's).
+resend=''
+if cocon-secrets has resend-api-key; then
+  cocon-secrets open resend-api-key "$COCON_RUN/$env/resend-api-key" || die "could not open the Resend API key"
+  resend=$(cat "$COCON_RUN/$env/resend-api-key")
+  rm -f "$COCON_RUN/$env/resend-api-key"
+fi
+public_api=$(env_value "$COCON_RUN/$env/app.env" SUPABASE_URL)
+(umask 077 && printf 'SUPABASE_URL=http://%s-api:8000\nSERVICE_ROLE_KEY=%s\nEXPO_ACCESS_TOKEN=%s\nRESEND_API_KEY=%s\nPUBLIC_API_URL=%s\n' "$env" "$key" "$expo" "$resend" "$public_api" >"$COCON_RUN/$env/notifier.env")
 
 app() {
   COCON_ENV=$env COCON_SHA=$1 COCON_RUN=$COCON_RUN COCON_IMAGE_PREFIX=$prefix \

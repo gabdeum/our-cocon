@@ -108,7 +108,9 @@ Defaults accepted with the plan (2026-11-29):
   - **Notifier:** a `checkins` job sends the creation push and the day-3 follow-up (in the member's language, respecting quiet hours) and the `checkin_completed` server event.
   - **Push schema:** `kind: 'checkin'` and the `/checkin/{uuid}` route.
   - **Events:** 7.
-- [ ] **083 Check-in email, admin override and results**: `083-email-admin-results`, from 082.
+- [x] **083 Check-in email, admin override and results**: `083-email-admin-results`, from main (#148 merged). PR: see below.
+  - **Decisions:** link `?entry=email` (no `?m=` token); a random unsubscribe token instead of an HMAC (no `CHECKIN_LINK_SECRET`); Send now via `send_requested_at` and the notifier's next minute; the unsubscribe event sent by the notifier.
+  - Below, the original plan:
   - **Migration:**
     - `app_admins` and `is_app_admin()` (Q7);
     - `survey_overrides`;

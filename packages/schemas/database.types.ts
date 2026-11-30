@@ -69,6 +69,20 @@ isOneToOne: true
       referencedColumns: ["user_id"]
     }
                   ]
+                },"app_admins": {
+                  Row: {
+                    "created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"apple_revocations": {
                   Row: {
                     "attempts": number,"created_at": string,"id": number,"refresh_token": string,"user_id": string
@@ -631,14 +645,14 @@ isOneToOne: false
                   ]
                 },"members": {
                   Row: {
-                    "color": Database["public"]['Enums']["member_color"],"created_at": string,"created_by": string | null,"display_name": string,"family_id": string,"id": string,"joined_at": string,"language": string,"managed_by": string | null,"role": Database["public"]['Enums']["member_role"],"source": string,"updated_at": string,"updated_by": string | null,"user_id": string | null
+                    "checkin_email_opt_out": boolean,"color": Database["public"]['Enums']["member_color"],"created_at": string,"created_by": string | null,"display_name": string,"family_id": string,"id": string,"joined_at": string,"language": string,"managed_by": string | null,"role": Database["public"]['Enums']["member_role"],"source": string,"updated_at": string,"updated_by": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "color": Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name": string,"family_id": string,"id"?: string,"joined_at"?: string,"language"?: string,"managed_by"?: string | null,"role": Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
+                    "checkin_email_opt_out"?: boolean,"color": Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name": string,"family_id": string,"id"?: string,"joined_at"?: string,"language"?: string,"managed_by"?: string | null,"role": Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "color"?: Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name"?: string,"family_id"?: string,"id"?: string,"joined_at"?: string,"language"?: string,"managed_by"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
+                    "checkin_email_opt_out"?: boolean,"color"?: Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name"?: string,"family_id"?: string,"id"?: string,"joined_at"?: string,"language"?: string,"managed_by"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1057,16 +1071,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"survey_recipients": {
+                },"survey_overrides": {
                   Row: {
-                    "completed_at": string | null,"emailed_at": string | null,"family_id": string,"followed_up_at": string | null,"instance_id": string,"member_id": string,"pushed_at": string | null,"status": string
+                    "cadence_days": number | null,"channels": NonNullable<Json>,"family_id": string,"forced_sets": NonNullable<Json>,"ignore_coverage": boolean,"paused": boolean,"send_requested_at": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "completed_at"?: string | null,"emailed_at"?: string | null,"family_id": string,"followed_up_at"?: string | null,"instance_id": string,"member_id": string,"pushed_at"?: string | null,"status"?: string
+                    "cadence_days"?: number | null,"channels"?: NonNullable<Json>,"family_id": string,"forced_sets"?: NonNullable<Json>,"ignore_coverage"?: boolean,"paused"?: boolean,"send_requested_at"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "completed_at"?: string | null,"emailed_at"?: string | null,"family_id"?: string,"followed_up_at"?: string | null,"instance_id"?: string,"member_id"?: string,"pushed_at"?: string | null,"status"?: string
+                    "cadence_days"?: number | null,"channels"?: NonNullable<Json>,"family_id"?: string,"forced_sets"?: NonNullable<Json>,"ignore_coverage"?: boolean,"paused"?: boolean,"send_requested_at"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "survey_overrides_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: true
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "survey_overrides_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"survey_recipients": {
+                  Row: {
+                    "completed_at": string | null,"emailed_at": string | null,"family_id": string,"followed_up_at": string | null,"instance_id": string,"member_id": string,"pushed_at": string | null,"status": string,"unsubscribe_token": string,"unsubscribe_tracked_at": string | null,"unsubscribed_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string | null,"emailed_at"?: string | null,"family_id": string,"followed_up_at"?: string | null,"instance_id": string,"member_id": string,"pushed_at"?: string | null,"status"?: string,"unsubscribe_token"?: string,"unsubscribe_tracked_at"?: string | null,"unsubscribed_at"?: string | null
+                  }
+                  Update: {
+                    "completed_at"?: string | null,"emailed_at"?: string | null,"family_id"?: string,"followed_up_at"?: string | null,"instance_id"?: string,"member_id"?: string,"pushed_at"?: string | null,"status"?: string,"unsubscribe_token"?: string,"unsubscribe_tracked_at"?: string | null,"unsubscribed_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -1106,7 +1146,47 @@ isOneToOne: false
                 }
           }
           Views: {
-            "events_visible": {
+            "_checkin_answers": {
+                  Row: {
+                    "answered_at": string | null,"question_id": string | null,"value": Json | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"_checkin_questions": {
+                  Row: {
+                    "feature": string | null,"question_id": string | null,"scenario": string | null,"type": string | null,"version": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"checkin_response_rate": {
+                  Row: {
+                    "done": number | null,"opened": number | null,"sent": number | null,"skipped": number | null,"week": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"checkin_results_by_question": {
+                  Row: {
+                    "answers": number | null,"average": number | null,"feature": string | null,"option_counts": Json | null,"question_id": string | null,"scenario": string | null,"type": string | null,"version": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"checkin_text_answers": {
+                  Row: {
+                    "answered_at": string | null,"feature": string | null,"question_id": string | null,"value": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"events_visible": {
                   Row: {
                     "category": string | null,"created_at": string | null,"created_by": string | null,"creator_member_id": string | null,"deleted_at": string | null,"deleted_by": string | null,"end_time": string | null,"ends_on": string | null,"exceptions": Json | null,"family_id": string | null,"id": string | null,"location": string | null,"members": Json | null,"notes": string | null,"recurrence": Json | null,"reminder": string | null,"removed_members": Json | null,"responsible_member_id": string | null,"slots": (string)[] | null,"source": string | null,"start_time": string | null,"starts_on": string | null,"surprise": Json | null,"time_type": string | null,"title": string | null,"updated_at": string | null,"updated_by": string | null,"view": string | null,"visibility": string | null
                   }
@@ -1145,6 +1225,9 @@ isOneToOne: false
 "_checkin_answer_ok":
 { Args: { "q": Json,"v": Json }; Returns: boolean
                            },
+"_checkin_channels_ok":
+{ Args: { "v": Json }; Returns: boolean
+                           },
 "_close_my_checkin_reminder":
 { Args: { "p_done": boolean,"p_instance": string,"p_member": string }; Returns: undefined
                            },
@@ -1173,6 +1256,9 @@ isOneToOne: false
                            },
 "_fold":
 { Args: { "t": string }; Returns: string
+                           },
+"_forced_sets_ok":
+{ Args: { "v": Json }; Returns: boolean
                            },
 "_grocery_share_link":
 { Args: { "p_token": string,"p_write": boolean }; Returns: {
@@ -1221,7 +1307,8 @@ isOneToOne: false
                            },
 "_managed":
 { Args: { "fam": string,"member_id": string }; Returns: {
-              "color": Database["public"]['Enums']["member_color"],
+              "checkin_email_opt_out": boolean,
+"color": Database["public"]['Enums']["member_color"],
 "created_at": string,
 "created_by": string | null,
 "display_name": string,
@@ -1249,7 +1336,8 @@ isOneToOne: false
                            },
 "_me_locked":
 { Args: Record<PropertyKey, never>; Returns: {
-              "color": Database["public"]['Enums']["member_color"],
+              "checkin_email_opt_out": boolean,
+"color": Database["public"]['Enums']["member_color"],
 "created_at": string,
 "created_by": string | null,
 "display_name": string,
@@ -1282,7 +1370,10 @@ isOneToOne: false
 "instance_id": string,
 "member_id": string,
 "pushed_at": string | null,
-"status": string
+"status": string,
+"unsubscribe_token": string,
+"unsubscribe_tracked_at": string | null,
+"unsubscribed_at": string | null
             }
                           SetofOptions: {
         from: "*"
@@ -1404,6 +1495,12 @@ isOneToOne: false
 "add_managed_member":
 { Args: { "name": string,"pick"?: Database["public"]['Enums']["member_color"] }; Returns: string
                            },
+"admin_reset_checkins":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"admin_send_checkin_now":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "ai_allowed":
 { Args: { "permission": string }; Returns: boolean
                            },
@@ -1429,13 +1526,21 @@ isOneToOne: false
                            },
 "checkin_due_families":
 { Args: { "p_now": string }; Returns: {
-              "family_id": string,"time_zone": string,"today": string
+              "family_id": string,"forced_sets": Json,"ignore_coverage": boolean,"requested": boolean,"source": string,"time_zone": string,"today": string
+            }[]
+                           },
+"checkin_email_candidates":
+{ Args: { "p_now": string }; Returns: {
+              "device_lang": string,"email": string,"expires_at": string,"family_id": string,"instance_id": string,"language": string,"member_id": string,"name": string,"snapshot": Json,"time_zone": string,"unsubscribe_token": string
             }[]
                            },
 "checkin_push_candidates":
 { Args: { "p_now": string }; Returns: {
               "due_at": string,"expires_at": string,"family_id": string,"instance_id": string,"kind": string,"member_id": string,"snapshot": Json,"time_zone": string
             }[]
+                           },
+"checkin_unsubscribe":
+{ Args: { "p_token": string }; Returns: string
                            },
 "claim_home_time_zone":
 { Args: { "tz": string }; Returns: undefined
@@ -1484,6 +1589,9 @@ isOneToOne: false
                            },
 "invite_status":
 { Args: { "token": string }; Returns: Json
+                           },
+"is_app_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "join_founders_circle":
 { Args: { "p_family_id": string }; Returns: number
@@ -1693,6 +1801,9 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_query": string }; Returns: {
               "due_at": string,"has_time": boolean,"last_reminder_id": string,"score": number,"title": string
             }[]
+                           },
+"survey_override_used":
+{ Args: { "p_family": string }; Returns: undefined
                            },
 "todo_candidates":
 { Args: { "p_now": string }; Returns: {

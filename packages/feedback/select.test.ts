@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { defineFeedback, type FeedbackModule, type SetRef } from './define';
 import { FEEDBACK_MODULES } from './registry';
-import { buildSnapshot, MAX_QUESTIONS, questionCount, selectSets, type FeatureScore } from './select';
+import { allSetKeys, buildSnapshot, MAX_QUESTIONS, parseSetKey, questionCount, selectSets, type FeatureScore } from './select';
 import { t } from './text';
 import type { Feature } from './features';
 
@@ -19,6 +19,23 @@ const moduleOf = (feature: Feature): FeedbackModule => {
 const version = (feature: Feature, scenario: SetRef['scenario']): SetRef => ({ feature, scenario, version: 1 });
 
 describe('selectSets', () => {
+  it('spec 083 FR-007: forced sets first, in order, covered or not; the usual pick fills up', () => {
+    const last14 = [used('cooking_mode', 8), used('recipes', 5)];
+    expect(pick({ last14, forced: ['calendar.never_used'] })).toEqual(['calendar.never_used', 'cooking_mode.heavy']);
+    expect(pick({ last14, forced: ['recipes.light', 'calendar.never_used', 'groceries.heavy'] })).toEqual(['recipes.light', 'calendar.never_used']);
+    expect(pick({ last14, forced: ['recipes.light'], covered: [version('recipes', 'light')] })).toEqual(['recipes.light', 'cooking_mode.heavy']);
+    // Never the same feature twice, and a key that isn't a set is left out.
+    expect(pick({ last14, forced: ['cooking_mode.light', 'nope.heavy'] })).toEqual(['cooking_mode.light', 'recipes.heavy']);
+  });
+
+  it('spec 083 FR-007: ignoring coverage asks answered sets again', () => {
+    const last14 = [used('cooking_mode', 8)];
+    const covered = [version('cooking_mode', 'heavy')];
+    expect(pick({ last14, covered })).toEqual([]);
+    expect(pick({ last14, covered, ignoreCoverage: true })).toEqual(['cooking_mode.heavy']);
+  });
+
+
   it('asks about the most used features, heavy from 4 active days, light below', () => {
     expect(pick({ last14: [used('recipes', 2), used('cooking_mode', 6)] })).toEqual(['cooking_mode.heavy', 'recipes.light']);
     expect(pick({ last14: [used('recipes', 4)] })).toEqual(['recipes.heavy']);
@@ -104,5 +121,19 @@ describe('buildSnapshot', () => {
 
   it('refuses a version the module no longer has', () => {
     expect(() => buildSnapshot([{ feature: 'recipes', scenario: 'heavy', version: 9, activeDays: 4 }], FEEDBACK_MODULES)).toThrow();
+  });
+});
+
+describe('set keys (spec 083)', () => {
+  it('reads feature.scenario', () => {
+    expect(parseSetKey('cooking_mode.heavy')).toEqual({ feature: 'cooking_mode', scenario: 'heavy' });
+    expect(parseSetKey('cooking_mode.often')).toBeNull();
+    expect(parseSetKey('cooking_mode.heavy.v1')).toBeNull();
+  });
+
+  it('lists every module scenario for the admin', () => {
+    const keys = allSetKeys(FEEDBACK_MODULES);
+    expect(keys).toContain('calendar.never_used');
+    expect(keys.every((k) => parseSetKey(k) !== null)).toBe(true);
   });
 });

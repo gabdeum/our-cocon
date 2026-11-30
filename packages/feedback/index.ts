@@ -4,3 +4,4 @@ export { CLOSING_QUESTION } from './closing';
 export { FEEDBACK_MODULES } from './registry';
 export * from './select';
 export * from './form';
+export * from './email';

@@ -160,10 +160,22 @@ All secrets are sealed in `/etc/cocon/creds` on the server. To change one, log i
 | Expo access token (notifications, spec 046) | `sudo cocon-secrets ask prod-expo-access-token "Expo access token"` | Redeploy (re-run the last workflow) |
 | Google sign-in (`GOOGLE_SIGN_IN`, `GOOGLE_CLIENT_ID` as `<web>,<ios>`, `GOOGLE_SECRET`) | `sudo cocon-secrets edit prod-supabase.env` | `sudo cocon-stack prod up -d` |
 | Sign in with Apple (`APPLE_SIGN_IN`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`: the `.p8` file as base64 on one line, `base64 -i AuthKey_….p8`) | `sudo cocon-secrets edit prod-supabase.env` | `sudo cocon-stack prod up -d` |
-| Resend key | `sudo rm /etc/cocon/creds/resend-api-key.cred` and re-run the setup | Also update `SMTP_PASS` in both Supabase settings |
+| Resend key (sign-in emails, alerts, and check-in emails, spec 083) | `sudo rm /etc/cocon/creds/resend-api-key.cred` and re-run the setup | Also update `SMTP_PASS` in both Supabase settings, then redeploy so the notifier gets the new key |
 | Origin certificate | `sudo rm /etc/cocon/creds/origin.*.cred` and re-run the setup | |
 
 The editor is nano: change the line, Ctrl+O, Enter, Ctrl+X.
+
+### Check-ins: admin, emails and results (spec 083)
+
+- **Make yourself the app admin** (once per environment). In Studio (Supabase's admin screens), open the SQL editor and run, with your account's email:
+
+  ```sql
+  insert into public.app_admins (user_id) select id from auth.users where email = 'you@example.com';
+  ```
+
+  Then reopen the app: Menu shows "Family check-ins" at the bottom of Settings. Nobody else sees it. To stop being admin, delete the row (`delete from public.app_admins where user_id = …`).
+- **Check-in emails** are sent by the notifier through Resend, from `hello@ourcocon.com`. That address must be on a domain verified in Resend (Resend › Domains: `ourcocon.com` shows "Verified"); the sign-in emails already use that domain. The notifier gets the Resend key from the sealed `resend-api-key` at each deploy; without it, check-ins go out by reminder and push only (its log says `checkin-emails: off`). Locally (`pnpm notify:dev`) they always go to Mailpit (http://127.0.0.1:54324), never to real people.
+- **The results** are three read-only views, readable only in Studio's SQL editor (never from the app): `select * from checkin_results_by_question;`, `select * from checkin_text_answers order by answered_at desc;` and `select * from checkin_response_rate order by week desc;`. Families with an override (yours) are left out.
 
 ## 4. Backups
 

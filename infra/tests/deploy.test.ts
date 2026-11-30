@@ -112,7 +112,7 @@ describe('cocon-deploy', () => {
     expect(status).toBe(0);
     expect(calls()).toContain(`pull -q ghcr.io/gabdeum/our-cocon-notifier:${NEW}`);
     expect(calls()).not.toContain('service-key');
-    expect(settings).toBe('SUPABASE_URL=http://staging-api:8000\nSERVICE_ROLE_KEY=service-key\nEXPO_ACCESS_TOKEN=\n');
+    expect(settings).toBe('SUPABASE_URL=http://staging-api:8000\nSERVICE_ROLE_KEY=service-key\nEXPO_ACCESS_TOKEN=\nRESEND_API_KEY=\nPUBLIC_API_URL=https://api-staging.example.com\n');
     expect(calls()).toMatch(/exec staging-notifier node -e .*8789\/health/);
     expect(existsSync(join(dir, 'run/staging/notifier.env'))).toBe(false);
   });
@@ -124,6 +124,15 @@ describe('cocon-deploy', () => {
     expect(readFileSync(join(dir, 'notifier.env.copy'), 'utf8')).toContain('EXPO_ACCESS_TOKEN=expo-token\n');
     expect(calls()).not.toContain('expo-token');
     expect(existsSync(join(dir, 'run/staging/expo-access-token'))).toBe(false);
+  });
+
+  it('gives the notifier the Resend key for check-in emails, never on a command line (spec 083)', () => {
+    writeFileSync(join(dir, 'creds/resend-api-key.cred'), 're_key');
+    const { status } = deploy(['staging', NEW], { STUB_KEEP_NOTIFIER_ENV: join(dir, 'notifier.env.copy') });
+    expect(status).toBe(0);
+    expect(readFileSync(join(dir, 'notifier.env.copy'), 'utf8')).toContain('RESEND_API_KEY=re_key\nPUBLIC_API_URL=https://api-staging.example.com\n');
+    expect(calls()).not.toContain('re_key');
+    expect(existsSync(join(dir, 'run/staging/resend-api-key'))).toBe(false);
   });
 
   it('stops before migrating when an image cannot be pulled', () => {

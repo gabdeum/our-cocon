@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { CheckinClosedError, saveCheckinAnswer, submitCheckin, type Db } from '@cocon/data';
 import { answerSchema, checkinSteps, introText, isAnswered, resumeIndex, TEXT_TYPES, visibleSteps, type Answer, type Answers, type CheckinSnapshot, type Question } from '@cocon/feedback';
-import type { AppLanguage, Tracker } from '@cocon/schemas';
-import { Button, Callout, FormScreen, IconButton, Link, QuestionProgress, Text } from '@cocon/ui';
+import { createTracker, type AppLanguage, type Tracker } from '@cocon/schemas';
+import { Button, Callout, FormScreen, IconButton, Link, QuestionProgress, StatusBanner, Text } from '@cocon/ui';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { CheckinQuestion, questionHint } from './CheckinQuestion';
@@ -27,14 +27,19 @@ export interface CheckinFormProps {
   onSent: () => void;
   /** The check-in closed meanwhile (expired, or skipped elsewhere). */
   onClosed: () => void;
+  /** Spec 083 FR-010: the admin's preview. Nothing is saved or tracked; a banner says so. */
+  preview?: boolean;
 }
+
+const silent = createTracker(null);
 
 /**
  * OC-Checkin (spec 082 FR-010, FR-011): one question at a time. Each answer is saved when the member
  * moves on; one that couldn't be saved is kept here and tried again on the next move, and at Send.
  * Follow-up questions (`showIf`) depend on this member's own answers.
  */
-export function CheckinForm(p: CheckinFormProps) {
+export function CheckinForm(props: CheckinFormProps) {
+  const p = props.preview ? { ...props, tracker: silent } : props;
   const toast = useToast();
   const steps = useMemo(() => checkinSteps(p.snapshot), [p.snapshot]);
   const [answers, setAnswers] = useState<Answers>(p.answers);
@@ -60,6 +65,10 @@ export function CheckinForm(p: CheckinFormProps) {
 
   /** Saves what's waiting; false when something couldn't be saved. */
   const flush = async (): Promise<boolean> => {
+    if (p.preview) {
+      pending.current.clear();
+      return true;
+    }
     for (const [questionId, { question, value }] of [...pending.current]) {
       try {
         await saveCheckinAnswer(p.client, p.id, question, value);
@@ -79,7 +88,7 @@ export function CheckinForm(p: CheckinFormProps) {
         toast.show({ text: k.sendFailed, tone: 'warn' });
         return;
       }
-      await submitCheckin(p.client, p.id);
+      if (!p.preview) await submitCheckin(p.client, p.id);
       p.tracker.track('checkin_sent', { answered: answered(all), total: visibleSteps(steps, all).length, duration_s: secondsSince(opened.current) });
       p.onSent();
     } catch (error) {
@@ -145,6 +154,7 @@ export function CheckinForm(p: CheckinFormProps) {
       }
     >
       <View className="gap-24">
+        {p.preview ? <StatusBanner message={k.previewBanner} tone="sage" /> : null}
         {step.intro ? <Callout variant="context" icon="clock" text={introText(step.intro[p.language], step.activeDays)} /> : null}
         <View className="gap-8">
           <Text variant="overline" color="ink-muted" uppercase>

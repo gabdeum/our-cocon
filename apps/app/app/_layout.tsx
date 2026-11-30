@@ -320,6 +320,7 @@ export default function RootLayout() {
                   <Stack.Screen name="settings/notifications" options={presentation.stack} />
                   <Stack.Screen name="settings/language" options={presentation.stack} />
                   <Stack.Screen name="settings/recipes" options={presentation.stack} />
+                  <Stack.Screen name="settings/admin-checkins" options={presentation.stack} />
                   <Stack.Screen name="dev/gallery" options={presentation.stack} />
                   <Stack.Screen name="dev/sheet" options={presentation.sheet} />
                   <Stack.Screen name="dev/modal" options={presentation.fullScreen} />

@@ -160,3 +160,43 @@ export function SuggestionPill({ title, detail, className, ...props }: Suggestio
 export function PillRow({ children, wrap = true, className }: { children: ReactNode; wrap?: boolean; className?: string }) {
   return <View className={cn('flex-row items-center gap-8', wrap && 'flex-wrap', className)}>{children}</View>;
 }
+
+export interface RemovablePillProps {
+  label: string;
+  /** The × button's screen-reader name: "Remove Cooking mode, used a lot". */
+  removeLabel: string;
+  onRemove: () => void;
+  className?: string;
+}
+
+/**
+ * Removable (RemovablePill README): a chosen item in an ordered list, olive like a selected
+ * choice, with a 36 px × inside a 44 tall pill to take it out (OC-AdminCheckins › "Ask these next").
+ */
+export function RemovablePill({ label, removeLabel, onRemove, className }: RemovablePillProps) {
+  return (
+    <View className={cn('h-control-md flex-row items-center gap-4 rounded-pill bg-olive pl-16 pr-6', className)}>
+      <Text size={15} weight="800" color="on-olive" numberOfLines={1} className="shrink">
+        {label}
+      </Text>
+      <Pressable role="button" aria-label={removeLabel} hitSlop={4} onPress={onRemove} className={cn('h-[36px] w-[36px] items-center justify-center rounded-full active:bg-olive-pressed', focusRing)}>
+        <Icon name="close" size={18} color="onOlive" />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Add (RemovablePill README): the dashed "+ Add …" pill closing a row of RemovablePills. */
+export function AddPill({ label, className, ...props }: Omit<ToggleProps, 'selected'>) {
+  return (
+    <Pressable
+      role="button"
+      className={cn('h-control-md items-center justify-center rounded-pill border-2 border-dashed border-line-dashed px-16 active:bg-surface-soft', focusRing, className)}
+      {...props}
+    >
+      <Text size={15} weight="800" numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}

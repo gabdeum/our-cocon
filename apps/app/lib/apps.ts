@@ -26,6 +26,8 @@ export const SETTINGS_PAGES = {
   recipes: '/settings/recipes',
   groceries: '/settings/groceries',
   deleted: '/settings/deleted',
+  /** Spec 083: app admins only. */
+  admin: '/settings/admin-checkins',
 } as const;
 
 export type SettingsPage = keyof typeof SETTINGS_PAGES;
