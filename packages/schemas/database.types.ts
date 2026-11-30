@@ -979,6 +979,72 @@ isOneToOne: false
       referencedColumns: ["id","family_id"]
     }
                   ]
+                },"survey_checks": {
+                  Row: {
+                    "checked_on": string,"family_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_on": string,"family_id": string
+                  }
+                  Update: {
+                    "checked_on"?: string,"family_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "survey_checks_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: true
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"survey_coverage": {
+                  Row: {
+                    "covered_at": string,"family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"instance_id": string | null,"scenario": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "covered_at"?: string,"family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"instance_id"?: string | null,"scenario": string,"version": number
+                  }
+                  Update: {
+                    "covered_at"?: string,"family_id"?: string,"feature"?: Database["public"]['Enums']["usage_feature"],"instance_id"?: string | null,"scenario"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "survey_coverage_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "survey_coverage_instance_id_fkey"
+      columns: ["instance_id"]
+isOneToOne: false
+      referencedRelation: "survey_instances"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"survey_instances": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"family_id": string,"id": string,"sets": NonNullable<Json>,"snapshot": NonNullable<Json>,"source": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string,"family_id": string,"id"?: string,"sets": NonNullable<Json>,"snapshot": NonNullable<Json>,"source"?: string,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"family_id"?: string,"id"?: string,"sets"?: NonNullable<Json>,"snapshot"?: NonNullable<Json>,"source"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "survey_instances_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -1277,6 +1343,11 @@ isOneToOne: false
 "check_request":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"checkin_due_families":
+{ Args: { "p_now": string }; Returns: {
+              "family_id": string,"time_zone": string,"today": string
+            }[]
+                           },
 "claim_home_time_zone":
 { Args: { "tz": string }; Returns: undefined
                            },
@@ -1286,6 +1357,9 @@ isOneToOne: false
 "create_invite":
 { Args: { "for_member"?: string }; Returns: string
                            },
+"create_survey_instance":
+{ Args: { "p_family": string,"p_now": string,"p_sets": Json,"p_snapshot": Json,"p_source": string }; Returns: string
+                           },
 "delete_family":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1294,6 +1368,9 @@ isOneToOne: false
                            },
 "dismiss_founders_invite":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"expire_survey_instances":
+{ Args: { "p_now": string }; Returns: number
                            },
 "family_quiet_hours":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1330,6 +1407,9 @@ isOneToOne: false
                            },
 "managed_member_upcoming_events":
 { Args: { "member_id": string }; Returns: number
+                           },
+"mark_survey_checked":
+{ Args: { "p_day": string,"p_family": string }; Returns: undefined
                            },
 "match_ingredients":
 { Args: { "queries": Json }; Returns: {

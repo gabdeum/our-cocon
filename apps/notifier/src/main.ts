@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createNotifier } from '@cocon/notify';
 import type { Database } from '@cocon/schemas';
 import { createNotifierAnalytics } from './analytics.js';
+import { createCheckinJob } from './checkins.js';
 import { loadConfig } from './config.js';
 import { createReminderJob } from './reminders.js';
 import { createTodoJob } from './todo.js';
@@ -13,10 +14,12 @@ const notifier = createNotifier(db, { fetch, ...(config.expoAccessToken ? { acce
 const analytics = createNotifierAnalytics(config);
 const reminders = createReminderJob(db, notifier, analytics.forFamily);
 const todo = createTodoJob(db, notifier, analytics.forFamily);
+const checkins = createCheckinJob(db, analytics.forFamily);
 
 const jobs: Job[] = [
   { name: 'reminders', run: reminders.run },
   { name: 'todo', run: todo.run },
+  { name: 'checkins', run: checkins.run },
   {
     name: 'receipts',
     run: async () => {
