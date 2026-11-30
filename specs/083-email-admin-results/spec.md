@@ -72,4 +72,6 @@ Emails every founder member when a check-in opens, gives you (the app owner) an 
   - **`checkin_email_unsubscribed`** is sent by the notifier (Edge Functions have no PostHog key on the server), once per use of the link.
   - **Email** is plain HTML and text from `packages/feedback/email.ts`, no React Email. Its intro says "the things your family used most these past 2 weeks" only when every set is `heavy` or `light`.
   - **Admin screen:** usual TopBar and heading; no info icon on the callout (none in the design system, 032-later L186); copy not drawn is in `design/ui/OC-AdminCheckins.md`. New component: `RemovablePill` (with `AddPill`).
+  - The email's founders card shows a 🎁 emoji where the drawing has a gift icon: email clients don't show SVG reliably.
+  - Forced sets (FR-007) never repeat a feature in one check-in: a second set for a feature already picked is passed over (the usual pick already had one set per feature).
   - Locally, check-in emails always go to Mailpit; on servers the notifier gets the Resend key from cocon-deploy (`infra/VERSION` 14).
