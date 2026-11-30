@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { InviteAccepted, InviteCode, InviteLink, InviteLookup, InviteStatus, OnboardingSettings as OnboardingSettingsSchema, TimeZone, familyErrorOf, type FamilyError, type LanguageSetting, type MemberColor, type OnboardingSettings } from '@cocon/schemas';
+import { groupAssistants } from '@cocon/data';
+import { InviteAccepted, InviteCode, InviteLink, InviteLookup, InviteStatus, OnboardingSettings as OnboardingSettingsSchema, TimeZone, familyErrorOf, KnownAssistant, type FamilyError, type LanguageSetting, type MemberColor, type OnboardingSettings } from '@cocon/schemas';
 import type { Client } from './supabase';
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: FamilyError | 'failed' };
@@ -15,6 +16,12 @@ async function call<T>(run: () => PromiseLike<{ data: unknown; error: { message?
 }
 
 const nothing = () => undefined;
+
+const FamilyAssistants = z.array(z.object({ member_id: z.string(), assistant: KnownAssistant }).transform((r) => ({ memberId: r.member_id, assistant: r.assistant })));
+const MyAssistantRows = z.array(
+  z.object({ client_id: z.string(), assistant: z.string().nullable(), client_name: z.string().nullable(), granted_at: z.string(), last_used_at: z.string().nullable() }),
+);
+export type FamilyAssistant = z.infer<typeof FamilyAssistants>[number];
 
 /**
  * Spec 045 FR-009: deleting an account goes through the delete-account Edge Function, which runs
@@ -58,6 +65,10 @@ export function familyApi(client: Pick<Client, 'rpc' | 'functions'>) {
     revokeInvite: (forMember?: string) => call(() => client.rpc('revoke_invite', forMember ? { for_member: forMember } : {}), nothing),
     /** Spec 086 FR-005: the Join step's code check (rate-limited per account in the database). */
     lookupInvite: (code: string) => call(() => client.rpc('lookup_invite', { code: InviteCode.parse(code) }), (d) => InviteLookup.parse(d)),
+    /** Spec 087 FR-005: the assistant each other member of the family connected, latest use first. */
+    familyAssistants: () => call(() => client.rpc('family_assistants'), (d) => FamilyAssistants.parse(d)),
+    /** Spec 025: the caller's own connections; the Assistant step checks them after Connect (087). */
+    myAssistants: () => call(() => client.rpc('my_assistants'), (d) => groupAssistants(MyAssistantRows.parse(d))),
     inviteStatus: (token: string) => call(() => client.rpc('invite_status', { token }), (d) => InviteStatus.parse(d)),
     acceptInvite: (token: string, displayName: string, replaceOwnFamily = false) =>
       call(() => client.rpc('accept_invite', { token, display_name: displayName, replace_own_family: replaceOwnFamily }), (d) => InviteAccepted.parse(d)),

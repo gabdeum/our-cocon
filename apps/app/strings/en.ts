@@ -177,8 +177,27 @@ export const strings = {
       sharedBy: (family: string) => `Shared by ${family}`,
       chose: (owner: string) => `${owner} chose these for the whole family, so everyone's grocery list matches. Change them together in Settings.`,
     },
-    // Steps that specs 087–088 fill in; until then they only move on. The Invite step is spec 086.
-    assistant: { title: 'Bring your AI assistant', joinTitle: 'Ask your AI assistant to help the family', later: "I'll do it later in Settings" },
+    // The Plan step is spec 088's; until then it only moves on. The Invite step is spec 086.
+    // Spec 087 (OC-Onboarding-Assistant, OC-Onboarding-JoinAssistant). Never say MCP, server or token here (FR-006).
+    assistant: {
+      title: 'Bring your AI assistant',
+      joinTitle: 'Ask your AI assistant to help the family',
+      later: "I'll do it later in Settings",
+      lead: 'Your assistant already knows you best: what you like, how you cook, how your week runs. That makes it the best helper to add events, set reminders and create recipes in your Cocon.',
+      joinLead: (family: string) => `Your assistant already knows you best, so it's the best helper to add events, set reminders and create recipes in ${family}, your way.`,
+      example: '“Add swimming on Saturday at 10:00 and remind me to pack the bag the night before.”',
+      choices: 'Your AI assistant',
+      takesAMinute: 'Takes about a minute',
+      sameAs: (name: string) => `Same as ${name} · about a minute`,
+      /** "Gabriel already uses **Claude** with your Cocon.": the assistant's name in bold. */
+      alreadyUses: (name: string) => [`${name} already uses `, ' with your Cocon.'] as const,
+      uses: (name: string, assistant: string) => `${name} uses ${assistant}`,
+      footer: (name: string, assistant: string) => `Only you are connected. Everything your assistant changes is marked, like “Added by ${name} via ${assistant}”, and can be undone.`,
+      joinFooter: (name: string, assistant: string) => `You connect with your own account. Changes are marked “Added by ${name} via ${assistant}”, so the family always knows who did what, and can be undone.`,
+      connect: (assistant: string) => `Connect ${assistant}`,
+      pick: 'Pick your assistant',
+      failed: "That didn't connect. Try again or do it later in Settings.",
+    },
     plan: { title: 'Everything is free while you settle in' },
     invite: {
       title: 'Bring your family in',

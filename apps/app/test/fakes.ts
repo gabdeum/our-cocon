@@ -26,6 +26,8 @@ export function fakeApi(overrides: Partial<Record<keyof FamilyApi, unknown>> = {
     lookupInvite: vi.fn(() =>
       ok({ status: 'found' as const, token: 'b'.repeat(43), family_name: 'The Martin Cocon', inviter_name: 'Gabriel', members: [{ name: 'Gabriel', color: 'honey' as const }, { name: 'Marie', color: 'rose' as const }] }),
     ),
+    familyAssistants: vi.fn(() => ok([] as { memberId: string; assistant: 'claude' | 'chatgpt' | 'gemini' }[])),
+    myAssistants: vi.fn(() => ok({ known: {}, others: [] })),
     inviteStatus: vi.fn(() => ok({ status: 'valid' as const, family_name: 'The Demanges', inviter_name: 'Gabriel' })),
     acceptInvite: vi.fn(() => ok({ days_since_sent: 2 })),
     removeMember: vi.fn(() => ok(undefined)),

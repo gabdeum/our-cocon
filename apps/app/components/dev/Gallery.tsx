@@ -782,6 +782,10 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <RadioCard label="Leeks" value="2 (300 g)" selected={pick === 'leeks'} onPress={() => setPick('leeks')} />
           <RadioCard label="Bacon lardons" value="200 g" selected={pick === 'lardons'} onPress={() => setPick('lardons')} />
         </View>
+        <View role="radiogroup" aria-label="Your AI assistant" className="gap-8">
+          <RadioCard label="Claude" sub="Same as Gabriel · about a minute" tile={{ letters: 'C', tone: 'peach' }} selected={pick === 'claude'} onPress={() => setPick('claude')} />
+          <RadioCard label="Gemini" sub="Takes about a minute" tile={{ letters: 'Ge', tone: 'soft' }} selected={pick === 'gemini'} onPress={() => setPick('gemini')} />
+        </View>
       </Section>
 
       <Section group="Inputs" title="MonthPicker">

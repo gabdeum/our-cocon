@@ -360,6 +360,16 @@ describe('spec 015 events', () => {
     expect(() => tracker.track('onboarding_defaults_detected', { language: 'English', time_format: '24h', units: 'metric', week_start: 'monday', store_profile: 'eu', platform: 'web' } as never)).toThrow();
   });
 
+  it('sends the Assistant step by assistant key, never anything else (spec 087)', () => {
+    const t = fakeTransport();
+    const tracker = createTracker(t);
+    tracker.track('onboarding_assistant_selected', { assistant: 'claude', path: 'join', preselected: true });
+    tracker.track('onboarding_assistant_connected', { assistant: 'gemini', path: 'create' });
+    tracker.track('onboarding_assistant_skipped', { path: 'link', how: 'later' });
+    expect(t.capture).toHaveBeenCalledWith('onboarding_assistant_skipped', { path: 'link', how: 'later' });
+    expect(() => tracker.track('onboarding_assistant_connected', { assistant: 'Our Cocon', path: 'create' } as never)).toThrow();
+  });
+
   it('sends counts only when adding from a recipe (spec 022)', () => {
     const t = fakeTransport();
     const tracker = createTracker(t);

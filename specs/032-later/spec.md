@@ -122,6 +122,7 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 | L186 | P3 | **The admin screen's info icon.** OC-AdminCheckins draws an info circle before "Our family's answers stay out of the results."; the design system has no `info` icon, so the callout has none. | 083 | none |
 | L188 | P2 | **Tell the family when someone joins.** Spec 084 US2.2 sends spec 003's "joined" notification "if any": there is none (`notification_log.kind` has no such kind). Gabriel decides whether the creator gets a push when someone joins. | 084 | none |
 | L189 | P3 | **Medium-tier drawings for every onboarding step.** Only Join is drawn at 600–959 px (`OC-Onboarding-Medium-JoinCode`); the others follow 089 FR-003. | 084 | 089 |
+| L190 | P3 | **End-to-end connect test with each assistant (087 SC-002).** The screen tests prove that a found connection (the check button or coming back to the app) opens the next step for ChatGPT, Claude and Gemini; a run through the real assistants needs live accounts for all three and an address they can reach. | 087 | none |
 
 ## Changelog
 - 2026-10-19: Created. Seeded with the open items from the Needs your attention sections of 003, 004 and 006.
@@ -214,3 +215,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-11-30 (084): no tasks were Do with 084. Added L187 (rename the family in Settings), L188 (a push when someone joins), L189 (medium-tier onboarding drawings, for 089).
 - 2026-11-30 (084): did L187: Settings › Family has a Family name row; the owner renames the family there.
 - 2026-11-30 (086): no tasks were Do with 086. L2 now also names the invite-code lookup (per-IP limit at the proxy).
+- 2026-12-01 (087): no tasks were Do with 087. Added L190 (end-to-end connect with the real assistants).

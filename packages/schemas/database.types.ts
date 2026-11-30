@@ -1595,6 +1595,11 @@ isOneToOne: false
 "expire_survey_instances":
 { Args: { "p_now": string }; Returns: number
                            },
+"family_assistants":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "assistant": string,"member_id": string
+            }[]
+                           },
 "family_quiet_hours":
 { Args: Record<PropertyKey, never>; Returns: {
               "member_id": string,"quiet_from": string,"quiet_to": string,"time_format": string

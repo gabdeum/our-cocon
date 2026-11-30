@@ -102,7 +102,7 @@ The specs inside each PR:
   - **Components:** `CodeInput` (6 boxes, paste fills them all, a pasted link works) and `InviteQr` (`react-native-qrcode-svg`).
   - **Screens:** the Invite step, the JoinCode lookup and its error states, the Settings › Family invite sheet and revoke, and `lib/invite.ts` updated.
   - Events (Q8).
-- [ ] **087 Assistant step.** Depends on 084.
+- [x] **087 Assistant step** (PR B: https://github.com/gabdeum/our-cocon/pull/152). Decisions: `family_assistants()` returns member ids and assistants only (latest use first, no times), never the caller's own nor through an assistant's token; the join pre-selection is the assistant most members use; `onboarding_assistant_selected` is sent on Connect; `RadioCard` gained `sub` and `tile`; ConnectSheet moved to its own file with `onConnected` and `checkOnReturn`. Security review: no High/Medium (Low: dropped `last_used_at` from the result). SC-002 with real assistants is 032-later L190.
   - `family_assistants()` with its RLS test.
   - Assistant and JoinAssistant, reusing ConnectSheet, with the foreground recheck.
   - Events.

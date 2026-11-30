@@ -412,6 +412,12 @@ export const events = {
     from: DefaultValue,
     to: DefaultValue,
   }),
+  // Spec 087: the Assistant step. Selected when "Connect {name}" is tapped (`preselected`: the one
+  // the step picked, the family's on join); connected when the check finds it; skipped by Skip or
+  // "I'll do it later in Settings".
+  onboarding_assistant_selected: z.strictObject({ assistant: KnownAssistant, path: OnboardingPath, preselected: z.boolean() }),
+  onboarding_assistant_connected: z.strictObject({ assistant: KnownAssistant, path: OnboardingPath }),
+  onboarding_assistant_skipped: z.strictObject({ path: OnboardingPath, how: z.enum(['skip', 'later']) }),
   // Spec 081 (server events, sent by the notifier): a check-in created for a founder household,
   // its sets as `feature.scenario` (keys only, never answers) and its questions before the closing
   // one; or a household due one with no set left to ask.
