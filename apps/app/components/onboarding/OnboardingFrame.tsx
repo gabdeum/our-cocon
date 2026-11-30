@@ -1,11 +1,17 @@
-import { useContext, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Button, IconButton, Link, Logo, QuestionProgress, Text } from '@cocon/ui';
+import { Button, IconButton, Link, QuestionProgress, Text } from '@cocon/ui';
 import { strings } from '../../strings';
 
 const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
 const t = strings.onboarding;
+
+/**
+ * Going back from the step bar (Gabriel, 2026-11-30): the onboarding layout says the path's first
+ * step that can be opened again (a joiner's code step can't) and opens one. Absent in tests.
+ */
+export const OnboardingNav = createContext<{ first: number; go: (index: number) => void } | null>(null);
 
 export interface OnboardingFrameProps {
   /** "Step 3 of 6"; the progress bar and overline are left out without it (Welcome, You're in). */
@@ -33,20 +39,26 @@ export interface OnboardingFrameProps {
 export function OnboardingFrame({ position, noOverline = false, overline, onBack, onSkip, title, lead, children, main, secondary, note }: OnboardingFrameProps) {
   // Outside a SafeAreaProvider (tests): no insets.
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
+  const nav = useContext(OnboardingNav);
   const over = noOverline ? undefined : (overline ?? (position ? t.step(position.n, position.of) : undefined));
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-surface-page">
-      {/* The steps stay at the top while the content scrolls; Skip, or else the Cocon mark, top right. */}
+      {/* The steps stay at the top while the content scrolls; a step already reached can be tapped. */}
       <View className="min-h-control-md flex-row items-center gap-12 bg-surface-page px-20 pb-8" style={{ paddingTop: insets.top + 16 }}>
         {onBack ? <IconButton icon="back" label={t.back} variant="round" className="h-control-md w-control-md" onPress={onBack} /> : null}
-        {position ? <QuestionProgress thin count={position.of} current={position.n - 1} label={t.step(position.n, position.of)} /> : <View className="flex-1" />}
-        {onSkip ? (
-          <Link label={t.skip} onPress={onSkip} />
+        {position ? (
+          <QuestionProgress
+            thin
+            count={position.of}
+            current={position.n - 1}
+            label={t.step(position.n, position.of)}
+            onSelect={nav ? { go: nav.go, canSelect: (i) => i >= nav.first } : undefined}
+            segmentLabel={(i) => t.goToStep(i + 1, position.of)}
+          />
         ) : (
-          <View aria-hidden>
-            <Logo size={28} />
-          </View>
+          <View className="flex-1" />
         )}
+        {onSkip ? <Link label={t.skip} onPress={onSkip} /> : null}
       </View>
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerClassName="gap-16 px-20 pb-16 pt-8">
         <View className="gap-8">

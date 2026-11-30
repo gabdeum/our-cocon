@@ -1,7 +1,7 @@
 import { useContext } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Button, Link, Logo, Text, WelcomeHero } from '@cocon/ui';
+import { ActionMenu, Button, Link, Logo, Text, WelcomeHero, type ActionMenuItem } from '@cocon/ui';
 import { strings } from '../../strings';
 
 const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -17,7 +17,8 @@ const HERO = [
 export interface WelcomeProps {
   /** The app's language, written in itself ("English", "Français"). */
   languageName: string;
-  onLanguage: () => void;
+  /** Automatic, then each language: a dropdown under the pill, the current one ticked. */
+  languages: ActionMenuItem[];
   onCreate: () => void;
   onJoin: () => void;
   onSignIn: () => void;
@@ -27,7 +28,7 @@ export interface WelcomeProps {
  * OC-Onboarding-Welcome (spec 084): wordmark and language pill, the hero, title and lead, then
  * "+ Create our Cocon", "Join my family's Cocon" and "Already have an account? Sign in". No progress bar.
  */
-export function Welcome({ languageName, onLanguage, onCreate, onJoin, onSignIn }: WelcomeProps) {
+export function Welcome({ languageName, languages, onCreate, onJoin, onSignIn }: WelcomeProps) {
   // Outside a SafeAreaProvider (tests): no insets.
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
   return (
@@ -40,16 +41,14 @@ export function Welcome({ languageName, onLanguage, onCreate, onJoin, onSignIn }
               {t.brand}
             </Text>
           </View>
-          <Pressable
-            role="button"
-            aria-label={t.language(languageName)}
-            onPress={onLanguage}
-            className="h-control-md justify-center rounded-pill bg-surface-soft px-16 active:bg-surface-soft-pressed"
-          >
-            <Text size={15} weight="800">
-              {languageName}
-            </Text>
-          </Pressable>
+          <ActionMenu
+            trigger="pill"
+            label={t.language(languageName)}
+            pillText={languageName}
+            menuLabel={strings.settings.language.title}
+            closeLabel={strings.onboarding.settings.close}
+            items={languages}
+          />
         </View>
         <WelcomeHero avatars={HERO} />
         <View className="gap-12">

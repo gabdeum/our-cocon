@@ -10,6 +10,7 @@ import { JoinDone } from './JoinDone';
 import { DeviceSettings, type SettingsChoice } from './DeviceSettings';
 import { detectDefaults, trackChanges } from '../../lib/device-defaults';
 import { useOnboardingStep } from './useOnboardingStep';
+import { OnboardingFrame, OnboardingNav } from './OnboardingFrame';
 import { fakeApi, fakeTracker, flush } from '../../test/fakes';
 import { expectAccessible } from '../../test/axe';
 
@@ -19,16 +20,26 @@ const token = 'a'.repeat(43);
 
 describe('Welcome', () => {
   it('offers both paths, sign-in and the language (FR-008, FR-009)', async () => {
-    const props = { languageName: 'English', onLanguage: vi.fn(), onCreate: vi.fn(), onJoin: vi.fn(), onSignIn: vi.fn() };
+    const pickFrench = vi.fn();
+    const languages = [
+      { label: 'Automatic (English)', selected: true, onPress: vi.fn() },
+      { label: 'English', selected: false, onPress: vi.fn() },
+      { label: 'Français', selected: false, onPress: pickFrench },
+    ];
+    const props = { languageName: 'English', languages, onCreate: vi.fn(), onJoin: vi.fn(), onSignIn: vi.fn() };
     const { container } = render(<Welcome {...props} />);
     expect(screen.getByRole('heading', { name: "Your family's recipes, groceries and plans, in one cosy place." })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create our Cocon' }));
     fireEvent.click(screen.getByRole('button', { name: "Join my family's Cocon" }));
+    // The language pill opens a dropdown under it, the current choice ticked.
     fireEvent.click(screen.getByRole('button', { name: 'Language: English. Change language' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Automatic (English)' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Français' }));
+    expect(screen.queryByRole('menu')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(props.onCreate).toHaveBeenCalled();
     expect(props.onJoin).toHaveBeenCalled();
-    expect(props.onLanguage).toHaveBeenCalled();
+    expect(pickFrench).toHaveBeenCalled();
     expect(props.onSignIn).toHaveBeenCalled();
     await expectAccessible(container);
   });
@@ -206,7 +217,9 @@ describe('step events (Tracking)', () => {
 
 describe('Settings, pre-filled from the device (spec 085)', () => {
   const france: SettingsChoice = { timeFormat: '24h', units: 'metric', weekStart: 'monday', storeProfile: 'eu' };
-  const base = { position: { n: 3, of: 6 }, initial: france, fromPhone: true, languageName: 'English', onLanguage: vi.fn(), onChange: vi.fn(), onBack: vi.fn() };
+  const chooseLanguage = vi.fn();
+  const language = { setting: 'automatic' as const, deviceLanguage: 'en' as const, onChoose: chooseLanguage };
+  const base = { position: { n: 3, of: 6 }, initial: france, fromPhone: true, languageName: 'English', language, onChange: vi.fn(), onBack: vi.fn() };
 
   it("US1: it's already right: the phone's values, marked, saved as they are", async () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
@@ -215,6 +228,11 @@ describe('Settings, pre-filled from the device (spec 085)', () => {
     expect(screen.getByText('✓ From your phone')).toBeTruthy();
     expect(screen.getByText('Tap anything to change it.')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Language/ }).textContent).toContain('English');
+    // Language opens a sheet (a centred card from 600), like the other choices.
+    fireEvent.click(screen.getByRole('link', { name: /Language/ }));
+    expect(screen.getByRole('radio', { name: 'Automatic (English)' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Français' }));
+    expect(chooseLanguage).toHaveBeenCalledWith('fr');
     expect(screen.getByText('Dinner at 19:30')).toBeTruthy();
     expect(screen.getByText('250 g · 200 ml · 180 °C')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Where you shop/ }).textContent).toContain('Europe');
@@ -270,5 +288,21 @@ describe('Settings, pre-filled from the device (spec 085)', () => {
     expect(tracker.track).toHaveBeenCalledWith('onboarding_default_changed', { field: 'time_format', from: '24h', to: '12h' });
     expect(tracker.track).toHaveBeenCalledWith('onboarding_default_changed', { field: 'language', from: 'en', to: 'fr' });
     expect(tracker.track).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the step bar', () => {
+  it('opens a step already reached; the current one and those ahead are not buttons', () => {
+    const go = vi.fn();
+    render(
+      <OnboardingNav.Provider value={{ first: 1, go }}>
+        <OnboardingFrame position={{ n: 3, of: 4 }} title="Make it feel like yours" main={{ label: 'Looks good', onPress: vi.fn() }} />
+      </OnboardingNav.Provider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Go to step 1 of 4' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Go to step 3 of 4' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Go to step 4 of 4' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Go to step 2 of 4' }));
+    expect(go).toHaveBeenCalledWith(1);
   });
 });

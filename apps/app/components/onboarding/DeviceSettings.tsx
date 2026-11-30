@@ -5,6 +5,7 @@ import type { StoreProfile, UnitSystem } from '@cocon/schemas';
 import type { TimeFormat, WeekStart } from '../../lib/device-defaults';
 import type { OnboardingKind } from '../../lib/onboarding';
 import { strings } from '../../strings';
+import { LanguageChoices, type LanguageSettingsProps } from '../settings/LanguageSettings';
 import { OnboardingFrame } from './OnboardingFrame';
 
 const t = strings.onboarding.settings;
@@ -26,7 +27,8 @@ export interface DeviceSettingsProps {
   fromPhone: boolean;
   /** The language the app is in, in its own words ("Français"). */
   languageName: string;
-  onLanguage: () => void;
+  /** Menu › Language's choices, in a sheet below 600 and a centred card from 600. */
+  language: Omit<LanguageSettingsProps, 'onBack'>;
   /** Join: the family's own values, read-only (FR-005), and who set them up. */
   shared?: { familyName: string; storeProfile: StoreProfile; ownerName: string };
   onChange: (choice: SettingsChoice) => void;
@@ -35,14 +37,14 @@ export interface DeviceSettingsProps {
   onSubmit: (choice: SettingsChoice) => Promise<boolean>;
 }
 
-type Sheet = 'weekStart' | 'shop' | null;
+type Sheet = 'language' | 'weekStart' | 'shop' | null;
 
 /**
  * OC-Onboarding-Settings and OC-Onboarding-JoinSettings (spec 085): what the phone already knows,
  * one tap to change any of it. Units and week start are each person's (decision 25, build plan Q5),
  * so "For the whole family" holds where the family shops; a joiner sees it read-only.
  */
-export function DeviceSettings({ kind, position, initial, fromPhone, languageName, onLanguage, shared, onChange, onBack, onSubmit }: DeviceSettingsProps) {
+export function DeviceSettings({ kind, position, initial, fromPhone, languageName, language, shared, onChange, onBack, onSubmit }: DeviceSettingsProps) {
   const [choice, setChoice] = useState(initial);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [busy, setBusy] = useState(false);
@@ -77,7 +79,7 @@ export function DeviceSettings({ kind, position, initial, fromPhone, languageNam
       ) : null}
 
       <ListGroup title={t.justForYou} inset>
-        <ListRow flush title={t.language} trailing={{ kind: 'chevron', text: languageName }} onPress={onLanguage} />
+        <ListRow flush title={t.language} trailing={{ kind: 'chevron', text: languageName }} onPress={() => setSheet('language')} />
         <SegmentedSettingRow<TimeFormat>
           label={t.timeFormat}
           aside={choice.timeFormat === '24h' ? t.timeSample24 : t.timeSample12}
@@ -125,32 +127,48 @@ export function DeviceSettings({ kind, position, initial, fromPhone, languageNam
         </Text>
       ) : null}
 
-      <BottomSheet visible={sheet !== null} onClose={() => setSheet(null)} title={sheet === 'shop' ? t.shop : t.weekStart} lead={sheet === 'shop' ? t.shopHint : undefined} closeLabel={t.close}>
-        <View role="radiogroup" aria-label={sheet === 'shop' ? t.shop : t.weekStart} className="gap-8">
-          {sheet === 'shop'
-            ? (['eu', 'us'] as const).map((p) => (
-                <RadioCard
-                  key={p}
-                  label={shop(p)}
-                  selected={choice.storeProfile === p}
-                  onPress={() => {
-                    set({ storeProfile: p });
-                    setSheet(null);
-                  }}
-                />
-              ))
-            : (['monday', 'sunday'] as const).map((w) => (
-                <RadioCard
-                  key={w}
-                  label={weekDay(w)}
-                  selected={choice.weekStart === w}
-                  onPress={() => {
-                    set({ weekStart: w });
-                    setSheet(null);
-                  }}
-                />
-              ))}
-        </View>
+      <BottomSheet
+        visible={sheet !== null}
+        onClose={() => setSheet(null)}
+        title={sheet === 'shop' ? t.shop : sheet === 'language' ? t.language : t.weekStart}
+        lead={sheet === 'shop' ? t.shopHint : undefined}
+        closeLabel={t.close}
+      >
+        {sheet === 'language' ? (
+          <LanguageChoices
+            {...language}
+            onChoose={(setting) => {
+              language.onChoose(setting);
+              setSheet(null);
+            }}
+          />
+        ) : (
+          <View role="radiogroup" aria-label={sheet === 'shop' ? t.shop : t.weekStart} className="gap-8">
+            {sheet === 'shop'
+              ? (['eu', 'us'] as const).map((p) => (
+                  <RadioCard
+                    key={p}
+                    label={shop(p)}
+                    selected={choice.storeProfile === p}
+                    onPress={() => {
+                      set({ storeProfile: p });
+                      setSheet(null);
+                    }}
+                  />
+                ))
+              : (['monday', 'sunday'] as const).map((w) => (
+                  <RadioCard
+                    key={w}
+                    label={weekDay(w)}
+                    selected={choice.weekStart === w}
+                    onPress={() => {
+                      set({ weekStart: w });
+                      setSheet(null);
+                    }}
+                  />
+                ))}
+          </View>
+        )}
       </BottomSheet>
     </OnboardingFrame>
   );

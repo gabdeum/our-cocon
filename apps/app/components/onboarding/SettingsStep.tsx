@@ -18,7 +18,7 @@ export function SettingsStep({ step }: { step: 'settings' | 'join-settings' }) {
   const { state, api, tracker, refresh } = session;
   const queryClient = useQueryClient();
   const complete = useOnboardingStep(tracker, kind, step);
-  const { setting, language } = useLanguage();
+  const { setting, language, deviceLanguage, choose } = useLanguage();
   const { settings: family } = useFamilySettings();
 
   const found = (settingsDraft.found ??= detectDefaults());
@@ -64,7 +64,7 @@ export function SettingsStep({ step }: { step: 'settings' | 'join-settings' }) {
       initial={settingsDraft.choice ?? { timeFormat: found.timeFormat, units: found.units, weekStart: found.weekStart, storeProfile: found.storeProfile }}
       fromPhone={Object.values(found.detected).some(Boolean)}
       languageName={strings.settings.language.names[language]}
-      onLanguage={() => router.push('/settings/language')}
+      language={{ setting, deviceLanguage, onChoose: choose }}
       shared={join ? { familyName: state.family.name, storeProfile: family.store_profile, ownerName: firstName(owner?.display_name ?? '') } : undefined}
       onChange={(choice) => {
         settingsDraft.choice = choice;

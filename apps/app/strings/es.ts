@@ -67,6 +67,7 @@ export const es: Strings = {
   // design/ui/OC-Onboarding.md (spec 084): first run, create or join a Cocon.
   onboarding: {
     step: (n: number, of: number) => `Paso ${n} de ${of}`,
+    goToStep: (n: number, of: number) => `Ir al paso ${n} de ${of}`,
     stepOptional: (n: number, of: number) => `Paso ${n} de ${of} · Opcional`,
     lastOptional: 'Último paso · Opcional',
     back: 'Atrás',
