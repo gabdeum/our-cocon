@@ -29,7 +29,7 @@ export { Button, DisclosureButton, Link, type ButtonProps, type ButtonVariant, t
 export { IconButton, type IconButtonProps, type IconButtonVariant } from './components/IconButton';
 export { AppGrid, AppTile, type AppTileProps } from './components/AppTile';
 export { IconTile, type IconTileProps, type IconTileTone } from './components/IconTile';
-export { Pill, FilterButton, Choice, PersonPill, PillRow, SuggestionPill, TogglePill, type SuggestionPillProps } from './components/Pill';
+export { Pill, FilterButton, Choice, PersonPill, PillRow, SuggestionPill, TogglePill, RemovablePill, AddPill, type SuggestionPillProps, type RemovablePillProps } from './components/Pill';
 export { RowScroll } from './components/RowScroll';
 export { Tag, Meta, type TagTone, type MetaTone } from './components/Tag';
 export { Switch, SettingRow, type SwitchProps, type SettingRowProps } from './components/Switch';

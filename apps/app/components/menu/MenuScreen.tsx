@@ -19,6 +19,8 @@ export interface MenuScreenProps {
   notificationsOff?: boolean;
   /** Spec 076: the language the app is in, in its own words. */
   languageName?: string;
+  /** Spec 083 FR-008: the app admin gets a "Family check-ins" row; nobody else sees it. */
+  admin?: boolean;
   tracker: Tracker;
   /** A tile switches tabs (or opens Timers or Reminders); a row pushes its settings page. */
   onNavigate: (href: string) => void;
@@ -34,7 +36,7 @@ function Heading({ children }: { children: string }) {
 }
 
 /** The Menu tab (spec 029, design/ui/OC-Menu.md): Apps, then Settings. */
-export function MenuScreen({ details, memberNames, connected, deleted, notificationsOff, languageName, tracker, onNavigate, footer }: MenuScreenProps) {
+export function MenuScreen({ details, memberNames, connected, deleted, notificationsOff, languageName, admin, tracker, onNavigate, footer }: MenuScreenProps) {
   const wide = useLayoutTier().tier !== 'compact';
   const openApp = (app: (typeof APPS)[number]) => {
     tracker.track('menu_app_opened', { app: app.key });
@@ -86,6 +88,11 @@ export function MenuScreen({ details, memberNames, connected, deleted, notificat
                 last
               />
             </ListGroup>
+            {admin ? (
+              <ListGroup>
+                <ListRow title={m.adminCheckins} sub={m.adminDetail} leading={{ kind: 'icon', icon: 'chat' }} trailing={{ kind: 'chevron' }} onPress={() => open('admin')} last />
+              </ListGroup>
+            ) : null}
           </View>
         </View>
       </View>

@@ -77,6 +77,16 @@ describe('Menu (OC-Menu)', () => {
     expect(tracker.track).toHaveBeenLastCalledWith('settings_row_opened', { row: 'deleted' });
   });
 
+  it('Spec 083 SC-005: only the app admin has the Family check-ins row', () => {
+    setup();
+    expect(screen.queryByRole('link', { name: /^Family check-ins/ })).toBeNull();
+    cleanup();
+    const { onNavigate, tracker } = setup({ admin: true });
+    fireEvent.click(screen.getByRole('link', { name: /^Family check-ins/ }));
+    expect(onNavigate).toHaveBeenLastCalledWith('/settings/admin-checkins');
+    expect(tracker.track).toHaveBeenLastCalledWith('settings_row_opened', { row: 'admin' });
+  });
+
   it('States: nothing yet, all done, paused timers, no assistants, empty bin', () => {
     setup({ details: { calendar: 'Nothing today', recipes: 'No recipes yet', groceries: 'All done', timers: '2 paused' }, connected: 0, deleted: 0 });
     expect(screen.getByRole('link', { name: 'Timers, 2 paused' })).toBeTruthy();

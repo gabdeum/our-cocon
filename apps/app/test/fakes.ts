@@ -65,6 +65,7 @@ function member(user_id: string, display_name: string, role: Member['role'], col
     color,
     joined_at,
     language: 'automatic',
+    checkin_email_opt_out: false,
     family_id: family.id,
     created_by: user_id,
     updated_by: user_id,

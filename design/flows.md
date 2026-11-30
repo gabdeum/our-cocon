@@ -114,7 +114,7 @@ UI doc: `design/ui/feedback-surveys-ui.md`.
 
 | Screen | Route | Presentation | Spec |
 | --- | --- | --- | --- |
-| OC-Checkin | `/checkin/[instanceId]` (`?m=` token from the email; `?preview=feature.scenario` for the admin preview, nothing saved) | full-screen modal; centred card from 600 (spec 065) | 082 (preview: 083) |
+| OC-Checkin | `/checkin/[instanceId]` (`?entry=push` or `?entry=email` from a push or the email; `?preview=feature.scenario` for the admin preview at `/checkin/preview`, nothing saved, app admins only) | full-screen modal; centred card from 600 (spec 065) | 082 (preview: 083) |
 | OC-CheckinDone | same route, after "Send" | same modal | 082 |
 | Check-in ⋮ menu | sheet over Home, Reminders or the calendar, from the ⋮ on the check-in row; no route of its own | sheet (menu) | 082 |
 | OC-FoundersInvite | sheet over the current screen on app open (after the family's 7th day, never in cooking mode); no route of its own | sheet | 080 |

@@ -1,5 +1,5 @@
 import { CLOSING_QUESTION } from './closing';
-import type { CheckinSnapshot, FeedbackModule, Scenario, SetRef } from './define';
+import { Feature as FeatureSchema, Scenario as ScenarioSchema, SCENARIOS, type CheckinSnapshot, type FeedbackModule, type Scenario, type SetRef } from './define';
 import type { Feature } from './features';
 
 /** Spec 081 FR-011: from this many active days in 14, a feature is used heavily (tune after the first round). */
@@ -42,14 +42,23 @@ export function selectSets(input: {
   covered: readonly SetRef[];
   /** The household's home day, YYYY-MM-DD. */
   today: string;
+  /** Spec 083 FR-007 (admin override): `feature.scenario` keys asked first, in order, covered or not. */
+  forced?: readonly string[];
+  /** Spec 083 FR-007: coverage is ignored (testing the same forms twice). */
+  ignoreCoverage?: boolean;
 }): PickedSet[] {
   const { modules, today } = input;
-  const covered = new Set(input.covered.map(setKey));
+  const covered = new Set(input.ignoreCoverage ? [] : input.covered.map(setKey));
   const byFeature = new Map(modules.map((m) => [m.feature, m]));
   const recent = new Map(input.last14.filter((s) => s.active_days > 0).map((s) => [s.feature, s]));
   const byRecency = (a: FeatureScore, b: FeatureScore) => b.active_days - a.active_days || (b.last_used_day ?? '').localeCompare(a.last_used_day ?? '');
 
-  const candidates: { feature: Feature; scenario: Scenario; activeDays: number }[] = [
+  const forced = (input.forced ?? []).flatMap((key) => {
+    const ref = parseSetKey(key);
+    return ref ? [{ ...ref, activeDays: recent.get(ref.feature)?.active_days ?? 0, forced: true }] : [];
+  });
+  const candidates: { feature: Feature; scenario: Scenario; activeDays: number; forced?: boolean }[] = [
+    ...forced,
     ...[...recent.values()].sort(byRecency).map((s) => ({ feature: s.feature, scenario: (s.active_days >= HEAVY_DAYS ? 'heavy' : 'light') as Scenario, activeDays: s.active_days })),
     ...input.prev14
       .filter((s) => s.active_days > 0 && !recent.has(s.feature))
@@ -66,15 +75,27 @@ export function selectSets(input: {
   for (const c of candidates) {
     if (picked.length >= MAX_SETS) break;
     const set = byFeature.get(c.feature)?.scenarios[c.scenario];
-    if (!set) continue;
+    if (!set || picked.some((p) => p.feature === c.feature)) continue;
     const ref = { feature: c.feature, scenario: c.scenario, version: set.version };
-    if (covered.has(setKey(ref))) continue;
+    if (!c.forced && covered.has(setKey(ref))) continue;
     if (questions + set.questions.length > MAX_QUESTIONS) continue;
     picked.push({ ...ref, activeDays: c.activeDays });
     questions += set.questions.length;
   }
   return picked;
 }
+
+/** `cooking_mode.heavy` → its feature and scenario; null for anything else. */
+export function parseSetKey(key: string): { feature: Feature; scenario: Scenario } | null {
+  const [feature, scenario, ...rest] = key.split('.');
+  const f = FeatureSchema.safeParse(feature);
+  const sc = ScenarioSchema.safeParse(scenario);
+  return f.success && sc.success && rest.length === 0 ? { feature: f.data, scenario: sc.data } : null;
+}
+
+/** Spec 083 FR-008: every module's question sets, as `feature.scenario`, in module order (the admin's picker). */
+export const allSetKeys = (modules: readonly FeedbackModule[]) =>
+  modules.flatMap((m) => SCENARIOS.filter((sc) => m.scenarios[sc]).map((sc) => `${m.feature}.${sc}`));
 
 /** FR-012 (Q5): the chosen sets as they are today, in every language, then the closing question (FR-004). */
 export function buildSnapshot(picked: readonly PickedSet[], modules: readonly FeedbackModule[]): CheckinSnapshot {

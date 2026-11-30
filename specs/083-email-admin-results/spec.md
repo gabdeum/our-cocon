@@ -1,6 +1,6 @@
 # 083 — Check-in email, admin override and results
 
-**Status:** Ready to build
+**Status:** Built (PR pending)
 **Depends on:** 082; 029 (Menu › Settings, for the Admin row). Email: no spec yet; Resend is used today only for sign-in emails over SMTP (constitution, `supabase/config.toml`) and server alerts, so this spec sends the app's first own email
 
 Emails every founder member when a check-in opens, gives you (the app owner) an override for your own family to test, and adds SQL views to read the results.
@@ -59,8 +59,22 @@ Emails every founder member when a check-in opens, gives you (the app owner) an 
 
 - **Sender address:** `hello@ourcocon.com` assumed. Change if you use another.
 - **Anonymous text view:** `checkin_text_answers` hides who wrote what. Add `family_id` if you want to follow up with a family.
+- **Resend key in the notifier:** the notifier uses the same Resend key as sign-in emails and alerts. Optionally make a "Sending access" key for `ourcocon.com` only and seal it for the notifier.
+- **Cloudflare rate limit:** add `/functions/v1/checkin-unsubscribe` to the "Signed-out pages" rule (docs/operations.md › After the first deploy, step 5).
 
 ## Changelog
 
 - 2026-11-29 · First version.
 - 2026-11-29 · Filed from the hand-off: numbered (R1–R5 → 079–083), names matched to the code (`families`, `family_id`, `assignee_id`, `source`), "Depends on" pointed at real specs, check-ins translated (spec 076), no `menu` feature key, Later and Skip behind a ⋮ on the check-in row.
+- 2026-11-30 · Built. Deviations:
+  - **Email link** is `/checkin/<id>?entry=email`, without the `?m=` token (FR-002): the path already names the check-in, a link opened signed out comes back after sign-in (spec 054), and another member's link opens your own (082).
+  - **Unsubscribe link** carries a random per-recipient token (`survey_recipients.unsubscribe_token`, readable only by that member) instead of an HMAC (FR-003), so there's no link secret to keep on the server. It's the `checkin-unsubscribe` Edge Function (GET from the footer, POST for the mail app's one-click unsubscribe).
+  - **App admin** is an `app_admins(user_id)` table and `is_app_admin()`, not a column (build plan Q7: members can edit their own row).
+  - **Send now** sets `survey_overrides.send_requested_at`; the notifier's next minute runs the selector (it needs the service role's usage data). The request and `forced_sets` are cleared after.
+  - **Security review:** the footer link (GET) changes nothing and shows a "Stop check-in emails" button, because mail scanners open every link; that button and the mail app's own one-click unsubscribe (POST) stop the emails. `is_app_admin()` is never true for an AI assistant's token. The endpoint is in Cloudflare's "Signed-out pages" rate limit (docs/operations.md). Reset deletes for good, with no activity row: check-in answers are feedback, not family content.
+  - **`checkin_email_unsubscribed`** is sent by the notifier (Edge Functions have no PostHog key on the server), once per use of the link.
+  - **Email** is plain HTML and text from `packages/feedback/email.ts`, no React Email. Its intro says "the things your family used most these past 2 weeks" only when every set is `heavy` or `light`.
+  - **Admin screen:** usual TopBar and heading; no info icon on the callout (none in the design system, 032-later L186); copy not drawn is in `design/ui/OC-AdminCheckins.md`. New component: `RemovablePill` (with `AddPill`).
+  - The email's founders card shows a 🎁 emoji where the drawing has a gift icon: email clients don't show SVG reliably.
+  - Forced sets (FR-007) never repeat a feature in one check-in: a second set for a feature already picked is passed over (the usual pick already had one set per feature).
+  - Locally, check-in emails always go to Mailpit; on servers the notifier gets the Resend key from cocon-deploy (`infra/VERSION` 14).

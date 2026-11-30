@@ -119,4 +119,19 @@ describe('CheckinForm', () => {
     expect(props.onClose).toHaveBeenCalled();
     expect(track).toHaveBeenCalledWith('checkin_closed_early', { answered: 1, total: 3 });
   });
+
+  it('spec 083 FR-010: a preview says nothing is saved, and saves, sends and tracks nothing', async () => {
+    const { props, rpc, track } = setup({ preview: true });
+    expect(screen.getByText('Preview, answers aren’t saved')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Very useful' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip this question' }));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await flush();
+    expect(props.onSent).toHaveBeenCalledOnce();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
+  });
 });

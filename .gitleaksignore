@@ -1,3 +1,6 @@
 # Not a key: provision.sh's error message for a wrong .p8 paste named both marker lines (spec 045).
 # Reworded in the next commit; this is the old commit's line.
 6924573cbf5b4fe614167624316acf61752229bd:infra/provision.sh:private-key:67
+
+# Not a key: a made-up uuid in the unsubscribe test, named `token` (spec 083). Renamed in a later commit.
+cf8c807817378924fcd18b1673e6da20e765b542:infra/tests/checkin-unsubscribe-function.test.ts:generic-api-key:6

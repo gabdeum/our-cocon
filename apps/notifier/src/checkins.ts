@@ -1,6 +1,7 @@
 import { buildSnapshot, CheckinSnapshot, FEEDBACK_MODULES, Feature, questionCount, selectSets, SetRef, type FeatureScore, type FeedbackModule } from '@cocon/feedback';
 import type { ServiceDb } from '@cocon/notify';
 import type { Json, Tracker } from '@cocon/schemas';
+import { z } from 'zod';
 
 /**
  * Spec 081: founder households get a check-in every 14 days (FR-010). Every minute: open check-ins
@@ -11,6 +12,16 @@ import type { Json, Tracker } from '@cocon/schemas';
  */
 
 type Analytics = (familyId: string) => Tracker;
+
+/** A household due a check-in (`checkin_due_families`), with spec 083's override. */
+const Due = z.object({
+  family_id: z.uuid(),
+  today: z.iso.date(),
+  source: z.enum(['auto', 'override']),
+  ignore_coverage: z.boolean(),
+  forced_sets: z.array(z.string()).catch([]),
+});
+type Due = z.infer<typeof Due>;
 
 function addDays(day: string, n: number): string {
   const d = new Date(`${day}T00:00:00Z`);
@@ -34,7 +45,8 @@ export function createCheckinJob(
   }
 
   /** One household: true when a check-in was created, false when nothing was left to ask. */
-  async function forFamily(familyId: string, today: string, at: Date): Promise<boolean> {
+  async function forFamily(due: Due, at: Date): Promise<boolean> {
+    const { family_id: familyId, today } = due;
     const [last14, prev14, seen, covered] = await Promise.all([
       score(familyId, addDays(today, -13), today),
       score(familyId, addDays(today, -27), addDays(today, -14)),
@@ -50,6 +62,9 @@ export function createCheckinJob(
       seen: seen.data.map((s) => Feature.parse(s.feature)),
       covered: covered.data.flatMap((c) => SetRef.safeParse(c).data ?? []),
       today,
+      // Spec 083 FR-007: the admin's override.
+      forced: due.forced_sets,
+      ignoreCoverage: due.ignore_coverage,
     });
     if (!picked.length) {
       analytics(familyId).track('checkin_skipped_nothing_left', {});
@@ -61,14 +76,14 @@ export function createCheckinJob(
       p_family: familyId,
       p_sets: sets as Json,
       p_snapshot: snapshot as unknown as Json,
-      p_source: 'auto',
+      p_source: due.source,
       p_now: at.toISOString(),
     });
     if (error) throw error;
     analytics(familyId).track('checkin_created', {
       sets: picked.map((p) => `${p.feature}.${p.scenario}`),
       question_count: questionCount(snapshot),
-      source: 'auto',
+      source: due.source,
     });
     return true;
   }
@@ -82,9 +97,13 @@ export function createCheckinJob(
     let created = 0;
     let empty = 0;
     let failed = 0;
-    for (const f of data.filter((row) => !onlyFamilies || onlyFamilies.includes(row.family_id))) {
+    const due = data.flatMap((row) => {
+      const parsed = Due.safeParse(row);
+      return parsed.success && (!onlyFamilies || onlyFamilies.includes(parsed.data.family_id)) ? [parsed.data] : [];
+    });
+    for (const f of due) {
       try {
-        if (await forFamily(f.family_id, f.today, at)) created++;
+        if (await forFamily(f, at)) created++;
         else empty++;
       } catch (e) {
         failed++;
@@ -95,6 +114,11 @@ export function createCheckinJob(
       // failing household isn't retried every minute.
       const marked = await db.rpc('mark_survey_checked', { p_family: f.family_id, p_day: f.today });
       if (marked.error) log(`checkins: family ${f.family_id} not marked: ${marked.error.message}`);
+      // Spec 083: an override's "Send now" and its sets asked first are used up, whatever happened.
+      if (f.source === 'override') {
+        const used = await db.rpc('survey_override_used', { p_family: f.family_id });
+        if (used.error) log(`checkins: family ${f.family_id} override not cleared: ${used.error.message}`);
+      }
     }
     const parts = [
       expired.data ? `${expired.data} expired` : '',

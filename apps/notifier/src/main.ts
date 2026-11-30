@@ -2,9 +2,11 @@ import { createClient } from '@supabase/supabase-js';
 import { createNotifier } from '@cocon/notify';
 import type { Database } from '@cocon/schemas';
 import { createNotifierAnalytics } from './analytics.js';
+import { createCheckinEmailJob } from './checkin-emails.js';
 import { createCheckinPushJob } from './checkin-pushes.js';
 import { createCheckinJob } from './checkins.js';
 import { loadConfig } from './config.js';
+import { createMailer } from './mail.js';
 import { createReminderJob } from './reminders.js';
 import { createTodoJob } from './todo.js';
 import { createHealthServer, createWorker, type Job } from './worker.js';
@@ -17,12 +19,17 @@ const reminders = createReminderJob(db, notifier, analytics.forFamily);
 const todo = createTodoJob(db, notifier, analytics.forFamily);
 const checkins = createCheckinJob(db, analytics.forFamily);
 const checkinPushes = createCheckinPushJob(db, notifier);
+// Spec 083: no Resend key on a server means no check-in emails (the reminder and push still go).
+const mailer = createMailer(config);
+if (!mailer) console.log('checkin-emails: off (no RESEND_API_KEY)');
+const checkinEmails = createCheckinEmailJob({ db, mailer, analytics: analytics.forFamily, appUrl: config.appUrl, publicApiUrl: config.publicApiUrl });
 
 const jobs: Job[] = [
   { name: 'reminders', run: reminders.run },
   { name: 'todo', run: todo.run },
   { name: 'checkins', run: checkins.run },
   { name: 'checkin-pushes', run: checkinPushes.run },
+  { name: 'checkin-emails', run: checkinEmails.run },
   {
     name: 'receipts',
     run: async () => {

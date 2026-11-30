@@ -75,7 +75,7 @@ export const events = {
   managed_member_linked: z.strictObject({ days_since_added: z.int().min(0) }),
   // Spec 029: the Menu tab. A tile in Apps, a row in Settings, and signing out from Family.
   menu_app_opened: z.strictObject({ app: z.enum(['calendar', 'recipes', 'groceries', 'timers', 'reminders']) }),
-  settings_row_opened: z.strictObject({ row: z.enum(['family', 'ai', 'notifications', 'language', 'calendar', 'recipes', 'groceries', 'deleted']) }),
+  settings_row_opened: z.strictObject({ row: z.enum(['family', 'ai', 'notifications', 'language', 'calendar', 'recipes', 'groceries', 'deleted', 'admin']) }),
   signed_out: z.strictObject({}),
   // Spec 029: a calendar setting changed. Its new value (on/off for switches), the slot changed for
   // times of day, "phone" for the home time zone: never the zone's name or the hours.
@@ -385,6 +385,12 @@ export const events = {
   checkin_sent: z.strictObject({ answered: z.int().min(0), total: z.int().min(1), duration_s: z.int().min(0) }),
   checkin_skipped: z.strictObject({}),
   checkin_snoozed: z.strictObject({ option: ReminderSnoozeOption }),
+  // Spec 083: the check-in email (server events, sent by the notifier: Resend took it, or someone
+  // used its "Stop check-in emails"), and the app admin's override (sets as `feature.scenario`).
+  checkin_email_sent: z.strictObject({ instance_id: z.uuid() }),
+  checkin_email_unsubscribed: z.strictObject({}),
+  admin_checkin_sent_now: z.strictObject({ forced_sets: z.array(z.string().regex(/^[a-z_]{1,40}\.(heavy|light|lapsed|never_used)$/)).max(12) }),
+  admin_checkin_reset: z.strictObject({}),
 } as const;
 
 export type EventName = keyof typeof events;

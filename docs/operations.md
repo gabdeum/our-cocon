@@ -92,8 +92,8 @@ The script is safe to run again at any time (`infra/bootstrap-from-laptop.sh <se
 5. **Rate limit for signed-out pages** (constitution VI; spec 019, 032-later L2). A *rate-limiting rule* makes Cloudflare block a visitor (by IP address) for a few seconds when they send too many requests to some addresses. The free plan has one rule; it covers what anyone can call without signing in: the invite preview, shared recipe and (spec 042) event pages and the share endpoints behind them, and (spec 023) the addresses AI assistants use to register themselves and get a sign-in token.
    Cloudflare → ourcocon.com → Security → WAF → Rate limiting rules → Create rule:
    - Name: `Signed-out pages`
-   - Field **URI Path**, *equals* `/functions/v1/shared-recipe`; **Or** URI Path *contains* `/r/`; **Or** URI Path *equals* `/rest/v1/rpc/invite_status`; **Or** URI Path *equals* `/auth/v1/oauth/clients/register`; **Or** URI Path *equals* `/auth/v1/oauth/token`; **Or** URI Path *equals* `/functions/v1/shared-event`; **Or** URI Path *contains* `/e/`; **Or** URI Path *equals* `/functions/v1/shared-groceries`; **Or** URI Path *contains* `/g/`; **Or** URI Path *equals* `/functions/v1/apple-sign-in`; **Or** URI Path *equals* `/functions/v1/delete-account`
-   - Already made the rule before spec 023? Edit it and add the OAuth lines. Before spec 042? Add the shared event lines. Before spec 045? Add the last two (signed in, but each Apple sign-in calls Apple).
+   - Field **URI Path**, *equals* `/functions/v1/shared-recipe`; **Or** URI Path *contains* `/r/`; **Or** URI Path *equals* `/rest/v1/rpc/invite_status`; **Or** URI Path *equals* `/auth/v1/oauth/clients/register`; **Or** URI Path *equals* `/auth/v1/oauth/token`; **Or** URI Path *equals* `/functions/v1/shared-event`; **Or** URI Path *contains* `/e/`; **Or** URI Path *equals* `/functions/v1/shared-groceries`; **Or** URI Path *contains* `/g/`; **Or** URI Path *equals* `/functions/v1/apple-sign-in`; **Or** URI Path *equals* `/functions/v1/delete-account`; **Or** URI Path *equals* `/functions/v1/checkin-unsubscribe`
+   - Already made the rule before spec 023? Edit it and add the OAuth lines. Before spec 042? Add the shared event lines. Before spec 045? Add the apple-sign-in and delete-account lines (signed in, but each Apple sign-in calls Apple). Before spec 083? Add the checkin-unsubscribe line (the check-in email's unsubscribe link).
    - Same characteristics: **IP**. When rate exceeds: **30** requests per **10 seconds**. Action: **Block** for **10 seconds**.
    - Deploy. A shared recipe page costs a visitor two requests (the page and its data), and connecting an assistant a few, so people never hit it; a script trying links or registering clients does. The page's link preview asks the endpoint from inside the server (`SHARE_ENDPOINT_URL`), so it isn't counted.
 6. **Let Apple read the app's link file** (specs 045, 054). iPhones learn which links open the app from `https://app.ourcocon.com/.well-known/apple-app-site-association`, which Apple's servers download. Since spec 054 that's every page (a recipe, an event, Settings, an invite…) except an assistant's connection (`/oauth/…`), Google's web sign-in (`/auth/callback`) and files; with the app installed the link opens it, without it the web app. These links are called **Universal Links**. iOS follows them only when a link is tapped (in Messages, Mail, Notes…), not when the address is typed into Safari or tapped on a page of `app.ourcocon.com` itself; if someone taps "Open in Safari" at the top right after a link opened the app, the iPhone remembers that for the whole site until they long-press a link and choose "Open in Our Cocon". Cloudflare must hand it over without a challenge: if Bot Fight Mode or a WAF rule is on, add a skip for URI Path *equals* `/.well-known/apple-app-site-association`. Check: `curl -sI https://app.ourcocon.com/.well-known/apple-app-site-association` answers `200` with `content-type: application/json`, and Apple's copy at `https://app-site-association.cdn-apple.com/a/v1/app.ourcocon.com` shows the same file (it can take a day to refresh).
@@ -160,10 +160,22 @@ All secrets are sealed in `/etc/cocon/creds` on the server. To change one, log i
 | Expo access token (notifications, spec 046) | `sudo cocon-secrets ask prod-expo-access-token "Expo access token"` | Redeploy (re-run the last workflow) |
 | Google sign-in (`GOOGLE_SIGN_IN`, `GOOGLE_CLIENT_ID` as `<web>,<ios>`, `GOOGLE_SECRET`) | `sudo cocon-secrets edit prod-supabase.env` | `sudo cocon-stack prod up -d` |
 | Sign in with Apple (`APPLE_SIGN_IN`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`: the `.p8` file as base64 on one line, `base64 -i AuthKey_….p8`) | `sudo cocon-secrets edit prod-supabase.env` | `sudo cocon-stack prod up -d` |
-| Resend key | `sudo rm /etc/cocon/creds/resend-api-key.cred` and re-run the setup | Also update `SMTP_PASS` in both Supabase settings |
+| Resend key (sign-in emails, alerts, and check-in emails, spec 083) | `sudo rm /etc/cocon/creds/resend-api-key.cred` and re-run the setup | Also update `SMTP_PASS` in both Supabase settings, then redeploy so the notifier gets the new key |
 | Origin certificate | `sudo rm /etc/cocon/creds/origin.*.cred` and re-run the setup | |
 
 The editor is nano: change the line, Ctrl+O, Enter, Ctrl+X.
+
+### Check-ins: admin, emails and results (spec 083)
+
+- **Make yourself the app admin** (once per environment). In Studio (Supabase's admin screens), open the SQL editor and run, with your account's email:
+
+  ```sql
+  insert into public.app_admins (user_id) select id from auth.users where email = 'you@example.com';
+  ```
+
+  Then reopen the app: Menu shows "Family check-ins" at the bottom of Settings. Nobody else sees it. To stop being admin, delete the row (`delete from public.app_admins where user_id = …`).
+- **Check-in emails** are sent by the notifier through Resend, from `hello@ourcocon.com`. That address must be on a domain verified in Resend (Resend › Domains: `ourcocon.com` shows "Verified"); the sign-in emails already use that domain. The notifier gets the Resend key from the sealed `resend-api-key` at each deploy; without it, check-ins go out by reminder and push only (its log says `checkin-emails: off`). Locally (`pnpm notify:dev`) they always go to Mailpit (http://127.0.0.1:54324), never to real people.
+- **The results** are three read-only views, readable only in Studio's SQL editor (never from the app): `select * from checkin_results_by_question;`, `select * from checkin_text_answers order by answered_at desc;` and `select * from checkin_response_rate order by week desc;`. Families with an override (yours) are left out.
 
 ## 4. Backups
 

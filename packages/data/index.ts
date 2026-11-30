@@ -14,3 +14,4 @@ export * from './reminders';
 export { loadMemberCalendarSettings, loadMemberTravel, saveMemberCalendarSettings, setAwayTimeZone, setHomeTimeZone, setSlotTimes, type MemberTravel, type TravelScope } from './calendar-settings';
 export * from './convert';
 export * from './checkins';
+export * from './checkin-admin';
