@@ -21,7 +21,11 @@ export function fakeApi(overrides: Partial<Record<keyof FamilyApi, unknown>> = {
     renameFamily: vi.fn(() => ok(undefined)),
     setOnboardingStep: vi.fn(() => ok(undefined)),
     saveOnboardingSettings: vi.fn(() => ok(undefined)),
-    createInvite: vi.fn(() => ok('a'.repeat(43))),
+    currentInvite: vi.fn(() => ok({ token: 'a'.repeat(43), code: '482917', expires_at: '2026-12-01T20:00:00Z', created: true, renewed: false })),
+    revokeInvite: vi.fn(() => ok(undefined)),
+    lookupInvite: vi.fn(() =>
+      ok({ status: 'found' as const, token: 'b'.repeat(43), family_name: 'The Martin Cocon', inviter_name: 'Gabriel', members: [{ name: 'Gabriel', color: 'honey' as const }, { name: 'Marie', color: 'rose' as const }] }),
+    ),
     inviteStatus: vi.fn(() => ok({ status: 'valid' as const, family_name: 'The Demanges', inviter_name: 'Gabriel' })),
     acceptInvite: vi.fn(() => ok({ days_since_sent: 2 })),
     removeMember: vi.fn(() => ok(undefined)),

@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import {
   AmountField,
   CodeInput,
+  InviteQr,
   CheckinOutcome,
   CheckinRow,
   ChoiceGroup,
@@ -704,6 +705,9 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         />
       </Section>
 
+      <Section group="Controls" title="InviteQr (spec 086)">
+        <InviteQr value="https://app.ourcocon.com/join/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" label="QR code to scan in person" />
+      </Section>
       <Section group="Controls" title="CodeInput (spec 084)">
         <CodeInput label="Invite code" value="4829" onChange={noop} digitLabel={(n) => `Digit ${n}`} hint="Pasting the whole link works too." />
         <CodeInput label="Invite code" value="123456" onChange={noop} digitLabel={(n) => `Digit ${n}`} warning="We can't find that code. Check the numbers or ask for the link." />

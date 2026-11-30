@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { shareInvite } from './invite';
+import { copyInvite, groupCode, inviteHost, shareInvite } from './invite';
 
 vi.mock('expo-linking', () => ({ createURL: (p: string) => `ourcocon://${p}` }));
 vi.mock('expo-clipboard', () => ({ setStringAsync: vi.fn() }));
@@ -24,5 +24,21 @@ describe('shareInvite', () => {
     const abort = Object.assign(new Error('cancelled'), { name: 'AbortError' });
     expect(await shareInvite(token, 'F', { share: vi.fn().mockRejectedValue(abort), copy: vi.fn() })).toBe('dismissed');
     expect(await shareInvite(token, 'F', { share: vi.fn().mockResolvedValue({ action: 'dismissedAction' }), copy: vi.fn() })).toBe('dismissed');
+  });
+});
+
+describe('the Invite card helpers (spec 086)', () => {
+  it('groups the code as it is said out loud', () => {
+    expect(groupCode('482917')).toBe('482 917');
+  });
+
+  it('shows the join address without the scheme', () => {
+    expect(inviteHost()).toBe(`${window.location.host}/join`);
+  });
+
+  it('copies the bare link', async () => {
+    const copy = vi.fn();
+    await copyInvite(token, { share: vi.fn(), copy });
+    expect(copy).toHaveBeenCalledWith(`${window.location.origin}/join/${token}`);
   });
 });

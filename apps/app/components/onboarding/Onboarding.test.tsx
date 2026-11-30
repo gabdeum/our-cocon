@@ -164,6 +164,52 @@ describe('Join', () => {
     expect(screen.queryByText('Invite found', { exact: false })).toBeNull();
   });
 
+  it('finds the invite from a typed code (spec 086 US2)', async () => {
+    const api = fakeApi();
+    const onJoin = vi.fn().mockResolvedValue(null);
+    const onLookup = vi.fn();
+    render(<JoinCode initialToken={null} position={{ n: 1, of: 4 }} api={api} onBack={vi.fn()} onLookup={onLookup} onJoin={onJoin} />);
+    fireEvent.change(screen.getByLabelText('Digit 1'), { target: { value: '482 917' } });
+    await flush();
+    expect(api.lookupInvite).toHaveBeenCalledWith('482917');
+    expect(onLookup).toHaveBeenCalledWith('found', 'code');
+    expect(screen.getByText('The Martin Cocon')).toBeTruthy();
+    expect(screen.getByText('Gabriel invited you · 2 members')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Join The Martin Cocon' }));
+    await flush();
+    expect(onJoin).toHaveBeenCalledWith('b'.repeat(43), expect.objectContaining({ status: 'valid', family_name: 'The Martin Cocon' }));
+  });
+
+  it.each([
+    ['expired', { status: 'expired', inviter_name: 'Gabriel Martin' }, 'This invite has expired. Ask Gabriel for a new one.'],
+    ['not_found', { status: 'not_found' }, "We can't find that code. Check the numbers or ask for the link."],
+    ['rate_limited', { status: 'rate_limited' }, 'Too many tries. Wait a few minutes and try again.'],
+  ])('says why a code finds nothing: %s (spec 086 US3, edge cases)', async (result, data, message) => {
+    const api = fakeApi({ lookupInvite: vi.fn().mockResolvedValue({ ok: true, data }) });
+    const onLookup = vi.fn();
+    render(<JoinCode initialToken={null} position={{ n: 1, of: 4 }} api={api} onBack={vi.fn()} onLookup={onLookup} onJoin={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Digit 1'), { target: { value: '123456' } });
+    await flush();
+    expect(screen.getByRole('alert').textContent).toContain(message);
+    expect(screen.queryByText('Invite found', { exact: false })).toBeNull();
+    expect(onLookup).toHaveBeenCalledWith(result, 'code');
+  });
+
+  it('counts a malformed link as an expired lookup', async () => {
+    const onLookup = vi.fn();
+    render(<JoinCode initialToken="nope" position={{ n: 1, of: 4 }} api={fakeApi()} onBack={vi.fn()} onLookup={onLookup} onJoin={vi.fn()} />);
+    await flush();
+    expect(onLookup).toHaveBeenCalledWith('expired', 'link');
+    expect(screen.getByRole('alert').textContent).toContain('This invite has expired. Ask for a new one.');
+  });
+
+  it('reports a link\'s answer as a lookup via link', async () => {
+    const onLookup = vi.fn();
+    render(<JoinCode initialToken={token} position={{ n: 1, of: 4 }} api={fakeApi()} onBack={vi.fn()} onLookup={onLookup} onJoin={vi.fn()} />);
+    await flush();
+    expect(onLookup).toHaveBeenCalledWith('found', 'link');
+  });
+
   it('reads "Join as James?" for a managed member\'s invite', async () => {
     const api = fakeApi({ inviteStatus: vi.fn().mockResolvedValue({ ok: true, data: { ...found, member_name: 'James' } }) });
     render(<JoinCode initialToken={token} position={{ n: 1, of: 4 }} api={api} onBack={vi.fn()} onJoin={vi.fn()} />);

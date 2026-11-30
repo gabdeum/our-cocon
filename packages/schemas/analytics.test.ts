@@ -83,6 +83,17 @@ describe('createTracker', () => {
     expect(() => tracker.track('invite_accepted', { days_since_sent: 1.5 })).toThrow();
   });
 
+  it('sends the spec 086 invite events, and no code or token', () => {
+    const t = fakeTransport();
+    const tracker = createTracker(t);
+    tracker.track('invite_created', { source: 'onboarding', auto_renewed: false });
+    tracker.track('invite_shared', { method: 'copy_link', source: 'settings' });
+    tracker.track('invite_lookup', { result: 'rate_limited', via: 'code' });
+    expect(t.capture).toHaveBeenCalledTimes(3);
+    expect(() => tracker.track('invite_lookup', { result: 'found', via: 'code', code: '482917' } as never)).toThrow();
+    expect(() => tracker.track('invite_sent' as never, {} as never)).toThrow();
+  });
+
   it('resets on sign-out', () => {
     const t = fakeTransport();
     createTracker(t).reset();

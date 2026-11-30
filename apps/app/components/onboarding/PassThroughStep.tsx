@@ -7,19 +7,18 @@ import { useOnboardingStep } from './useOnboardingStep';
 
 const t = strings.onboarding;
 
-/** Each step specs 086–088 fill in, with its title and main button; until then it only moves on. */
+/** Each step specs 087–088 fill in, with its title and main button; until then it only moves on. */
 const STEPS = {
   assistant: { title: t.assistant.title, main: t.continue, optional: true },
   'join-assistant': { title: t.assistant.joinTitle, main: t.continue, optional: true },
   plan: { title: t.plan.title, main: t.continue, optional: true },
-  invite: { title: t.invite.title, main: t.invite.done, optional: false },
 } as const;
 
 export type PassThroughKey = keyof typeof STEPS;
 
-/** Spec 084: a step that's built later (086–088), as a frame that moves on. */
+/** Spec 084: a step that's built later (087–088), as a frame that moves on. */
 export function PassThroughStep({ step }: { step: PassThroughKey }) {
-  const { session, kind, position, advance, finish, back } = useOnboardingFlow();
+  const { session, kind, position, advance, back } = useOnboardingFlow();
   const complete = useOnboardingStep(session.tracker, kind, step as OnboardingStepKey);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -29,7 +28,7 @@ export function PassThroughStep({ step }: { step: PassThroughKey }) {
     setBusy(true);
     setFailed(false);
     complete(skipped);
-    const ok = step === 'invite' ? await finish() : await advance(step as OnboardingStepKey);
+    const ok = await advance(step as OnboardingStepKey);
     setBusy(false);
     if (!ok) setFailed(true);
   };

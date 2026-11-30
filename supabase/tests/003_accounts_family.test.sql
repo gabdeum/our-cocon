@@ -63,17 +63,20 @@ select is((select color::text from public.members where display_name = 'Alex'), 
 select is((select count(*)::int from public.members), 2, 'Alex sees both members');
 select is((select name from public.families), 'The Demanges', 'Alex sees the family');
 
--- US2.2: used or expired invites read "expired".
-select is(public.invite_status((select token from tokens where name = 'alex')), '{"status": "expired"}'::jsonb, 'used invite reads expired');
-select pg_temp.login('00000000-0000-0000-0000-00000000000c');
-select throws_ok($$ select public.accept_invite((select token from tokens where name = 'alex'), 'Mia') $$, 'invite_expired', 'used invite cannot be reused');
+-- US2.2: expired invites read "expired". The family invite is shared (spec 086): it still works
+-- after someone joins; single use is for managed members' invites (033_members_colors).
+select is(public.invite_status((select token from tokens where name = 'alex')) ->> 'status', 'valid', 'a family invite still works after someone joins');
+select pg_temp.login('00000000-0000-0000-0000-00000000000a');
+select is((select count(*)::int from public.invites where used_by is not null), 0, 'a family invite is not used up');
 
 select pg_temp.login('00000000-0000-0000-0000-00000000000a');
 insert into tokens select 'old', public.create_invite();
-insert into tokens select 'mia', public.create_invite();
 reset role;
 update public.invites set created_at = now() - interval '8 days', expires_at = now() - interval '1 day'
   where token_hash = public._token_hash((select token from tokens where name = 'old'));
+-- Once it has expired, the family gets a new one (spec 086).
+select pg_temp.login('00000000-0000-0000-0000-00000000000a');
+insert into tokens select 'mia', public.create_invite();
 select pg_temp.login('00000000-0000-0000-0000-00000000000c');
 select is(public.invite_status((select token from tokens where name = 'old')), '{"status": "expired"}'::jsonb, 'invite older than 7 days reads expired');
 select throws_ok($$ select public.accept_invite((select token from tokens where name = 'old'), 'Mia') $$, 'invite_expired');
@@ -101,9 +104,11 @@ insert into tokens select 'lou', public.create_invite();
 select pg_temp.login('00000000-0000-0000-0000-00000000000c');
 select throws_ok($$ select public.accept_invite((select token from tokens where name = 'lou-friend'), 'Mia', true) $$, 'own_family_has_members', 'cannot leave a family that has others');
 
--- Rate limit: 10 invites per person per hour (Gabriel has made 4).
+-- Rate limit: 10 invites per person per hour. Reopening the family invite makes nothing (spec 086),
+-- so each new one follows a stop (Gabriel has made 1 this hour: the expired one was moved back 8 days).
 select pg_temp.login('00000000-0000-0000-0000-00000000000a');
-select public.create_invite() from generate_series(1, 6);
+select public.revoke_invite(), public.create_invite() from generate_series(1, 9);
+select public.revoke_invite();
 select throws_ok($$ select public.create_invite() $$, 'rate_limited', '11th invite in an hour is refused');
 
 -- US3: the owner manages members; others cannot.

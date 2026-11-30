@@ -1,6 +1,6 @@
-import { PassThroughStep } from '../../components/onboarding/PassThroughStep';
+import { InviteStep } from '../../components/onboarding/InviteStep';
 
-/** /onboarding/invite (spec 084): moves on until its own spec (086–088) builds the step. */
-export default function Route() {
-  return <PassThroughStep step="invite" />;
+/** /onboarding/invite: the last step on the create path (spec 086). */
+export default function InviteRoute() {
+  return <InviteStep />;
 }

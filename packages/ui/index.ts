@@ -22,6 +22,7 @@ export {
 } from './layout';
 
 export { DetailText, Text, type TextProps, type TextVariant, type TextColor, type Weight } from './components/Text';
+export { InviteQr, type InviteQrProps } from './components/InviteQr';
 export { BrandMark, Icon, Logo, type BrandName, type IconName, type IconProps } from './components/Icon';
 export { AppFrame, TabScreen, PushedScreen, PhotoScreen, PublicScreen, FormScreen, SplitView, ColumnScreen, type PhotoScreenProps, type PublicScreenProps, type SplitViewProps } from './components/Layout';
 

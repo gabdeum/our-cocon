@@ -133,6 +133,7 @@ export const es: Strings = {
       notFound: 'No encontramos ese código. Revisa los números o pide el enlace.',
       expired: (inviter: string) => `Esta invitación ha caducado. Pide una nueva a ${inviter}.`,
       expiredNoName: 'Esta invitación ha caducado. Pide una nueva.',
+      rateLimited: 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
       alreadyIn: (family: string) => `Ya estás en ${family}. Un Cocon por persona, por ahora.`,
       openMine: 'Abrir mi Cocon',
       /** Saved as the name on joining, until About you saves the real one. */
@@ -180,7 +181,21 @@ export const es: Strings = {
     },
     assistant: { title: 'Trae tu asistente de IA', joinTitle: 'Pide a tu asistente de IA que ayude a la familia', later: 'Lo haré más tarde en Ajustes' },
     plan: { title: 'Todo es gratis mientras te instalas' },
-    invite: { title: 'Trae a tu familia', done: 'Por ahora no, abrir nuestro Cocon' },
+    invite: {
+      title: 'Trae a tu familia',
+      done: 'Por ahora no, abrir nuestro Cocon',
+      lead: (family: string) => `${family} está listo. Envía esto a quien viva o cocine contigo.`,
+      qrLabel: 'Código QR para escanear en persona',
+      sayCode: 'O di este código',
+      codeLabel: (code: string) => `Código ${code.split('').join(' ')}`,
+      worksFor: (host: string) => `Válido 24 horas · ${host}`,
+      copyLink: 'Copiar enlace',
+      linkCopied: 'Enlace copiado',
+      fullMember: 'Todos se unen como miembros con plenos derechos. Puedes cambiar los roles más tarde en Ajustes.',
+      send: 'Enviar invitación',
+      failed: 'No se pudo crear tu invitación. Inténtalo de nuevo.',
+      retry: 'Reintentar',
+    },
   },
   // design/ui/OC-Connect.md › Approve access (spec 023): an AI assistant asks to act as this member.
   oauthConsent: {
@@ -610,6 +625,8 @@ export const es: Strings = {
       inviteCopied: 'Enlace de invitación copiado. Envíaselo por mensaje.',
       inviteFailed: 'No se pudo crear la invitación. Inténtalo de nuevo.',
       inviteRateLimited: 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.',
+      stopInvite: 'Detener esta invitación',
+      inviteStopped: 'Invitación detenida. Ese código y ese enlace ya no funcionan.',
       memberLabel: (name: string, sub: string, role: string) => `${name}, ${sub}, ${role}`,
       // Spec 033 (OC-SettingsFamily › Members): members without the app.
       hasApp: 'Tiene la app',

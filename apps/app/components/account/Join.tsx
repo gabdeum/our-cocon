@@ -43,20 +43,21 @@ export function Join({ token, viewer, api, auth, tracker, onJoined, onOpenApp, n
   useFailureToast(error);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const expiredSeen = useRef(false);
+  const lookupSent = useRef(false);
 
   useEffect(() => {
     if (malformed) return;
     void api.inviteStatus(token).then((r) => setInvite(r.ok ? r.data : { status: 'expired' }));
   }, [api, token, malformed]);
 
-  const expired = invite?.status === 'expired';
+  // Spec 086 Tracking: what the link found, once per screen.
+  const result = invite ? (invite.status === 'valid' ? 'found' : 'expired') : null;
   useEffect(() => {
-    if (expired && !expiredSeen.current) {
-      expiredSeen.current = true;
-      tracker.track('invite_expired_seen', {});
+    if (result && !lookupSent.current) {
+      lookupSent.current = true;
+      tracker.track('invite_lookup', { result, via: 'link' });
     }
-  }, [expired, tracker]);
+  }, [result, tracker]);
 
   if (!invite) return null;
 

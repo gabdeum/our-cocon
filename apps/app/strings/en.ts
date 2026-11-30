@@ -131,6 +131,7 @@ export const strings = {
       notFound: "We can't find that code. Check the numbers or ask for the link.",
       expired: (inviter: string) => `This invite has expired. Ask ${inviter} for a new one.`,
       expiredNoName: 'This invite has expired. Ask for a new one.',
+      rateLimited: 'Too many tries. Wait a few minutes and try again.',
       alreadyIn: (family: string) => `You're already in ${family}. One Cocon per person for now.`,
       openMine: 'Open my Cocon',
       /** Saved as the name on joining, until About you saves the real one. */
@@ -176,10 +177,24 @@ export const strings = {
       sharedBy: (family: string) => `Shared by ${family}`,
       chose: (owner: string) => `${owner} chose these for the whole family, so everyone's grocery list matches. Change them together in Settings.`,
     },
-    // Steps that specs 086–088 fill in; until then they only move on.
+    // Steps that specs 087–088 fill in; until then they only move on. The Invite step is spec 086.
     assistant: { title: 'Bring your AI assistant', joinTitle: 'Ask your AI assistant to help the family', later: "I'll do it later in Settings" },
     plan: { title: 'Everything is free while you settle in' },
-    invite: { title: 'Bring your family in', done: 'Done for now, open our Cocon' },
+    invite: {
+      title: 'Bring your family in',
+      done: 'Done for now, open our Cocon',
+      lead: (family: string) => `${family} is ready. Send this to anyone who lives with you or cooks with you.`,
+      qrLabel: 'QR code to scan in person',
+      sayCode: 'Or say this code',
+      codeLabel: (code: string) => `Code ${code.split('').join(' ')}`,
+      worksFor: (host: string) => `Works for 24 hours · ${host}`,
+      copyLink: 'Copy link',
+      linkCopied: 'Link copied',
+      fullMember: 'Everyone joins as a full member. You can change roles later in Settings.',
+      send: 'Send invite',
+      failed: "Couldn't make your invite. Try again.",
+      retry: 'Try again',
+    },
   },
   // design/ui/OC-Connect.md › Approve access (spec 023): an AI assistant asks to act as this member.
   oauthConsent: {
@@ -610,6 +625,8 @@ export const strings = {
       inviteCopied: 'Invite link copied. Send it to them by message.',
       inviteFailed: "Couldn't create an invite. Try again.",
       inviteRateLimited: 'Too many tries. Wait a minute, then try again.',
+      stopInvite: 'Stop this invite',
+      inviteStopped: 'Invite stopped. That code and link no longer work.',
       memberLabel: (name: string, sub: string, role: string) => `${name}, ${sub}, ${role}`,
       // Spec 033 (OC-SettingsFamily › Members): members without the app.
       hasApp: 'Has the app',

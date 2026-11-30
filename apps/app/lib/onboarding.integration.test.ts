@@ -48,12 +48,15 @@ describe.skipIf(!local)('onboarding, against local Supabase', () => {
     expect(gateRedirect('ready', ['(tabs)'], undefined, row.onboarding_step)).toBe('/onboarding/settings');
   });
 
-  it('US2: Léa joins from the link as "Can edit" and starts on About you; his colour is taken', async () => {
-    const invite = await familyApi(gabriel).createInvite();
+  it('US2 (and spec 086 US2): Léa types the code, joins as "Can edit" and starts on About you; his colour is taken', async () => {
+    const invite = await familyApi(gabriel).currentInvite();
     if (!invite.ok) throw new Error(invite.error);
-    const status = await familyApi(lea).inviteStatus(invite.data);
+    const status = await familyApi(lea).inviteStatus(invite.data.token);
     expect(status.ok && status.data.status === 'valid' && status.data.members).toEqual([{ name: 'Gabriel', color: 'sky' }]);
-    expect((await familyApi(lea).acceptInvite(invite.data, 'Léa')).ok).toBe(true);
+    const found = await familyApi(lea).lookupInvite(invite.data.code);
+    if (!found.ok || found.data.status !== 'found') throw new Error('code not found');
+    expect(found.data).toMatchObject({ token: invite.data.token, family_name: 'The Martin Cocon', members: [{ name: 'Gabriel', color: 'sky' }] });
+    expect((await familyApi(lea).acceptInvite(found.data.token, 'Léa')).ok).toBe(true);
     const row = await me(lea);
     expect(row).toMatchObject({ role: 'editor', onboarding_step: 'about-you', onboarding_completed_at: null });
     const taken = await familyApi(lea).setMemberColor(row.id, 'sky');

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { InviteAccepted, InviteStatus, OnboardingSettings as OnboardingSettingsSchema, TimeZone, familyErrorOf, type FamilyError, type LanguageSetting, type MemberColor, type OnboardingSettings } from '@cocon/schemas';
+import { InviteAccepted, InviteCode, InviteLink, InviteLookup, InviteStatus, OnboardingSettings as OnboardingSettingsSchema, TimeZone, familyErrorOf, type FamilyError, type LanguageSetting, type MemberColor, type OnboardingSettings } from '@cocon/schemas';
 import type { Client } from './supabase';
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: FamilyError | 'failed' };
@@ -49,8 +49,15 @@ export function familyApi(client: Pick<Client, 'rpc' | 'functions'>) {
         const s = OnboardingSettingsSchema.parse(settings);
         return client.rpc('save_onboarding_settings', { time_format: s.timeFormat, week_start: s.weekStart, units: s.units, ...(s.storeProfile ? { store_profile: s.storeProfile } : {}) });
       }, nothing),
-    /** `forMember`: a link for that member without the app (spec 033 FR-006). */
-    createInvite: (forMember?: string) => call(() => client.rpc('create_invite', forMember ? { for_member: forMember } : {}), String),
+    /**
+     * Spec 086 FR-001: the family's open invite (link and code, 24 hours), made when there's none.
+     * `forMember`: one for that member without the app instead (spec 033 FR-006).
+     */
+    currentInvite: (forMember?: string) => call(() => client.rpc('current_invite', forMember ? { for_member: forMember } : {}), (d) => InviteLink.parse(d)),
+    /** Spec 086 FR-002: "Stop this invite"; its link and code fail at once. */
+    revokeInvite: (forMember?: string) => call(() => client.rpc('revoke_invite', forMember ? { for_member: forMember } : {}), nothing),
+    /** Spec 086 FR-005: the Join step's code check (rate-limited per account in the database). */
+    lookupInvite: (code: string) => call(() => client.rpc('lookup_invite', { code: InviteCode.parse(code) }), (d) => InviteLookup.parse(d)),
     inviteStatus: (token: string) => call(() => client.rpc('invite_status', { token }), (d) => InviteStatus.parse(d)),
     acceptInvite: (token: string, displayName: string, replaceOwnFamily = false) =>
       call(() => client.rpc('accept_invite', { token, display_name: displayName, replace_own_family: replaceOwnFamily }), (d) => InviteAccepted.parse(d)),
