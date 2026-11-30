@@ -23,7 +23,10 @@ export function InviteCard({ link, onCopy }: { link: InviteLink; onCopy: () => v
         <Text size={13} weight="600" color="ink-muted" align="center">
           {t.worksFor(inviteHost())}
         </Text>
-        <Button label={t.copyLink} variant="soft" icon="link" onPress={onCopy} />
+        {/* Button keeps itself to the left (self-start); its own box is what centres it. */}
+        <View>
+          <Button label={t.copyLink} variant="soft" icon="link" onPress={onCopy} />
+        </View>
       </View>
       <Callout variant="info" text={t.fullMember} />
     </View>

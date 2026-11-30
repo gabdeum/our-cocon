@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colourChoices, firstName, nextStep, preselectedColour, stepPosition, tokenFromLink } from './onboarding';
+import { colourChoices, firstName, nextStep, preselectedColour, savedName, stepPosition, tokenFromLink } from './onboarding';
 
 describe('onboarding steps (spec 084 FR-002)', () => {
   it('counts 6 steps to create and 4 to join', () => {
@@ -52,5 +52,14 @@ describe('helpers', () => {
     expect(tokenFromLink(`https://app.ourcocon.com/join/${token}`)).toBe(token);
     expect(tokenFromLink(`Join us: https://app.ourcocon.com/join/${token}?x=1`)).toBe(token);
     expect(tokenFromLink('482917')).toBeNull();
+  });
+});
+
+describe('the name About you starts from', () => {
+  it("is empty while it's still Join's placeholder, in any language", () => {
+    expect(savedName('New member')).toBeNull();
+    expect(savedName('Nouveau membre')).toBeNull();
+    expect(savedName('Nuevo miembro')).toBeNull();
+    expect(savedName('Léa')).toBe('Léa');
   });
 });

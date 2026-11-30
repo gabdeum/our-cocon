@@ -1,3 +1,4 @@
+import { languages, stringsFor } from '../strings';
 import { MEMBER_COLORS, nextMemberColor, type MemberColor, type OnboardingPath, type OnboardingStepKey } from '@cocon/schemas';
 
 /** Spec 084 FR-002: the steps each path counts in its progress bar, in order. */
@@ -70,3 +71,9 @@ export function tokenFromLink(text: string): string | null {
   const m = /\/join\/([A-Za-z0-9_-]{43})(?:[/?#]|$)/.exec(text.trim());
   return m?.[1] ?? null;
 }
+
+/** The placeholder Join saves as the name until About you, in whichever language it was saved. */
+const placeholderNames: ReadonlySet<string> = new Set(languages.map((l) => stringsFor(l).onboarding.join.newMember));
+
+/** The name About you starts from: the saved one, or nothing while it's still Join's placeholder. */
+export const savedName = (displayName: string): string | null => (placeholderNames.has(displayName) ? null : displayName);
