@@ -86,7 +86,8 @@ Placeholders: O1 → 084, O2 → 085, O3 → 086, O4 → 087, O5 → 088, O6 →
 - **PR C `089-onboarding-larger-screens`** (089), from PR B's branch.
 
 The specs inside each PR:
-- [ ] **084 Onboarding flow** (PR A).
+- [x] **084 Onboarding flow** (PR A, branch `084-085-onboarding-flow`; PR opens after 085). Decisions: Q11; joiners have no Back on About you; Welcome's pill has no globe icon (none in the set); `invite_status` returns members' first names and colours. Security review: no High/Medium.
+  - **For 086 (security review):** the code lookup must need sign-in and be rate-limited per account (and IP); return the members list only once a code matches.
   - **Migration:** `members.onboarding_step`, `onboarding_completed_at` (backfilled, Q2). `create_family(name, display_name, color)` also upserts `family_settings`. `accept_invite` gains `color`, with the colour-taken check. A new `set_onboarding_step`.
   - **App:** `apps/app/app/onboarding/*` (welcome, about-you, name-cocon, join, join-done; settings, assistant, plan and invite as pass-through screens). The gate in `lib/session.tsx` and `session.test.ts`. `/welcome/family` and Join.tsx replaced (Q1).
   - **Components:** the onboarding frame and progress bar (from `CookProgress`) and the colour grid (from `ColorSwatch`).

@@ -1,7 +1,7 @@
 -- Spec 084: onboarding progress on the member, the colour picked on About you, renaming from the
 -- flow, and the step a joiner lands on.
 begin;
-select plan(16);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000084a', 'gabriel@example.com'),
@@ -61,6 +61,13 @@ select lives_ok($$ select public.set_member_color((select id from public.members
 -- Someone without a family has no step to save.
 select pg_temp.as_user('00000000-0000-0000-0000-00000000084d');
 select throws_ok($$ select public.set_onboarding_step('settings') $$, '42501', 'not_in_family', 'no family, no step');
+
+-- Grants: only signed-in people run these, and nobody writes the onboarding columns directly.
+select ok(not has_function_privilege('anon', 'public.set_onboarding_step(text, boolean)', 'execute'), 'signed out cannot save a step');
+select ok(not has_function_privilege('anon', 'public.rename_family(text)', 'execute'), 'signed out cannot rename');
+select ok(not has_function_privilege('anon', 'public.create_family(text, text, public.member_color)', 'execute'), 'signed out cannot create a family');
+select ok(not has_column_privilege('authenticated', 'public.members', 'onboarding_completed_at', 'update'), 'members cannot finish onboarding by hand');
+select throws_ok($$ select public.rename_family('Nope') $$, '42501', null, 'someone outside any family cannot rename');
 
 select * from finish();
 rollback;

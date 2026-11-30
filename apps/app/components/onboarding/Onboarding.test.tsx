@@ -1,12 +1,14 @@
 // Spec 084: the onboarding screens. About you (FR-003, FR-004, FR-004b, FR-004c), Name your Cocon
 // (US1.2, FR-005), Join (US2.1, US3) and Welcome.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { AboutYou } from './AboutYou';
 import { JoinCode } from './JoinCode';
 import { NameCocon } from './NameCocon';
 import { Welcome } from './Welcome';
-import { fakeApi, flush } from '../../test/fakes';
+import { JoinDone } from './JoinDone';
+import { useOnboardingStep } from './useOnboardingStep';
+import { fakeApi, fakeTracker, flush } from '../../test/fakes';
 import { expectAccessible } from '../../test/axe';
 
 afterEach(cleanup);
@@ -159,5 +161,43 @@ describe('Join', () => {
     render(<JoinCode initialToken={token} position={{ n: 1, of: 4 }} api={api} onBack={vi.fn()} onJoin={vi.fn()} />);
     await flush();
     expect(screen.getByText('Join as James?')).toBeTruthy();
+  });
+});
+
+describe("You're in", () => {
+  it('welcomes the new member with what the family shares (US2)', async () => {
+    const onOpen = vi.fn();
+    const { container } = render(
+      <JoinDone
+        familyName="The Martin Cocon"
+        name="Léa"
+        members={[
+          { initial: 'G', color: 'honey' },
+          { initial: 'M', color: 'peach' },
+          { initial: 'L', color: 'rose' },
+        ]}
+        others={['Gabriel', 'Marie']}
+        stats={{ recipes: 24, toBuy: 8, thisWeek: 3 }}
+        busy={false}
+        onOpen={onOpen}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Welcome to The Martin Cocon, Léa' })).toBeTruthy();
+    expect(screen.getByText("Gabriel and Marie know you're here. This is what your family already shares:")).toBeTruthy();
+    expect(screen.getByText('24')).toBeTruthy();
+    expect(screen.getByText('To buy')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open our Cocon' }));
+    expect(onOpen).toHaveBeenCalled();
+    await expectAccessible(container);
+  });
+});
+
+describe('step events (Tracking)', () => {
+  it('sends the step viewed, then completed with whether it was skipped', () => {
+    const tracker = fakeTracker();
+    const { result } = renderHook(() => useOnboardingStep(tracker, 'create', 'assistant'));
+    expect(tracker.track).toHaveBeenCalledWith('onboarding_step_viewed', { path: 'create', step: 'assistant' });
+    result.current(true);
+    expect(tracker.track).toHaveBeenCalledWith('onboarding_step_completed', expect.objectContaining({ path: 'create', step: 'assistant', skipped: true }));
   });
 });

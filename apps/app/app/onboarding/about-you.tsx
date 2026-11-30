@@ -24,16 +24,19 @@ export default function AboutYouRoute() {
       // A joiner is already in the family: there's no going back to the code (spec 084).
       onBack={kind === 'create' ? () => back('/onboarding') : undefined}
       onSubmit={async (name, colour, meta) => {
-        tracker.track('onboarding_color_chosen', {
+        // Sent once the colour is saved (a retry after "colour taken" isn't a second choice).
+        const chosen = () =>
+          tracker.track('onboarding_color_chosen', {
           path: analyticsPath(kind, onboardingRun.fromLink),
           color: colour,
           was_preselected: meta.wasPreselected,
           free_count: meta.freeCount,
-        });
+          });
         if (!me) {
           // Create path: the family is made on the next step, with these.
           createDraft.name = name;
           createDraft.colour = colour;
+          chosen();
           complete();
           router.push('/onboarding/name-cocon');
           return 'ok';
@@ -46,6 +49,7 @@ export default function AboutYouRoute() {
           const coloured = await api.setMemberColor(me.id, colour);
           if (!coloured.ok) return coloured.error === 'color_taken' ? 'color_taken' : 'failed';
         }
+        chosen();
         complete();
         if (kind === 'create') {
           await refresh();

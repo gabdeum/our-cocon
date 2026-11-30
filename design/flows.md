@@ -36,7 +36,7 @@
 | Sign in | `/welcome` (public, no tab bar) | page, not designed: OC-Welcome.md | 003 |
 | Sign-in link | `/auth/callback` (public) | page, not designed: OC-Welcome.md | 003 |
 | Sign-in email link | `/auth/confirm` (public; opens the iPhone app) | page, not designed: OC-Welcome.md | 045 |
-| Set up your family | `/welcome/family` | page, not designed: OC-Welcome.md | 003 |
+| (retired) Set up your family | `/welcome/family` redirects to `/onboarding` | — | 003, 084 |
 | Join | `/join/[token]` (public, no tab bar) | page, not designed: OC-Welcome.md | 003 |
 | Approve access | `/oauth/consent?authorization_id=…` (public, no tab bar) | page, not designed: OC-Connect.md › Approve access | 023 |
 
@@ -51,7 +51,7 @@
 6. **Edit and delete.** Recipe → "Edit recipe" (pencil in the top bar) → Edit modal at Details → … → Save. To delete: Details › This recipe → "Delete recipe" → Delete dialog → "Delete recipe" → Recipes, with a StatusBanner "Recipe deleted · Undo". The recipe's own settings (screen, scale, thermometer) are in This recipe too; units are each member's (Menu › Recipes).
 7. **Share.** Recipe → share icon → Share → "Copy link" → friend opens `/r/[token]` → SharedView. The grocery list: Groceries → share icon → ShareGroceries → "Create link" → friend opens `/g/[token]` → SharedGroceries.
 8. **Connect AI.** Menu → "AI assistants" → Connect → "Connect" on an assistant → guided sheet (spec 025). In the assistant, adding Our Cocon opens Approve access (`/oauth/consent`; signed out, sign in first and come back) → "Allow" → back to the assistant.
-9. **Start and invite.** Sign in → (first time) Set up your family → Home. Menu → "Family" → "Invite someone" → share sheet → the invitee opens `/join/[token]` → signs in → "Join {family}" → Home.
+9. **Start and invite.** Sign in → (first time) onboarding (see Onboarding below) → Home. Menu → "Family" → "Invite someone" → share sheet → the invitee opens `/join/[token]` → signs in → "Join {family}" → Home.
    Signed out, every page except Sign in, the sign-in link, Join, a shared recipe, a shared list and Approve access goes to Sign in.
 
 ## Entry points not drawn on the canvas

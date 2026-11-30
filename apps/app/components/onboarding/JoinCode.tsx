@@ -79,6 +79,7 @@ export function JoinCode({ initialToken, position, api, onBack, onJoin }: JoinCo
   return (
     <OnboardingFrame
       position={position}
+      noOverline
       onBack={onBack}
       title={t.title}
       lead={t.lead}

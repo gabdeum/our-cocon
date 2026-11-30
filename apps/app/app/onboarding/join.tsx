@@ -4,6 +4,7 @@ import { JoinCode } from '../../components/onboarding/JoinCode';
 import { useOnboardingFlow } from '../../components/onboarding/useOnboardingFlow';
 import { onboardingRun, useOnboardingStep } from '../../components/onboarding/useOnboardingStep';
 import { onboardingStep } from '../../lib/session';
+import { OnboardingName } from '@cocon/schemas';
 import { strings } from '../../strings';
 
 const t = strings.onboarding.join;
@@ -32,10 +33,11 @@ export default function JoinRoute() {
       api={api}
       onBack={() => back('/onboarding')}
       onJoin={async (inviteToken, invite) => {
-        const joined = await api.acceptInvite(inviteToken, state.suggestedName || invite.member_name || '…');
+        // About you comes next; until then the account's name, else a placeholder (FR-004 checks the real one).
+        const suggested = OnboardingName.safeParse(state.suggestedName);
+        const joined = await api.acceptInvite(inviteToken, suggested.success ? suggested.data : t.newMember);
         if (!joined.ok) {
           if (joined.error === 'invite_expired') return t.expired(invite.inviter_name);
-          if (joined.error === 'already_in_family' || joined.error === 'own_family_has_members') return t.alreadyIn(invite.family_name);
           return strings.onboarding.saveFailed;
         }
         tracker.track('invite_accepted', { days_since_sent: joined.data.days_since_sent });

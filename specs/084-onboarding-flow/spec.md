@@ -81,3 +81,11 @@ Léa taps "Join my family's Cocon", types 482 917, sees "The Martin Cocon · Gab
 - 2026-11-29: First draft from the onboarding canvas.
 - 2026-11-30: Join path gets its own About you with the colour picker, showing which colours family members already use. Create path uses the 8 member colours too.
 - 2026-11-30: Filed as 084 from cocon-onboarding-handoff-20261130 (placeholders O1–O6 → 084–089); Depends on points at the repo's specs.
+- 2026-11-30: Built (PR A with 085). `/onboarding/*` replaces `/welcome/family` (it redirects); the gate sends people without a family to Welcome and resumes an unfinished member on their step (`members.onboarding_step`, `onboarding_completed_at`, `set_onboarding_step`; existing members were marked done). Create: About you picks the colour, Name your Cocon makes the family with it (`create_family(…, pick)`) and renames it on the way back (`rename_family`, owner only). Join: an invite link opens Join with the card (who's in, from `invite_status`), "Join" makes an editor on About you; `set_member_color` refuses a colour someone has unless all 8 are taken (FR-004b/c). New in the design system: CodeInput, WelcomeHero, ColorSwatch `round`, QuestionProgress `thin`. Deviations:
+  - Join screens use the family's full name (BUILD-PLAN Q11): "Join The Martin Cocon", "Welcome to The Martin Cocon, Léa"; Join About you's title is "What should your family call you?".
+  - A joiner has no Back on About you: they're already in the family, so there's no code to go back to.
+  - Welcome's language pill has no globe icon (the icon set has none); it shows the language name.
+  - `onboarding_completed.plan_track` is `founders` (bool, create only; Q8). Welcome sends `onboarding_started`, not a step event.
+  - The colour-taken check runs when About you saves (`set_member_color`), not in `accept_invite`.
+  - Typed 6-digit codes find nothing until 086; a pasted link works.
+  - The settings, assistant, plan and invite steps move on without content until 085–088.

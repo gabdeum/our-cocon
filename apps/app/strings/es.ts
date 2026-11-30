@@ -134,6 +134,8 @@ export const es: Strings = {
       expiredNoName: 'Esta invitación ha caducado. Pide una nueva.',
       alreadyIn: (family: string) => `Ya estás en ${family}. Un Cocon por persona, por ahora.`,
       openMine: 'Abrir mi Cocon',
+      /** Saved as the name on joining, until About you saves the real one. */
+      newMember: 'Nuevo miembro',
     },
     done: {
       title: (family: string, name: string) => `Te damos la bienvenida a ${family}, ${name}`,

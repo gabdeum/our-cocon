@@ -10,6 +10,8 @@ const t = strings.onboarding;
 export interface OnboardingFrameProps {
   /** "Step 3 of 6"; the progress bar and overline are left out without it (Welcome, You're in). */
   position?: { n: number; of: number } | null;
+  /** No overline even with a position (Join: OC-Onboarding-JoinCode shows only the bar). */
+  noOverline?: boolean;
   /** The overline with "· Optional" (Assistant, Plan), or "Last step · Optional". */
   overline?: string;
   onBack?: () => void;
@@ -28,10 +30,10 @@ export interface OnboardingFrameProps {
  * progress bar, optional Skip; overline, title 28/900 and lead; the step's content scrolls; the main
  * button stays pinned at the bottom with its text button under it. No tab bar, no app header.
  */
-export function OnboardingFrame({ position, overline, onBack, onSkip, title, lead, children, main, secondary, note }: OnboardingFrameProps) {
+export function OnboardingFrame({ position, noOverline = false, overline, onBack, onSkip, title, lead, children, main, secondary, note }: OnboardingFrameProps) {
   // Outside a SafeAreaProvider (tests): no insets.
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
-  const over = overline ?? (position ? t.step(position.n, position.of) : undefined);
+  const over = noOverline ? undefined : (overline ?? (position ? t.step(position.n, position.of) : undefined));
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-surface-page">
       <ScrollView

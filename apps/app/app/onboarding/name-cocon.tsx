@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { OnboardingName } from '@cocon/schemas';
 import { NameCocon } from '../../components/onboarding/NameCocon';
 import { createDraft, familyFromCocon, useOnboardingFlow } from '../../components/onboarding/useOnboardingFlow';
 import { useOnboardingStep } from '../../components/onboarding/useOnboardingStep';
@@ -28,7 +29,13 @@ export default function NameCoconRoute() {
           const saved = await api.setOnboardingStep('settings');
           if (!saved.ok) return false;
         } else {
-          const made = await api.createFamily(cocon, displayName, createDraft.colour ?? undefined);
+          const name = OnboardingName.safeParse(displayName);
+          // The name from About you was lost (a reload): ask for it again.
+          if (!name.success) {
+            router.replace('/onboarding/about-you');
+            return true;
+          }
+          const made = await api.createFamily(cocon, name.data, createDraft.colour ?? undefined);
           if (!made.ok) return false;
           tracker.track('family_created', {});
           tracker.track('onboarding_family_created', { has_family_name: hasFamilyName });
