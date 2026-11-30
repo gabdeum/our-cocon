@@ -7,6 +7,8 @@ import { JoinCode } from './JoinCode';
 import { NameCocon } from './NameCocon';
 import { Welcome } from './Welcome';
 import { JoinDone } from './JoinDone';
+import { DeviceSettings, type SettingsChoice } from './DeviceSettings';
+import { detectDefaults, trackChanges } from '../../lib/device-defaults';
 import { useOnboardingStep } from './useOnboardingStep';
 import { fakeApi, fakeTracker, flush } from '../../test/fakes';
 import { expectAccessible } from '../../test/axe';
@@ -199,5 +201,74 @@ describe('step events (Tracking)', () => {
     expect(tracker.track).toHaveBeenCalledWith('onboarding_step_viewed', { path: 'create', step: 'assistant' });
     result.current(true);
     expect(tracker.track).toHaveBeenCalledWith('onboarding_step_completed', expect.objectContaining({ path: 'create', step: 'assistant', skipped: true }));
+  });
+});
+
+describe('Settings, pre-filled from the device (spec 085)', () => {
+  const france: SettingsChoice = { timeFormat: '24h', units: 'metric', weekStart: 'monday', storeProfile: 'eu' };
+  const base = { position: { n: 3, of: 6 }, initial: france, fromPhone: true, languageName: 'English', onLanguage: vi.fn(), onChange: vi.fn(), onBack: vi.fn() };
+
+  it("US1: it's already right: the phone's values, marked, saved as they are", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    const { container } = render(<DeviceSettings kind="create" {...base} onSubmit={onSubmit} />);
+    expect(screen.getByRole('heading', { name: 'We set things up for you' })).toBeTruthy();
+    expect(screen.getByText('✓ From your phone')).toBeTruthy();
+    expect(screen.getByText('Tap anything to change it.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Language/ }).textContent).toContain('English');
+    expect(screen.getByText('Dinner at 19:30')).toBeTruthy();
+    expect(screen.getByText('250 g · 200 ml · 180 °C')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Where you shop/ }).textContent).toContain('Europe');
+    expect(screen.getByRole('link', { name: /Week starts on/ }).textContent).toContain('Monday');
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Looks good' }));
+    await flush();
+    expect(onSubmit).toHaveBeenCalledWith(france);
+    await expectAccessible(container);
+  });
+
+  it('US2: 12-hour reads "Dinner at 7:30 pm" and is what gets saved', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<DeviceSettings kind="create" {...base} onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole('button', { name: '12-hour' }));
+    expect(screen.getByText('Dinner at 7:30 pm')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Imperial' }));
+    expect(screen.getByText('1 cup · 7 oz · 350 °F')).toBeTruthy();
+    // FR-007: where you shop doesn't follow Units after detection.
+    expect(screen.getByRole('link', { name: /Where you shop/ }).textContent).toContain('Europe');
+    fireEvent.click(screen.getByRole('link', { name: /Week starts on/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Sunday' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Looks good' }));
+    await flush();
+    expect(onSubmit).toHaveBeenCalledWith({ timeFormat: '12h', units: 'imperial', weekStart: 'sunday', storeProfile: 'eu' });
+  });
+
+  it("US3: a joiner's own settings are editable, the family's are read-only with who chose them", () => {
+    const { container } = render(
+      <DeviceSettings kind="join" {...base} shared={{ familyName: 'The Martin Cocon', storeProfile: 'eu', ownerName: 'Gabriel' }} onSubmit={vi.fn()} />,
+    );
+    expect(screen.getByRole('heading', { name: 'Make it feel like yours' })).toBeTruthy();
+    expect(screen.getByText('Shared by The Martin Cocon')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Where you shop/ })).toBeNull();
+    expect(screen.getByText("Gabriel chose these for the whole family, so everyone's grocery list matches. Change them together in Settings.")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Metric' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Week starts on/ })).toBeTruthy();
+    return expectAccessible(container);
+  });
+
+  it('no "From your phone" when nothing could be read, and a failed save keeps the screen', async () => {
+    render(<DeviceSettings kind="create" {...base} fromPhone={false} onSubmit={vi.fn().mockResolvedValue(false)} />);
+    expect(screen.queryByText('✓ From your phone')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Looks good' }));
+    await flush();
+    expect(screen.getByRole('alert').textContent).toBe("Couldn't save. Check your connection and try again.");
+  });
+
+  it('counts each value changed from what the device said, once (Tracking)', () => {
+    const tracker = fakeTracker();
+    const found = detectDefaults({ locale: 'en-FR', hourCycle: 'h23', firstDay: 1, timeZone: 'Europe/Paris' });
+    trackChanges(tracker, found, { ...france, timeFormat: '12h' }, 'fr');
+    expect(tracker.track).toHaveBeenCalledWith('onboarding_default_changed', { field: 'time_format', from: '24h', to: '12h' });
+    expect(tracker.track).toHaveBeenCalledWith('onboarding_default_changed', { field: 'language', from: 'en', to: 'fr' });
+    expect(tracker.track).toHaveBeenCalledTimes(2);
   });
 });

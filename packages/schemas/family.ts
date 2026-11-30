@@ -195,3 +195,12 @@ export type AiPermission = z.infer<typeof AiPermission>;
 export const AiPermissions = z.object({ recipes_edit: z.boolean(), groceries: z.boolean(), events: z.boolean(), reminders: z.boolean(), recipes_delete: z.boolean() });
 export type AiPermissions = z.infer<typeof AiPermissions>;
 export const DEFAULT_AI_PERMISSIONS: AiPermissions = { recipes_edit: true, groceries: true, events: true, reminders: true, recipes_delete: true };
+
+/** Spec 085 FR-009: what "Looks good" saves on the onboarding Settings step. */
+export const OnboardingSettings = z.strictObject({
+  timeFormat: z.enum(['24h', '12h']),
+  weekStart: z.enum(['monday', 'sunday']),
+  units: UnitSystem,
+  storeProfile: StoreProfile.optional(),
+});
+export type OnboardingSettings = z.infer<typeof OnboardingSettings>;

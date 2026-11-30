@@ -61,6 +61,20 @@ describe.skipIf(!local)('onboarding, against local Supabase', () => {
     expect((await familyApi(lea).setMemberColor(row.id, 'rose')).ok).toBe(true);
   });
 
+  it('spec 085 FR-008/FR-009: "Looks good" saves the settings and the step in one write; a joiner leaves the family\'s alone', async () => {
+    expect((await familyApi(gabriel).saveOnboardingSettings({ timeFormat: '12h', weekStart: 'monday', units: 'metric', storeProfile: 'eu' })).ok).toBe(true);
+    const { data: cal } = await gabriel.from('member_calendar_settings').select('time_format, week_start').single();
+    expect(cal).toEqual({ time_format: '12h', week_start: 'monday' });
+    expect((await me(gabriel)).onboarding_step).toBe('assistant');
+    expect((await familyApi(lea).saveOnboardingSettings({ timeFormat: '24h', weekStart: 'sunday', units: 'imperial' })).ok).toBe(true);
+    expect((await familyApi(lea).saveOnboardingSettings({ timeFormat: '24h', weekStart: 'sunday', units: 'imperial', storeProfile: 'us' })).ok).toBe(false);
+    const { data: family } = await lea.from('family_settings').select('store_profile, units').single();
+    expect(family).toEqual({ store_profile: 'eu', units: 'metric' });
+    const { data: mine } = await lea.from('member_recipe_settings').select('units').single();
+    expect(mine).toEqual({ units: 'imperial' });
+    expect((await me(lea)).onboarding_step).toBe('join-assistant');
+  });
+
   it('US4 and US1.3: the step is kept for any device, and finishing is for good', async () => {
     const g = familyApi(gabriel);
     expect((await g.setOnboardingStep('assistant')).ok).toBe(true);

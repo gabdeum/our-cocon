@@ -1698,6 +1698,9 @@ isOneToOne: false
 "save_event":
 { Args: { "p_event": Json,"p_id"?: string,"p_members": Json,"p_surprise"?: Json }; Returns: string
                            },
+"save_onboarding_settings":
+{ Args: { "store_profile"?: Database["public"]['Enums']["store_profile"],"time_format": string,"units": Database["public"]['Enums']["unit_system"],"week_start": string }; Returns: undefined
+                           },
 "save_recipe_ingredients":
 { Args: { "p_ingredients": Json,"p_recipe_id": string }; Returns: undefined
                            },

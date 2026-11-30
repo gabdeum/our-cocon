@@ -90,3 +90,4 @@ Léa taps "Join my family's Cocon", types 482 917, sees "The Martin Cocon · Gab
   - Typed 6-digit codes find nothing until 086; a pasted link works.
   - The settings, assistant, plan and invite steps move on without content until 085–088.
 - 2026-11-30: L187 done with it: Settings › Family has a "Family name" row (owner only; other members see the name). Name your Cocon's "change it any time in Settings" now holds.
+- 2026-11-30 (085): the Settings and join Settings steps are real (spec 085); Assistant, Plan and Invite still move on until 086–088.

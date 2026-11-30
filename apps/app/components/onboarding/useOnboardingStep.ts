@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { OnboardingStepKey, Tracker } from '@cocon/schemas';
+import type { DeviceDefaults } from '../../lib/device-defaults';
 import { analyticsPath, type OnboardingKind } from '../../lib/onboarding';
+import type { SettingsChoice } from './DeviceSettings';
 
 /**
  * What this app run knows about the person's onboarding, for its events (spec 084 Tracking): whether
@@ -9,9 +11,23 @@ import { analyticsPath, type OnboardingKind } from '../../lib/onboarding';
  */
 export const onboardingRun = { fromLink: false, startedAt: null as number | null };
 
+/**
+ * Spec 085: the Settings step's detection and what was picked since, so a trip to Language and back
+ * keeps the choices and the device is read (and `onboarding_defaults_detected` sent) once per run.
+ */
+export const settingsDraft: { found: DeviceDefaults | null; choice: SettingsChoice | null; sent: boolean } = { found: null, choice: null, sent: false };
+
+/** A new onboarding run (Welcome's buttons, or an invite link): nothing carried over from an earlier one. */
+export function startOnboardingRun(fromLink: boolean) {
+  onboardingRun.startedAt = fromLink ? (onboardingRun.startedAt ?? Date.now()) : Date.now();
+  onboardingRun.fromLink = fromLink;
+  Object.assign(settingsDraft, { found: null, choice: null, sent: false });
+}
+
 /** Sends `onboarding_step_viewed` once, and returns what to call when the step is done or skipped. */
 export function useOnboardingStep(tracker: Tracker, kind: OnboardingKind, step: OnboardingStepKey) {
-  const shownAt = useRef(Date.now());
+  // Set when the step shows (the effect below).
+  const shownAt = useRef(0);
   const path = analyticsPath(kind, onboardingRun.fromLink);
   useEffect(() => {
     shownAt.current = Date.now();

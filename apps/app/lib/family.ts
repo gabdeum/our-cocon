@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { InviteAccepted, InviteStatus, TimeZone, familyErrorOf, type FamilyError, type LanguageSetting, type MemberColor } from '@cocon/schemas';
+import { InviteAccepted, InviteStatus, OnboardingSettings as OnboardingSettingsSchema, TimeZone, familyErrorOf, type FamilyError, type LanguageSetting, type MemberColor, type OnboardingSettings } from '@cocon/schemas';
 import type { Client } from './supabase';
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: FamilyError | 'failed' };
@@ -39,6 +39,16 @@ export function familyApi(client: Pick<Client, 'rpc' | 'functions'>) {
     renameFamily: (familyName: string) => call(() => client.rpc('rename_family', { family_name: familyName }), nothing),
     /** Spec 084 FR-007: the onboarding step reached; `completed` finishes it for good. */
     setOnboardingStep: (step: string, completed = false) => call(() => client.rpc('set_onboarding_step', { step, completed }), nothing),
+    /**
+     * Spec 085 FR-009: "Looks good" on the Settings step, in one write: the person's time format,
+     * week start and units; `storeProfile` (owner creating the family only) sets where the family
+     * shops. Moves them on to the Assistant step.
+     */
+    saveOnboardingSettings: (settings: OnboardingSettings) =>
+      call(() => {
+        const s = OnboardingSettingsSchema.parse(settings);
+        return client.rpc('save_onboarding_settings', { time_format: s.timeFormat, week_start: s.weekStart, units: s.units, ...(s.storeProfile ? { store_profile: s.storeProfile } : {}) });
+      }, nothing),
     /** `forMember`: a link for that member without the app (spec 033 FR-006). */
     createInvite: (forMember?: string) => call(() => client.rpc('create_invite', forMember ? { for_member: forMember } : {}), String),
     inviteStatus: (token: string) => call(() => client.rpc('invite_status', { token }), (d) => InviteStatus.parse(d)),

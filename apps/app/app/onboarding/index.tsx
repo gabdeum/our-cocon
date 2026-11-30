@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { Welcome } from '../../components/onboarding/Welcome';
-import { onboardingRun } from '../../components/onboarding/useOnboardingStep';
+import { startOnboardingRun } from '../../components/onboarding/useOnboardingStep';
 import { useLanguage } from '../../lib/language';
 import { onboardingStep, useSession } from '../../lib/session';
 import { strings } from '../../strings';
@@ -12,8 +12,7 @@ export default function WelcomeRoute() {
   const step = onboardingStep(state);
   if (step) return <Redirect href={`/onboarding/${step}` as never} />;
   const start = (path: 'create' | 'join', to: '/onboarding/about-you' | '/onboarding/join') => {
-    onboardingRun.startedAt = Date.now();
-    onboardingRun.fromLink = false;
+    startOnboardingRun(false);
     tracker.track('onboarding_started', { path });
     router.push(to);
   };

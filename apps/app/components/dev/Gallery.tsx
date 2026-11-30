@@ -64,6 +64,7 @@ import {
   ReorderList,
   SearchField,
   SegmentedControl,
+  SegmentedSettingRow,
   PhotoCrop,
   PhotoField,
   PhotoPlaceholder,
@@ -732,6 +733,14 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         <SegmentedControl label="Store" variant="pill" segments={[{ key: 'us', label: 'US' }, { key: 'eu', label: 'Europe' }]} value={store} onChange={setStore} />
         <SegmentedControl label="Recipe" variant="tabs" segments={[{ key: 'ingredients', label: 'Ingredients · 9' }, { key: 'steps', label: 'Steps · 6' }]} value={view} onChange={setView} />
         <SegmentedControl label="Calendar view" variant="hug" segments={[{ key: 'month', label: 'Month' }, { key: 'week', label: 'Week' }, { key: 'day', label: 'Day' }]} value="week" onChange={noop} />
+        <SegmentedSettingRow
+          label="Units"
+          aside={units === 'metric' ? '250 g · 200 ml · 180 °C' : '1 cup · 7 oz · 350 °F'}
+          segments={[{ key: 'metric', label: 'Metric' }, { key: 'imperial', label: 'Imperial' }]}
+          value={units}
+          onChange={setUnits}
+          last
+        />
       </Section>
 
       <Section group="Calendar" title="MiniMonth and ComingUpRow (spec 070)">

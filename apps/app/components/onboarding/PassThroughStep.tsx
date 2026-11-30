@@ -7,10 +7,8 @@ import { useOnboardingStep } from './useOnboardingStep';
 
 const t = strings.onboarding;
 
-/** Each step specs 085–088 fill in, with its title and main button; until then it only moves on. */
+/** Each step specs 086–088 fill in, with its title and main button; until then it only moves on. */
 const STEPS = {
-  settings: { title: t.settings.title, main: t.settings.looksGood, optional: false },
-  'join-settings': { title: t.settings.joinTitle, main: t.settings.looksGood, optional: false },
   assistant: { title: t.assistant.title, main: t.continue, optional: true },
   'join-assistant': { title: t.assistant.joinTitle, main: t.continue, optional: true },
   plan: { title: t.plan.title, main: t.continue, optional: true },
@@ -19,7 +17,7 @@ const STEPS = {
 
 export type PassThroughKey = keyof typeof STEPS;
 
-/** Spec 084: a step that's built later (085–088), as a frame that moves on. */
+/** Spec 084: a step that's built later (086–088), as a frame that moves on. */
 export function PassThroughStep({ step }: { step: PassThroughKey }) {
   const { session, kind, position, advance, finish, back } = useOnboardingFlow();
   const complete = useOnboardingStep(session.tracker, kind, step as OnboardingStepKey);

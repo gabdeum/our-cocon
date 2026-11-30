@@ -1,6 +1,6 @@
-import { PassThroughStep } from '../../components/onboarding/PassThroughStep';
+import { SettingsStep } from '../../components/onboarding/SettingsStep';
 
-/** /onboarding/join-settings (spec 084): moves on until its own spec (085–088) builds the step. */
+/** /onboarding/join-settings (spec 085): settings pre-filled from the device. */
 export default function Route() {
-  return <PassThroughStep step="join-settings" />;
+  return <SettingsStep step="join-settings" />;
 }

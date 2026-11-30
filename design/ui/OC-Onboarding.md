@@ -25,9 +25,9 @@ Title "Name your family's Cocon"; lead "This is what your family sees when they 
 
 ## Settings (`OC-Onboarding-Settings`, `OC-Onboarding-JoinSettings`)
 Title "We set things up for you" (create) / "Make it feel like yours" (join). Sage tag "✓ From your phone" + "Tap anything to change it."
-- **Just for you** card: Language row (chevron → picker sheet), Time format with live sample right ("Dinner at 19:30") and a light segmented control 24-hour | 12-hour (track `surface-soft`, selected white with `shadow-segment`, item height 40, radius 11).
-- **For the whole family** (create): Units with sample ("250 g · 200 ml · 180 °C") and segmented Metric | Imperial; "Where you shop" / hint "Pack sizes on the grocery list" → Europe | US (chevron); "Week starts on" → Monday (chevron).
-- **Shared by the {family} Cocon** (join): same three rows read-only on `surface-soft`, rows 48, value `ink-muted` 16/800, then the caption "{owner} chose these for the whole family, so everyone's grocery list matches. Change them together in Settings."
+- **Just for you** card (both paths; units and week start are each person's, decision 25 and build plan Q5): Language row (chevron → the Language page, spec 076), Time format with live sample right ("Dinner at 19:30") and a light segmented control 24-hour | 12-hour, Units with sample ("250 g · 200 ml · 180 °C") and segmented Metric | Imperial, "Week starts on" → Monday (chevron → sheet: Monday, Sunday). Segmented items are 44 tall (`control-md`); the canvas draws 40.
+- **For the whole family** (create): "Where you shop" / hint "Pack sizes on the grocery list" → Europe (chevron → sheet: Europe, US). It follows the region on first detection only, not the Units toggle (spec 085 FR-007; the canvas links them).
+- **Shared by {family}** (join): Where you shop read-only on `surface-soft`, value `ink-muted`, then the caption "{owner} chose these for the whole family, so everyone's grocery list matches. Change them together in Settings." (The canvas still shows Units and Week starts on here.)
 - Button "Looks good". No Skip.
 
 ## Assistant (`OC-Onboarding-Assistant`, `OC-Onboarding-JoinAssistant`)

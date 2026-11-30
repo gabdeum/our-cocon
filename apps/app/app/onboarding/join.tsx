@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { JoinCode } from '../../components/onboarding/JoinCode';
 import { useOnboardingFlow } from '../../components/onboarding/useOnboardingFlow';
-import { onboardingRun, useOnboardingStep } from '../../components/onboarding/useOnboardingStep';
+import { onboardingRun, startOnboardingRun, useOnboardingStep } from '../../components/onboarding/useOnboardingStep';
 import { onboardingStep } from '../../lib/session';
 import { OnboardingName } from '@cocon/schemas';
 import { strings } from '../../strings';
@@ -18,8 +18,7 @@ export default function JoinRoute() {
   // US3: opened from an invite link, Welcome skipped, so onboarding starts here.
   useEffect(() => {
     if (!token || onboardingRun.fromLink) return;
-    onboardingRun.fromLink = true;
-    onboardingRun.startedAt ??= Date.now();
+    startOnboardingRun(true);
     tracker.track('onboarding_started', { path: 'link' });
   }, [token, tracker]);
   const step = onboardingStep(state);

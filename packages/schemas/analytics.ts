@@ -49,6 +49,10 @@ export const OnboardingStepKey = z.enum([
   'join', 'join-settings', 'join-assistant', 'join-done',
 ]);
 export type OnboardingPath = z.infer<typeof OnboardingPath>;
+/** Spec 085: a language code as the device gives it ("en", "de", "fil"). */
+const LanguageCode = z.string().regex(/^[a-z]{2,3}$/);
+/** Spec 085: a setting's value on the Settings step: a language code or one of the small choices. */
+const DefaultValue = z.union([z.enum(['24h', '12h', 'metric', 'imperial', 'monday', 'sunday', 'eu', 'us', 'automatic']), LanguageCode]);
 export type OnboardingStepKey = z.infer<typeof OnboardingStepKey>;
 
 /**
@@ -390,6 +394,21 @@ export const events = {
     assistant_connected: z.boolean(),
     founders: z.boolean().optional(),
     invites_sent: z.int().min(0),
+  }),
+  // Spec 085: the Settings step, pre-filled from the device. `language` is the device's language
+  // code (kept even when there's no translation yet); a change is counted once, on "Looks good".
+  onboarding_defaults_detected: z.strictObject({
+    language: LanguageCode,
+    time_format: z.enum(['24h', '12h']),
+    units: z.enum(['metric', 'imperial']),
+    week_start: z.enum(['monday', 'sunday']),
+    store_profile: z.enum(['eu', 'us']),
+    platform: z.enum(['web', 'ios']),
+  }),
+  onboarding_default_changed: z.strictObject({
+    field: z.enum(['language', 'time_format', 'units', 'week_start', 'store_profile']),
+    from: DefaultValue,
+    to: DefaultValue,
   }),
   // Spec 081 (server events, sent by the notifier): a check-in created for a founder household,
   // its sets as `feature.scenario` (keys only, never answers) and its questions before the closing
