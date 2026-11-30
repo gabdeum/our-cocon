@@ -51,7 +51,8 @@ select throws_ok($$ select token_hash from public.invites $$, '42501', null, 'me
 
 select pg_temp.login(null);
 select is(public.invite_status((select token from tokens where name = 'alex')),
-  '{"status": "valid", "family_name": "The Demanges", "inviter_name": "Gabriel"}'::jsonb, 'signed-out preview shows family and inviter');
+  '{"status": "valid", "family_name": "The Demanges", "inviter_name": "Gabriel", "members": [{"name": "Gabriel", "color": "honey"}]}'::jsonb,
+  'signed-out preview shows family, inviter and who is in (first names and colours, spec 084)');
 select is(public.invite_status('not-a-real-token'), '{"status": "expired"}'::jsonb, 'unknown token reads expired');
 select throws_ok($$ select public.accept_invite('x', 'Alex') $$, '42501', null, 'signed out cannot accept');
 

@@ -18,6 +18,9 @@ const ok = <T>(data: T) => Promise.resolve({ ok: true as const, data });
 export function fakeApi(overrides: Partial<Record<keyof FamilyApi, unknown>> = {}) {
   return {
     createFamily: vi.fn(() => ok('f1')),
+    renameFamily: vi.fn(() => ok(undefined)),
+    setOnboardingStep: vi.fn(() => ok(undefined)),
+    saveOnboardingSettings: vi.fn(() => ok(undefined)),
     createInvite: vi.fn(() => ok('a'.repeat(43))),
     inviteStatus: vi.fn(() => ok({ status: 'valid' as const, family_name: 'The Demanges', inviter_name: 'Gabriel' })),
     acceptInvite: vi.fn(() => ok({ days_since_sent: 2 })),
@@ -66,6 +69,8 @@ function member(user_id: string, display_name: string, role: Member['role'], col
     joined_at,
     language: 'automatic',
     checkin_email_opt_out: false,
+    onboarding_step: null,
+    onboarding_completed_at: joined_at,
     family_id: family.id,
     created_by: user_id,
     updated_by: user_id,

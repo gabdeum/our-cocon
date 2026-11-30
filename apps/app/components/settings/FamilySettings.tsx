@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { BottomSheet, Button, ColorSwatch, Dialog, Lead, Link, ListGroup, ListRow, PushedScreen, SheetFooter, Text, TextField, type SwatchOption } from '@cocon/ui';
-import { DisplayName, MEMBER_COLORS, isFounder, memberInitials, memberKind, nextMemberColor, type MemberColor, type Tracker } from '@cocon/schemas';
+import { DisplayName, FamilyName, MEMBER_COLORS, isFounder, memberInitials, memberKind, nextMemberColor, type MemberColor, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { useToast } from '../../lib/toast';
 import type { FamilyApi } from '../../lib/family';
@@ -89,6 +89,9 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
   const [nameSheet, setNameSheet] = useState<NameSheet | null>(null);
   const [savingSheet, setSavingSheet] = useState(false);
   const [recoloring, setRecoloring] = useState<Member | null>(null);
+  // 032-later L187: the owner renames the family (rename_family is owner only).
+  const [familySheet, setFamilySheet] = useState<{ name: string; warning?: string } | null>(null);
+  const [savingFamily, setSavingFamily] = useState(false);
 
   const managed = (m: Member) => memberKind(m) === 'managed';
   const roleLabel = (m: Member) => (managed(m) ? f.noAccount : m.role === 'owner' ? f.owner : f.editor);
@@ -204,6 +207,20 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
     await onChanged();
   }
 
+  async function saveFamilyName() {
+    if (!familySheet) return;
+    const name = FamilyName.safeParse(familySheet.name);
+    if (!name.success) return setFamilySheet({ ...familySheet, warning: f.familyNameMissing });
+    if (name.data === family.name) return setFamilySheet(null);
+    setSavingFamily(true);
+    const result = await api.renameFamily(name.data);
+    setSavingFamily(false);
+    // Inside the sheet: a StatusBanner would be hidden behind it.
+    if (!result.ok) return setFamilySheet({ ...familySheet, warning: f.actionFailed });
+    setFamilySheet(null);
+    await onChanged();
+  }
+
   const dialog = (() => {
     switch (confirm?.kind) {
       case 'remove':
@@ -239,6 +256,15 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
 
   return (
     <>
+      <ListGroup>
+        <ListRow
+          title={f.familyName}
+          trailing={readOnly || !isOwner ? { kind: 'value', text: family.name } : { kind: 'chevron', text: family.name }}
+          onPress={readOnly || !isOwner ? undefined : () => setFamilySheet({ name: family.name })}
+          last
+        />
+      </ListGroup>
+
       <View className="gap-8">
         <Heading>{f.heading}</Heading>
         <ListGroup>
@@ -397,6 +423,29 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
         {recoloring ? (
           <ColorSwatch label={f.changeColor} options={swatches(members, initials, recoloring, recoloring.color, false)} onSelect={(c) => void setColor(recoloring, c)} />
         ) : null}
+      </BottomSheet>
+
+      <BottomSheet
+        visible={familySheet !== null}
+        onClose={() => setFamilySheet(null)}
+        title={f.familyName}
+        closeLabel={f.cancel}
+        dirty={familySheet !== null && familySheet.name !== family.name}
+        footer={
+          <SheetFooter
+            cancel={{ label: f.cancel, onPress: () => setFamilySheet(null) }}
+            primary={{ label: f.save, busy: savingFamily, busyLabel: f.saving, onPress: () => void saveFamilyName() }}
+          />
+        }
+      >
+        <TextField
+          label={f.familyName}
+          hint={f.familyNameHint}
+          warning={familySheet?.warning}
+          value={familySheet?.name ?? ''}
+          maxLength={60}
+          onChangeText={(v) => setFamilySheet({ name: v })}
+        />
       </BottomSheet>
 
       <BottomSheet

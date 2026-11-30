@@ -82,4 +82,4 @@ From the build (2026-10-16):
   - Sign-in, set up a family and join are described in the new `design/ui/OC-Welcome.md`.
   - Google's "G" was added as a design-system brand mark (Button `brand`).
   - Removed members lose their data access and sessions at once; spec 025 must also revoke their AI connections.
-
+- 2026-11-30: Set up your family (`/welcome/family`, FamilySetup) is replaced by onboarding (spec 084); the route redirects to `/onboarding`. A signed-in person without a family who opens an invite link goes to onboarding's Join; someone already in a family with other people sees "You're already in {family}. One Cocon per person for now." `invite_status` also returns who is in the family (first names and colours) for the invite card.

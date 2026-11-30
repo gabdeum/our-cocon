@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gateRedirect, openedPath } from './session';
+import { gateRedirect, onboardingStep, openedPath, type AccountMember, type Family } from './session';
 
 describe('gateRedirect', () => {
   it('sends signed-out people to sign in, except on public pages', () => {
@@ -13,22 +13,39 @@ describe('gateRedirect', () => {
     expect(gateRedirect('signedOut', ['welcome', 'family'])).toBe('/welcome');
   });
 
-  it('asks a signed-in person without a family to set one up, unless they are joining', () => {
-    expect(gateRedirect('noFamily', ['(tabs)'])).toBe('/welcome/family');
-    expect(gateRedirect('noFamily', ['welcome'])).toBe('/welcome/family');
-    expect(gateRedirect('noFamily', ['welcome', 'family'])).toBeNull();
+  it('sends a signed-in person without a family to onboarding, unless they are joining (spec 084 US1)', () => {
+    expect(gateRedirect('noFamily', ['(tabs)'])).toBe('/onboarding');
+    expect(gateRedirect('noFamily', ['welcome'])).toBe('/onboarding');
+    expect(gateRedirect('noFamily', ['welcome', 'family'])).toBe('/onboarding');
+    expect(gateRedirect('noFamily', ['onboarding'])).toBeNull();
+    expect(gateRedirect('noFamily', ['onboarding', 'about-you'])).toBeNull();
+    expect(gateRedirect('noFamily', ['onboarding', 'name-cocon'])).toBeNull();
+    expect(gateRedirect('noFamily', ['onboarding', 'join'])).toBeNull();
+    // Welcome's language pill (FR-008).
+    expect(gateRedirect('noFamily', ['settings', 'language'])).toBeNull();
+    expect(gateRedirect('noFamily', ['settings', 'family'])).toBe('/onboarding');
+    // Steps after the family is made need one.
+    expect(gateRedirect('noFamily', ['onboarding', 'settings'])).toBe('/onboarding');
     expect(gateRedirect('noFamily', ['join', '[token]'])).toBeNull();
     expect(gateRedirect('noFamily', ['r', '[token]'])).toBeNull();
     expect(gateRedirect('noFamily', ['e', '[token]'])).toBeNull();
     expect(gateRedirect('noFamily', ['oauth', 'consent'])).toBeNull();
   });
 
-  it('lands members on Home and keeps them out of the welcome pages (US1)', () => {
+  it('lands members on Home and keeps them out of the welcome and onboarding pages (US1)', () => {
     expect(gateRedirect('ready', ['welcome', 'family'])).toBe('/');
+    expect(gateRedirect('ready', ['onboarding', 'about-you'])).toBe('/');
     expect(gateRedirect('ready', ['(tabs)', 'settings'])).toBeNull();
     expect(gateRedirect('ready', ['join', '[token]'])).toBeNull();
     expect(gateRedirect('ready', ['r', '[token]'])).toBeNull();
     expect(gateRedirect('ready', ['e', '[token]'])).toBeNull();
+  });
+
+  it('resumes a member who has not finished onboarding on their step (spec 084 US4)', () => {
+    expect(gateRedirect('ready', ['(tabs)'], undefined, 'assistant')).toBe('/onboarding/assistant');
+    expect(gateRedirect('ready', ['settings', 'family'], undefined, 'settings')).toBe('/onboarding/settings');
+    expect(gateRedirect('ready', ['onboarding', 'name-cocon'], undefined, 'settings')).toBeNull();
+    expect(gateRedirect('ready', ['join', '[token]'], undefined, 'about-you')).toBeNull();
   });
 
   it('waits while loading', () => {
@@ -42,6 +59,18 @@ describe('gateRedirect', () => {
     expect(gateRedirect('signedOut', ['welcome', 'family'], '/welcome/family')).toBe('/welcome');
     // Only the app's own paths.
     expect(gateRedirect('signedOut', ['(tabs)'], '//evil.example')).toBe('/welcome');
+  });
+});
+
+describe('onboardingStep', () => {
+  const me = (step: string | null, done: string | null) =>
+    ({ onboarding_step: step, onboarding_completed_at: done }) as unknown as AccountMember;
+  const ready = (m: AccountMember) => ({ status: 'ready' as const, userId: 'u', me: m, family: {} as Family, members: [] });
+  it('is the saved step until onboarding is finished (FR-007)', () => {
+    expect(onboardingStep(ready(me('plan', null)))).toBe('plan');
+    expect(onboardingStep(ready(me(null, null)))).toBe('about-you');
+    expect(onboardingStep(ready(me('invite', '2026-11-30T10:00:00Z')))).toBeNull();
+    expect(onboardingStep({ status: 'noFamily', userId: 'u', suggestedName: '' })).toBeNull();
   });
 });
 

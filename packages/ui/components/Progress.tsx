@@ -94,13 +94,58 @@ export function StepBar({ count, current }: { count: number; current: number }) 
 
 /**
  * Spec 082: a check-in's questions (Progress README › Question bar): one 8-tall segment per
- * question, gap 6, display only; `role="progressbar"` named "Question 2 of 5".
+ * question, gap 6, display only; `role="progressbar"` named "Question 2 of 5". `thin`: the
+ * onboarding steps' 6-tall bar (spec 084), named "Step 1 of 6"; with `onSelect` its steps already
+ * reached can be tapped to go back to them.
  */
-export function QuestionProgress({ count, current, label }: { count: number; current: number; label: string }) {
+export function QuestionProgress({
+  count,
+  current,
+  label,
+  thin = false,
+  onSelect,
+  segmentLabel,
+}: {
+  count: number;
+  current: number;
+  label: string;
+  thin?: boolean;
+  /**
+   * Onboarding (spec 084): tap a step already reached to go back to it, as CookProgress's segments
+   * do (44-tall tap areas). Return false from `canSelect` for the steps that can't be opened again.
+   */
+  onSelect?: { go: (index: number) => void; canSelect: (index: number) => boolean };
+  /** Screen-reader name of each selectable segment: (i) => "Go to step 2 of 6". */
+  segmentLabel?: (index: number) => string;
+}) {
+  const bar = (i: number) => <View className={cn(thin ? 'h-[6px]' : 'h-8', 'rounded-pill', !onSelect && 'flex-1', segment(i, current))} />;
+  if (onSelect) {
+    return (
+      <View role="group" aria-label={label} className="flex-1 flex-row gap-6">
+        {Array.from({ length: count }, (_, i) =>
+          i < current && onSelect.canSelect(i) ? (
+            <Pressable
+              key={i}
+              role="button"
+              aria-label={segmentLabel?.(i)}
+              onPress={() => onSelect.go(i)}
+              className={cn('min-h-touch-min flex-1 justify-center', focusRing)}
+            >
+              {bar(i)}
+            </Pressable>
+          ) : (
+            <View key={i} aria-current={i === current ? 'step' : undefined} aria-hidden={i !== current} className="min-h-touch-min flex-1 justify-center">
+              {bar(i)}
+            </View>
+          ),
+        )}
+      </View>
+    );
+  }
   return (
     <View role="progressbar" aria-label={label} aria-valuemin={1} aria-valuemax={count} aria-valuenow={current + 1} className="flex-1 flex-row gap-6">
       {Array.from({ length: count }, (_, i) => (
-        <View key={i} className={cn('h-8 flex-1 rounded-pill', segment(i, current))} />
+        <View key={i} className={cn(thin ? 'h-[6px]' : 'h-8', 'flex-1 rounded-pill', segment(i, current))} />
       ))}
     </View>
   );

@@ -81,10 +81,11 @@ describe('already in a family', () => {
     expect(api.acceptInvite).toHaveBeenCalledWith(token, 'Sam', true);
   });
 
-  it('cannot leave a family that has other people', async () => {
+  it('cannot leave a family that has other people: one Cocon per person (spec 084)', async () => {
     const { api } = setup({ kind: 'signedIn', name: 'Lou', ownFamily: { name: "Lou's", memberCount: 2 } });
     await flush();
-    expect(screen.getByText("You're already in a family with other people. Ask its owner to remove you, then open this link again.")).toBeTruthy();
+    expect(screen.getByText("You're already in Lou's. One Cocon per person for now.")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open my Cocon' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Join The Demanges' })).toBeNull();
     expect(api.acceptInvite).not.toHaveBeenCalled();
   });

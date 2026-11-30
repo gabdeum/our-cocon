@@ -166,6 +166,40 @@ describe('Account (FR-006)', () => {
   });
 });
 
+describe('Family name (032-later L187)', () => {
+  it('lets the owner rename the family', async () => {
+    const { api, onChanged } = setup();
+    fireEvent.click(screen.getByRole('link', { name: /Family name/ }));
+    fireEvent.change(last(screen.getAllByLabelText('Family name')), { target: { value: 'The Dupont Cocon' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await flush();
+    expect(api.renameFamily).toHaveBeenCalledWith('The Dupont Cocon');
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it('asks for a name, and says when saving failed, inside the sheet', async () => {
+    const api = fakeApi({ renameFamily: vi.fn().mockResolvedValue({ ok: false, error: 'failed' }) });
+    const { onChanged } = setup({}, api);
+    fireEvent.click(screen.getByRole('link', { name: /Family name/ }));
+    fireEvent.change(last(screen.getAllByLabelText('Family name')), { target: { value: '  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await flush();
+    expect(screen.getByText('Give your family a name.')).toBeTruthy();
+    expect(api.renameFamily).not.toHaveBeenCalled();
+    fireEvent.change(last(screen.getAllByLabelText('Family name')), { target: { value: 'Dupont' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await flush();
+    expect(screen.getByText("Couldn't save. Try again.")).toBeTruthy();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it('shows the name to other members without letting them change it', () => {
+    setup({ me: alex });
+    expect(screen.queryByRole('link', { name: /Family name/ })).toBeNull();
+    expect(screen.getByText(family.name)).toBeTruthy();
+  });
+});
+
 describe('when something fails', () => {
   it('says an invite could not be created, or that there were too many', async () => {
     setup({}, fakeApi({ createInvite: vi.fn().mockResolvedValue({ ok: false, error: 'failed' }) }));

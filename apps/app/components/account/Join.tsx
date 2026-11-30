@@ -105,8 +105,8 @@ export function Join({ token, viewer, api, auth, tracker, onJoined, onOpenApp, n
       <WelcomeHeader title={t.title(family)} lead={t.lead(invite.inviter_name)} />
       {hasMembers ? (
         <>
-          <Callout variant="warn" text={t.hasMembers} />
-          <Button label={t.openApp} block onPress={onOpenApp} />
+          <Callout variant="warn" text={strings.onboarding.join.alreadyIn(own?.name ?? family)} />
+          <Button label={strings.onboarding.join.openMine} block onPress={onOpenApp} />
         </>
       ) : (
         <>

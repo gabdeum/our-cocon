@@ -76,17 +76,31 @@ export function SegmentedControl<K extends string>({ segments, value, onChange, 
 export function SegmentedSettingRow<K extends string>({
   label,
   hint,
+  aside,
   last,
   ...control
-}: Omit<SegmentedControlProps<K>, 'label' | 'variant'> & { label: string; hint?: string; last?: boolean }) {
+}: Omit<SegmentedControlProps<K>, 'label' | 'variant'> & {
+  label: string;
+  hint?: string;
+  /** A live sample right of the label (onboarding Settings, spec 085): "Dinner at 19:30". */
+  aside?: string;
+  last?: boolean;
+}) {
   const hintId = useId();
   // The group carries the label, so it's said once; the hint is linked to it on the web (spec 030).
   return (
     <View className={cn('gap-10 py-14', !last && 'border-b-[1.5px] border-line')}>
       <View>
-        <Text size={16} weight="800" aria-hidden>
-          {label}
-        </Text>
+        <View className="flex-row items-baseline justify-between gap-12">
+          <Text size={16} weight="800" aria-hidden>
+            {label}
+          </Text>
+          {aside ? (
+            <Text size={14} weight="700" color="ink-muted" aria-live="polite" numberOfLines={1} className="shrink">
+              {aside}
+            </Text>
+          ) : null}
+        </View>
         {hint ? (
           <Text variant="caption" color="ink-muted" nativeID={hintId}>
             {hint}

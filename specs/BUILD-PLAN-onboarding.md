@@ -77,6 +77,7 @@ Placeholders: O1 → 084, O2 → 085, O3 → 086, O4 → 087, O5 → 088, O6 →
 - **Q8 Events.** Keep `family_created` and `invite_accepted`, which existing funnels use. Add every `onboarding_*` event from the specs, plus `invite_created`, `invite_shared` (`method`, `source`) and `invite_lookup`. Retire `invite_sent` (replaced by `invite_shared`) and `invite_expired_seen` (replaced by `invite_lookup` with `result: expired`). The spec's `onboarding_completed.plan_track` becomes `founders` (bool).
 - **Q9 Already in a family.** Keep spec 003's behaviour: a person who is the only member of their own family can swap to the invited one (the confirm dialog). Otherwise they see the spec's "You're already in the {family} Cocon" with "Open my Cocon".
 - **Q10 Medium-size screens.** Only Join is drawn at 600–959 px. The other steps follow 089 FR-003 without their own drawings.
+- **Q11 Family name on the join screens (Gabriel, 2026-11-30).** Use the saved full name ("Join The Martin Cocon"). Join About you's title is "What should your family call you?", as on create, because the surname isn't stored on its own.
 
 ## PRs (in build order)
 **Grouping (Gabriel, 2026-11-30): 3 PRs**, with one commit per spec inside each PR, `/build-spec NNN` for each spec in turn, and a `/compact` between specs.
@@ -85,13 +86,14 @@ Placeholders: O1 → 084, O2 → 085, O3 → 086, O4 → 087, O5 → 088, O6 →
 - **PR C `089-onboarding-larger-screens`** (089), from PR B's branch.
 
 The specs inside each PR:
-- [ ] **084 Onboarding flow** (PR A).
+- [x] **084 Onboarding flow** (PR A: https://github.com/gabdeum/our-cocon/pull/151, branch `084-085-onboarding-flow`, base the hand-off branch #150). Decisions: Q11; joiners have no Back on About you; Welcome's pill has no globe icon (none in the set); `invite_status` returns members' first names and colours. Security review: no High/Medium.
+  - **For 086 (security review):** the code lookup must need sign-in and be rate-limited per account (and IP); return the members list only once a code matches.
   - **Migration:** `members.onboarding_step`, `onboarding_completed_at` (backfilled, Q2). `create_family(name, display_name, color)` also upserts `family_settings`. `accept_invite` gains `color`, with the colour-taken check. A new `set_onboarding_step`.
   - **App:** `apps/app/app/onboarding/*` (welcome, about-you, name-cocon, join, join-done; settings, assistant, plan and invite as pass-through screens). The gate in `lib/session.tsx` and `session.test.ts`. `/welcome/family` and Join.tsx replaced (Q1).
   - **Components:** the onboarding frame and progress bar (from `CookProgress`) and the colour grid (from `ColorSwatch`).
   - **Join path in this PR:** works with link tokens only; the code boxes come in 086. The language pill opens the 076 Language picker.
   - **Rest:** strings, events, SQL tests, screen tests.
-- [ ] **085 Settings from the device.** Depends on 084.
+- [x] **085 Settings from the device** (PR A: https://github.com/gabdeum/our-cocon/pull/151). Decisions: units and week start under "Just for you" (decision 25, Q5); the family card has only Where you shop; language isn't in the RPC (the Language page saves it); `not_owner` in the RPC guards the flow, not access (any member can change the store from Groceries). Also did L187 (Family name in Settings › Family). Security review: no High/Medium.
   - `lib/device-defaults.ts` and its tests (en-US, en-GB, fr-FR, de-DE, en-AU, detection throws).
   - The Settings and JoinSettings steps, saved in one call through a new RPC `save_onboarding_settings` (member's calendar settings, language, the family's units and store profile).
   - Events.

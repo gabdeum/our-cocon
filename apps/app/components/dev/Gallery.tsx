@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import {
   AmountField,
+  CodeInput,
   CheckinOutcome,
   CheckinRow,
   ChoiceGroup,
@@ -63,6 +64,7 @@ import {
   ReorderList,
   SearchField,
   SegmentedControl,
+  SegmentedSettingRow,
   PhotoCrop,
   PhotoField,
   PhotoPlaceholder,
@@ -524,6 +526,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         <CheckinRow title="2-minute check-in" detail="Back tomorrow" snoozed="Snoozed" onOpen={noop} openLabel="Open the 2-minute check-in" onMenu={noop} menuLabel="More for the check-in" last />
         <View className="flex-row items-center gap-12">
           <QuestionProgress count={5} current={1} label="Question 2 of 5" />
+          <QuestionProgress thin count={6} current={0} label="Step 1 of 6" />
         </View>
         <Callout variant="context" icon="clock" text="You’ve used cooking mode on 6 days lately" />
         <ChoiceGroup label="Rating from 1 to 5">
@@ -688,6 +691,24 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         />
       </Section>
 
+      <Section group="Controls" title="ColorSwatch round (spec 084)">
+        <ColorSwatch
+          variant="round"
+          label="Your colour"
+          onSelect={noop}
+          options={[
+            { color: 'honey', state: 'taken', initial: 'G', caption: 'Gabriel', accessibilityLabel: 'Honey, taken by Gabriel' },
+            { color: 'rose', state: 'selected', caption: 'Rose', accessibilityLabel: 'Rose' },
+            ...(['sky', 'mint', 'lilac', 'peach', 'pistachio', 'clay'] as const).map((color) => ({ color, state: 'free' as const, caption: color, accessibilityLabel: color })),
+          ]}
+        />
+      </Section>
+
+      <Section group="Controls" title="CodeInput (spec 084)">
+        <CodeInput label="Invite code" value="4829" onChange={noop} digitLabel={(n) => `Digit ${n}`} hint="Pasting the whole link works too." />
+        <CodeInput label="Invite code" value="123456" onChange={noop} digitLabel={(n) => `Digit ${n}`} warning="We can't find that code. Check the numbers or ask for the link." />
+      </Section>
+
       <Section group="Display" title="StatusBanner">
         <StatusBanner message="Added to the family list" actionLabel="Undo" onAction={noop} />
         <StatusBanner tone="warn" message="Couldn't undo. Check your connection and try again." />
@@ -712,6 +733,14 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         <SegmentedControl label="Store" variant="pill" segments={[{ key: 'us', label: 'US' }, { key: 'eu', label: 'Europe' }]} value={store} onChange={setStore} />
         <SegmentedControl label="Recipe" variant="tabs" segments={[{ key: 'ingredients', label: 'Ingredients · 9' }, { key: 'steps', label: 'Steps · 6' }]} value={view} onChange={setView} />
         <SegmentedControl label="Calendar view" variant="hug" segments={[{ key: 'month', label: 'Month' }, { key: 'week', label: 'Week' }, { key: 'day', label: 'Day' }]} value="week" onChange={noop} />
+        <SegmentedSettingRow
+          label="Units"
+          aside={units === 'metric' ? '250 g · 200 ml · 180 °C' : '1 cup · 7 oz · 350 °F'}
+          segments={[{ key: 'metric', label: 'Metric' }, { key: 'imperial', label: 'Imperial' }]}
+          value={units}
+          onChange={setUnits}
+          last
+        />
       </Section>
 
       <Section group="Calendar" title="MiniMonth and ComingUpRow (spec 070)">

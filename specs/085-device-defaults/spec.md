@@ -62,3 +62,13 @@ None shown; detection failures fall back silently (FR edge cases).
 ## Changelog
 - 2026-11-29: First draft.
 - 2026-11-30: Filed as 085 from cocon-onboarding-handoff-20261130 (placeholders O1–O6 → 084–089); Depends on points at the repo's specs.
+- 2026-11-30: Built (PR A with 084). `apps/app/lib/device-defaults.ts` (the spec's `lib/locale/detectDefaults`; lib files are flat) reads everything through `Intl` on every platform (build plan Q5: no native module, so an update is enough); where Hermes lacks `Intl.Locale` the region comes from the locale string. "Looks good" calls `save_onboarding_settings` (one write, and the next step with it). Deviations:
+  - Units and Week starts on are each person's (decision 25, spec 051; calendar C8), so they sit under "Just for you" on both paths, saved to `member_recipe_settings.units` and `member_calendar_settings.week_start`. "For the whole family" (create) and "Shared by {family}" (join, read-only) hold Where you shop; the creator's units also become the family's default.
+  - Time format is saved as `24h`/`12h` (FR-008 holds through the existing calendar settings); Language stays Automatic unless changed on the existing Language page, which the row opens. No personal time zone is saved (Q5); FR-004's `time_zone` is only in the detection.
+  - Temperature follows Units (°C with Metric); there's no separate setting.
+  - Where you shop doesn't follow the Units toggle live as the mockup does (FR-007: first detection only).
+  - Segmented items are 44 tall (`control-md`, the touch-target minimum), not 40. `SegmentedSettingRow` gained `aside` for the live samples.
+  - FR-002's `expo-localization` reads are replaced by `Intl` (FR-003's web path, used everywhere). "Shared by the {family} Cocon" reads "Shared by The Martin Cocon" (the full name, decision Q11).
+  - A detected language with no translation yet ("de") shows English and is kept only in `onboarding_defaults_detected`, not stored.
+  - "Needs your attention" is settled: French and Spanish exist (spec 076), week start already lived in Calendar settings and is reused.
+

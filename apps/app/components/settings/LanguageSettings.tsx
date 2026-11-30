@@ -14,13 +14,13 @@ export interface LanguageSettingsProps {
 }
 
 /**
- * Spec 076 FR-006: Menu › Language (not drawn). Automatic, then each language in its own words.
- * Applies at once.
+ * Spec 076 FR-006: the language choices. Automatic, then each language in its own words, with the
+ * two hints. Applies at once. Menu › Language shows it as a page; onboarding's Settings step (spec
+ * 085) and Welcome (spec 084) in a sheet.
  */
-export function LanguageSettings({ setting, deviceLanguage, onChoose, onBack }: LanguageSettingsProps) {
+export function LanguageChoices({ setting, deviceLanguage, onChoose }: Omit<LanguageSettingsProps, 'onBack'>) {
   return (
-    <PushedScreen className="gap-18" topBar={{ back: { label: s.back, onPress: onBack }, title: s.title }}>
-      <Lead>{s.lead}</Lead>
+    <>
       <View role="radiogroup" aria-label={s.title} className="gap-8">
         <RadioCard label={s.automatic(s.names[deviceLanguage])} selected={setting === 'automatic'} onPress={() => onChoose('automatic')} />
         {AppLanguage.options.map((language) => (
@@ -35,6 +35,16 @@ export function LanguageSettings({ setting, deviceLanguage, onChoose, onBack }: 
           {s.typedContent}
         </Text>
       </View>
+    </>
+  );
+}
+
+/** Spec 076 FR-006: Menu › Language (not drawn). */
+export function LanguageSettings({ onBack, ...choices }: LanguageSettingsProps) {
+  return (
+    <PushedScreen className="gap-18" topBar={{ back: { label: s.back, onPress: onBack }, title: s.title }}>
+      <Lead>{s.lead}</Lead>
+      <LanguageChoices {...choices} />
     </PushedScreen>
   );
 }

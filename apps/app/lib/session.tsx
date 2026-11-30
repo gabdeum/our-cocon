@@ -154,12 +154,30 @@ export function useSession(): SessionContextValue {
 // to connect (spec 023); it signs people in itself, so it can bring them back with the request.
 const PUBLIC = new Set(['welcome', 'auth', 'join', 'r', 'e', 'g', 'oauth']);
 
+/** Onboarding steps someone without a family can open (spec 084): the family is made on name-cocon. */
+const BEFORE_FAMILY = new Set([undefined, 'index', 'about-you', 'name-cocon', 'join']);
+
+/**
+ * The onboarding step a member resumes on (spec 084 FR-007), or null once they're done.
+ * A member with no saved step starts on About you.
+ */
+export function onboardingStep(state: SessionState): string | null {
+  if (state.status !== 'ready' || state.me.onboarding_completed_at) return null;
+  return state.me.onboarding_step ?? 'about-you';
+}
+
 /**
  * Where the gate sends someone, or null to stay. `segments` are Expo Router's route segments
- * ("welcome", "family" for /welcome/family; "(tabs)" for the tabs). `opened` is the page a link
- * opened, kept through sign-in (spec 054 FR-002); left out after signing out.
+ * ("onboarding", "about-you" for /onboarding/about-you; "(tabs)" for the tabs). `opened` is the page a
+ * link opened, kept through sign-in (spec 054 FR-002); left out after signing out. `resumeStep`: the
+ * onboarding step of a member who hasn't finished it (spec 084), from onboardingStep().
  */
-export function gateRedirect(status: SessionState['status'], segments: readonly string[], opened?: string): string | null {
+export function gateRedirect(
+  status: SessionState['status'],
+  segments: readonly string[],
+  opened?: string,
+  resumeStep?: string | null,
+): string | null {
   const [first = '', second] = segments;
   const isPublic = PUBLIC.has(first);
   switch (status) {
@@ -167,14 +185,21 @@ export function gateRedirect(status: SessionState['status'], segments: readonly 
       return null;
     case 'signedOut': {
       if (isPublic && !(first === 'welcome' && second === 'family')) return null;
-      const next = first === 'welcome' ? '/' : safeNext(opened);
+      const next = first === 'welcome' || first === 'onboarding' ? '/' : safeNext(opened);
       return next === '/' ? '/welcome' : `/welcome?next=${encodeURIComponent(next)}`;
     }
     case 'noFamily':
       if (first === 'join' || first === 'auth' || first === 'r' || first === 'e' || first === 'oauth') return null;
-      return first === 'welcome' && second === 'family' ? null : '/welcome/family';
+      // Welcome's language pill (spec 084 FR-008) opens the Language page.
+      if (first === 'settings' && second === 'language') return null;
+      return first === 'onboarding' && BEFORE_FAMILY.has(second) ? null : '/onboarding';
     case 'ready':
-      return first === 'welcome' ? '/' : null;
+      if (resumeStep) {
+        if (first === 'onboarding' || first === 'join' || first === 'auth' || first === 'oauth') return null;
+        if (first === 'settings' && second === 'language') return null;
+        return `/onboarding/${resumeStep}`;
+      }
+      return first === 'welcome' || first === 'onboarding' ? '/' : null;
   }
 }
 

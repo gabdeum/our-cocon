@@ -42,6 +42,19 @@ export const MAX_TRACKED_STEPS = 200;
 const CheckinQuestionId = z.string().regex(/^[a-z0-9_.]{1,120}$/);
 const CheckinQuestionType = z.enum(['rating_5', 'single_choice', 'multi_choice', 'top_n', 'yes_no', 'short_text', 'long_text']);
 
+/** Spec 084: which way someone came into onboarding, and its screens. */
+export const OnboardingPath = z.enum(['create', 'join', 'link']);
+export const OnboardingStepKey = z.enum([
+  'welcome', 'about-you', 'name-cocon', 'settings', 'assistant', 'plan', 'invite',
+  'join', 'join-settings', 'join-assistant', 'join-done',
+]);
+export type OnboardingPath = z.infer<typeof OnboardingPath>;
+/** Spec 085: a language code as the device gives it ("en", "de", "fil"). */
+const LanguageCode = z.string().regex(/^[a-z]{2,3}$/);
+/** Spec 085: a setting's value on the Settings step: a language code or one of the small choices. */
+const DefaultValue = z.union([z.enum(['24h', '12h', 'metric', 'imperial', 'monday', 'sunday', 'eu', 'us', 'automatic']), LanguageCode]);
+export type OnboardingStepKey = z.infer<typeof OnboardingStepKey>;
+
 /**
  * Every tracked user action. Each spec's Tracking table lists its events; add them here.
  * Props are closed (`strict`) so no user content (names, emails, recipe or grocery text)
@@ -367,6 +380,36 @@ export const events = {
   founders_joined: z.strictObject({ places_left: z.int().min(0) }),
   founders_join_full: z.strictObject({}),
   founders_left: z.strictObject({ days_in_circle: z.int().min(0) }),
+  // Spec 084: onboarding. `path`: create, join, or join from a link; `step` names a screen
+  // (design/flows.md › Onboarding). Never names: the colour is the palette key.
+  onboarding_started: z.strictObject({ path: OnboardingPath }),
+  onboarding_step_viewed: z.strictObject({ path: OnboardingPath, step: OnboardingStepKey }),
+  onboarding_step_completed: z.strictObject({ path: OnboardingPath, step: OnboardingStepKey, skipped: z.boolean(), seconds_on_step: z.int().min(0) }),
+  onboarding_family_created: z.strictObject({ has_family_name: z.boolean() }),
+  onboarding_joined: z.strictObject({ via: z.enum(['code', 'link']), as_managed_member: z.boolean() }),
+  onboarding_color_chosen: z.strictObject({ path: OnboardingPath, color: MemberColor, was_preselected: z.boolean(), free_count: z.int().min(0).max(8) }),
+  onboarding_completed: z.strictObject({
+    path: OnboardingPath,
+    total_seconds: z.int().min(0),
+    assistant_connected: z.boolean(),
+    founders: z.boolean().optional(),
+    invites_sent: z.int().min(0),
+  }),
+  // Spec 085: the Settings step, pre-filled from the device. `language` is the device's language
+  // code (kept even when there's no translation yet); a change is counted once, on "Looks good".
+  onboarding_defaults_detected: z.strictObject({
+    language: LanguageCode,
+    time_format: z.enum(['24h', '12h']),
+    units: z.enum(['metric', 'imperial']),
+    week_start: z.enum(['monday', 'sunday']),
+    store_profile: z.enum(['eu', 'us']),
+    platform: z.enum(['web', 'ios']),
+  }),
+  onboarding_default_changed: z.strictObject({
+    field: z.enum(['language', 'time_format', 'units', 'week_start', 'store_profile']),
+    from: DefaultValue,
+    to: DefaultValue,
+  }),
   // Spec 081 (server events, sent by the notifier): a check-in created for a founder household,
   // its sets as `feature.scenario` (keys only, never answers) and its questions before the closing
   // one; or a household due one with no set left to ask.

@@ -645,14 +645,14 @@ isOneToOne: false
                   ]
                 },"members": {
                   Row: {
-                    "checkin_email_opt_out": boolean,"color": Database["public"]['Enums']["member_color"],"created_at": string,"created_by": string | null,"display_name": string,"family_id": string,"id": string,"joined_at": string,"language": string,"managed_by": string | null,"role": Database["public"]['Enums']["member_role"],"source": string,"updated_at": string,"updated_by": string | null,"user_id": string | null
+                    "checkin_email_opt_out": boolean,"color": Database["public"]['Enums']["member_color"],"created_at": string,"created_by": string | null,"display_name": string,"family_id": string,"id": string,"joined_at": string,"language": string,"managed_by": string | null,"onboarding_completed_at": string | null,"onboarding_step": string | null,"role": Database["public"]['Enums']["member_role"],"source": string,"updated_at": string,"updated_by": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "checkin_email_opt_out"?: boolean,"color": Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name": string,"family_id": string,"id"?: string,"joined_at"?: string,"language"?: string,"managed_by"?: string | null,"role": Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
+                    "checkin_email_opt_out"?: boolean,"color": Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name": string,"family_id": string,"id"?: string,"joined_at"?: string,"language"?: string,"managed_by"?: string | null,"onboarding_completed_at"?: string | null,"onboarding_step"?: string | null,"role": Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "checkin_email_opt_out"?: boolean,"color"?: Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name"?: string,"family_id"?: string,"id"?: string,"joined_at"?: string,"language"?: string,"managed_by"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
+                    "checkin_email_opt_out"?: boolean,"color"?: Database["public"]['Enums']["member_color"],"created_at"?: string,"created_by"?: string | null,"display_name"?: string,"family_id"?: string,"id"?: string,"joined_at"?: string,"language"?: string,"managed_by"?: string | null,"onboarding_completed_at"?: string | null,"onboarding_step"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1317,6 +1317,8 @@ isOneToOne: false
 "joined_at": string,
 "language": string,
 "managed_by": string | null,
+"onboarding_completed_at": string | null,
+"onboarding_step": string | null,
 "role": Database["public"]['Enums']["member_role"],
 "source": string,
 "updated_at": string,
@@ -1346,6 +1348,8 @@ isOneToOne: false
 "joined_at": string,
 "language": string,
 "managed_by": string | null,
+"onboarding_completed_at": string | null,
+"onboarding_step": string | null,
 "role": Database["public"]['Enums']["member_role"],
 "source": string,
 "updated_at": string,
@@ -1546,7 +1550,7 @@ isOneToOne: false
 { Args: { "tz": string }; Returns: undefined
                            },
 "create_family":
-{ Args: { "display_name": string,"family_name": string }; Returns: string
+{ Args: { "display_name": string,"family_name": string,"pick"?: Database["public"]['Enums']["member_color"] }; Returns: string
                            },
 "create_invite":
 { Args: { "for_member"?: string }; Returns: string
@@ -1679,6 +1683,9 @@ isOneToOne: false
 "remove_member":
 { Args: { "member_id": string }; Returns: undefined
                            },
+"rename_family":
+{ Args: { "family_name": string }; Returns: undefined
+                           },
 "rename_managed_member":
 { Args: { "member_id": string,"name": string }; Returns: undefined
                            },
@@ -1690,6 +1697,9 @@ isOneToOne: false
                            },
 "save_event":
 { Args: { "p_event": Json,"p_id"?: string,"p_members": Json,"p_surprise"?: Json }; Returns: string
+                           },
+"save_onboarding_settings":
+{ Args: { "store_profile"?: Database["public"]['Enums']["store_profile"],"time_format": string,"units": Database["public"]['Enums']["unit_system"],"week_start": string }; Returns: undefined
                            },
 "save_recipe_ingredients":
 { Args: { "p_ingredients": Json,"p_recipe_id": string }; Returns: undefined
@@ -1717,6 +1727,9 @@ isOneToOne: false
                            },
 "set_my_language":
 { Args: { "language": string }; Returns: undefined
+                           },
+"set_onboarding_step":
+{ Args: { "completed"?: boolean,"step": string }; Returns: undefined
                            },
 "set_push_prefs":
 { Args: { "p_device_id": string,"p_prefs": Json }; Returns: undefined

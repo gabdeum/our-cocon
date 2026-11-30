@@ -120,6 +120,8 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 | L184 | P3 | **Turn check-in emails back on.** Spec 083's "Stop check-in emails" sets `members.checkin_email_opt_out`, and nothing in the app turns it off again. Add a switch (Settings › Family's Founders' circle row, or Notifications). | 083 | none |
 | L185 | P3 | **A results screen for check-ins.** Spec 083 gives SQL views only (`checkin_results_by_question`, `checkin_text_answers`, `checkin_response_rate`), read in Studio. Build a screen or export once there are enough answers to read. | 083 | none |
 | L186 | P3 | **The admin screen's info icon.** OC-AdminCheckins draws an info circle before "Our family's answers stay out of the results."; the design system has no `info` icon, so the callout has none. | 083 | none |
+| L188 | P2 | **Tell the family when someone joins.** Spec 084 US2.2 sends spec 003's "joined" notification "if any": there is none (`notification_log.kind` has no such kind). Gabriel decides whether the creator gets a push when someone joins. | 084 | none |
+| L189 | P3 | **Medium-tier drawings for every onboarding step.** Only Join is drawn at 600–959 px (`OC-Onboarding-Medium-JoinCode`); the others follow 089 FR-003. | 084 | 089 |
 
 ## Changelog
 - 2026-10-19: Created. Seeded with the open items from the Needs your attention sections of 003, 004 and 006.
@@ -209,3 +211,5 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-11-30 (081): no tasks were Do with 081. Added L176 (expiry and coverage, for 082), L177 (admin cadence and pause, for 083), L178 (tune the selector), L179 (check-in questions in the translations page).
 - 2026-11-30 (082): did L176 (expiry removes the check-in reminders, coverage on the first answer, leaving the circle expires the open one). L175 now names where 082 keeps the first sender. Added L180 (unsent answers across a restart), L181 (check-ins in the calendar), L182 (the row's icon).
 - 2026-11-30 (083): did L177 (the override pauses households, sets their cadence, and asks now, as `source: 'override'`). Added L183 (check the Resend sender), L184 (turn check-in emails back on), L185 (results screen), L186 (the admin screen's info icon).
+- 2026-11-30 (084): no tasks were Do with 084. Added L187 (rename the family in Settings), L188 (a push when someone joins), L189 (medium-tier onboarding drawings, for 089).
+- 2026-11-30 (084): did L187: Settings › Family has a Family name row; the owner renames the family there.
