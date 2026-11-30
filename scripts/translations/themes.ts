@@ -14,6 +14,7 @@ export const THEMES: Record<string, readonly string[]> = {
   Sharing: ['share', 'sharedView', 'groceryShare', 'sharedGroceries'],
   'AI assistants': ['aiConnections', 'assistants'],
   Notifications: ['notifications'],
+  "Founders' circle": ['founders'],
   'Dates & units': ['time', 'months', 'monthsShort', 'unitShort', 'unitLong'],
   General: ['tabBar', 'toast', 'sync', 'debug'],
 };
