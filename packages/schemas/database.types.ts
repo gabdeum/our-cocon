@@ -475,14 +475,14 @@ isOneToOne: false
                   ]
                 },"founders_places": {
                   Row: {
-                    "family_id": string,"joined_at": string
+                    "family_id": string,"joined_at": string,"taken_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "family_id": string,"joined_at"?: string
+                    "family_id": string,"joined_at"?: string,"taken_by"?: string | null
                   }
                   Update: {
-                    "family_id"?: string,"joined_at"?: string
+                    "family_id"?: string,"joined_at"?: string,"taken_by"?: string | null
                   }
                   Relationships: [
                     
@@ -1487,6 +1487,9 @@ isOneToOne: false
 "_slots_range":
 { Args: { "edge": string,"slots": (string)[],"t": Json }; Returns: string
                            },
+"_take_founders_place":
+{ Args: { "fam": string }; Returns: number
+                           },
 "_token_hash":
 { Args: { "token": string }; Returns: string
                            },
@@ -1567,6 +1570,9 @@ isOneToOne: false
                            },
 "checkin_unsubscribe":
 { Args: { "p_token": string }; Returns: string
+                           },
+"choose_plan":
+{ Args: { "p_track": string }; Returns: Json
                            },
 "claim_home_time_zone":
 { Args: { "tz": string }; Returns: undefined

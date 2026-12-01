@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { groupAssistants } from '@cocon/data';
-import { InviteAccepted, InviteCode, InviteLink, InviteLookup, InviteStatus, OnboardingSettings as OnboardingSettingsSchema, TimeZone, familyErrorOf, KnownAssistant, type FamilyError, type LanguageSetting, type MemberColor, type OnboardingSettings } from '@cocon/schemas';
+import { InviteAccepted, InviteCode, PlanChosen, type PlanTrack, InviteLink, InviteLookup, InviteStatus, OnboardingSettings as OnboardingSettingsSchema, TimeZone, familyErrorOf, KnownAssistant, type FamilyError, type LanguageSetting, type MemberColor, type OnboardingSettings } from '@cocon/schemas';
 import type { Client } from './supabase';
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: FamilyError | 'failed' };
@@ -94,6 +94,8 @@ export function familyApi(client: Pick<Client, 'rpc' | 'functions'>) {
     joinFoundersCircle: (familyId: string) => call(() => client.rpc('join_founders_circle', { p_family_id: z.uuid().parse(familyId) }), Number),
     dismissFoundersInvite: () => call(() => client.rpc('dismiss_founders_invite'), Number),
     leaveFoundersCircle: () => call(() => client.rpc('leave_founders_circle'), Number),
+    /** Spec 088: the onboarding Plan step's choice (the owner, while onboarding). */
+    choosePlan: (track: PlanTrack) => call(() => client.rpc('choose_plan', { p_track: track }), (d) => PlanChosen.parse(d)),
   };
 }
 

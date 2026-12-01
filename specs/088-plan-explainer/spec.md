@@ -48,3 +48,16 @@
 ## Changelog
 - 2026-11-29: First draft.
 - 2026-11-30: Filed as 088 from cocon-onboarding-handoff-20261130 (placeholders O1–O6 → 084–089); Depends on points at the repo's specs.
+- 2026-12-01: Built (PR #152, with 086 and 087). Decisions: build plan Q7, and Gabriel on 2026-12-01: $3 a month; the second choice is "Up to 6 months free" (1 month, plus 1 for each check-in answered every 2 weeks, up to 6).
+  - **Database:** `choose_plan(track)` (owner who made the family, while onboarding, never through an assistant) saves the choice in one transaction. "Up to 6 months free" joins spec 080's Founders' circle at once, with no 7-day wait, through `_take_founders_place`, the lock, cap and insert now shared with `join_founders_circle`. Full: the standard month with `full`, never past the 100 (SQL and integration race tests). "1 month free" counts as one "Not now" on 080's invite, however often it's chosen.
+  - **No `plan_track` or `trial_ends_at` (Q7):** on the feedback track = `families.founders_joined_at`. FR-005's reminder, the free time and the price are the entitlements spec's (032-later L175, with this step's numbers in `packages/schemas/plan.ts`).
+  - **Security review:** one place per person (`founders_places.taken_by`), so deleting the family and making a new one can't take another; an owner made by `make_owner` after joining can't choose. Scripted sign-ups with many addresses: 032-later L191.
+  - **App:** the Plan step (`PlanStep.tsx`), with the new `Timeline` component (no 32 px size token for app screens) and `RadioCard` `size="lg"` and `tag`.
+  - **Deviations:**
+    - "Founders' circle" instead of "founding families" (Q7). The tag reuses 080's "37 of 100 places left".
+    - The founders timeline's last row reads "When your free months end" (the length depends on check-ins).
+    - Race-lost copy: "The Founders' circle just filled up. You're on the free month.", as a toast that shows on Invite.
+    - No Skip, as drawn.
+    - No places left, or they can't be read: only "1 month free". A family already in the circle (back on the step) sees it picked, without the tag.
+    - Gabriel's own family: set `families.founders_joined_at` in Studio; it doesn't count toward the 100 (the count is `founders_places`).
+  - **Events:** `onboarding_plan_viewed {spots_left}` and `onboarding_plan_chosen {track, spots_left}`. `track` is `standard` or `founders` (Q8), the track the family ends up on. `spots_left` is null when the places couldn't be read. A join also sends 080's `founders_joined`, and a lost race `founders_join_full`.

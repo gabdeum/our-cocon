@@ -58,6 +58,7 @@ import {
   Presence,
   PushedScreen,
   RadioCard,
+  Timeline,
   ResultTile,
   GroceryRecipeCard,
   RecipeItem,
@@ -777,6 +778,16 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         <AmountField label="Convert" size="xl" value="" onChangeText={noop} unit="ml" units={['ml']} onUnitChange={noop} unitLabel={(u) => u} unitA11y="Unit" hint="Enter how much you have" />
       </Section>
 
+      <Section group="Display" title="Timeline">
+        <Timeline
+          label="How your free time works"
+          items={[
+            { title: 'Today', line: 'Every feature, for everyone you invite.' },
+            { title: 'Day 25', line: 'We remind you by email and in the app.' },
+            { title: 'Day 30', line: 'Keep going for $3 a month, or stop. Your recipes stay yours.' },
+          ]}
+        />
+      </Section>
       <Section group="Inputs" title="RadioCard">
         <View role="radiogroup" aria-label="Which ingredient?" className="gap-8">
           <RadioCard label="Leeks" value="2 (300 g)" selected={pick === 'leeks'} onPress={() => setPick('leeks')} />
@@ -785,6 +796,15 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         <View role="radiogroup" aria-label="Your AI assistant" className="gap-8">
           <RadioCard label="Claude" sub="Same as Gabriel · about a minute" tile={{ letters: 'C', tone: 'peach' }} selected={pick === 'claude'} onPress={() => setPick('claude')} />
           <RadioCard label="Gemini" sub="Takes about a minute" tile={{ letters: 'Ge', tone: 'soft' }} selected={pick === 'gemini'} onPress={() => setPick('gemini')} />
+          <RadioCard label="1 month free" sub="The standard start" size="lg" selected={pick === 'standard'} onPress={() => setPick('standard')} />
+          <RadioCard
+            label="Up to 6 months free"
+            tag="37 of 100 places left"
+            sub="Answer a few quick questions every 2 weeks about how your family uses the app. Each check-in adds a free month, up to 6."
+            size="lg"
+            selected={pick === 'founders'}
+            onPress={() => setPick('founders')}
+          />
         </View>
       </Section>
 

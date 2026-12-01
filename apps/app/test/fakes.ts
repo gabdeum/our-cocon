@@ -46,6 +46,7 @@ export function fakeApi(overrides: Partial<Record<keyof FamilyApi, unknown>> = {
     joinFoundersCircle: vi.fn(() => ok(36)),
     dismissFoundersInvite: vi.fn(() => ok(1)),
     leaveFoundersCircle: vi.fn(() => ok(12)),
+    choosePlan: vi.fn((track: 'standard' | 'founders') => ok({ track, places_left: track === 'founders' ? 36 : null, full: false })),
     ...overrides,
   } as unknown as { [K in keyof FamilyApi]: FamilyApi[K] & ReturnType<typeof vi.fn> };
 }

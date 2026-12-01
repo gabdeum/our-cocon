@@ -40,6 +40,7 @@ export { FieldWarning, TextField, SearchField, PickerField, type TextFieldProps,
 export { MonthPicker, type MonthPickerProps } from './components/MonthPicker';
 export { AmountField, type AmountFieldProps } from './components/AmountField';
 export { RadioCard, type RadioCardProps } from './components/RadioCard';
+export { Timeline, type TimelineItem } from './components/Timeline';
 export { ResultTile, type ResultTileProps } from './components/ResultTile';
 export { PhotoField, type PhotoFieldProps } from './components/PhotoField';
 export { PhotoCrop, PHOTO_ASPECT, type CropRect, type PhotoCropProps } from './components/PhotoCrop';

@@ -138,6 +138,8 @@ export const FamilyError = z.enum([
   'founders_full',
   'founders_not_yet',
   'not_a_founder',
+  // Spec 088: the Plan step is the owner's, while onboarding.
+  'not_onboarding',
 ]);
 export type FamilyError = z.infer<typeof FamilyError>;
 

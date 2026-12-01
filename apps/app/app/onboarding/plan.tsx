@@ -1,6 +1,6 @@
-import { PassThroughStep } from '../../components/onboarding/PassThroughStep';
+import { PlanStep } from '../../components/onboarding/PlanStep';
 
-/** /onboarding/plan (spec 084): moves on until its own spec (086–088) builds the step. */
+/** /onboarding/plan (spec 088): the free month and the Founders' circle, create only. */
 export default function Route() {
-  return <PassThroughStep step="plan" />;
+  return <PlanStep />;
 }

@@ -106,7 +106,7 @@ The specs inside each PR:
   - `family_assistants()` with its RLS test.
   - Assistant and JoinAssistant, reusing ConnectSheet, with the foreground recheck.
   - Events.
-- [ ] **088 Plan step.** Depends on 084 and 080.
+- [x] **088 Plan step** (PR B: https://github.com/gabdeum/our-cocon/pull/152). Decisions: $3 a month and "Up to 6 months free" (Gabriel, 2026-12-01); `choose_plan` joins on day 0 through a helper shared with `join_founders_circle`; one place per person (`founders_places.taken_by`, security review), and only the family's creator; new `Timeline` component; `RadioCard` gained `size="lg"` and `tag`. Security review: High (one account looping delete/create) fixed; Medium (many accounts) is 032-later L191.
   - `join_founders_circle` from onboarding (no 7-day wait), the "1 month free" choice counting as one dismissal, and the race-lost message on the next screen.
   - The Plan screen with placeholders from config.
   - Events. The entitlements items go into 032-later.

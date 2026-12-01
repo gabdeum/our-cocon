@@ -418,6 +418,11 @@ export const events = {
   onboarding_assistant_selected: z.strictObject({ assistant: KnownAssistant, path: OnboardingPath, preselected: z.boolean() }),
   onboarding_assistant_connected: z.strictObject({ assistant: KnownAssistant, path: OnboardingPath }),
   onboarding_assistant_skipped: z.strictObject({ path: OnboardingPath, how: z.enum(['skip', 'later']) }),
+  // Spec 088: the Plan step (create only). `spots_left`: the Founders' circle places left when the
+  // step opened (null when they couldn't be read: the choice isn't offered). `track`: what the
+  // family is on after the choice (standard when the circle filled up first).
+  onboarding_plan_viewed: z.strictObject({ spots_left: z.int().min(0).nullable() }),
+  onboarding_plan_chosen: z.strictObject({ track: z.enum(['standard', 'founders']), spots_left: z.int().min(0).nullable() }),
   // Spec 081 (server events, sent by the notifier): a check-in created for a founder household,
   // its sets as `feature.scenario` (keys only, never answers) and its questions before the closing
   // one; or a household due one with no set left to ask.

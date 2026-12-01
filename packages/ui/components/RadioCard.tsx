@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import { cn, focusRing } from '../cn';
 import { IconTile, type IconTileTone } from './IconTile';
 import { Mark } from './ListRow';
+import { Tag } from './Tag';
 import { Text } from './Text';
 
 export interface RadioCardProps {
@@ -16,6 +17,13 @@ export interface RadioCardProps {
    * then the larger choice card of OC-Onboarding-Assistant: radius 22, name 17/900, radio on the right.
    */
   tile?: { letters: string; tone: IconTileTone };
+  /**
+   * `lg`: the larger choice card of the onboarding steps without a tile (OC-Onboarding-Plan): radius
+   * 22, label 17/900, radio on the right. A tile always makes it `lg`.
+   */
+  size?: 'md' | 'lg';
+  /** A honey tag after the label, wrapping under it when narrow: "37 of 100 places left" (spec 088). */
+  tag?: string;
   selected: boolean;
   onPress: () => void;
 }
@@ -24,18 +32,26 @@ export interface RadioCardProps {
  * One choice of a single-choice list, on its own white card (RadioCard README; OC-ScaleIng's
  * "1. Which ingredient?"). Wrap the cards in a `role="radiogroup"` view with a label.
  */
-export function RadioCard({ label, value, sub, tile, selected, onPress }: RadioCardProps) {
-  const big = tile !== undefined;
-  const title = (
+export function RadioCard({ label, value, sub, tile, size = 'md', tag, selected, onPress }: RadioCardProps) {
+  const big = tile !== undefined || size === 'lg';
+  const name = (
     <Text size={big ? 17 : 16} weight={big ? '900' : selected ? '800' : '700'}>
       {label}
     </Text>
+  );
+  const title = tag ? (
+    <View className="flex-row flex-wrap items-center gap-8">
+      {name}
+      <Tag label={tag} tone="honey" />
+    </View>
+  ) : (
+    name
   );
   return (
     <Pressable
       role="radio"
       aria-checked={selected}
-      aria-label={[label, value, sub].filter(Boolean).join(', ')}
+      aria-label={[label, tag, value, sub].filter(Boolean).join(', ')}
       onPress={onPress}
       className={cn(
         'flex-row items-center gap-12 border-2 bg-surface-card px-14 active:bg-surface-soft',
@@ -44,9 +60,9 @@ export function RadioCard({ label, value, sub, tile, selected, onPress }: RadioC
         focusRing,
       )}
     >
-      {big ? <IconTile letters={tile.letters} tone={tile.tone} size="lg" /> : <Mark kind="radio" checked={selected} />}
+      {tile ? <IconTile letters={tile.letters} tone={tile.tone} size="lg" /> : big ? null : <Mark kind="radio" checked={selected} />}
       {sub ? (
-        <View className="min-w-0 flex-1 gap-2">
+        <View className={cn('min-w-0 flex-1', tag ? 'gap-4' : 'gap-2')}>
           {title}
           <Text size={13} weight="600" color="ink-muted">
             {sub}
