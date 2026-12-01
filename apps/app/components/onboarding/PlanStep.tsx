@@ -102,7 +102,7 @@ export function PlanStep() {
       <Timeline items={rows} label={t.timeline} row={wide} />
       <View role="radiogroup" aria-label={t.choices} className={wide ? 'flex-row items-stretch gap-10' : 'gap-10'}>
         <View className={wide ? 'min-w-0 flex-1' : undefined}>
-        <RadioCard label={t.standard} sub={t.standardSub} size="lg" selected={track === 'standard'} onPress={() => setTapped('standard')} />
+        <RadioCard label={t.standard} sub={t.standardSub} size="lg" stacked={wide} selected={track === 'standard'} onPress={() => setTapped('standard')} />
         </View>
         {offered ? (
           <View className={wide ? 'min-w-0 flex-1' : undefined}>
@@ -110,7 +110,7 @@ export function PlanStep() {
             label={t.founders(FOUNDERS_MAX_FREE_MONTHS)}
             tag={founder || places == null ? undefined : t.placesLeft(places)}
             sub={t.foundersSub(FOUNDERS_MAX_FREE_MONTHS)}
-            size="lg"
+            size="lg" stacked={wide}
             selected={founders}
             onPress={() => setTapped('founders')}
           />
