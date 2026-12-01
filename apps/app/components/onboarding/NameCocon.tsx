@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Logo, Text, TextField } from '@cocon/ui';
+import { Logo, Text, TextField, useLayoutTier } from '@cocon/ui';
 import { OnboardingFamilyName } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { OnboardingFrame } from './OnboardingFrame';
@@ -29,6 +29,8 @@ export function NameCocon({ position, initialFamily, displayName, onBack, onSubm
   const [failed, setFailed] = useState(false);
   const typed = family.trim();
   const cocon = t.cocon(typed);
+  // From 960 the field and the preview sit side by side (spec 089 FR-004).
+  const wide = useLayoutTier().tier === 'expanded';
 
   async function submit() {
     if (!OnboardingFamilyName.safeParse(family).success) return setWarning(t.tooLong);
@@ -41,6 +43,8 @@ export function NameCocon({ position, initialFamily, displayName, onBack, onSubm
 
   return (
     <OnboardingFrame position={position} onBack={onBack} title={t.title} lead={t.lead} main={{ label: t.create(cocon), onPress: () => void submit(), busy }}>
+      <View className={wide ? 'flex-row items-start gap-24' : 'gap-16'}>
+      <View className={wide ? 'min-w-0 flex-1' : undefined}>
       <TextField
         label={t.label}
         hint={t.hint}
@@ -53,7 +57,8 @@ export function NameCocon({ position, initialFamily, displayName, onBack, onSubm
           setWarning(undefined);
         }}
       />
-      <View className="gap-8">
+      </View>
+      <View className={wide ? 'min-w-0 flex-1 gap-8' : 'gap-8'}>
         <Text size={13} weight="900" color="ink-muted" uppercase>
           {t.preview}
         </Text>
@@ -77,6 +82,7 @@ export function NameCocon({ position, initialFamily, displayName, onBack, onSubm
             </Text>
           </View>
         </View>
+      </View>
       </View>
       {failed ? (
         <Text role="alert" size={14} weight="700" color="warn">

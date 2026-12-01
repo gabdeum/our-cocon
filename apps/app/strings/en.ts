@@ -73,6 +73,18 @@ export const strings = {
     continue: 'Continue',
     saving: 'Saving…',
     saveFailed: "Couldn't save. Check your connection and try again.",
+    /** The step panel beside each step from 960 wide (spec 089). */
+    panel: {
+      createTitle: 'Set up your Cocon',
+      createLead: 'Six short steps. You can change everything later in Settings.',
+      joinTitle: (family: string) => `Join ${family}`,
+      joinAnyTitle: 'Join a Cocon',
+      joinLead: "Four quick steps and you're in.",
+      steps: 'Steps',
+      done: (label: string) => `${label}, done`,
+      createSteps: ['About you', 'Name your Cocon', 'Settings', 'AI assistant', 'Free trial', 'Invite your family'],
+      joinSteps: ['Join with a code', 'About you', 'Your settings', 'AI assistant'],
+    },
     welcome: {
       brand: 'Our Cocon',
       language: (language: string) => `Language: ${language}. Change language`,

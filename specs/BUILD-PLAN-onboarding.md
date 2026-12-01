@@ -110,7 +110,7 @@ The specs inside each PR:
   - `join_founders_circle` from onboarding (no 7-day wait), the "1 month free" choice counting as one dismissal, and the race-lost message on the next screen.
   - The Plan screen with placeholders from config.
   - Events. The entitlements items go into 032-later.
-- [ ] **089 Larger screens.** Depends on 084–088.
+- [x] **089 Larger screens** (PR C: https://github.com/gabdeum/our-cocon/pull/153, branch `089-onboarding-larger-screens`, base `main` since #152 was merged). Decisions: the step panel lives inside `OnboardingFrame` (no design-system component, FR-006); paddings and widths are `layout-onboarding-*` tokens; one 760 column on every step, Back in the button row, Skip beside the overline (Gabriel, 2026-12-01); join panel "Join a Cocon" on the code step; medium keeps the phone top bar; `Timeline row`, `InviteCard wide`, `WelcomeHero tall` at 104. No security review (layout only). Past 1200 on the web is 032-later L192.
   - `OnboardingStepPanel` and a layout prop on the frame from `useLayoutTier`.
   - Two-column groups, the medium centred column, and a test that values survive a resize.
   - No tracking work.

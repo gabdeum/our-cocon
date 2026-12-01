@@ -75,6 +75,18 @@ export const fr: Strings = {
     continue: 'Continuer',
     saving: 'Enregistrement…',
     saveFailed: "Impossible d'enregistrer. Vérifiez votre connexion et réessayez.",
+    /** The step panel beside each step from 960 wide (spec 089). */
+    panel: {
+      createTitle: 'Créez votre Cocon',
+      createLead: 'Six étapes courtes. Vous pourrez tout changer plus tard dans Réglages.',
+      joinTitle: (family: string) => `Rejoindre ${family}`,
+      joinAnyTitle: 'Rejoindre un Cocon',
+      joinLead: 'Quatre étapes rapides et vous y êtes.',
+      steps: 'Étapes',
+      done: (label: string) => `${label}, terminé`,
+      createSteps: ['Vous', 'Nom du Cocon', 'Réglages', 'Assistant IA', 'Essai gratuit', 'Invitez votre famille'],
+      joinSteps: ['Rejoindre avec un code', 'Vous', 'Vos réglages', 'Assistant IA'],
+    },
     welcome: {
       brand: 'Our Cocon',
       language: (language: string) => `Langue : ${language}. Changer de langue`,

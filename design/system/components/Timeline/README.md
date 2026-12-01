@@ -11,6 +11,7 @@ A short numbered sequence on a white card: how the free month goes on the onboar
 | Title | 16/800 ink |
 | Line | 15/600 ink-muted, wraps |
 | Row | disc then text, gap 12, aligned to the top |
+| `row` | the steps side by side in equal columns, gap 18, padding 18; each disc above its title and line, gap 8 (onboarding Plan from 960, spec 089) |
 
 ## States
 

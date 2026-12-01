@@ -248,7 +248,14 @@ export const theme = {
     "toastWide": 420,
     "heroWide": 280,
     "footerWide": 520,
-    "buttonPair": 420
+    "buttonPair": 420,
+    "onboardingPanel": 380,
+    "onboardingForm": 620,
+    "onboardingWide": 760,
+    "onboardingButton": 240,
+    "onboardingEdge": 40,
+    "onboardingPanelPad": 36,
+    "onboardingStepPad": 56
   }
 } as const;
 
