@@ -55,7 +55,7 @@
   - **App:** the Plan step (`PlanStep.tsx`), with the new `Timeline` component (no 32 px size token for app screens) and `RadioCard` `size="lg"` and `tag`.
   - **Deviations:**
     - "Founders' circle" instead of "founding families" (Q7). The tag reuses 080's "37 of 100 places left".
-    - The founders timeline's last row reads "When your free months end" (the length depends on check-ins).
+    - The founders timeline (Gabriel, 2026-12-01): row 2 "Every 2 weeks · We send you a quick survey. Each one you answer adds a free month, up to 6." instead of "5 days before the end"; row 3 "When your free months end" (the length depends on check-ins) instead of "After [N] months".
     - Race-lost copy: "The Founders' circle just filled up. You're on the free month.", as a toast that shows on Invite.
     - No Skip, as drawn.
     - No places left, or they can't be read: only "1 month free". A family already in the circle (back on the step) sees it picked, without the tag.

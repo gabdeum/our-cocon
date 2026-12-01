@@ -83,7 +83,9 @@ export function PlanStep() {
 
   const rows = [
     { title: t.today, line: t.todayLine },
-    { title: founders ? t.beforeEnd(TRIAL_REMINDER_DAYS_BEFORE) : t.day(FREE_TRIAL_DAYS - TRIAL_REMINDER_DAYS_BEFORE), line: t.reminderLine },
+    founders
+      ? { title: t.everyTwoWeeks, line: t.surveyLine(FOUNDERS_MAX_FREE_MONTHS) }
+      : { title: t.day(FREE_TRIAL_DAYS - TRIAL_REMINDER_DAYS_BEFORE), line: t.reminderLine },
     { title: founders ? t.freeMonthsEnd : t.day(FREE_TRIAL_DAYS), line: t.endLine(t.price(PLAN_PRICE_USD)) },
   ];
 

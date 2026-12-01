@@ -205,7 +205,8 @@ export const strings = {
       today: 'Today',
       todayLine: 'Every feature, for everyone you invite.',
       day: (n: number) => `Day ${n}`,
-      beforeEnd: (n: number) => `${n} days before the end`,
+      everyTwoWeeks: 'Every 2 weeks',
+      surveyLine: (months: number) => `We send you a quick survey. Each one you answer adds a free month, up to ${months}.`,
       reminderLine: 'We remind you by email and in the app.',
       freeMonthsEnd: 'When your free months end',
       /** The price after the free time, in US dollars. */
