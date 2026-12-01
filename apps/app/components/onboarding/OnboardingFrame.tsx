@@ -146,8 +146,9 @@ function WideFrame(props: OnboardingFrameProps) {
         {/* One width on every step, whatever its content, narrower only when the window is. */}
         <View testID="onboarding-column" className="gap-20" style={{ width: '100%', maxWidth: theme.layout.onboardingWide }}>
           <View className="gap-8">
+            {/* Always the height of Skip's tap area, so the title sits at the same place on every step. */}
             {over || onSkip ? (
-              <View className="flex-row flex-wrap items-center gap-12">
+              <View testID="onboarding-overline" className="h-touch-min flex-row items-center gap-12">
                 {over ? (
                   <Text size={13} weight="900" color="ink-muted" uppercase>
                     {over}

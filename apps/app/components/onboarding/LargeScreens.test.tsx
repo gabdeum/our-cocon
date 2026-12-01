@@ -78,8 +78,7 @@ describe('expanded, from 960 (US1)', () => {
     expect(screen.getByTestId('onboarding-column').style.maxWidth).toBe('760px');
     cleanup();
     render(<OnboardingFrame position={{ n: 4, of: 6 }} overline="Step 4 of 6 · Optional" onSkip={vi.fn()} title="Bring your AI assistant" main={{ label: 'Connect', onPress: vi.fn() }} />);
-    const overline = screen.getByText('Step 4 of 6 · Optional');
-    expect(overline.parentElement?.textContent).toBe('Step 4 of 6 · OptionalSkip');
+    expect(screen.getByTestId('onboarding-overline').textContent).toBe('Step 4 of 6 · OptionalSkip');
   });
 
   it('reads "Join a Cocon" on the code step, before the family is known', () => {
