@@ -22,6 +22,7 @@ export {
 } from './layout';
 
 export { DetailText, Text, type TextProps, type TextVariant, type TextColor, type Weight } from './components/Text';
+export { InviteQr, type InviteQrProps } from './components/InviteQr';
 export { BrandMark, Icon, Logo, type BrandName, type IconName, type IconProps } from './components/Icon';
 export { AppFrame, TabScreen, PushedScreen, PhotoScreen, PublicScreen, FormScreen, SplitView, ColumnScreen, type PhotoScreenProps, type PublicScreenProps, type SplitViewProps } from './components/Layout';
 
@@ -39,6 +40,7 @@ export { FieldWarning, TextField, SearchField, PickerField, type TextFieldProps,
 export { MonthPicker, type MonthPickerProps } from './components/MonthPicker';
 export { AmountField, type AmountFieldProps } from './components/AmountField';
 export { RadioCard, type RadioCardProps } from './components/RadioCard';
+export { Timeline, type TimelineItem } from './components/Timeline';
 export { ResultTile, type ResultTileProps } from './components/ResultTile';
 export { PhotoField, type PhotoFieldProps } from './components/PhotoField';
 export { PhotoCrop, PHOTO_ASPECT, type CropRect, type PhotoCropProps } from './components/PhotoCrop';

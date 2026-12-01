@@ -82,3 +82,62 @@ describe.skipIf(!local)("the Founders' circle against local Supabase", () => {
     expect(await familyApi(first.client).foundersPlacesLeft()).toEqual({ ok: true, data: 0 });
   });
 });
+
+// Spec 088: the onboarding Plan step joins on the family's first day (no 7-day wait), through the
+// same lock and count: 3 new households race for the last 2 places, 2 get in and the third gets the
+// free month with `full`. A joiner can't choose.
+describe.skipIf(!local)('the onboarding Plan step against local Supabase', () => {
+  const { url, anonKey, serviceKey } = local ?? { url: '', anonKey: '', serviceKey: '' };
+  const admin = createClient<Database>(url, serviceKey, options);
+  const run = randomUUID().slice(0, 8);
+  const userIds: string[] = [];
+  const owners: Client[] = [];
+  const placeIds: string[] = [];
+  let joiner: Client | undefined;
+
+  beforeAll(async () => {
+    for (let i = 0; i < 3; i++) {
+      const client = await signInPerson(admin, url, anonKey, `plan-${i}-${run}@example.com`, userIds);
+      const created = await familyApi(client).createFamily(`Plan ${i}`, `Owner ${i}`);
+      if (!created.ok) throw new Error(created.error);
+      owners.push(client);
+      placeIds.push(created.data);
+    }
+    const first = owners[0];
+    if (!first) throw new Error('No owner');
+    const invite = await familyApi(first).currentInvite();
+    if (!invite.ok) throw new Error(invite.error);
+    joiner = await signInPerson(admin, url, anonKey, `plan-joiner-${run}@example.com`, userIds);
+    const accepted = await familyApi(joiner).acceptInvite(invite.data.token, 'Léa');
+    if (!accepted.ok) throw new Error(accepted.error);
+    const { count, error } = await admin.from('founders_places').select('family_id', { count: 'exact', head: true });
+    if (error) throw error;
+    const fill = FOUNDERS_CAP - 2 - (count ?? 0);
+    if (fill < 0) throw new Error(`This database already has more than ${FOUNDERS_CAP - 2} founders`);
+    if (fill > 0) {
+      const rows = Array.from({ length: fill }, () => ({ family_id: randomUUID() }));
+      placeIds.push(...rows.map((r) => r.family_id));
+      const inserted = await admin.from('founders_places').insert(rows);
+      if (inserted.error) throw inserted.error;
+    }
+  }, 60_000);
+
+  afterAll(async () => {
+    for (const id of userIds) await admin.auth.admin.deleteUser(id);
+    if (placeIds.length > 0) await admin.from('founders_places').delete().in('family_id', placeIds);
+  });
+
+  it('a joiner can’t choose (FR-004)', async () => {
+    if (!joiner) throw new Error('No joiner');
+    expect(await familyApi(joiner).choosePlan('founders')).toEqual({ ok: false, error: 'not_onboarding' });
+  });
+
+  it('new households join on day 0, never past the cap; the one too late gets the free month', async () => {
+    const results = await Promise.all(owners.map((c) => familyApi(c).choosePlan('founders')));
+    const chosen = results.map((r) => (r.ok ? r.data : null));
+    expect(chosen.filter((c) => c?.track === 'founders').map((c) => c?.places_left).sort()).toEqual([0, 1]);
+    expect(chosen.filter((c) => c?.track === 'standard')).toEqual([{ track: 'standard', places_left: 0, full: true }]);
+    const { count } = await admin.from('founders_places').select('family_id', { count: 'exact', head: true });
+    expect(count).toBe(FOUNDERS_CAP);
+  });
+});

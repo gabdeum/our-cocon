@@ -77,9 +77,11 @@ export const events = {
   signed_up: z.strictObject({ method: SignInMethod }),
   signed_in: z.strictObject({ method: SignInMethod }),
   family_created: z.strictObject({}),
-  invite_sent: z.strictObject({}),
   invite_accepted: z.strictObject({ days_since_sent: z.int().min(0) }),
-  invite_expired_seen: z.strictObject({}),
+  // Spec 086: invites with a code, valid 24 hours (they replace invite_sent and invite_expired_seen).
+  invite_created: z.strictObject({ source: z.enum(['onboarding', 'settings']), auto_renewed: z.boolean() }),
+  invite_shared: z.strictObject({ method: z.enum(['share_sheet', 'copy_link']), source: z.enum(['onboarding', 'settings']) }),
+  invite_lookup: z.strictObject({ result: z.enum(['found', 'not_found', 'expired', 'rate_limited']), via: z.enum(['code', 'link']) }),
   member_removed: z.strictObject({}),
   family_deleted: z.strictObject({ member_count: z.int().min(1) }),
   // Spec 033: members without the app, and member colors (the palette key, never a name).
@@ -410,6 +412,17 @@ export const events = {
     from: DefaultValue,
     to: DefaultValue,
   }),
+  // Spec 087: the Assistant step. Selected when "Connect {name}" is tapped (`preselected`: the one
+  // the step picked, the family's on join); connected when the check finds it; skipped by Skip or
+  // "I'll do it later in Settings".
+  onboarding_assistant_selected: z.strictObject({ assistant: KnownAssistant, path: OnboardingPath, preselected: z.boolean() }),
+  onboarding_assistant_connected: z.strictObject({ assistant: KnownAssistant, path: OnboardingPath }),
+  onboarding_assistant_skipped: z.strictObject({ path: OnboardingPath, how: z.enum(['skip', 'later']) }),
+  // Spec 088: the Plan step (create only). `spots_left`: the Founders' circle places left when the
+  // step opened (null when they couldn't be read: the choice isn't offered). `track`: what the
+  // family is on after the choice (standard when the circle filled up first).
+  onboarding_plan_viewed: z.strictObject({ spots_left: z.int().min(0).nullable() }),
+  onboarding_plan_chosen: z.strictObject({ track: z.enum(['standard', 'founders']), spots_left: z.int().min(0).nullable() }),
   // Spec 081 (server events, sent by the notifier): a check-in created for a founder household,
   // its sets as `feature.scenario` (keys only, never answers) and its questions before the closing
   // one; or a household due one with no set left to ask.

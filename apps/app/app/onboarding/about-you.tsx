@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { AboutYou } from '../../components/onboarding/AboutYou';
 import { createDraft, useOnboardingFlow } from '../../components/onboarding/useOnboardingFlow';
 import { useOnboardingStep } from '../../components/onboarding/useOnboardingStep';
-import { analyticsPath, firstName } from '../../lib/onboarding';
+import { analyticsPath, firstName, savedName } from '../../lib/onboarding';
 import { onboardingRun } from '../../components/onboarding/useOnboardingStep';
 
 /** /onboarding/about-you: your name and colour (spec 084 FR-003, FR-004), on both paths. */
@@ -18,7 +18,7 @@ export default function AboutYouRoute() {
     <AboutYou
       kind={kind}
       position={position('about-you')}
-      initialName={me?.display_name ?? createDraft.name ?? (state.status === 'noFamily' ? state.suggestedName : '')}
+      initialName={(me && savedName(me.display_name)) ?? createDraft.name ?? (state.status === 'noFamily' ? state.suggestedName : '')}
       initialColour={me?.color ?? createDraft.colour}
       others={others}
       // A joiner is already in the family: there's no going back to the code (spec 084).

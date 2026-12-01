@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { AvatarStack, CodeInput, Tag, Text } from '@cocon/ui';
 import { InviteToken, type InviteStatus } from '@cocon/schemas';
@@ -10,71 +10,105 @@ import { OnboardingFrame } from './OnboardingFrame';
 const t = strings.onboarding.join;
 
 type ValidInvite = Extract<InviteStatus, { status: 'valid' }>;
+export type LookupResult = 'found' | 'not_found' | 'expired' | 'rate_limited';
 
 export interface JoinCodeProps {
   /** From an invite link (US3): the card shows straight away. */
   initialToken: string | null;
   position: { n: number; of: number } | null;
-  api: Pick<FamilyApi, 'inviteStatus'>;
+  api: Pick<FamilyApi, 'inviteStatus' | 'lookupInvite'>;
   onBack: () => void;
+  /** Each answer, for `invite_lookup` (spec 086 Tracking). */
+  onLookup?: (result: LookupResult, via: 'code' | 'link') => void;
   /** "Join the {family} Cocon": joins with this token. Returns an error message to show, or null. */
   onJoin: (token: string, invite: ValidInvite) => Promise<string | null>;
 }
 
 /**
- * OC-Onboarding-JoinCode (spec 084 US2, US3): six code boxes, or a pasted link; once the invite is
- * found, its card (family, who invited you, who's in) and "Join the {family} Cocon". Typed codes are
- * looked up from spec 086; until then only links find an invite.
+ * OC-Onboarding-JoinCode (spec 084 US2, US3; spec 086 US2, US3): six code boxes, or a pasted link;
+ * once the invite is found, its card (family, who invited you, who's in) and "Join the {family}
+ * Cocon". A full code is looked up at once (rate-limited per account in the database).
  */
-export function JoinCode({ initialToken, position, api, onBack, onJoin }: JoinCodeProps) {
+export function JoinCode({ initialToken, position, api, onBack, onLookup, onJoin }: JoinCodeProps) {
   const [digits, setDigits] = useState('');
-  const [token, setToken] = useState<string | null>(initialToken && InviteToken.safeParse(initialToken).success ? initialToken : null);
-  const [invite, setInvite] = useState<ValidInvite | null>(null);
-  const [warning, setWarning] = useState<string | undefined>(initialToken && !token ? t.expiredNoName : undefined);
+  const [link, setLink] = useState<string | null>(initialToken && InviteToken.safeParse(initialToken).success ? initialToken : null);
+  const [found, setFound] = useState<{ token: string; invite: ValidInvite } | null>(null);
+  const [warning, setWarning] = useState<string | undefined>(initialToken && !link ? t.expiredNoName : undefined);
   const [busy, setBusy] = useState(false);
+  // Only the latest lookup counts when digits change while one is on its way.
+  const asked = useRef(0);
+  const report = useRef(onLookup);
+  useEffect(() => {
+    report.current = onLookup;
+  });
+
+  // A link that isn't the right shape reads like an old one (spec 086 Tracking: still a lookup).
+  useEffect(() => {
+    if (initialToken && !InviteToken.safeParse(initialToken).success) report.current?.('expired', 'link');
+  }, [initialToken]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!link) return;
     let live = true;
-    void api.inviteStatus(token).then((r) => {
+    void api.inviteStatus(link).then((r) => {
       if (!live) return;
       if (r.ok && r.data.status === 'valid') {
-        setInvite(r.data);
+        setFound({ token: link, invite: r.data });
         setWarning(undefined);
       } else {
-        setInvite(null);
+        setFound(null);
         setWarning(r.ok ? t.expiredNoName : strings.onboarding.saveFailed);
       }
+      if (r.ok) report.current?.(r.data.status === 'valid' ? 'found' : 'expired', 'link');
     });
     return () => {
       live = false;
     };
-  }, [api, token]);
+  }, [api, link]);
+
+  async function lookUp(code: string) {
+    const n = ++asked.current;
+    const r = await api.lookupInvite(code);
+    if (n !== asked.current) return;
+    if (!r.ok) return setWarning(strings.onboarding.saveFailed);
+    report.current?.(r.data.status, 'code');
+    if (r.data.status === 'found') {
+      const { token, family_name, inviter_name, member_name, members } = r.data;
+      setFound({ token, invite: { status: 'valid', family_name, inviter_name, members, ...(member_name === undefined ? {} : { member_name }) } });
+      setWarning(undefined);
+      return;
+    }
+    setWarning(
+      r.data.status === 'rate_limited' ? t.rateLimited : r.data.status === 'expired' ? (r.data.inviter_name ? t.expired(firstName(r.data.inviter_name)) : t.expiredNoName) : t.notFound,
+    );
+  }
 
   function typed(next: string) {
     setDigits(next);
-    setToken(null);
-    setInvite(null);
-    // Spec 086 looks codes up; with no lookup yet a full code can't be found.
-    setWarning(next.length === 6 ? t.notFound : undefined);
+    setLink(null);
+    setFound(null);
+    setWarning(undefined);
+    asked.current++;
+    if (next.length === 6) void lookUp(next);
   }
 
   function pasted(text: string): boolean {
-    const found = tokenFromLink(text);
-    if (!found) return false;
+    const token = tokenFromLink(text);
+    if (!token) return false;
     setDigits('');
-    setToken(found);
+    setLink(token);
     return true;
   }
 
   async function join() {
-    if (!token || !invite) return;
+    if (!found) return;
     setBusy(true);
-    const error = await onJoin(token, invite);
+    const error = await onJoin(found.token, found.invite);
     setBusy(false);
     if (error) setWarning(error);
   }
 
+  const invite = found?.invite ?? null;
   const members = invite?.members ?? [];
   return (
     <OnboardingFrame

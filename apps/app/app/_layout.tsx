@@ -1,6 +1,6 @@
 import '../global.css';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DefaultTheme, Stack, ThemeProvider as NavigationTheme, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
 import Constants from 'expo-constants';
@@ -25,7 +25,7 @@ import { trackAppOpened } from '../lib/app-opened';
 import { useLayoutAnalytics } from '../lib/layout-analytics';
 import { presentation } from '../lib/navigation';
 import { supabase } from '../lib/supabase';
-import { gateRedirect, onboardingStep, openedPath, SessionProvider, useSession } from '../lib/session';
+import { gateCovers, gateRedirect, onboardingStep, openedPath, SessionProvider, useSession } from '../lib/session';
 import { createQueryClient, persistMaxAge, queryPersister, shouldPersistQuery } from '../lib/query';
 import { watchConnection } from '../lib/online';
 import { SyncProvider } from '../lib/sync';
@@ -70,7 +70,7 @@ function SessionGate() {
   useEffect(() => {
     if (target) router.replace(target as Href);
   }, [target]);
-  return null;
+  return gateCovers(state.status, segments, target) ? <View testID="session-gate-cover" className="absolute inset-0 bg-surface-page" /> : null;
 }
 
 /** Live changes for the signed-in family (spec 004), once they have one. */
@@ -275,7 +275,6 @@ export default function RootLayout() {
               <Timers>
               <CalendarPrefsProvider>
               <LanguageProvider>
-                <SessionGate />
                 <OpeningSheets />
                 <NavigationTheme value={navigationTheme}>
                 <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
@@ -327,6 +326,8 @@ export default function RootLayout() {
                   <Stack.Screen name="dev/modal" options={presentation.fullScreen} />
                 </Stack>
                 </NavigationTheme>
+                {/* After the screens, so its cover sits on top of them. */}
+                <SessionGate />
               </LanguageProvider>
               </CalendarPrefsProvider>
               </Timers>

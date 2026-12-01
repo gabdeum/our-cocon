@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
-import { BottomSheet, Button, Callout, Card, Dialog, Lead, Link, LinkField, ListGroup, ListRow, Overline, PushedScreen, SettingRow, StepText, Text } from '@cocon/ui';
+import { BottomSheet, Button, Card, Dialog, Lead, Link, ListGroup, ListRow, Overline, PushedScreen, SettingRow, Text } from '@cocon/ui';
 import type { AssistantConnection, AssistantConnections } from '@cocon/data';
 import { AiPermission, type AiPermissions, type ConnectionAssistant, type KnownAssistant, type Tracker } from '@cocon/schemas';
 import { useFailureToast } from '../../lib/toast';
 import { strings } from '../../strings';
-import { ASSISTANTS, highlightParts, minutesSince, type AssistantEntry } from '../../lib/assistants';
+import { ASSISTANTS, minutesSince, type AssistantEntry } from '../../lib/assistants';
+import { ConnectSheet } from './ConnectSheet';
 import { OfflineBanner } from '../sync/OfflineBanner';
 
 const c = strings.aiConnections;
@@ -252,100 +253,6 @@ export function AiConnections({
         cancelLabel={c.cancel}
         onCancel={() => setConfirm(null)}
       />
-
     </PushedScreen>
-  );
-}
-
-/** The guided Connect sheet (OC-Connect.md › Connect sheet): steps, the address with Copy, then a check. */
-function ConnectSheet({
-  assistant,
-  visible,
-  address,
-  tracker,
-  onCheck,
-  onCopy,
-  onClose,
-}: {
-  assistant: KnownAssistant | null;
-  visible: boolean;
-  address: string;
-  tracker: Tracker;
-  onCheck: () => Promise<AssistantConnections>;
-  onCopy: (text: string) => Promise<unknown>;
-  onClose: () => void;
-}) {
-  const [copied, setCopied] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [result, setResult] = useState<'connected' | 'notYet' | null>(null);
-
-  useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(t);
-  }, [copied]);
-
-  const check = async () => {
-    if (!assistant) return;
-    setChecking(true);
-    try {
-      const found = (await onCheck()).known[assistant] !== undefined;
-      setResult(found ? 'connected' : 'notYet');
-      if (found) tracker.track('ai_connected', { assistant });
-      else tracker.track('ai_connect_failed', { assistant, step: c.checkStep });
-    } catch {
-      setResult('notYet');
-      tracker.track('ai_connect_failed', { assistant, step: c.checkStep });
-    } finally {
-      setChecking(false);
-    }
-  };
-
-  const assistantName = assistant ? strings.assistants[assistant] : '';
-  const note = assistant ? c.notes[assistant] : undefined;
-  return (
-    <BottomSheet
-      visible={visible && assistant !== null}
-      onClose={onClose}
-      title={c.connectTitle(assistantName)}
-      closeLabel={c.close}
-      footer={
-        result === 'connected' ? (
-          <Button label={c.close} variant="ink" block onPress={onClose} />
-        ) : (
-          <Button label={c.check} variant="ink" block busy={checking} busyLabel={c.checking} onPress={() => void check()} />
-        )
-      }
-    >
-      {assistant ? (
-        <View className="gap-14">
-          <View role="list" className="gap-10">
-            {c.steps[assistant].map((step, i) => (
-              <View key={step} role="listitem" className="flex-row gap-10">
-                <Text size={16} weight="900" color="olive-deep">
-                  {`${i + 1}.`}
-                </Text>
-                <View className="min-w-0 flex-1">
-                  <StepText parts={highlightParts(step)} />
-                </View>
-              </View>
-            ))}
-          </View>
-          {note ? (
-            <Text variant="caption" color="ink-muted">
-              {note}
-            </Text>
-          ) : null}
-          <LinkField
-            value={address}
-            label={c.addressLabel}
-            actionLabel={copied ? c.copied : c.copy}
-            onAction={() => void onCopy(address).then(() => setCopied(true))}
-          />
-          {result === 'connected' ? <Callout variant="info" text={c.connectedResult} /> : null}
-          {result === 'notYet' ? <Callout variant="warn" text={c.notYet(c.checkStep)} /> : null}
-        </View>
-      ) : null}
-    </BottomSheet>
   );
 }

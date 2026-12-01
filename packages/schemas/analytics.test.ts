@@ -83,6 +83,17 @@ describe('createTracker', () => {
     expect(() => tracker.track('invite_accepted', { days_since_sent: 1.5 })).toThrow();
   });
 
+  it('sends the spec 086 invite events, and no code or token', () => {
+    const t = fakeTransport();
+    const tracker = createTracker(t);
+    tracker.track('invite_created', { source: 'onboarding', auto_renewed: false });
+    tracker.track('invite_shared', { method: 'copy_link', source: 'settings' });
+    tracker.track('invite_lookup', { result: 'rate_limited', via: 'code' });
+    expect(t.capture).toHaveBeenCalledTimes(3);
+    expect(() => tracker.track('invite_lookup', { result: 'found', via: 'code', code: '482917' } as never)).toThrow();
+    expect(() => tracker.track('invite_sent' as never, {} as never)).toThrow();
+  });
+
   it('resets on sign-out', () => {
     const t = fakeTransport();
     createTracker(t).reset();
@@ -347,6 +358,16 @@ describe('spec 015 events', () => {
     expect(t.capture).toHaveBeenCalledWith('onboarding_default_changed', { field: 'time_format', from: '24h', to: '12h' });
     expect(() => tracker.track('onboarding_default_changed', { field: 'time_format', from: '24h', to: 'Dinner at 7' } as never)).toThrow();
     expect(() => tracker.track('onboarding_defaults_detected', { language: 'English', time_format: '24h', units: 'metric', week_start: 'monday', store_profile: 'eu', platform: 'web' } as never)).toThrow();
+  });
+
+  it('sends the Assistant step by assistant key, never anything else (spec 087)', () => {
+    const t = fakeTransport();
+    const tracker = createTracker(t);
+    tracker.track('onboarding_assistant_selected', { assistant: 'claude', path: 'join', preselected: true });
+    tracker.track('onboarding_assistant_connected', { assistant: 'gemini', path: 'create' });
+    tracker.track('onboarding_assistant_skipped', { path: 'link', how: 'later' });
+    expect(t.capture).toHaveBeenCalledWith('onboarding_assistant_skipped', { path: 'link', how: 'later' });
+    expect(() => tracker.track('onboarding_assistant_connected', { assistant: 'Our Cocon', path: 'create' } as never)).toThrow();
   });
 
   it('sends counts only when adding from a recipe (spec 022)', () => {

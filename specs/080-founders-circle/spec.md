@@ -65,3 +65,4 @@ Up to 100 households join the Founders' circle. They get regular in-app check-in
     - The invite waits while the travel sheet (071) is open.
     - Expiring open check-ins on leave (FR-008) comes with 082, which owns check-ins.
     - SC-001 is tested as 11 joins racing for the last 10 places, because the cap counts every household in the database.
+- 2026-12-01 · Spec 088 (build plan Q7): the onboarding Plan step joins the circle through `choose_plan`, on the family's first day (no 7-day wait), for the owner while onboarding. The lock, the cap and the insert moved to a shared helper (`_take_founders_place`), so `join_founders_circle` keeps its 7-day rule and its behaviour. "1 month free" there counts as one "Not now".

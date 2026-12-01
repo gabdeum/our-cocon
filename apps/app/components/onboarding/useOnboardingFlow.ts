@@ -50,7 +50,7 @@ export function useOnboardingFlow() {
     tracker.track('onboarding_completed', {
       path: analyticsPath(kind, onboardingRun.fromLink),
       total_seconds: onboardingSeconds(state.me.joined_at),
-      assistant_connected: extra.assistantConnected ?? false,
+      assistant_connected: extra.assistantConnected ?? onboardingRun.assistantConnected,
       ...(kind === 'create' ? { founders: state.family.founders_joined_at !== null } : {}),
       invites_sent: extra.invitesSent ?? 0,
     });

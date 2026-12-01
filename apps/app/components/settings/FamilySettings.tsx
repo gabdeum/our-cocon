@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { BottomSheet, Button, ColorSwatch, Dialog, Lead, Link, ListGroup, ListRow, PushedScreen, SheetFooter, Text, TextField, type SwatchOption } from '@cocon/ui';
-import { DisplayName, FamilyName, MEMBER_COLORS, isFounder, memberInitials, memberKind, nextMemberColor, type MemberColor, type Tracker } from '@cocon/schemas';
+import { DisplayName, FamilyName, MEMBER_COLORS, isFounder, memberInitials, memberKind, nextMemberColor, type InviteLink, type MemberColor, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { useToast } from '../../lib/toast';
 import type { FamilyApi } from '../../lib/family';
 import type { AccountMember, Family, Member } from '../../lib/session';
-import { shareInvite, type ShareDeps } from '../../lib/invite';
+import { copyInvite, shareInvite, type ShareDeps } from '../../lib/invite';
+import { systemShare } from '../../lib/system-share';
+import { InviteCard } from '../onboarding/InviteCard';
 import { OfflineBanner } from '../sync/OfflineBanner';
 
 const f = strings.settings.family;
@@ -33,6 +35,9 @@ type Confirm =
   | { kind: 'deleteAccount' }
   | { kind: 'leaveFounders' }
   | null;
+
+/** Spec 086: the invite being shown (the family's, or one member's without the app); `link` once it's in. */
+type InviteSheet = { member: Member | null; link: InviteLink | null; warning?: string };
 
 /** A name being typed: a new member without the app (with their color), or a rename. */
 type NameSheet = { kind: 'add'; name: string; color: MemberColor; warning?: string } | { kind: 'rename'; member: Member; name: string; warning?: string };
@@ -76,11 +81,12 @@ export function FamilyPage({ onBack, ...props }: FamilySettingsProps & { onBack:
 }
 
 /** Members, My color and Your account (specs 003, 033 and 029; design/ui/OC-SettingsFamily.md). */
-export function FamilySettings({ me, family, members, api, tracker, onChanged, onSignOut, shareDeps, readOnly = false }: FamilySettingsProps) {
+export function FamilySettings({ me, family, members, api, tracker, onChanged, onSignOut, shareDeps = systemShare, readOnly = false }: FamilySettingsProps) {
   const isOwner = me.role === 'owner';
   const initials = memberInitials(members);
   const toast = useToast();
-  const [inviting, setInviting] = useState(false);
+  const [inviteSheet, setInviteSheet] = useState<InviteSheet | null>(null);
+  const [stopping, setStopping] = useState(false);
   const [selected, setSelected] = useState<Member | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [editingName, setEditingName] = useState<string | null>(null);
@@ -101,19 +107,38 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
     return by ? f.addedBy(by.display_name) : f.addedByFormer;
   };
 
+  /** Spec 086: the open invite (made when there's none) in a sheet: QR code, code, Copy link, Send, Stop. */
   async function invite(forMember?: Member) {
     setSelected(null);
-    setInviting(true);
-    const token = await api.createInvite(forMember?.id);
-    if (!token.ok) {
-      setInviting(false);
-      return toast.show({ text: token.error === 'rate_limited' ? f.inviteRateLimited : f.inviteFailed, tone: 'warn' });
-    }
-    const outcome = await shareInvite(token.data, family.name, shareDeps, forMember?.display_name);
-    setInviting(false);
+    setInviteSheet({ member: forMember ?? null, link: null });
+    const link = await api.currentInvite(forMember?.id);
+    if (!link.ok) return setInviteSheet({ member: forMember ?? null, link: null, warning: link.error === 'rate_limited' ? f.inviteRateLimited : f.inviteFailed });
+    setInviteSheet({ member: forMember ?? null, link: link.data });
+    if (link.data.created) tracker.track('invite_created', { source: 'settings', auto_renewed: link.data.renewed });
+  }
+
+  async function sendInvite({ member, link }: InviteSheet) {
+    if (!link) return;
+    const outcome = await shareInvite(link.token, family.name, shareDeps, member?.display_name);
     if (outcome === 'dismissed') return;
-    tracker.track('invite_sent', {});
+    tracker.track('invite_shared', { method: 'share_sheet', source: 'settings' });
     if (outcome === 'copied') toast.show({ text: f.inviteCopied });
+  }
+
+  async function copyLink(link: InviteLink) {
+    await copyInvite(link.token, shareDeps);
+    tracker.track('invite_shared', { method: 'copy_link', source: 'settings' });
+    toast.show({ text: strings.onboarding.invite.linkCopied });
+  }
+
+  /** FR-002: "Stop this invite"; its code and link fail at once. */
+  async function stopInvite(member: Member | null) {
+    setStopping(true);
+    const stopped = await api.revokeInvite(member?.id);
+    setStopping(false);
+    if (!stopped.ok) return toast.show({ text: f.actionFailed, tone: 'warn' });
+    setInviteSheet(null);
+    toast.show({ text: f.inviteStopped });
   }
 
   /** Their upcoming events move to Everyone, so the dialog says how many first (032-later L78). */
@@ -292,8 +317,6 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
             variant="dashed"
             icon="plus"
             className="flex-1"
-            busy={inviting}
-            busyLabel={f.inviting}
             disabled={readOnly}
             onPress={() => void invite()}
           />
@@ -424,6 +447,35 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
           <ColorSwatch label={f.changeColor} options={swatches(members, initials, recoloring, recoloring.color, false)} onSelect={(c) => void setColor(recoloring, c)} />
         ) : null}
       </BottomSheet>
+
+      {inviteSheet ? (
+        <BottomSheet
+          visible
+          onClose={() => setInviteSheet(null)}
+          title={inviteSheet.member ? f.inviteManaged(inviteSheet.member.display_name) : f.invite}
+          closeLabel={f.close}
+          footer={
+            inviteSheet.link ? (
+              <View className="items-center gap-4">
+                <Button label={strings.onboarding.invite.send} variant="ink" icon="share" block onPress={() => void sendInvite(inviteSheet)} />
+                <Link label={f.stopInvite} tone="danger" disabled={stopping} onPress={() => void stopInvite(inviteSheet.member)} />
+              </View>
+            ) : undefined
+          }
+        >
+          {inviteSheet.link ? (
+            <InviteCard link={inviteSheet.link} onCopy={() => void copyLink(inviteSheet.link as InviteLink)} />
+          ) : inviteSheet.warning ? (
+            <Text role="alert" size={14} weight="700" color="warn">
+              {inviteSheet.warning}
+            </Text>
+          ) : (
+            <Text size={15} weight="600" color="ink-muted" aria-live="polite">
+              {f.inviting}
+            </Text>
+          )}
+        </BottomSheet>
+      ) : null}
 
       <BottomSheet
         visible={familySheet !== null}

@@ -14,7 +14,7 @@ Source `screens/OC-SettingsFamily.dc.html` · Route `/settings/family` · Specs 
 Title "Add a family member"; lead "For kids or anyone who won't use the app."; "Name" input; "Color" swatches (free ones first, the first free one picked); ink "Add" (busy "Adding…"). Error: "Give them a name."
 
 ## A member without the app (sheet, not drawn)
-Titled with their name: outline buttons "Rename" (sheet "Rename": "Name" input, "Cancel" · "Save", busy "Saving…"), "Change color" (sheet "Change color" with the swatch grid; the member's color reads "{Color}, picked"), "Invite {name}" (a link for them only: the share message is "Join {family} on Our Cocon as {name}: {link}"; opening it, they join as that member and keep their color and events), then danger link "Remove" → Dialog "Remove {name}?" · "Their name and color come off the family list." · "Remove" · "Keep {name}". When they have upcoming events (spec 035) the Dialog reads "Move {name}'s {n} upcoming events to Everyone?" ("…1 upcoming event…") · "Their past events stay on the calendar. Their name and color come off the family list." · "Remove" · "Keep {name}": events that were only theirs go to Everyone, they come off shared ones, and past events keep them in grey (`member-removed`).
+Titled with their name: outline buttons "Rename" (sheet "Rename": "Name" input, "Cancel" · "Save", busy "Saving…"), "Change color" (sheet "Change color" with the swatch grid; the member's color reads "{Color}, picked"), "Invite {name}" (the same invite sheet, titled "Invite {name}", for them only: single use, 24 hours, with its own code; the share message is "Join {family} on Our Cocon as {name}: {link}"; opening it, they join as that member and keep their color and events), then danger link "Remove" → Dialog "Remove {name}?" · "Their name and color come off the family list." · "Remove" · "Keep {name}". When they have upcoming events (spec 035) the Dialog reads "Move {name}'s {n} upcoming events to Everyone?" ("…1 upcoming event…") · "Their past events stay on the calendar. Their name and color come off the family list." · "Remove" · "Keep {name}": events that were only theirs go to Everyone, they come off shared ones, and past events keep them in grey (`member-removed`).
 
 ## Behaviour
 Every change saves instantly and applies to the whole family. Only the owner can change roles (tap a member → sheet "Make owner", "Remove from family") and sees "Delete family". Tapping a member without the app → sheet "Rename", "Change color", "Remove" (confirm "Move James's {n} upcoming events to Everyone?"). The owner's own row and, for other members, every row are not tappable. Every member can invite.
@@ -22,7 +22,7 @@ Every change saves instantly and applies to the whole family. Only the owner can
 ## Family and Account details (spec 003)
 | Element | Result |
 | --- | --- |
-| "Invite someone" | Creates a 7-day, single-use link and opens the system share sheet with "Join {family} on Our Cocon: {link}" (busy: "Creating link…"). |
+| "Invite someone" | Spec 086: opens the family's invite in a BottomSheet "Invite someone" (a centred card from 600): the Invite card from OC-Onboarding › Invite (QR code, code "482 917", "Works for 24 hours · {host}/join", soft "Copy link" → toast "Link copied") and its callout; footer ink "Send invite" (share icon; share sheet with "Join {family} on Our Cocon: {link}") with the danger text button "Stop this invite" under it (toast "Invite stopped. That code and link no longer work."). One invite per family, made when there's none (24 hours, anyone can use it until then); while it loads the sheet reads "Creating link…". |
 | Member row (owner only) | BottomSheet titled with the member's name: outline button "Make owner", danger link "Remove from family". |
 | "Make owner" | Dialog (warning icon): "Make {name} the owner?" / "You'll stay in the family and can still edit. Only the owner manages members." · "Make owner" · "Cancel" |
 | "Remove from family" | Dialog: "Remove {name} from the family?" / "They'll lose access to the family's recipes and groceries right away. You can invite them again later." · "Remove" · "Keep {name}" |
@@ -35,8 +35,8 @@ Every change saves instantly and applies to the whole family. Only the owner can
 | State | Copy and behaviour |
 | --- | --- |
 | Share sheet not available (some browsers) | The message is copied; StatusBanner "Invite link copied. Send it to them by message." |
-| Invite couldn't be created | warn toast "Couldn't create an invite. Try again." |
-| Too many invites | StatusBanner "Too many tries. Wait a minute, then try again." |
+| Invite couldn't be created | in the invite sheet, warn line "Couldn't create an invite. Try again." |
+| Too many invites | in the invite sheet, warn line "Too many tries. Wait a minute, then try again." |
 | A change failed | warn toast "Couldn't save. Try again." |
 | Name missing | TextField warning "Add your name so your family knows who you are." |
 | Color just taken by someone else | StatusBanner "Someone else just took that color. Pick another." |

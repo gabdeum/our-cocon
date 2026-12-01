@@ -34,6 +34,7 @@ it('joins as "Can edit" and tracks how long the invite waited (US2.1)', async ()
   await flush();
   expect(api.acceptInvite).toHaveBeenCalledWith(token, 'Alex', false);
   expect(tracker.track).toHaveBeenCalledWith('invite_accepted', { days_since_sent: 2 });
+  expect(tracker.track).toHaveBeenCalledWith('invite_lookup', { result: 'found', via: 'link' });
   expect(onJoined).toHaveBeenCalled();
 });
 
@@ -42,7 +43,7 @@ describe('expired invites (US2.2)', () => {
     const { tracker } = setup(newcomer, fakeApi({ inviteStatus: vi.fn().mockResolvedValue({ ok: true, data: { status: 'expired' } }) }));
     await flush();
     expect(screen.getByText('This invite has expired. Ask for a new one.')).toBeTruthy();
-    expect(tracker.track).toHaveBeenCalledWith('invite_expired_seen', {});
+    expect(tracker.track).toHaveBeenCalledWith('invite_lookup', { result: 'expired', via: 'link' });
     expect(tracker.track).toHaveBeenCalledTimes(1);
     // Spec 030 SC-001.
     await expectAccessible();

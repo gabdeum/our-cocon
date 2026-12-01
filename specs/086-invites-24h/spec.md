@@ -40,7 +40,7 @@
 | Event | Properties |
 | --- | --- |
 | `invite_created` | `source` (onboarding, settings), `auto_renewed` |
-| `invite_shared` | `method` (share_sheet, copy_link) |
+| `invite_shared` | `method` (share_sheet, copy_link), `source` (onboarding, settings; build plan Q8) |
 | `invite_lookup` | `result` (found, not_found, expired, rate_limited), `via` (code, link) |
 
 ## Warnings and errors
@@ -55,3 +55,5 @@
 ## Changelog
 - 2026-11-29: First draft, invites valid 24 hours.
 - 2026-11-30: Filed as 086 from cocon-onboarding-handoff-20261130 (placeholders O1–O6 → 084–089); Depends on points at the repo's specs.
+- 2026-11-30: Built (PR B, with 087 and 088). Migration `invite_codes`: `invites` gains `code`, the raw `token` (read only through `current_invite()`, build plan Q4), `shared` and `revoked_at`; new invites last 24 hours. `current_invite(for_member?)` returns the family's open shared invite or makes one (`renewed` when an earlier one existed); `create_invite` now returns that token. `revoke_invite` ("Stop this invite", any member). `lookup_invite(code)`: signed in only, 5 wrong codes in 10 minutes per account (`invite_lookup_failures`), returns the card plus the token. Managed members' invites stay single use, now 24 hours with a code; invites made before keep their 7 days. Screens: the Invite step, Join's code lookup, and Settings › Family's invite sheet. New component InviteQr (drawn from `qrcode` with `react-native-svg`; `react-native-qrcode-svg` ships JSX the tests can't load). Events `invite_created`, `invite_shared` (with `source`), `invite_lookup`; `invite_sent` and `invite_expired_seen` retired (Q8). Deviations: any member invites and stops the invite (Q4, not only the owner); the caption shows the real host ("app.ourcocon.com/join"); the code has no letter-spacing (no token); per-IP limits for the lookup are the proxy's job (032-later L2).
+- 2026-11-30: Security review (no High). Wrong codes are counted against a hash of the account's email, so deleting the account and signing in again doesn't reset the 5 tries; more than 100 wrong codes a minute from everyone pauses all lookups briefly. The lookup returns first names only (inviter and managed member); "expired" is answered for 7 days, then "not found"; stopping an invite clears its code and records who stopped it (`revoked_by`).

@@ -97,16 +97,16 @@ The specs inside each PR:
   - `lib/device-defaults.ts` and its tests (en-US, en-GB, fr-FR, de-DE, en-AU, detection throws).
   - The Settings and JoinSettings steps, saved in one call through a new RPC `save_onboarding_settings` (member's calendar settings, language, the family's units and store profile).
   - Events.
-- [ ] **086 Invites with a code, valid 24 hours.** Depends on 084.
+- [x] **086 Invites with a code, valid 24 hours** (PR B: https://github.com/gabdeum/our-cocon/pull/152, branch `086-088-onboarding-steps`, base `084-085-onboarding-flow`, draft until 088). Decisions: `create_invite` kept and now returns the family invite (many tests use it); wrong codes counted per email hash (survives account deletion) plus a global brake of 100 a minute; stopped codes read "not found", expired ones for 7 days only, first names only; the QR is drawn from `qrcode` + `react-native-svg` (`react-native-qrcode-svg` ships JSX the tests can't load); `invite_shared` has `source` (Q8); per-IP limit is 032-later L2. Security review: no High; Mediums fixed.
   - **Migration (Q4):** `code`, stored token, multi-use family invite, `revoke_invite`, `current_invite`, `lookup_invite(code)`, the failure table and its rate limit. SQL tests with a fake clock and the rate limit.
   - **Components:** `CodeInput` (6 boxes, paste fills them all, a pasted link works) and `InviteQr` (`react-native-qrcode-svg`).
   - **Screens:** the Invite step, the JoinCode lookup and its error states, the Settings › Family invite sheet and revoke, and `lib/invite.ts` updated.
   - Events (Q8).
-- [ ] **087 Assistant step.** Depends on 084.
+- [x] **087 Assistant step** (PR B: https://github.com/gabdeum/our-cocon/pull/152). Decisions: `family_assistants()` returns member ids and assistants only (latest use first, no times), never the caller's own nor through an assistant's token; the join pre-selection is the assistant most members use; `onboarding_assistant_selected` is sent on Connect; `RadioCard` gained `sub` and `tile`; ConnectSheet moved to its own file with `onConnected` and `checkOnReturn`. Security review: no High/Medium (Low: dropped `last_used_at` from the result). SC-002 with real assistants is 032-later L190.
   - `family_assistants()` with its RLS test.
   - Assistant and JoinAssistant, reusing ConnectSheet, with the foreground recheck.
   - Events.
-- [ ] **088 Plan step.** Depends on 084 and 080.
+- [x] **088 Plan step** (PR B: https://github.com/gabdeum/our-cocon/pull/152). Decisions: $3 a month and "Up to 6 months free" (Gabriel, 2026-12-01); `choose_plan` joins on day 0 through a helper shared with `join_founders_circle`; one place per person (`founders_places.taken_by`, security review), and only the family's creator; new `Timeline` component; `RadioCard` gained `size="lg"` and `tag`. Security review: High (one account looping delete/create) fixed; Medium (many accounts) is 032-later L191.
   - `join_founders_circle` from onboarding (no 7-day wait), the "1 month free" choice counting as one dismissal, and the race-lost message on the next screen.
   - The Plan screen with placeholders from config.
   - Events. The entitlements items go into 032-later.

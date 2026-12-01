@@ -4,6 +4,8 @@ import {
   DisplayName,
   Email,
   FamilyName,
+  InviteCode,
+  InviteLookup,
   InviteStatus,
   InviteToken,
   MEMBER_COLORS,
@@ -38,6 +40,15 @@ describe('family inputs', () => {
   it('reads invite_status answers', () => {
     expect(InviteStatus.parse({ status: 'expired' })).toEqual({ status: 'expired' });
     expect(InviteStatus.parse({ status: 'valid', family_name: 'The Demanges', inviter_name: 'Gabriel' }).status).toBe('valid');
+  });
+
+  it('reads lookup_invite answers and checks codes (spec 086)', () => {
+    expect(InviteCode.safeParse('482917').success).toBe(true);
+    expect(InviteCode.safeParse('48291').success).toBe(false);
+    expect(InviteLookup.parse({ status: 'rate_limited' })).toEqual({ status: 'rate_limited' });
+    expect(InviteLookup.parse({ status: 'expired', inviter_name: 'Gabriel' })).toEqual({ status: 'expired', inviter_name: 'Gabriel' });
+    const found = InviteLookup.parse({ status: 'found', token: 'a'.repeat(43), family_name: 'The Martin Cocon', inviter_name: 'Gabriel' });
+    expect(found.status === 'found' && found.members).toEqual([]);
   });
 
   it('maps database errors to known codes', () => {

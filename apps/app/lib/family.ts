@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { InviteAccepted, InviteStatus, OnboardingSettings as OnboardingSettingsSchema, TimeZone, familyErrorOf, type FamilyError, type LanguageSetting, type MemberColor, type OnboardingSettings } from '@cocon/schemas';
+import { groupAssistants } from '@cocon/data';
+import { InviteAccepted, InviteCode, PlanChosen, type PlanTrack, InviteLink, InviteLookup, InviteStatus, OnboardingSettings as OnboardingSettingsSchema, TimeZone, familyErrorOf, KnownAssistant, type FamilyError, type LanguageSetting, type MemberColor, type OnboardingSettings } from '@cocon/schemas';
 import type { Client } from './supabase';
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: FamilyError | 'failed' };
@@ -15,6 +16,12 @@ async function call<T>(run: () => PromiseLike<{ data: unknown; error: { message?
 }
 
 const nothing = () => undefined;
+
+const FamilyAssistants = z.array(z.object({ member_id: z.string(), assistant: KnownAssistant }).transform((r) => ({ memberId: r.member_id, assistant: r.assistant })));
+const MyAssistantRows = z.array(
+  z.object({ client_id: z.string(), assistant: z.string().nullable(), client_name: z.string().nullable(), granted_at: z.string(), last_used_at: z.string().nullable() }),
+);
+export type FamilyAssistant = z.infer<typeof FamilyAssistants>[number];
 
 /**
  * Spec 045 FR-009: deleting an account goes through the delete-account Edge Function, which runs
@@ -49,8 +56,19 @@ export function familyApi(client: Pick<Client, 'rpc' | 'functions'>) {
         const s = OnboardingSettingsSchema.parse(settings);
         return client.rpc('save_onboarding_settings', { time_format: s.timeFormat, week_start: s.weekStart, units: s.units, ...(s.storeProfile ? { store_profile: s.storeProfile } : {}) });
       }, nothing),
-    /** `forMember`: a link for that member without the app (spec 033 FR-006). */
-    createInvite: (forMember?: string) => call(() => client.rpc('create_invite', forMember ? { for_member: forMember } : {}), String),
+    /**
+     * Spec 086 FR-001: the family's open invite (link and code, 24 hours), made when there's none.
+     * `forMember`: one for that member without the app instead (spec 033 FR-006).
+     */
+    currentInvite: (forMember?: string) => call(() => client.rpc('current_invite', forMember ? { for_member: forMember } : {}), (d) => InviteLink.parse(d)),
+    /** Spec 086 FR-002: "Stop this invite"; its link and code fail at once. */
+    revokeInvite: (forMember?: string) => call(() => client.rpc('revoke_invite', forMember ? { for_member: forMember } : {}), nothing),
+    /** Spec 086 FR-005: the Join step's code check (rate-limited per account in the database). */
+    lookupInvite: (code: string) => call(() => client.rpc('lookup_invite', { code: InviteCode.parse(code) }), (d) => InviteLookup.parse(d)),
+    /** Spec 087 FR-005: the assistant each other member of the family connected, latest use first. */
+    familyAssistants: () => call(() => client.rpc('family_assistants'), (d) => FamilyAssistants.parse(d)),
+    /** Spec 025: the caller's own connections; the Assistant step checks them after Connect (087). */
+    myAssistants: () => call(() => client.rpc('my_assistants'), (d) => groupAssistants(MyAssistantRows.parse(d))),
     inviteStatus: (token: string) => call(() => client.rpc('invite_status', { token }), (d) => InviteStatus.parse(d)),
     acceptInvite: (token: string, displayName: string, replaceOwnFamily = false) =>
       call(() => client.rpc('accept_invite', { token, display_name: displayName, replace_own_family: replaceOwnFamily }), (d) => InviteAccepted.parse(d)),
@@ -76,6 +94,8 @@ export function familyApi(client: Pick<Client, 'rpc' | 'functions'>) {
     joinFoundersCircle: (familyId: string) => call(() => client.rpc('join_founders_circle', { p_family_id: z.uuid().parse(familyId) }), Number),
     dismissFoundersInvite: () => call(() => client.rpc('dismiss_founders_invite'), Number),
     leaveFoundersCircle: () => call(() => client.rpc('leave_founders_circle'), Number),
+    /** Spec 088: the onboarding Plan step's choice (the owner, while onboarding). */
+    choosePlan: (track: PlanTrack) => call(() => client.rpc('choose_plan', { p_track: track }), (d) => PlanChosen.parse(d)),
   };
 }
 

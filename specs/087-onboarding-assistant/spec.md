@@ -44,9 +44,10 @@
 - Connect failed: "That didn't connect. Try again or do it later in Settings."
 
 ## Needs your attention
-- Create path pre-selects Claude in the mockup. I'd pre-select nothing and let the person pick; say which you prefer.
-- Logos: the mockups use initials. Use the official logos only if each brand's guidelines allow it in this context.
+- Create path pre-selects Claude in the mockup. I'd pre-select nothing and let the person pick; say which you prefer. **Decided (build plan Q6): nothing pre-selected on create.**
+- Logos: the mockups use initials. Use the official logos only if each brand's guidelines allow it in this context. **Decided (Q6): Settings › AI assistants' letter tiles.**
 
 ## Changelog
 - 2026-11-29: First draft, "knows you best" positioning, events, reminders and recipes as examples.
 - 2026-11-30: Filed as 087 from cocon-onboarding-handoff-20261130 (placeholders O1–O6 → 084–089); Depends on points at the repo's specs.
+- 2026-12-01: Built (PR #152, with 086 and 088). New `family_assistants()` (each other member's assistant: Claude, ChatGPT or Gemini, active connections only; member ids only, the app names them; not for assistants' own tokens) feeds the join callout and pre-selection (the assistant most members use, ties to the latest). Connect reuses Settings › AI assistants' guided sheet (moved to `ConnectSheet.tsx`), which on this step also checks again when the person comes back to the app; found, the next step opens. Closing the sheet without connecting shows the FR warning. Deviations: nothing pre-selected on create and the main button reads "Pick your assistant" until a card is picked (Q6); the join lead uses the saved name ("…in The Martin Cocon, your way", Q11); tiles are Settings › AI assistants' letters and colours (logos, Q6); `RadioCard` gained `sub` and `tile` for the cards; the connect sheet's ChatGPT instructions name ChatGPT's own "MCP app" menu (the step itself never says MCP, server or token). `onboarding_completed.assistant_connected` is now true when the step connected one. Events: `onboarding_assistant_selected` is sent on "Connect {name}" (each try), not on each card tap; the connect sheet also sends spec 025's `ai_connect_started`, `ai_connected` and `ai_connect_failed`, as in Settings. Until a card is picked the footer reads "via an AI assistant". SC-002 end-to-end with the real assistants is 032-later L190.

@@ -35,9 +35,9 @@ describe.skipIf(!local)('members without the app, against local Supabase', () =>
     [gabriel, eva, james] = await Promise.all([person('gabriel'), person('eva'), person('james')]);
     const g = familyApi(gabriel);
     expect((await g.createFamily('Members test', 'Gabriel')).ok).toBe(true);
-    const invite = await g.createInvite();
+    const invite = await g.currentInvite();
     if (!invite.ok) throw new Error(invite.error);
-    expect((await familyApi(eva).acceptInvite(invite.data, 'Eva')).ok).toBe(true);
+    expect((await familyApi(eva).acceptInvite(invite.data.token, 'Eva')).ok).toBe(true);
   }, 30_000);
 
   afterAll(async () => {
@@ -66,11 +66,11 @@ describe.skipIf(!local)('members without the app, against local Supabase', () =>
   });
 
   it('US1.2: James gets the app from his own link and keeps his member and color', async () => {
-    const link = await familyApi(gabriel).createInvite(jamesId);
+    const link = await familyApi(gabriel).currentInvite(jamesId);
     if (!link.ok) throw new Error(link.error);
-    const status = await familyApi(james).inviteStatus(link.data);
+    const status = await familyApi(james).inviteStatus(link.data.token);
     expect(status.ok && status.data.status === 'valid' && status.data.member_name).toBe('James');
-    const joined = await familyApi(james).acceptInvite(link.data, 'James');
+    const joined = await familyApi(james).acceptInvite(link.data.token, 'James');
     expect(joined).toEqual({ ok: true, data: { days_since_sent: 0, days_since_added: 0 } });
     const list = await members(james);
     expect(list).toHaveLength(3);

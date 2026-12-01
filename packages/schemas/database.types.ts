@@ -475,14 +475,14 @@ isOneToOne: false
                   ]
                 },"founders_places": {
                   Row: {
-                    "family_id": string,"joined_at": string
+                    "family_id": string,"joined_at": string,"taken_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "family_id": string,"joined_at"?: string
+                    "family_id": string,"joined_at"?: string,"taken_by"?: string | null
                   }
                   Update: {
-                    "family_id"?: string,"joined_at"?: string
+                    "family_id"?: string,"joined_at"?: string,"taken_by"?: string | null
                   }
                   Relationships: [
                     
@@ -577,16 +577,30 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"invites": {
+                },"invite_lookup_failures": {
                   Row: {
-                    "created_at": string,"created_by": string,"expires_at": string,"family_id": string,"id": string,"member_id": string | null,"source": string,"token_hash": string,"used_at": string | null,"used_by": string | null
+                    "created_at": string,"id": number,"who": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"expires_at"?: string,"family_id": string,"id"?: string,"member_id"?: string | null,"source"?: string,"token_hash": string,"used_at"?: string | null,"used_by"?: string | null
+                    "created_at"?: string,"id"?: never,"who": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"expires_at"?: string,"family_id"?: string,"id"?: string,"member_id"?: string | null,"source"?: string,"token_hash"?: string,"used_at"?: string | null,"used_by"?: string | null
+                    "created_at"?: string,"id"?: never,"who"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"invites": {
+                  Row: {
+                    "code": string | null,"created_at": string,"created_by": string,"expires_at": string,"family_id": string,"id": string,"member_id": string | null,"revoked_at": string | null,"revoked_by": string | null,"shared": boolean,"source": string,"token": string | null,"token_hash": string,"used_at": string | null,"used_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code"?: string | null,"created_at"?: string,"created_by": string,"expires_at"?: string,"family_id": string,"id"?: string,"member_id"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"shared"?: boolean,"source"?: string,"token"?: string | null,"token_hash": string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Update: {
+                    "code"?: string | null,"created_at"?: string,"created_by"?: string,"expires_at"?: string,"family_id"?: string,"id"?: string,"member_id"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"shared"?: boolean,"source"?: string,"token"?: string | null,"token_hash"?: string,"used_at"?: string | null,"used_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1388,18 +1402,26 @@ isOneToOne: false
 "_my_member_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"_new_code":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "_next_color":
 { Args: { "fam": string }; Returns: Database["public"]['Enums']["member_color"]
                            },
 "_open_invite":
 { Args: { "lock"?: boolean,"token": string }; Returns: {
-              "created_at": string,
+              "code": string | null,
+"created_at": string,
 "created_by": string,
 "expires_at": string,
 "family_id": string,
 "id": string,
 "member_id": string | null,
+"revoked_at": string | null,
+"revoked_by": string | null,
+"shared": boolean,
 "source": string,
+"token": string | null,
 "token_hash": string,
 "used_at": string | null,
 "used_by": string | null
@@ -1464,6 +1486,9 @@ isOneToOne: false
                            },
 "_slots_range":
 { Args: { "edge": string,"slots": (string)[],"t": Json }; Returns: string
+                           },
+"_take_founders_place":
+{ Args: { "fam": string }; Returns: number
                            },
 "_token_hash":
 { Args: { "token": string }; Returns: string
@@ -1546,6 +1571,9 @@ isOneToOne: false
 "checkin_unsubscribe":
 { Args: { "p_token": string }; Returns: string
                            },
+"choose_plan":
+{ Args: { "p_track": string }; Returns: Json
+                           },
 "claim_home_time_zone":
 { Args: { "tz": string }; Returns: undefined
                            },
@@ -1558,6 +1586,9 @@ isOneToOne: false
 "create_survey_instance":
 { Args: { "p_family": string,"p_now": string,"p_sets": Json,"p_snapshot": Json,"p_source": string }; Returns: string
                            },
+"current_invite":
+{ Args: { "for_member"?: string }; Returns: Json
+                           },
 "delete_family":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1569,6 +1600,11 @@ isOneToOne: false
                            },
 "expire_survey_instances":
 { Args: { "p_now": string }; Returns: number
+                           },
+"family_assistants":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "assistant": string,"member_id": string
+            }[]
                            },
 "family_quiet_hours":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1602,6 +1638,9 @@ isOneToOne: false
                            },
 "leave_founders_circle":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"lookup_invite":
+{ Args: { "code": string }; Returns: Json
                            },
 "make_owner":
 { Args: { "member_id": string }; Returns: undefined
@@ -1691,6 +1730,9 @@ isOneToOne: false
                            },
 "request_source":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"revoke_invite":
+{ Args: { "for_member"?: string }; Returns: undefined
                            },
 "save_checkin_answer":
 { Args: { "p_instance": string,"p_question": string,"p_value": Json }; Returns: undefined

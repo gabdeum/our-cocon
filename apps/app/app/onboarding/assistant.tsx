@@ -1,6 +1,6 @@
-import { PassThroughStep } from '../../components/onboarding/PassThroughStep';
+import { AssistantStep } from '../../components/onboarding/AssistantStep';
 
-/** /onboarding/assistant (spec 084): moves on until its own spec (086–088) builds the step. */
+/** /onboarding/assistant (spec 087): the create path's optional Assistant step. */
 export default function Route() {
-  return <PassThroughStep step="assistant" />;
+  return <AssistantStep />;
 }

@@ -204,6 +204,15 @@ export function gateRedirect(
 }
 
 /**
+ * Whether the gate hides the screen with the plain page: while a redirect is on its way, and while the
+ * family loads on an app page (signing in opens Home first; its empty tabs would flash before a
+ * newcomer is sent to onboarding). Public pages (Welcome, Join, shared links) stay visible.
+ */
+export function gateCovers(status: SessionState['status'], segments: readonly string[], target: string | null): boolean {
+  return target !== null || (status === 'loading' && !PUBLIC.has(segments[0] ?? ''));
+}
+
+/**
  * The page on screen as a path with its query ("/calendar/<id>?date=2026-11-12"): `params` are
  * Expo Router's global search params, which also hold the route's own segments ([id]), left out here.
  */

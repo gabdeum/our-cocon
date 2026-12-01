@@ -53,6 +53,38 @@ export const InviteStatus = z.discriminatedUnion('status', [
 ]);
 export type InviteStatus = z.infer<typeof InviteStatus>;
 
+/** Spec 086: a 6-digit invite code, as typed (lookup_invite). */
+export const InviteCode = z.string().regex(/^\d{6}$/);
+
+/**
+ * What current_invite returns: the family's open invite (or a managed member's), made when there was
+ * none. `renewed`: an earlier one had expired or been stopped.
+ */
+export const InviteLink = z.object({
+  token: InviteToken,
+  code: InviteCode,
+  expires_at: z.string(),
+  created: z.boolean(),
+  renewed: z.boolean(),
+});
+export type InviteLink = z.infer<typeof InviteLink>;
+
+/** What lookup_invite returns (spec 086 FR-005): the invite card and its token, or why not. */
+export const InviteLookup = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('found'),
+    token: InviteToken,
+    family_name: z.string(),
+    inviter_name: z.string(),
+    member_name: z.string().optional(),
+    members: z.array(InviteMember).default([]),
+  }),
+  z.object({ status: z.literal('expired'), inviter_name: z.string().optional() }),
+  z.object({ status: z.literal('not_found') }),
+  z.object({ status: z.literal('rate_limited') }),
+]);
+export type InviteLookup = z.infer<typeof InviteLookup>;
+
 /** Spec 084 FR-004, FR-005: names typed during onboarding (the database allows up to 40 and 60). */
 export const OnboardingName = z.string().trim().min(1).max(30);
 export const OnboardingFamilyName = z.string().trim().max(30);
@@ -106,6 +138,8 @@ export const FamilyError = z.enum([
   'founders_full',
   'founders_not_yet',
   'not_a_founder',
+  // Spec 088: the Plan step is the owner's, while onboarding.
+  'not_onboarding',
 ]);
 export type FamilyError = z.infer<typeof FamilyError>;
 

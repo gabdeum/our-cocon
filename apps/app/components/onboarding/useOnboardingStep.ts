@@ -6,10 +6,11 @@ import type { SettingsChoice } from './DeviceSettings';
 
 /**
  * What this app run knows about the person's onboarding, for its events (spec 084 Tracking): whether
- * they came from an invite link, and when they started. Lost on reload; the events then count from
+ * they came from an invite link, when they started, and whether the Assistant step connected one
+ * (spec 087, for `onboarding_completed`). Lost on reload; the events then count from
  * the member's join time instead.
  */
-export const onboardingRun = { fromLink: false, startedAt: null as number | null };
+export const onboardingRun = { fromLink: false, startedAt: null as number | null, assistantConnected: false };
 
 /**
  * Spec 085: the Settings step's detection and what was picked since, so a trip to Language and back
@@ -21,6 +22,7 @@ export const settingsDraft: { found: DeviceDefaults | null; choice: SettingsChoi
 export function startOnboardingRun(fromLink: boolean) {
   onboardingRun.startedAt = fromLink ? (onboardingRun.startedAt ?? Date.now()) : Date.now();
   onboardingRun.fromLink = fromLink;
+  onboardingRun.assistantConnected = false;
   Object.assign(settingsDraft, { found: null, choice: null, sent: false });
 }
 

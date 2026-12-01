@@ -52,16 +52,57 @@ it('lists members in join order with their role', () => {
   expect(screen.getAllByText('G').length).toBeGreaterThan(0);
 });
 
-describe('Invite someone (US2)', () => {
-  it('shares a new link and tracks it', async () => {
-    const { api, tracker, shareDeps } = setup();
+describe('Invite someone (US2; spec 086)', () => {
+  it('shows the family invite in a sheet: QR code, code, how long it works', async () => {
+    const { api, tracker } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Invite someone' }));
     await flush();
-    expect(api.createInvite).toHaveBeenCalled();
-    expect(shareDeps.share).toHaveBeenCalledWith({ message: expect.stringContaining(`Join The Demanges on Our Cocon: `) });
-    expect(tracker.track).toHaveBeenCalledWith('invite_sent', {});
+    expect(api.currentInvite).toHaveBeenCalledWith(undefined);
+    expect(screen.getByRole('img', { name: 'QR code to scan in person' })).toBeTruthy();
+    expect(screen.getByText('482 917')).toBeTruthy();
+    expect(screen.getByText(/^Works for 24 hours · /)).toBeTruthy();
+    expect(tracker.track).toHaveBeenCalledWith('invite_created', { source: 'settings', auto_renewed: false });
     // Spec 030 SC-001.
     await expectAccessible();
+  });
+
+  it('sends it through the share sheet and tracks it', async () => {
+    const { tracker, shareDeps } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Invite someone' }));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Send invite' }));
+    await flush();
+    expect(shareDeps.share).toHaveBeenCalledWith({ message: `Join The Demanges on Our Cocon: ${window.location.origin}/join/${'a'.repeat(43)}` });
+    expect(tracker.track).toHaveBeenCalledWith('invite_shared', { method: 'share_sheet', source: 'settings' });
+  });
+
+  it('copies the link (FR-007)', async () => {
+    const { tracker, shareDeps } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Invite someone' }));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    await flush();
+    expect(shareDeps.copy).toHaveBeenCalledWith(`${window.location.origin}/join/${'a'.repeat(43)}`);
+    expect(screen.getByText('Link copied')).toBeTruthy();
+    expect(tracker.track).toHaveBeenCalledWith('invite_shared', { method: 'copy_link', source: 'settings' });
+  });
+
+  it('stops the invite (FR-002)', async () => {
+    const { api } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Invite someone' }));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop this invite' }));
+    await flush();
+    expect(api.revokeInvite).toHaveBeenCalledWith(undefined);
+    expect(screen.getByText('Invite stopped. That code and link no longer work.')).toBeTruthy();
+    expect(screen.queryByText('482 917')).toBeNull();
+  });
+
+  it('opening it again makes nothing new, so nothing is tracked', async () => {
+    const { tracker } = setup({}, fakeApi({ currentInvite: vi.fn().mockResolvedValue({ ok: true, data: { token: 'a'.repeat(43), code: '482917', expires_at: 'x', created: false, renewed: false } }) }));
+    fireEvent.click(screen.getByRole('button', { name: 'Invite someone' }));
+    await flush();
+    expect(tracker.track).not.toHaveBeenCalled();
   });
 
   it('is there for every member, not just the owner', () => {
@@ -73,6 +114,8 @@ describe('Invite someone (US2)', () => {
     const copy = vi.fn();
     setup({ shareDeps: { share: vi.fn().mockRejectedValue(new Error('unsupported')), copy } });
     fireEvent.click(screen.getByRole('button', { name: 'Invite someone' }));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Send invite' }));
     await flush();
     expect(copy).toHaveBeenCalled();
     expect(screen.getByText('Invite link copied. Send it to them by message.')).toBeTruthy();
@@ -202,12 +245,12 @@ describe('Family name (032-later L187)', () => {
 
 describe('when something fails', () => {
   it('says an invite could not be created, or that there were too many', async () => {
-    setup({}, fakeApi({ createInvite: vi.fn().mockResolvedValue({ ok: false, error: 'failed' }) }));
+    setup({}, fakeApi({ currentInvite: vi.fn().mockResolvedValue({ ok: false, error: 'failed' }) }));
     fireEvent.click(screen.getByRole('button', { name: 'Invite someone' }));
     await flush();
     expect(screen.getByText("Couldn't create an invite. Try again.")).toBeTruthy();
     cleanup();
-    setup({}, fakeApi({ createInvite: vi.fn().mockResolvedValue({ ok: false, error: 'rate_limited' }) }));
+    setup({}, fakeApi({ currentInvite: vi.fn().mockResolvedValue({ ok: false, error: 'rate_limited' }) }));
     fireEvent.click(screen.getByRole('button', { name: 'Invite someone' }));
     await flush();
     expect(screen.getByText('Too many tries. Wait a minute, then try again.')).toBeTruthy();
@@ -242,7 +285,7 @@ describe('Offline (spec 004)', () => {
     const invite = screen.getByRole('button', { name: 'Invite someone' });
     expect(invite.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(invite);
-    expect(api.createInvite).not.toHaveBeenCalled();
+    expect(api.currentInvite).not.toHaveBeenCalled();
     // Member rows and "Your name" can't be opened.
     expect(screen.queryByRole('button', { name: 'Alex, Has the app, Can edit' })).toBeNull();
     expect(screen.queryByRole('link', { name: /Your name/ })).toBeNull();
@@ -290,7 +333,10 @@ describe('members without the app (spec 033)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'James, Added by Gabriel, No account' }));
     fireEvent.click(screen.getByRole('button', { name: 'Invite James' }));
     await flush();
-    expect(api.createInvite).toHaveBeenCalledWith('m-james');
+    expect(api.currentInvite).toHaveBeenCalledWith('m-james');
+    expect(screen.getByRole('heading', { name: 'Invite James' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Send invite' }));
+    await flush();
     expect(shareDeps.share).toHaveBeenCalledWith({ message: expect.stringContaining('Join The Demanges on Our Cocon as James: ') });
   });
 
