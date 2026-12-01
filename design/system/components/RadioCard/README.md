@@ -31,6 +31,8 @@ One choice of a short single-choice list, each on its own white card: "1. Which 
 | Sub-line | 13/600 ink-muted, any length ("Answer a few quick questions every 2 weeks…") |
 | Radio | last, on the right |
 
+`stacked` (cards side by side, OC-Onboarding-Wide-Plan, spec 089): the tag on its own line under the label, the radio level with the label, and each card as tall as its row.
+
 The tag is read with the label: "Up to 6 months free, 37 places left, Answer a few…".
 
 ## States
