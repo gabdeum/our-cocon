@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { Avatar, Callout, RadioCard, Text } from '@cocon/ui';
+import { Avatar, Callout, RadioCard, Text, useLayoutTier } from '@cocon/ui';
 import type { KnownAssistant } from '@cocon/schemas';
 import type { FamilyAssistant } from '../../lib/family';
 import { ASSISTANTS } from '../../lib/assistants';
@@ -68,6 +68,8 @@ export function AssistantStep() {
   const [busy, setBusy] = useState(false);
   // Set once the sheet found it, so closing the sheet then doesn't say it failed.
   const done = useRef(false);
+  // From 960 the three cards sit in a row (spec 089 FR-004).
+  const wide = useLayoutTier().tier === 'expanded';
 
   const members = state.status === 'ready' ? state.members : null;
   // Join only: create has nobody else yet, and pre-selects nothing (Q6).
@@ -127,6 +129,7 @@ export function AssistantStep() {
     <>
       <OnboardingFrame
         position={at}
+        wide="cards"
         overline={at ? (join ? strings.onboarding.lastOptional : strings.onboarding.stepOptional(at.n, at.of)) : undefined}
         onBack={() => back(join ? '/onboarding/join-settings' : '/onboarding/settings')}
         onSkip={() => skip('skip')}
@@ -136,12 +139,12 @@ export function AssistantStep() {
         secondary={{ label: t.later, onPress: () => skip('later') }}
       >
         {join ? <FamilyCallout uses={uses} /> : <Callout variant="info" icon="chat" text={t.example} />}
-        <View role="radiogroup" aria-label={t.choices} className="gap-10">
+        <View role="radiogroup" aria-label={t.choices} className={wide ? 'flex-row items-stretch gap-10' : 'gap-10'}>
           {CHOICES.map((a) => {
             const user = uses.find((u) => u.assistant === a.key);
             return (
+              <View key={a.key} className={wide ? 'min-w-0 flex-1' : undefined}>
               <RadioCard
-                key={a.key}
                 label={name(a.key)}
                 sub={user ? t.sameAs(user.name) : t.takesAMinute}
                 tile={{ letters: a.letters, tone: a.tone }}
@@ -151,6 +154,7 @@ export function AssistantStep() {
                   setFailed(false);
                 }}
               />
+              </View>
             );
           })}
         </View>

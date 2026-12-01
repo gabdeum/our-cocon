@@ -121,9 +121,10 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 | L185 | P3 | **A results screen for check-ins.** Spec 083 gives SQL views only (`checkin_results_by_question`, `checkin_text_answers`, `checkin_response_rate`), read in Studio. Build a screen or export once there are enough answers to read. | 083 | none |
 | L186 | P3 | **The admin screen's info icon.** OC-AdminCheckins draws an info circle before "Our family's answers stay out of the results."; the design system has no `info` icon, so the callout has none. | 083 | none |
 | L188 | P2 | **Tell the family when someone joins.** Spec 084 US2.2 sends spec 003's "joined" notification "if any": there is none (`notification_log.kind` has no such kind). Gabriel decides whether the creator gets a push when someone joins. | 084 | none |
-| L189 | P3 | **Medium-tier drawings for every onboarding step.** Only Join is drawn at 600–959 px (`OC-Onboarding-Medium-JoinCode`); the others follow 089 FR-003. | 084 | 089 |
+| L189 | P3 | **Medium-tier drawings for every onboarding step.** Only Join is drawn at 600–959 px (`OC-Onboarding-Medium-JoinCode`); the others follow 089 FR-003 (built: the phone frame in a centred 560 column). Draw them if the built ones look off. | 084 | none |
 | L190 | P3 | **End-to-end connect test with each assistant (087 SC-002).** The screen tests prove that a found connection (the check button or coming back to the app) opens the next step for ChatGPT, Claude and Gemini; a run through the real assistants needs live accounts for all three and an address they can reach. | 087 | none |
 | L191 | P2 | **Founders' places taken by scripted sign-ups (088 security review).** The Plan step joins the circle on a family's first day. One place per person is enforced (`founders_places.taken_by`), but many throwaway email addresses could still take places. Before launch: check Supabase Auth's sign-up and email rate limits on prod, and add an alert (or a notifier check) when more than ~10 places are taken in an hour, so places can be cleaned up by hand with the service role. A hard hourly cap was left out because it would turn real families away on launch day. | 088 | none |
+| L192 | P3 | **Onboarding edge to edge on wide web windows.** `AppFrame` caps the web app at 1200 and centres it, so past 1200 the onboarding step panel and Welcome's picture panel stop short of the window's left edge (the drawings are 1194 wide, edge to edge). Let full-screen flows (onboarding) opt out of the cap. | 089 | none |
 
 ## Changelog
 - 2026-10-19: Created. Seeded with the open items from the Needs your attention sections of 003, 004 and 006.
@@ -218,3 +219,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-11-30 (086): no tasks were Do with 086. L2 now also names the invite-code lookup (per-IP limit at the proxy).
 - 2026-12-01 (087): no tasks were Do with 087. Added L190 (end-to-end connect with the real assistants).
 - 2026-12-01 (088): no tasks were Do with 088. Added L191 (scripted sign-ups taking places). L175 now carries the Plan step's numbers ($3 a month, 30 free days, founders up to 6 months) and its reminder (FR-005).
+- 2026-12-01 (089): L189 was Do with 089: not done (design work); the medium steps are built from FR-003, Do with now none. Added L192 (onboarding edge to edge past 1200 on the web).

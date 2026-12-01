@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { RadioCard, Timeline } from '@cocon/ui';
+import { RadioCard, Timeline, useLayoutTier } from '@cocon/ui';
 import { FOUNDERS_MAX_FREE_MONTHS, FREE_TRIAL_DAYS, PLAN_PRICE_USD, TRIAL_REMINDER_DAYS_BEFORE, isFounder, type PlanChosen, type PlanTrack } from '@cocon/schemas';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
@@ -28,6 +28,8 @@ export function PlanStep() {
   const [tapped, setTapped] = useState<PlanTrack | null>(null);
   const picked: PlanTrack = tapped ?? (founder ? 'founders' : 'standard');
   const [busy, setBusy] = useState(false);
+  // From 960 the timeline reads across and the two choices sit side by side (spec 089 FR-004).
+  const wide = useLayoutTier().tier === 'expanded';
   // Saved once: a retry after the next step failed to open only moves on (no second save or events).
   const saved = useRef<PlanChosen | null>(null);
 
@@ -92,15 +94,19 @@ export function PlanStep() {
   return (
     <OnboardingFrame
       position={position('plan')}
+      wide="wide"
       onBack={() => back('/onboarding/assistant')}
       title={t.title}
       lead={t.lead}
       main={{ label: founders ? t.joinFounders : t.startStandard, onPress: () => void choose(), busy: busy || places === undefined }}
     >
-      <Timeline items={rows} label={t.timeline} />
-      <View role="radiogroup" aria-label={t.choices} className="gap-10">
+      <Timeline items={rows} label={t.timeline} row={wide} />
+      <View role="radiogroup" aria-label={t.choices} className={wide ? 'flex-row items-stretch gap-10' : 'gap-10'}>
+        <View className={wide ? 'min-w-0 flex-1' : undefined}>
         <RadioCard label={t.standard} sub={t.standardSub} size="lg" selected={track === 'standard'} onPress={() => setTapped('standard')} />
+        </View>
         {offered ? (
+          <View className={wide ? 'min-w-0 flex-1' : undefined}>
           <RadioCard
             label={t.founders(FOUNDERS_MAX_FREE_MONTHS)}
             tag={founder || places == null ? undefined : t.placesLeft(places)}
@@ -109,6 +115,7 @@ export function PlanStep() {
             selected={founders}
             onPress={() => setTapped('founders')}
           />
+          </View>
         ) : null}
       </View>
     </OnboardingFrame>

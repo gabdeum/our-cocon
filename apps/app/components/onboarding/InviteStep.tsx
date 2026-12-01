@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text } from '@cocon/ui';
+import { Text, useLayoutTier } from '@cocon/ui';
 import type { InviteLink } from '@cocon/schemas';
 import { copyInvite, shareInvite, type ShareDeps } from '../../lib/invite';
 import { systemShare } from '../../lib/system-share';
@@ -29,6 +29,7 @@ export function InviteStep({ shareDeps = systemShare }: { shareDeps?: ShareDeps 
 
   // Bumped by "Try again" to ask once more.
   const [attempt, setAttempt] = useState(0);
+  const wide = useLayoutTier().tier === 'expanded';
 
   useEffect(() => {
     let live = true;
@@ -79,13 +80,14 @@ export function InviteStep({ shareDeps = systemShare }: { shareDeps?: ShareDeps 
   return (
     <OnboardingFrame
       position={position('invite')}
+      wide="cards"
       onBack={() => back('/onboarding/plan')}
       title={t.title}
       lead={t.lead(family)}
       main={{ label: failed ? t.retry : t.send, icon: failed ? undefined : 'share', onPress: () => void send(), busy: loading }}
       secondary={{ label: t.done, onPress: () => void done() }}
     >
-      {link ? <InviteCard link={link} onCopy={() => void copy()} /> : null}
+      {link ? <InviteCard link={link} wide={wide} onCopy={() => void copy()} /> : null}
       {failed ? (
         <Text role="alert" size={14} weight="700" color="warn">
           {t.failed}

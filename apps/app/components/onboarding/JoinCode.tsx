@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { AvatarStack, CodeInput, Tag, Text } from '@cocon/ui';
+import { AvatarStack, CodeInput, Tag, Text, useLayoutTier } from '@cocon/ui';
 import { InviteToken, type InviteStatus } from '@cocon/schemas';
 import { firstName, tokenFromLink } from '../../lib/onboarding';
 import type { FamilyApi } from '../../lib/family';
@@ -108,19 +108,21 @@ export function JoinCode({ initialToken, position, api, onBack, onLookup, onJoin
     if (error) setWarning(error);
   }
 
+  const { tier } = useLayoutTier();
   const invite = found?.invite ?? null;
   const members = invite?.members ?? [];
   return (
     <OnboardingFrame
       position={position}
-      noOverline
+      // The phone shows only the bar; from 600 "Step 1 of 4" is drawn (OC-Onboarding-Medium/Wide-JoinCode).
+      noOverline={tier === 'compact'}
       onBack={onBack}
       title={t.title}
       lead={t.lead}
       main={{ label: invite ? t.join(invite.family_name) : t.title, onPress: () => void join(), busy, inactive: !invite }}
       note={invite ? undefined : t.noCode}
     >
-      <CodeInput label={t.codeLabel} value={digits} onChange={typed} onPaste={pasted} digitLabel={t.digit} hint={t.hint} warning={warning} />
+      <CodeInput label={t.codeLabel} value={digits} onChange={typed} onPaste={pasted} digitLabel={t.digit} hint={t.hint} warning={warning} tall={tier !== 'compact'} />
       {invite ? (
         <View className="gap-12 rounded-2xl bg-surface-soft p-18" aria-live="polite">
           <Tag label={`✓ ${t.found}`} tone="sage" />

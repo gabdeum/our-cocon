@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { BottomSheet, Card, ListGroup, ListRow, Overline, RadioCard, SegmentedSettingRow, Tag, Text } from '@cocon/ui';
+import { BottomSheet, Card, ListGroup, ListRow, Overline, RadioCard, SegmentedSettingRow, Tag, Text, useLayoutTier } from '@cocon/ui';
 import type { StoreProfile, UnitSystem } from '@cocon/schemas';
 import type { TimeFormat, WeekStart } from '../../lib/device-defaults';
 import type { OnboardingKind } from '../../lib/onboarding';
@@ -64,11 +64,12 @@ export function DeviceSettings({ kind, position, initial, fromPhone, languageNam
     if (!ok) setFailed(true);
   }
 
+  const wide = useLayoutTier().tier === 'expanded';
   const weekDay = (w: WeekStart) => (w === 'monday' ? t.monday : t.sunday);
   const shop = (p: StoreProfile) => (p === 'eu' ? t.eu : t.us);
 
   return (
-    <OnboardingFrame position={position} onBack={onBack} title={kind === 'join' ? t.joinTitle : t.title} main={{ label: t.looksGood, onPress: () => void submit(), busy }}>
+    <OnboardingFrame position={position} wide="wide" onBack={onBack} title={kind === 'join' ? t.joinTitle : t.title} main={{ label: t.looksGood, onPress: () => void submit(), busy }}>
       {fromPhone ? (
         <View className="gap-6">
           <Tag label={`✓ ${t.fromPhone}`} className="self-start" />
@@ -78,6 +79,9 @@ export function DeviceSettings({ kind, position, initial, fromPhone, languageNam
         </View>
       ) : null}
 
+      {/* From 960 the two groups sit side by side (spec 089 FR-004). */}
+      <View className={wide ? 'flex-row items-start gap-16' : 'gap-16'}>
+      <View className={wide ? 'min-w-0 flex-1' : undefined}>
       <ListGroup title={t.justForYou} inset>
         <ListRow flush title={t.language} trailing={{ kind: 'chevron', text: languageName }} onPress={() => setSheet('language')} />
         <SegmentedSettingRow<TimeFormat>
@@ -102,7 +106,9 @@ export function DeviceSettings({ kind, position, initial, fromPhone, languageNam
         />
         <ListRow flush last title={t.weekStart} trailing={{ kind: 'chevron', text: weekDay(choice.weekStart) }} onPress={() => setSheet('weekStart')} />
       </ListGroup>
+      </View>
 
+      <View className={wide ? 'min-w-0 flex-1' : undefined}>
       {shared ? (
         <View className="gap-6">
           <Overline>{t.sharedBy(shared.familyName)}</Overline>
@@ -120,6 +126,8 @@ export function DeviceSettings({ kind, position, initial, fromPhone, languageNam
           <ListRow flush last title={t.shop} sub={t.shopHint} trailing={{ kind: 'chevron', text: shop(choice.storeProfile) }} onPress={() => setSheet('shop')} />
         </ListGroup>
       )}
+      </View>
+      </View>
 
       {failed ? (
         <Text role="alert" size={14} weight="700" color="warn">
