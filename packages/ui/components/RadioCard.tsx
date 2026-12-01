@@ -24,6 +24,11 @@ export interface RadioCardProps {
   size?: 'md' | 'lg';
   /** A honey tag after the label, wrapping under it when narrow: "37 places left" (spec 088). */
   tag?: string;
+  /**
+   * Cards side by side (OC-Onboarding-Wide-Plan, spec 089): the tag on its own line under the label,
+   * the radio level with the label, and the card as tall as its cell, so a row of cards lines up.
+   */
+  stacked?: boolean;
   selected: boolean;
   onPress: () => void;
 }
@@ -32,14 +37,19 @@ export interface RadioCardProps {
  * One choice of a single-choice list, on its own white card (RadioCard README; OC-ScaleIng's
  * "1. Which ingredient?"). Wrap the cards in a `role="radiogroup"` view with a label.
  */
-export function RadioCard({ label, value, sub, tile, size = 'md', tag, selected, onPress }: RadioCardProps) {
+export function RadioCard({ label, value, sub, tile, size = 'md', tag, stacked = false, selected, onPress }: RadioCardProps) {
   const big = tile !== undefined || size === 'lg';
   const name = (
     <Text size={big ? 17 : 16} weight={big ? '900' : selected ? '800' : '700'}>
       {label}
     </Text>
   );
-  const title = tag ? (
+  const title = stacked && tag ? (
+    <View className="gap-8">
+      {name}
+      <Tag label={tag} tone="honey" />
+    </View>
+  ) : tag ? (
     <View className="flex-row flex-wrap items-center gap-8">
       {name}
       <Tag label={tag} tone="honey" />
@@ -54,7 +64,8 @@ export function RadioCard({ label, value, sub, tile, size = 'md', tag, selected,
       aria-label={[label, tag, value, sub].filter(Boolean).join(', ')}
       onPress={onPress}
       className={cn(
-        'flex-row items-center gap-12 border-2 bg-surface-card px-14 active:bg-surface-soft',
+        'flex-row gap-12 border-2 bg-surface-card px-14 active:bg-surface-soft',
+        stacked ? 'flex-1 items-start' : 'items-center',
         big ? 'min-h-[64px] rounded-xl py-10' : 'min-h-[52px] rounded-lg py-8',
         selected ? 'border-olive' : 'border-transparent',
         focusRing,

@@ -48,6 +48,17 @@ describe('RadioCard', () => {
   });
 });
 
+describe('RadioCard stacked (spec 089)', () => {
+  it('puts the tag on its own line under the label, still read with it', () => {
+    render(<RadioCard label="Up to 6 months free" tag="37 places left" sub="Answer a few quick questions." size="lg" stacked selected={false} onPress={() => {}} />);
+    const card = screen.getByRole('radio', { name: 'Up to 6 months free, 37 places left, Answer a few quick questions.' });
+    const tag = screen.getByText('37 places left');
+    // The label and the tag are siblings in a column, not in the label's wrapping row.
+    expect(tag.parentElement?.parentElement).toBe(screen.getByText('Up to 6 months free').parentElement);
+    expect(card.contains(tag)).toBe(true);
+  });
+});
+
 describe('ResultTile', () => {
   it('reads as one phrase', () => {
     render(<ResultTile value="1¼" label="cups" main />);
