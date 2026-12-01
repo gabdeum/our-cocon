@@ -7,7 +7,7 @@ import { AboutYou } from './AboutYou';
 import { DeviceSettings, type SettingsChoice } from './DeviceSettings';
 import { JoinCode } from './JoinCode';
 import { JoinDone } from './JoinDone';
-import { OnboardingNav, OnboardingPanel } from './OnboardingFrame';
+import { OnboardingFrame, OnboardingNav, OnboardingPanel } from './OnboardingFrame';
 import { Welcome } from './Welcome';
 import { expectAccessible } from '../../test/axe';
 
@@ -47,8 +47,10 @@ describe('expanded, from 960 (US1)', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Name your Cocon, done. Go to step 2 of 6' }));
     expect(go).toHaveBeenCalledWith(1);
     expect(within(panel).queryByRole('button', { name: /Settings/ })).toBeNull();
-    // Back is the round button above the step; the main button sits under the content.
+    // Back sits in the button row under the content, as on the phone.
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+    // The step's column is the same width on every step (Gabriel, 2026-12-01).
+    expect(screen.getByTestId('onboarding-column').style.maxWidth).toBe('760px');
     expect(screen.getByText('Just for you')).toBeTruthy();
     expect(screen.getByText('For the whole family')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Looks good' })).toBeTruthy();
@@ -69,6 +71,15 @@ describe('expanded, from 960 (US1)', () => {
     const button = within(panel).getByRole('button', { name: 'Language: English. Change language' });
     fireEvent.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('keeps the same column on a form step, and puts Skip beside the overline', () => {
+    render(<AboutYou {...aboutYou} />);
+    expect(screen.getByTestId('onboarding-column').style.maxWidth).toBe('760px');
+    cleanup();
+    render(<OnboardingFrame position={{ n: 4, of: 6 }} overline="Step 4 of 6 · Optional" onSkip={vi.fn()} title="Bring your AI assistant" main={{ label: 'Connect', onPress: vi.fn() }} />);
+    const overline = screen.getByText('Step 4 of 6 · Optional');
+    expect(overline.parentElement?.textContent).toBe('Step 4 of 6 · OptionalSkip');
   });
 
   it('reads "Join a Cocon" on the code step, before the family is known', () => {

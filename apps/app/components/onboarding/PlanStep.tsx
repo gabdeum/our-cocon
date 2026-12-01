@@ -94,7 +94,6 @@ export function PlanStep() {
   return (
     <OnboardingFrame
       position={position('plan')}
-      wide="wide"
       onBack={() => back('/onboarding/assistant')}
       title={t.title}
       lead={t.lead}

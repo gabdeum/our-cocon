@@ -251,7 +251,6 @@ export const theme = {
     "buttonPair": 420,
     "onboardingPanel": 380,
     "onboardingForm": 620,
-    "onboardingCards": 640,
     "onboardingWide": 760,
     "onboardingButton": 240,
     "onboardingEdge": 40,

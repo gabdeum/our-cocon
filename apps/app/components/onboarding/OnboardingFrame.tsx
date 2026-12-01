@@ -1,7 +1,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type HostInstance } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { BottomSheet, Button, Icon, IconButton, Link, Logo, QuestionProgress, Text, cn, theme, useLayoutTier } from '@cocon/ui';
+import { BottomSheet, Button, Icon, Link, Logo, QuestionProgress, Text, cn, theme, useLayoutTier } from '@cocon/ui';
 import { LanguageChoices, type LanguageSettingsProps } from '../settings/LanguageSettings';
 import { JOIN_STEPS } from '../../lib/onboarding';
 import { strings } from '../../strings';
@@ -37,8 +37,6 @@ export interface OnboardingFrameProps {
   secondary?: { label: string; onPress: () => void };
   /** A line under the main button that isn't an action (Join's "No code? …"). */
   note?: string;
-  /** The step's column from 960 wide (spec 089 FR-004): 620 for forms, 640 for Assistant and Invite, 760 with two-column groups. */
-  wide?: 'form' | 'cards' | 'wide';
 }
 
 /**
@@ -128,12 +126,12 @@ function PhoneFrame(props: OnboardingFrameProps & { medium: boolean }) {
 
 /**
  * Expanded (FR-004, OC-Onboarding-Wide-*): the step panel (380, `surface-soft`) stays put on the left;
- * the right panel scrolls, with the step in a centred column, the round back button and Skip on
- * top, title 32, and the buttons under the content, left-aligned (main at least 240).
+ * the right panel scrolls, with the step in a centred column of the same width on every step
+ * (Gabriel, 2026-12-01), Skip beside the overline, title 32, and the buttons under the content,
+ * left-aligned: Back as on the phone, then the main button (at least 240), then the text button.
  */
 function WideFrame(props: OnboardingFrameProps) {
-  const { position, onBack, onSkip, title, lead, children, main, secondary, note, wide = 'form' } = props;
-  const maxWidth = wide === 'wide' ? theme.layout.onboardingWide : wide === 'cards' ? theme.layout.onboardingCards : theme.layout.onboardingForm;
+  const { position, onBack, onSkip, title, lead, children, main, secondary, note } = props;
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
   const over = overlineFor(props);
   return (
@@ -145,18 +143,18 @@ function WideFrame(props: OnboardingFrameProps) {
         contentContainerClassName="items-center"
         contentContainerStyle={{ paddingHorizontal: theme.layout.onboardingStepPad, paddingTop: insets.top + theme.layout.onboardingEdge, paddingBottom: insets.bottom + theme.layout.onboardingEdge }}
       >
-        <View testID="onboarding-column" className="w-full gap-20" style={{ maxWidth }}>
-          {onBack || onSkip ? (
-            <View className="flex-row items-center justify-between">
-              {onBack ? <IconButton icon="back" label={t.back} variant="card" onPress={onBack} /> : <View />}
-              {onSkip ? <Link label={t.skip} onPress={onSkip} /> : null}
-            </View>
-          ) : null}
+        {/* One width on every step, whatever its content, narrower only when the window is. */}
+        <View testID="onboarding-column" className="gap-20" style={{ width: '100%', maxWidth: theme.layout.onboardingWide }}>
           <View className="gap-8">
-            {over ? (
-              <Text size={13} weight="900" color="ink-muted" uppercase>
-                {over}
-              </Text>
+            {over || onSkip ? (
+              <View className="flex-row flex-wrap items-center gap-12">
+                {over ? (
+                  <Text size={13} weight="900" color="ink-muted" uppercase>
+                    {over}
+                  </Text>
+                ) : null}
+                {onSkip ? <Link label={t.skip} onPress={onSkip} /> : null}
+              </View>
             ) : null}
             <Text variant="displayXl" role="heading" aria-level={1}>
               {title}
@@ -168,11 +166,12 @@ function WideFrame(props: OnboardingFrameProps) {
             ) : null}
           </View>
           {children}
-          <View className="mt-8 flex-row flex-wrap items-center gap-20">
+          <View className="mt-8 flex-row flex-wrap items-center gap-10">
+            {onBack ? <Button label={t.back} variant="soft" onPress={onBack} /> : null}
             <View style={{ minWidth: theme.layout.onboardingButton }}>
               <Button label={main.label} variant="ink" block icon={main.icon} busy={main.busy} busyLabel={t.saving} inactive={main.inactive} onPress={main.onPress} />
             </View>
-            {secondary ? <Link label={secondary.label} onPress={secondary.onPress} /> : null}
+            {secondary ? <Link label={secondary.label} className="ml-10" onPress={secondary.onPress} /> : null}
           </View>
           {note ? (
             <Text size={15} weight="700" color="ink-muted">

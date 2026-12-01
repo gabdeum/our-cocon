@@ -129,7 +129,6 @@ export function AssistantStep() {
     <>
       <OnboardingFrame
         position={at}
-        wide="cards"
         overline={at ? (join ? strings.onboarding.lastOptional : strings.onboarding.stepOptional(at.n, at.of)) : undefined}
         onBack={() => back(join ? '/onboarding/join-settings' : '/onboarding/settings')}
         onSkip={() => skip('skip')}

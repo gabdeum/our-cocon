@@ -80,7 +80,6 @@ export function InviteStep({ shareDeps = systemShare }: { shareDeps?: ShareDeps 
   return (
     <OnboardingFrame
       position={position('invite')}
-      wide="cards"
       onBack={() => back('/onboarding/plan')}
       title={t.title}
       lead={t.lead(family)}

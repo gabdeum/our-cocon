@@ -69,7 +69,7 @@ export function DeviceSettings({ kind, position, initial, fromPhone, languageNam
   const shop = (p: StoreProfile) => (p === 'eu' ? t.eu : t.us);
 
   return (
-    <OnboardingFrame position={position} wide="wide" onBack={onBack} title={kind === 'join' ? t.joinTitle : t.title} main={{ label: t.looksGood, onPress: () => void submit(), busy }}>
+    <OnboardingFrame position={position} onBack={onBack} title={kind === 'join' ? t.joinTitle : t.title} main={{ label: t.looksGood, onPress: () => void submit(), busy }}>
       {fromPhone ? (
         <View className="gap-6">
           <Tag label={`✓ ${t.fromPhone}`} className="self-start" />

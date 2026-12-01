@@ -42,7 +42,7 @@ export function NameCocon({ position, initialFamily, displayName, onBack, onSubm
   }
 
   return (
-    <OnboardingFrame position={position} wide="wide" onBack={onBack} title={t.title} lead={t.lead} main={{ label: t.create(cocon), onPress: () => void submit(), busy }}>
+    <OnboardingFrame position={position} onBack={onBack} title={t.title} lead={t.lead} main={{ label: t.create(cocon), onPress: () => void submit(), busy }}>
       <View className={wide ? 'flex-row items-start gap-24' : 'gap-16'}>
       <View className={wide ? 'min-w-0 flex-1' : undefined}>
       <TextField
