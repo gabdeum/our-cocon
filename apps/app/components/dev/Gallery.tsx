@@ -799,7 +799,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <RadioCard label="1 month free" sub="The standard start" size="lg" selected={pick === 'standard'} onPress={() => setPick('standard')} />
           <RadioCard
             label="Up to 6 months free"
-            tag="37 of 100 places left"
+            tag="37 places left"
             sub="Answer a few quick questions every 2 weeks about how your family uses the app. Each check-in adds a free month, up to 6."
             size="lg"
             selected={pick === 'founders'}
@@ -1187,7 +1187,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           visible={displaySheet}
           onClose={() => setDisplaySheet(false)}
           titleSize="display"
-          eyebrow={<Tag label="37 of 100 places left" tone="honey" />}
+          eyebrow={<Tag label="37 places left" tone="honey" />}
           title="Join the Founders' circle"
           lead="Help shape Cocon for families like yours, and stay free for longer."
           closeLabel="Close"

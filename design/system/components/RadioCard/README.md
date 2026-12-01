@@ -27,11 +27,11 @@ One choice of a short single-choice list, each on its own white card: "1. Which 
 | Part | Spec |
 | --- | --- |
 | Card | as with a tile: white, radius 22, min 64 tall, padding 10 14 |
-| Label | 17/900 ink; an optional honey `Tag` after it ("37 of 100 places left"), wrapping under it when narrow |
+| Label | 17/900 ink; an optional honey `Tag` after it ("37 places left"), wrapping under it when narrow |
 | Sub-line | 13/600 ink-muted, any length ("Answer a few quick questions every 2 weeks…") |
 | Radio | last, on the right |
 
-The tag is read with the label: "Up to 6 months free, 37 of 100 places left, Answer a few…".
+The tag is read with the label: "Up to 6 months free, 37 places left, Answer a few…".
 
 ## States
 

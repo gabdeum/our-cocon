@@ -214,6 +214,7 @@ export const fr: Strings = {
       standard: '1 mois gratuit',
       standardSub: 'Le départ classique',
       founders: (months: number) => `Jusqu’à ${months} mois gratuits`,
+      placesLeft: (n: number) => (n < 2 ? `${n} place restante` : `${n} places restantes`),
       foundersSub: (months: number) => `Répondez à quelques questions rapides toutes les 2 semaines sur la façon dont votre famille utilise l’app. Chaque point ajoute un mois gratuit, jusqu’à ${months}.`,
       startStandard: 'Commencer mon mois gratuit',
       joinFounders: 'Rejoindre le Cercle des fondateurs',

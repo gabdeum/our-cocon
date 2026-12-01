@@ -214,6 +214,7 @@ export const es: Strings = {
       standard: '1 mes gratis',
       standardSub: 'El comienzo estándar',
       founders: (months: number) => `Hasta ${months} meses gratis`,
+      placesLeft: (n: number) => (n === 1 ? 'Queda 1 plaza' : `Quedan ${n} plazas`),
       foundersSub: (months: number) => `Responde unas preguntas rápidas cada 2 semanas sobre cómo usa la app tu familia. Cada consulta añade un mes gratis, hasta ${months}.`,
       startStandard: 'Empezar mi mes gratis',
       joinFounders: 'Unirme al Círculo de fundadores',

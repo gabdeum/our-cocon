@@ -61,7 +61,7 @@ describe('PlanStep (spec 088)', () => {
     await flush();
     const founders = card('Up to 6 months free');
     expect(founders.getAttribute('aria-label')).toBe(
-      'Up to 6 months free, 37 of 100 places left, Answer a few quick questions every 2 weeks about how your family uses the app. Each check-in adds a free month, up to 6.',
+      'Up to 6 months free, 37 places left, Answer a few quick questions every 2 weeks about how your family uses the app. Each check-in adds a free month, up to 6.',
     );
     fireEvent.click(founders);
     expect(rows()[1]).toBe('Every 2 weeksWe send you a quick survey. Each one you answer adds a free month, up to 6.');

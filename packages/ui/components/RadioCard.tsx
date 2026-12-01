@@ -22,7 +22,7 @@ export interface RadioCardProps {
    * 22, label 17/900, radio on the right. A tile always makes it `lg`.
    */
   size?: 'md' | 'lg';
-  /** A honey tag after the label, wrapping under it when narrow: "37 of 100 places left" (spec 088). */
+  /** A honey tag after the label, wrapping under it when narrow: "37 places left" (spec 088). */
   tag?: string;
   selected: boolean;
   onPress: () => void;

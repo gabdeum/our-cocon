@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { RadioCard, Timeline } from '@cocon/ui';
-import { FOUNDERS_CAP, FOUNDERS_MAX_FREE_MONTHS, FREE_TRIAL_DAYS, PLAN_PRICE_USD, TRIAL_REMINDER_DAYS_BEFORE, isFounder, type PlanChosen, type PlanTrack } from '@cocon/schemas';
+import { FOUNDERS_MAX_FREE_MONTHS, FREE_TRIAL_DAYS, PLAN_PRICE_USD, TRIAL_REMINDER_DAYS_BEFORE, isFounder, type PlanChosen, type PlanTrack } from '@cocon/schemas';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { OnboardingFrame } from './OnboardingFrame';
@@ -103,7 +103,7 @@ export function PlanStep() {
         {offered ? (
           <RadioCard
             label={t.founders(FOUNDERS_MAX_FREE_MONTHS)}
-            tag={founder || places == null ? undefined : strings.founders.placesLeft(places, FOUNDERS_CAP)}
+            tag={founder || places == null ? undefined : t.placesLeft(places)}
             sub={t.foundersSub(FOUNDERS_MAX_FREE_MONTHS)}
             size="lg"
             selected={founders}
