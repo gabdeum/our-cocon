@@ -4,3 +4,6 @@
 
 # Not a key: a made-up uuid in the unsubscribe test, named `token` (spec 083). Renamed in a later commit.
 cf8c807817378924fcd18b1673e6da20e765b542:infra/tests/checkin-unsubscribe-function.test.ts:generic-api-key:6
+
+# Not a key: the made-up client secret Supabase's fake admin API answers with in the OAuth client test (spec 091, on its own branch; CI scans every branch). Gabriel chose to ignore it.
+56bb96748a90e9ad3e172acce6fbcf29495d0c75:scripts/oauth-client.test.ts:generic-api-key:4

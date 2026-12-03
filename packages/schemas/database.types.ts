@@ -179,6 +179,20 @@ isOneToOne: false
       referencedColumns: ["key"]
     }
                   ]
+                },"contact_attempts": {
+                  Row: {
+                    "created_at": string,"id": number,"ip": string | null,"who": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"ip"?: string | null,"who": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"ip"?: string | null,"who"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"cook_sessions": {
                   Row: {
                     "cancel_reason": string | null,"created_at": string,"created_by": string | null,"current_step": number,"family_id": string,"finished_at": string | null,"finished_by": string | null,"id": string,"last_active_at": string,"recipe_id": string,"servings": number,"source": string,"started_at": string,"started_by": string | null,"status": string,"updated_at": string,"updated_by": string | null,"variant_id": string | null
@@ -1577,6 +1591,9 @@ isOneToOne: false
 "claim_home_time_zone":
 { Args: { "tz": string }; Returns: undefined
                            },
+"contact_attempt":
+{ Args: { "p_ip"?: string,"p_who": string }; Returns: boolean
+                           },
 "create_family":
 { Args: { "display_name": string,"family_name": string,"pick"?: Database["public"]['Enums']["member_color"] }; Returns: string
                            },
@@ -1668,6 +1685,9 @@ isOneToOne: false
 { Args: { "event": Json }; Returns: Json
                            },
 "purge_cleared_groceries":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"purge_contact_attempts":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_deleted_events":

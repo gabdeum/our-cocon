@@ -288,6 +288,8 @@ ask_pem() { # ask_pem <name> <question> <PEM label> <openssl command>
 }
 
 ask resend-api-key "Resend API key (sign-in emails and alerts)"
+# Spec 090: the website's contact form gets its own key, so a flood of it can't stop sign-in emails.
+ask contact-resend-api-key "Resend API key for the website's contact form (a second key, sending access only)"
 ask_pem origin.pem "Cloudflare origin certificate" CERTIFICATE "openssl x509"
 ask_pem origin.key "Cloudflare origin private key" "PRIVATE KEY" "openssl pkey"
 
@@ -471,6 +473,21 @@ EOF
       fi
       changed=1
     fi
+    # Spec 090: the website's contact form (supabase/functions/contact), also on servers set up
+    # before: the one origin it answers (the bare domain on prod, www-staging. on staging), a
+    # random key for its address and IP hashes (made once), and its own Resend key (kept in step with the sealed one).
+    if [ "$env" = prod ]; then site="https://$COCON_DOMAIN"; else site="https://www-staging.$COCON_DOMAIN"; fi
+    resend=$(mktemp)
+    opened+=("$resend")
+    if [ $dry = 1 ]; then note "would set the contact form's origin ($site), hash key and Resend key"
+    else
+      cocon-secrets open contact-resend-api-key "$resend"
+      if [ "$(sed -n 's/^CONTACT_SITE_ORIGIN=//p' "$settings")" != "$site" ]; then set_env "$settings" CONTACT_SITE_ORIGIN "$site"; changed=1; fi
+      if ! grep -q '^CONTACT_HASH_SALT=.' "$settings"; then set_env "$settings" CONTACT_HASH_SALT "$(openssl rand -hex 32)"; changed=1; fi
+      if [ "$(sed -n 's/^CONTACT_RESEND_API_KEY=//p' "$settings")" != "$(cat "$resend")" ]; then set_env "$settings" CONTACT_RESEND_API_KEY "$(cat "$resend")"; changed=1; fi
+      [ $changed = 0 ] || note "contact form: settings updated"
+    fi
+    rm -f "$resend"
     [ $changed = 0 ] || cocon-secrets seal "$env-supabase.env" "$settings"
   fi
   rm -f "$settings"
