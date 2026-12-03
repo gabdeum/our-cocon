@@ -1,5 +1,5 @@
 ---
-updated: [DATE]
+updated: December 7, 2026
 ---
 
 ## 1. These terms
@@ -8,7 +8,7 @@ These terms are an agreement between you and Our Cocon, operated by Gabriel Dema
 
 ## 2. Your account and your Cocon
 
-You need to be [MINIMUM AGE] or over to create a Cocon. Parents and guardians can invite children and are responsible for their use. Keep your sign-in safe, and tell us if you think someone else is using it. Everyone in a Cocon can see and change its shared content, except events marked private.
+You need to be 13 or over to create a Cocon. Parents and guardians can invite children and are responsible for their use. Keep your sign-in safe, and tell us if you think someone else is using it. Everyone in a Cocon can see and change its shared content, except events marked private.
 
 ## 3. Your content
 
@@ -32,8 +32,8 @@ We work hard to keep Our Cocon running and your data safe, but we can’t promis
 
 ## 8. Ending your account
 
-You can leave or delete your Cocon at any time. We may end the service with [30] days’ notice, giving you time to export your data.
+You can leave or delete your Cocon at any time. We may end the service with 30 days’ notice, giving you time to export your data.
 
 ## 9. Changes and contact
 
-We’ll tell you before important changes to these terms apply. They are governed by the laws of [COUNTRY]. Questions? Write to [hello@ourcocon.com](mailto:hello@ourcocon.com).
+We’ll tell you before important changes to these terms apply. They are governed by the laws of the State of New York, USA. Questions? Write to [hello@ourcocon.com](mailto:hello@ourcocon.com).

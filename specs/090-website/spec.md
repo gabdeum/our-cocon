@@ -57,7 +57,7 @@
 - Send failed, or limited: "Your message didn't send. Try again, or email hello@ourcocon.com."
 
 ## Needs your attention
-- Fill the placeholders (UI doc § 1) and have Privacy and Terms reviewed by a lawyer before the prod release.
+- Placeholders filled on 2026-12-03 (Gabriel: operator name and Brooklyn address, 1 month free then $3, last updated December 7, 2026, minimum age 13, 30 days, New York law, servers in Germany). Have Privacy and Terms reviewed by a lawyer before the prod release, and move the "Last updated" date if they go live later.
 - Set `APP_STORE_URL` once the app is live (a config change and a redeploy, no code).
 - Paste the OpenAI and Google tokens when each portal gives them (docs/operations.md › Secrets gets the steps).
 - Security review: the public `contact` endpoint.

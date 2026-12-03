@@ -1,5 +1,5 @@
 ---
-updated: [DATE]
+updated: December 7, 2026
 ---
 
 ## 1. Who we are
@@ -27,7 +27,7 @@ To provide the app and its features (our contract with you), to keep it secure a
 
 Only service providers that help us run Our Cocon, under contract and only for that purpose:
 
-- Hetzner, for hosting our servers and database ([REGION]).
+- Hetzner, for hosting our servers and database (Germany).
 - Cloudflare, for domain and network security.
 - Resend, for sending emails.
 - PostHog, for counting how features are used (in the EU), without your name or what you write.
@@ -35,7 +35,7 @@ Only service providers that help us run Our Cocon, under contract and only for t
 
 ## 6. How long we keep it
 
-For as long as your account is active. Deleted recipes stay restorable for 30 days, then are removed. When you delete your account, we delete your data within [30] days, except where the law requires us to keep it longer.
+For as long as your account is active. Deleted recipes stay restorable for 30 days, then are removed. When you delete your account, we delete your data within 30 days, except where the law requires us to keep it longer.
 
 ## 7. Your rights
 
@@ -43,7 +43,7 @@ You can ask to see, correct, export or delete your data, and object to or limit 
 
 ## 8. Children
 
-Children can join a Cocon only when invited by a parent or guardian, who is responsible for their use. Assistants can only be connected by members aged [MINIMUM AGE] or over.
+Children can join a Cocon only when invited by a parent or guardian, who is responsible for their use. Assistants can only be connected by members aged 13 or over.
 
 ## 9. Changes
 
