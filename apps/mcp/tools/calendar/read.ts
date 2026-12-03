@@ -74,7 +74,7 @@ export const findFreeSlots = defineTool({
   name: 'find_free_slots',
   title: 'Find free times',
   access: 'read',
-  description: `The slots (early morning, morning, lunch, afternoon, evening) when nobody among members has anything on, for one day or up to ${MAX_FREE_DAYS} days. Without members, when the whole family is free. All-day events don’t take a slot.`,
+  description: `The slots (early morning, morning, lunch, afternoon, evening) when none of the members you give has anything on, for one day or up to ${MAX_FREE_DAYS} days. Without members, when the whole family is free. All-day events don’t take a slot.`,
   input: z.strictObject({
     date: Day.optional(),
     from: Day.optional(),

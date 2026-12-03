@@ -32,7 +32,22 @@ export async function toolContext(config: McpConfig, caller: Caller, analytics: 
   if (!familyId) {
     throw new ToolError('This person isn’t in a family yet. Ask them to open the Our Cocon app and set up or join their family first.');
   }
-  return { db, userId: caller.userId, familyId, assistant, appUrl: config.appUrl, tracker: analytics.forCaller(caller.userId, familyId) };
+  return {
+    db,
+    userId: caller.userId,
+    familyId,
+    assistant,
+    appUrl: config.appUrl,
+    tracker: analytics.forCaller(caller.userId, familyId),
+    env: config.env,
+    onError: (details) => analytics.captureError(caller.userId, details),
+  };
+}
+
+/** The assistant's name for this token ('claude', 'chatgpt', 'gemini' or 'mcp'), as the database names it. */
+export async function assistantOf(config: Pick<McpConfig, 'supabaseUrl' | 'supabaseAnonKey'>, caller: Caller): Promise<string> {
+  const { data, error } = await memberClient(config, caller.token).rpc('request_source');
+  return !error && typeof data === 'string' ? data : 'mcp';
 }
 
 /** Spec 025: "Connected · used {time}" in Settings › AI assistants. At most a write a minute (the database decides). */

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { QuantityError } from '@cocon/quantity';
 import { callTool, defineTool, errorSentence, inputSentence, listing, notAllowedSentence, ToolError, type ToolContext } from './tools.js';
-import { rateLimit } from './rate-limit.js';
+import { nextUtcMidnight, rateLimit } from './rate-limit.js';
+import { scrubbedError, type ErrorDetails } from './analytics.js';
 
 const echo = defineTool({
   name: 'echo_things',
@@ -17,11 +18,30 @@ const remove = defineTool({ name: 'remove_thing', title: 'Remove', description: 
 const tick = defineTool({ name: 'tick_thing', title: 'Tick', description: 'Ticks.', access: 'write', needs: 'groceries', input: z.strictObject({}), run: vi.fn(async () => ({ ticked: true })) });
 
 /** `allowed`: what the database's ai_allowed answers (spec 024). */
-function context(allowed = true): ToolContext & { track: ReturnType<typeof vi.fn>; rpc: ReturnType<typeof vi.fn> } {
+function context(allowed = true): ToolContext & { track: ReturnType<typeof vi.fn>; rpc: ReturnType<typeof vi.fn>; lines: string[]; errors: ErrorDetails[] } {
   const track = vi.fn();
   const rpc = vi.fn(async () => ({ data: allowed, error: null }));
-  return { db: { rpc } as unknown as ToolContext['db'], userId: 'u', familyId: 'f', assistant: 'claude', appUrl: 'https://app', tracker: { track, identify: vi.fn(), reset: vi.fn(), register: vi.fn() }, track, rpc };
+  const lines: string[] = [];
+  const errors: ErrorDetails[] = [];
+  return {
+    db: { rpc } as unknown as ToolContext['db'],
+    userId: 'u',
+    familyId: 'f',
+    assistant: 'claude',
+    appUrl: 'https://app',
+    tracker: { track, identify: vi.fn(), reset: vi.fn(), register: vi.fn() },
+    env: 'staging',
+    log: (line) => lines.push(line),
+    onError: (details) => errors.push(details),
+    track,
+    rpc,
+    lines,
+    errors,
+  };
 }
+
+/** A recipe name no log line or error report may ever contain (spec 091 SC-005). */
+const CANARY = 'Grandma Odette’s secret onion tart';
 
 describe('listing', () => {
   it('describes each tool’s input as JSON Schema, with hints from its access', () => {
@@ -58,7 +78,7 @@ describe('callTool', () => {
     const ctx = context();
     const result = await callTool(echo, { name: 'Ratatouille' }, ctx);
     expect(result.structuredContent).toEqual({ said: 'Ratatouille' });
-    expect(ctx.track).toHaveBeenCalledWith('mcp_tool_called', { tool: 'echo_things', assistant: 'claude', ok: true });
+    expect(ctx.track).toHaveBeenCalledWith('mcp_tool_called', { tool: 'echo_things', assistant: 'claude', ok: true, duration_ms: expect.any(Number) });
   });
 
   it('returns a failure as an error the assistant can read, recorded as not ok', async () => {
@@ -66,7 +86,59 @@ describe('callTool', () => {
     const result = await callTool(echo, { name: '' }, ctx);
     expect(result.isError).toBe(true);
     expect(result.content).toEqual([{ type: 'text', text: 'name: Too small: expected string to have >=1 characters.' }]);
-    expect(ctx.track).toHaveBeenCalledWith('mcp_tool_called', { tool: 'echo_things', assistant: 'claude', ok: false });
+    expect(ctx.track).toHaveBeenCalledWith('mcp_tool_called', { tool: 'echo_things', assistant: 'claude', ok: false, duration_ms: expect.any(Number) });
+  });
+});
+
+describe('one log line per call (spec 091 FR-002)', () => {
+  it('says who, which tool, how long and whether it worked, as JSON', async () => {
+    const ctx = context();
+    await callTool(echo, { name: CANARY }, ctx);
+    expect(ctx.lines).toHaveLength(1);
+    expect(JSON.parse(ctx.lines[0] ?? '')).toEqual({
+      time: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+      env: 'staging',
+      user: 'u',
+      family: 'f',
+      assistant: 'claude',
+      tool: 'echo_things',
+      duration_ms: expect.any(Number),
+      ok: true,
+    });
+  });
+
+  it('gives a failure’s code or class, never its input or message', async () => {
+    const ctx = context();
+    await callTool(echo, { name: '' }, ctx);
+    expect(JSON.parse(ctx.lines[0] ?? '')).toMatchObject({ ok: false, code: 'ZodError' });
+    expect(ctx.errors).toEqual([]);
+  });
+
+  it('SC-005: an unexpected database error is logged and tracked by code alone', async () => {
+    const ctx = context();
+    const broken = defineTool({
+      name: 'save_thing',
+      title: 'Save',
+      description: 'Saves.',
+      access: 'write',
+      input: z.strictObject({ name: z.string() }),
+      run: async (args) => {
+        throw Object.assign(new Error(`duplicate key: (name)=(${args.name})`), { code: '23505', details: `Key (name)=(${args.name}) exists.` });
+      },
+    });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const result = await callTool(broken, { name: CANARY }, ctx);
+    const printed = [...log.mock.calls, ...err.mock.calls].flat().map(String).join('\n');
+    log.mockRestore();
+    err.mockRestore();
+
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(ctx.lines[0] ?? '')).toMatchObject({ tool: 'save_thing', ok: false, code: '23505' });
+    expect(ctx.errors).toEqual([{ tool: 'save_thing', name: 'Error', code: '23505' }]);
+    const sent = scrubbedError(ctx.errors[0] as ErrorDetails);
+    expect(`${sent.name} ${sent.message} ${sent.stack ?? ''}`).toBe('Error save_thing failed (23505) Error: save_thing failed (23505)');
+    for (const text of [...ctx.lines, JSON.stringify(ctx.errors), printed, JSON.stringify(ctx.track.mock.calls)]) expect(text).not.toContain('Odette');
   });
 });
 
@@ -84,7 +156,7 @@ describe('permissions (spec 024 FR-002)', () => {
     const result = await callTool(tick, {}, ctx);
     expect(result).toMatchObject({ isError: true, content: [{ type: 'text', text: 'This member hasn’t allowed AI to change the grocery list. They can change it in Menu › AI assistants.' }] });
     expect(tick.run).not.toHaveBeenCalled();
-    expect(ctx.track).toHaveBeenCalledWith('mcp_tool_called', { tool: 'tick_thing', assistant: 'claude', ok: false });
+    expect(ctx.track).toHaveBeenCalledWith('mcp_tool_called', { tool: 'tick_thing', assistant: 'claude', ok: false, duration_ms: expect.any(Number) });
   });
 
   it('reads tools without a permission straight away', async () => {
@@ -107,6 +179,14 @@ describe('rateLimit', () => {
     const limit = rateLimit(2, 1000);
     expect([limit.take('a', 0), limit.take('a', 1), limit.take('a', 2), limit.take('b', 2)]).toEqual([true, true, false, true]);
     expect(limit.take('a', 1000)).toBe(true);
+  });
+
+  it('a daily limit resets for everyone at midnight UTC (spec 091 FR-004)', () => {
+    const late = Date.UTC(2026, 11, 3, 23, 59);
+    expect(nextUtcMidnight(late)).toBe(Date.UTC(2026, 11, 4));
+    const daily = rateLimit(2, 86_400_000, 10, nextUtcMidnight);
+    expect([daily.take('a', late), daily.take('a', late + 1), daily.take('a', late + 2)]).toEqual([true, true, false]);
+    expect(daily.take('a', Date.UTC(2026, 11, 4))).toBe(true);
   });
 
   it('never keeps more keys than it may, and a flood of new ones never locks a caller out', () => {

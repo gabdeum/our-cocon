@@ -16,6 +16,9 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     mem_limit: 128m
+    # Spec 091 FR-006: nginx finishes what it's serving before it stops (SIGQUIT is its graceful stop).
+    stop_signal: SIGQUIT
+    stop_grace_period: 25s
 
   # Spec 090: the website (ourcocon.com, staging at www-staging.). Reads SUPABASE_URL, POSTHOG_*,
   # APP_STORE_URL, OPENAI_APPS_CHALLENGE and GOOGLE_CONNECTED_APPS from app.env.
@@ -43,6 +46,8 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     mem_limit: 256m
+    # Spec 091 FR-006: on a stop the server finishes requests in flight (up to 20 s) before it exits.
+    stop_grace_period: 25s
 
   # Spec 046: sends push notifications. The only app container with the service role key and the
   # Expo access token (its own notifier.env, written by cocon-deploy); it reaches Supabase inside

@@ -30,6 +30,7 @@ describe.skipIf(!local)('reminder tools and permission against local Supabase', 
   const analytics = {
     forCaller: () =>
       createTracker({ capture: (event, properties) => captured.push([event, properties ?? {}]), identify: () => undefined, group: () => undefined, reset: () => undefined }),
+    captureError: () => undefined,
     shutdown: async () => undefined,
   };
   const server = createHttpServer(loadConfig({ SUPABASE_URL: url, SUPABASE_ANON_KEY: anonKey, APP_URL: 'http://localhost:8081' }), { analytics });

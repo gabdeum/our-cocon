@@ -4,12 +4,19 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { Hemisphere } from '@cocon/schemas';
 import { modules } from '../tools/index.js';
-import { createMcpAnalytics, type McpAnalytics } from './analytics.js';
+import { createMcpAnalytics, errorDetails, type McpAnalytics } from './analytics.js';
 import { authenticate, RESOURCE_METADATA_PATH, resourceMetadata, unauthorized, type Caller } from './auth.js';
 import type { McpConfig } from './config.js';
-import { familyHemisphere, toolContext, touchAssistant } from './context.js';
-import { rateLimit } from './rate-limit.js';
-import { callTool, errorSentence, listing, type Module, type ToolContext } from './tools.js';
+import { assistantOf, familyHemisphere, toolContext, touchAssistant } from './context.js';
+import { databaseReachable, sharedCheck } from './health.js';
+import { nextUtcMidnight, rateLimit } from './rate-limit.js';
+import { callTool, errorSentence, listing, logCall, ToolError, type Module, type ToolContext } from './tools.js';
+
+/** Spec 091 Warnings and errors: a tool error, so the assistant reads it (not an HTTP 429). */
+export const DAILY_LIMIT_SENTENCE = "You've reached today's limit for AI assistants. It resets at midnight UTC.";
+
+/** Tool calls per member per UTC day (spec 091 FR-004), beside 120 requests a minute. */
+export const DAILY_LIMIT = 2000;
 
 /** What the server tells every assistant on connecting: Our Cocon first, then each module. */
 export function instructions(list: readonly Module[], hemisphere: Hemisphere = 'northern'): string {
@@ -58,6 +65,16 @@ export interface ServerDeps {
   touch?: (caller: Caller) => Promise<void>;
   /** Where the caller's family has its seasons (spec 055; tests pass a fake). */
   hemisphere?: (caller: Caller) => Promise<Hemisphere>;
+  /** Whether Supabase answers, for /health (spec 091; tests pass a fake). */
+  database?: () => Promise<boolean>;
+  /** The assistant's name for a refused caller's token (tests pass a fake). */
+  assistant?: (caller: Caller) => Promise<string>;
+  /** The context a tool runs in (tests pass a fake). */
+  context?: (caller: Caller, tool: string) => Promise<ToolContext>;
+  /** Where log lines go (tests capture them). */
+  log?: (line: string) => void;
+  /** Per-member limits (tests lower them): requests a minute, tool calls a UTC day. */
+  limits?: { minute?: number; day?: number };
 }
 
 /**
@@ -69,10 +86,53 @@ export function createHttpServer(config: McpConfig, deps: ServerDeps = {}): Http
   const analytics = deps.analytics ?? createMcpAnalytics(config);
   const touch = deps.touch ?? ((caller: Caller) => touchAssistant(config, caller));
   const seasonsOf = deps.hemisphere ?? ((caller: Caller) => familyHemisphere(config, caller));
+  const database = deps.database ?? sharedCheck(() => databaseReachable(config));
+  const assistantFor = deps.assistant ?? ((caller: Caller) => assistantOf(config, caller));
+  const contextFor = deps.context ?? ((caller: Caller, tool: string) => toolContext(config, caller, analytics, tool));
+  const log = deps.log ?? ((line: string) => console.log(line));
   // Per member: generous for a conversation, low enough to stop a runaway loop.
-  const perMember = rateLimit(120, 60_000);
+  const perMember = rateLimit(deps.limits?.minute ?? 120, 60_000);
+  // Spec 091 FR-004: tool calls per member per UTC day, so one connection can't run all day.
+  const perMemberDay = rateLimit(deps.limits?.day ?? DAILY_LIMIT, 86_400_000, 10_000, nextUtcMidnight);
+  // mcp_rate_limited: once per member per minute for each limit, not once per refused request.
+  const minuteNotice = rateLimit(1, 60_000);
+  const dayNotice = rateLimit(1, 60_000);
   // Per address, before a token is checked: stops anyone hammering Supabase through us.
   const perAddress = rateLimit(300, 60_000);
+
+  /** mcp_rate_limited, after the refusal: the assistant's name costs a database call. */
+  const trackLimited = (caller: Caller, scope: 'minute' | 'day') => {
+    void assistantFor(caller)
+      .catch(() => 'mcp')
+      .then((assistant) => analytics.forCaller(caller.userId, null).track('mcp_rate_limited', { assistant, scope }))
+      .catch(() => undefined);
+  };
+
+  /**
+   * A tool's context, refused past the daily limit. A call that fails before its tool runs gets its
+   * log line here (callTool writes the others), and goes to error tracking unless it was refused.
+   */
+  const callContext = async (caller: Caller, tool: string): Promise<ToolContext> => {
+    const started = performance.now();
+    const fail = (assistant: string, familyId: string | null, code: string) =>
+      logCall({ env: config.env, user: caller.userId, family: familyId, assistant, tool, duration_ms: Math.round(performance.now() - started), ok: false, code }, log);
+    // Before any database call: a member at the limit who keeps calling costs Supabase nothing.
+    if (!perMemberDay.take(caller.userId)) {
+      if (dayNotice.take(caller.userId)) trackLimited(caller, 'day');
+      fail('mcp', null, 'daily_limit');
+      throw new ToolError(DAILY_LIMIT_SENTENCE);
+    }
+    let ctx: ToolContext;
+    try {
+      ctx = await contextFor(caller, tool);
+    } catch (error) {
+      const details = errorDetails(tool, error);
+      if (!(error instanceof ToolError)) analytics.captureError(caller.userId, details);
+      fail('mcp', null, details.code ?? details.name);
+      throw error;
+    }
+    return { ...ctx, log };
+  };
 
   return createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
@@ -81,7 +141,24 @@ export function createHttpServer(config: McpConfig, deps: ServerDeps = {}): Http
       res.end(JSON.stringify(body));
     };
 
-    if (path === '/health' && req.method === 'GET') return json(200, { ok: true, env: config.env, commit: config.commit });
+    // Spec 091 FR-001: 503 when Supabase doesn't answer, for UptimeRobot. `commit` stays in both:
+    // cocon-deploy reads it.
+    if (path === '/health' && req.method === 'GET') {
+      void database()
+        .catch(() => false)
+        .then((db) => json(db ? 200 : 503, { ok: db, env: config.env, commit: config.commit, db }));
+      return;
+    }
+
+    // Spec 091 FR-005: the AI directories' domain checks; 404 until a value is set.
+    if (path === '/.well-known/openai-apps-challenge' && req.method === 'GET' && config.openaiAppsChallenge) {
+      res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end(config.openaiAppsChallenge);
+    }
+    if (path === '/.well-known/google-connected-apps' && req.method === 'GET' && config.googleConnectedApps) {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      return res.end(config.googleConnectedApps);
+    }
 
     // RFC 9728, at the root and with the resource's path appended.
     if ((path === RESOURCE_METADATA_PATH || path === `${RESOURCE_METADATA_PATH}/mcp`) && req.method === 'GET') {
@@ -92,9 +169,17 @@ export function createHttpServer(config: McpConfig, deps: ServerDeps = {}): Http
       if (!perAddress.take(clientIp(req))) return json(429, { error: 'Too many requests. Wait a minute and try again.' }, { 'retry-after': '60' });
       void authenticate(req, config, deps.fetch).then((caller: Caller | null) => {
         if (!caller) return unauthorized(res, config);
-        if (!perMember.take(caller.userId)) return json(429, { error: 'Too many requests. Wait a minute and try again.' }, { 'retry-after': '60' });
+        if (!perMember.take(caller.userId)) {
+          // Never holds up the refusal: the assistant's name is read after it's sent.
+          if (minuteNotice.take(caller.userId)) trackLimited(caller, 'minute');
+          return json(429, { error: 'Too many requests. Wait a minute and try again.' }, { 'retry-after': '60' });
+        }
         // Never holds up or fails the request: the time shown in Settings can wait.
-        touch(caller).catch((error: unknown) => console.error('touch_assistant failed:', error instanceof Error ? error.message : error));
+        // Its code only: an error's text never goes to the logs (spec 091 SC-005).
+        touch(caller).catch((error: unknown) => {
+          const d = errorDetails('touch_assistant', error);
+          log(JSON.stringify({ time: new Date().toISOString(), env: config.env, event: 'touch_assistant_failed', code: d.code ?? d.name }));
+        });
 
         let mcp: Server | null = null;
         let closed = false;
@@ -108,11 +193,12 @@ export function createHttpServer(config: McpConfig, deps: ServerDeps = {}): Http
           .then((hemisphere) => {
             // Gone while the family's seasons were read: nothing to answer.
             if (closed) return;
-            mcp = createMcp(config, list, (tool) => toolContext(config, caller, analytics, tool), hemisphere);
+            mcp = createMcp(config, list, (tool) => callContext(caller, tool), hemisphere);
             return mcp.connect(transport);
           })
           .then(() => (closed ? undefined : transport.handleRequest(req, res)))
-          .catch(() => {
+          .catch((error: unknown) => {
+            analytics.captureError(caller.userId, errorDetails(null, error));
             if (!res.headersSent) json(500, { error: 'Internal error' });
             else res.end();
           });

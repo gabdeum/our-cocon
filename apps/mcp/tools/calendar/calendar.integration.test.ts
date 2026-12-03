@@ -31,6 +31,7 @@ describe.skipIf(!local)('calendar tools and permission against local Supabase', 
   const analytics = {
     forCaller: () =>
       createTracker({ capture: (event, properties) => captured.push([event, properties ?? {}]), identify: () => undefined, group: () => undefined, reset: () => undefined }),
+    captureError: () => undefined,
     shutdown: async () => undefined,
   };
   const server = createHttpServer(loadConfig({ SUPABASE_URL: url, SUPABASE_ANON_KEY: anonKey, APP_URL: 'http://localhost:8081' }), { analytics });
@@ -121,7 +122,7 @@ describe.skipIf(!local)('calendar tools and permission against local Supabase', 
       'event_created',
       { source: 'assistant', time_type: 'slot', slot: 'morning', member_count: 1, has_repeat: true, used_more_options: false, seconds_to_save: 0, days: 1, used_suggestion: false },
     ]);
-    expect(captured).toContainEqual(['mcp_tool_called', { tool: 'create_event', assistant: 'claude', ok: true }]);
+    expect(captured).toContainEqual(['mcp_tool_called', { tool: 'create_event', assistant: 'claude', ok: true, duration_ms: expect.any(Number) as number }]);
     // It starts on the first Saturday, as the app's sheet saves it.
     expect(data).toMatchObject({ title: 'Baby music class', date: '2026-11-07', repeats: true, link: `http://localhost:8081/calendar/${music}?date=2026-11-07` });
 

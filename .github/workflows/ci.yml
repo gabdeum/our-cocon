@@ -5,6 +5,8 @@ name: CI
 on:
   push:
   pull_request:
+    # labeled/unlabeled: the mcp-breaking label (spec 091) takes effect on a fresh run.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -42,6 +44,20 @@ jobs:
         run: pnpm catalog --check
       - name: Type check
         run: pnpm typecheck
+      # Spec 091 FR-008: contract.json up to date, and (on a pull request) nothing assistants rely on
+      # removed or narrowed compared with main's. An intended break: label the PR mcp-breaking, which
+      # starts a new run (docs/mcp-release.md).
+      - name: MCP tool contract
+        env:
+          COMPARE: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'mcp-breaking') }}
+        run: |
+          if [ "$COMPARE" = true ]; then
+            base="$RUNNER_TEMP/contract-main.json"
+            git show origin/main:apps/mcp/contract.json >"$base" 2>/dev/null || : >"$base"
+            pnpm --dir apps/mcp contract --check "$base"
+          else
+            pnpm --dir apps/mcp contract --check
+          fi
       # Spec 090 FR-007: the website's [PLACEHOLDERS] show as warnings here; the Release fails on them.
       - name: Website placeholders
         run: pnpm --dir apps/site check --github

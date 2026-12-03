@@ -21,6 +21,7 @@
     "catalog": "tsx scripts/catalog.ts",
     "translations": "tsx scripts/translations/server.ts",
     "purge": "tsx scripts/purge-deleted.ts",
+    "oauth-client": "tsx scripts/oauth-client.ts",
     "notify:test": "dotenv -e .env.local -- pnpm --silent --filter @cocon/notifier test-push",
     "notify:dev": "dotenv -e .env.local -- pnpm --silent --filter @cocon/notifier dev:local",
     "release:ios": "pnpm --dir apps/app exec eas build --platform ios --profile production --auto-submit",

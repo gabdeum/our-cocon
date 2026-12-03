@@ -2,10 +2,39 @@ import { PostHog } from 'posthog-node';
 import { createTracker, type Tracker } from '@cocon/schemas';
 import type { McpConfig } from './config.js';
 
+/**
+ * What an unexpected failure says about itself (spec 091 FR-003): the tool, the error's class and
+ * its code. Never its message or stack: a database error's text can quote the family's recipe.
+ */
+export interface ErrorDetails {
+  /** The tool called, or null for the HTTP handler. */
+  tool: string | null;
+  name: string;
+  code: string | null;
+}
+
 export interface McpAnalytics {
   /** A tracker for one member's call: user id and family only (constitution VI). */
   forCaller(userId: string, familyId: string | null): Tracker;
+  /** PostHog error tracking, with a scrubbed error built from the details alone. */
+  captureError(distinctId: string, details: ErrorDetails): void;
   shutdown(): Promise<void>;
+}
+
+/** A new error carrying only the details: the original's message and stack never leave the server. */
+export function scrubbedError(details: ErrorDetails): Error {
+  const error = new Error(`${details.tool ?? 'mcp request'} failed${details.code ? ` (${details.code})` : ''}`);
+  error.name = details.name;
+  error.stack = `${error.name}: ${error.message}`;
+  return error;
+}
+
+/** The class and code of anything thrown: a Postgres or PostgREST code, else the error's name. */
+export function errorDetails(tool: string | null, error: unknown): ErrorDetails {
+  const e = error as { code?: unknown; name?: unknown } | null;
+  const name = typeof e?.name === 'string' && /^[A-Za-z][\w.]{0,59}$/.test(e.name) ? e.name : 'Error';
+  const code = typeof e?.code === 'string' && /^[\w.-]{1,40}$/.test(e.code) ? e.code : null;
+  return { tool, name, code };
 }
 
 /**
@@ -13,7 +42,7 @@ export interface McpAnalytics {
  * members at once, so each call gets its own tracker instead of sharing an identity.
  */
 export function createMcpAnalytics(config: Pick<McpConfig, 'posthogKey' | 'posthogHost'>): McpAnalytics {
-  if (!config.posthogKey) return { forCaller: () => createTracker(null), shutdown: async () => undefined };
+  if (!config.posthogKey) return { forCaller: () => createTracker(null), captureError: () => undefined, shutdown: async () => undefined };
   const posthog = new PostHog(config.posthogKey, config.posthogHost ? { host: config.posthogHost } : {});
   return {
     forCaller(userId, familyId) {
@@ -27,6 +56,9 @@ export function createMcpAnalytics(config: Pick<McpConfig, 'posthogKey' | 'posth
       // Validates the ids (uuids only), as the app's tracker does.
       tracker.identify(userId, familyId);
       return tracker;
+    },
+    captureError(distinctId, details) {
+      posthog.captureException(scrubbedError(details), distinctId, { tool: details.tool, error_class: details.name, error_code: details.code });
     },
     shutdown: () => posthog.shutdown(),
   };

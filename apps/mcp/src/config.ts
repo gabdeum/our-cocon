@@ -16,6 +16,21 @@ export const McpConfig = z.object({
   mcpUrl: z.url(),
   posthogKey: z.string().optional(),
   posthogHost: z.url().optional(),
+  /** Spec 091 FR-005: the directories' domain checks, served on /.well-known/ (404 when unset). */
+  openaiAppsChallenge: z.string().min(1).max(4096).optional(),
+  googleConnectedApps: z
+    .string()
+    .min(1)
+    .max(16_384)
+    .refine((text) => {
+      try {
+        JSON.parse(text);
+        return true;
+      } catch {
+        return false;
+      }
+    }, 'GOOGLE_CONNECTED_APPS must be JSON')
+    .optional(),
 });
 export type McpConfig = z.infer<typeof McpConfig>;
 
@@ -35,5 +50,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): McpConfig {
     mcpUrl: env.MCP_URL || (local ? `http://localhost:${port}` : undefined),
     posthogKey: env.POSTHOG_KEY || undefined,
     posthogHost: env.POSTHOG_HOST || undefined,
+    openaiAppsChallenge: env.OPENAI_APPS_CHALLENGE?.trim() || undefined,
+    googleConnectedApps: env.GOOGLE_CONNECTED_APPS?.trim() || undefined,
   });
 }
