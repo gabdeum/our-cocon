@@ -14,6 +14,7 @@ import {
   memberInitials,
   memberKind,
   nextMemberColor,
+  nextOwner,
   resolveCooking,
 } from './family';
 
@@ -119,6 +120,17 @@ describe('member colors and initials (spec 033)', () => {
       { id: 'g', display_name: 'Gabriel', joined_at: at(1) },
     ]);
     expect(Object.fromEntries(initials)).toEqual({ g: 'G', ev: 'E', el: 'El' });
+  });
+  it('spec 092: the member with the app who joined first takes over; nobody when only members without the app are left', () => {
+    const at = (d: number) => `2026-10-0${d}T00:00:00Z`;
+    const gabriel = { id: 'g', user_id: 'ug', joined_at: at(1) };
+    const james = { id: 'j', user_id: null, joined_at: at(2) };
+    const mia = { id: 'm', user_id: 'um', joined_at: at(4) };
+    const alex = { id: 'a', user_id: 'ua', joined_at: at(3) };
+    expect(nextOwner([gabriel, james, mia, alex], gabriel)).toBe(alex);
+    expect(nextOwner([gabriel, james], gabriel)).toBeNull();
+    // Same join time: the database breaks the tie by id.
+    expect(nextOwner([gabriel, { ...mia, joined_at: at(3) }, alex], gabriel)).toBe(alex);
   });
   it('tells members without the app apart', () => {
     expect(memberKind({ user_id: null })).toBe('managed');

@@ -1,6 +1,6 @@
 -- Spec 003: families, invites and members, through the API functions as each person.
 begin;
-select plan(43);
+select plan(42);
 
 -- As a signed-in person (or signed out with null), until the next call.
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
@@ -131,11 +131,10 @@ select is((select string_agg(display_name || ':' || role, ',' order by display_n
   'Alex:owner,Gabriel:editor,Sam:editor', 'ownership handed to Alex');
 select throws_ok($$ select public.delete_family() $$, 'not_owner', 'only the owner deletes the family');
 
--- FR-006: members delete their account; the owner deletes the family.
+-- FR-006: members delete their account; the owner deletes the family (spec 092: or their account).
 select pg_temp.login('00000000-0000-0000-0000-00000000000d');
 select lives_ok($$ select public.delete_my_account() $$, 'Sam deletes their account');
 select pg_temp.login('00000000-0000-0000-0000-00000000000b');
-select throws_ok($$ select public.delete_my_account() $$, 'owner_must_delete_family', 'the owner deletes the family instead');
 select is(public.delete_family(), 2, 'Alex deletes the family of 2');
 reset role;
 select is((select count(*)::int from public.families where owner_id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b')) + (select count(*)::int from public.invites where created_by = '00000000-0000-0000-0000-00000000000a') + (select count(*)::int from public.members where user_id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b')), 0, 'family, members and invites are gone');

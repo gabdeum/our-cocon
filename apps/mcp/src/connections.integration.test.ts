@@ -1,6 +1,7 @@
 // Spec 025 against local Supabase, through real OAuth connections and the MCP server over HTTP.
 // US1: once allowed, the assistant is listed and its first call reads as "used just now". US2:
-// Disconnect stops it at once. Edge: a member removed from the family loses every connection.
+// Disconnect stops it at once. Edge: a member removed from the family loses every connection, and
+// (spec 092) so does one who deletes their account.
 // Skipped locally when Supabase isn't running.
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
@@ -129,5 +130,18 @@ describe.skipIf(!local)('AI connections against local Supabase', () => {
     expect(removed.error).toBeNull();
     expect((await listTools(alexAssistant.token)).status).toBe(401);
     await expect(refreshAssistant(url, alexAssistant)).rejects.toThrow();
+  });
+
+  it('spec 092 SC-002: a member who deletes their account loses every connection at once', async () => {
+    const mia = await person('mia');
+    const invite = await gabriel.rpc('create_invite');
+    if (invite.error) throw invite.error;
+    expect((await mia.rpc('accept_invite', { token: invite.data, display_name: 'Mia' })).error).toBeNull();
+    const miaAssistant = await connectAssistant(url, mia);
+    expect((await listTools(miaAssistant.token)).status).toBe(200);
+    expect((await mia.rpc('delete_my_account')).error).toBeNull();
+    expect((await listTools(miaAssistant.token)).status).toBe(401);
+    expect((await rest(miaAssistant.token)).status).toBe(401);
+    await expect(refreshAssistant(url, miaAssistant)).rejects.toThrow();
   });
 });

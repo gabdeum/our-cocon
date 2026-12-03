@@ -21,7 +21,7 @@ const token = 'a'.repeat(43);
 describe('Welcome', () => {
   it('offers both paths, sign-in and the language (FR-008, FR-009)', async () => {
     const pickLanguage = vi.fn();
-    const props = { languageName: 'English', language: { setting: 'automatic' as const, deviceLanguage: 'en' as const, onChoose: pickLanguage }, onCreate: vi.fn(), onJoin: vi.fn(), onSignIn: vi.fn() };
+    const props = { languageName: 'English', language: { setting: 'automatic' as const, deviceLanguage: 'en' as const, onChoose: pickLanguage }, onCreate: vi.fn(), onJoin: vi.fn(), onSignIn: vi.fn(), onDeleteAccount: vi.fn() };
     const { container } = render(<Welcome {...props} />);
     expect(screen.getByRole('heading', { name: "Everything your family shares, in one cosy place." })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create our Cocon' }));
@@ -37,6 +37,20 @@ describe('Welcome', () => {
     expect(pickLanguage).toHaveBeenCalledWith('fr');
     expect(props.onSignIn).toHaveBeenCalled();
     await expectAccessible(container);
+  });
+
+  it('spec 092: someone without a Cocon can delete their account, after confirming', () => {
+    const onDeleteAccount = vi.fn();
+    render(<Welcome languageName="English" language={{ setting: 'automatic', deviceLanguage: 'en', onChoose: vi.fn() }} onCreate={vi.fn()} onJoin={vi.fn()} onSignIn={vi.fn()} onDeleteAccount={onDeleteAccount} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
+    expect(screen.getByText('Delete your account?')).toBeTruthy();
+    expect(screen.getByText("Your account is deleted and you're signed out. This can't be undone.")).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    expect(onDeleteAccount).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
+    const buttons = screen.getAllByRole('button', { name: 'Delete my account' });
+    fireEvent.click(buttons[buttons.length - 1] as HTMLElement);
+    expect(onDeleteAccount).toHaveBeenCalledOnce();
   });
 });
 

@@ -76,9 +76,56 @@ describe.skipIf(!local)('deleting an account, against local Supabase', () => {
     await clearQueue(id);
   }, 30_000);
 
-  it("passes on the database's refusal: an owner deletes the family first", async () => {
-    const gabriel = await person('gabriel');
-    expect((await familyApi(gabriel).createFamily('Delete test', 'Gabriel')).ok).toBe(true);
-    expect(await familyApi(gabriel).deleteMyAccount()).toEqual({ ok: false, error: 'owner_must_delete_family' });
+  it('spec 092 US1: the owner deletes their account; the member who joined takes over the Cocon', async () => {
+    const [gabriel, alex] = await Promise.all([person('owner92'), person('heir92')]);
+    const fam = await familyApi(gabriel).createFamily('Owner delete test', 'Gabriel');
+    if (!fam.ok) throw new Error('No family');
+    const invite = await gabriel.rpc('create_invite');
+    if (invite.error) throw invite.error;
+    expect((await alex.rpc('accept_invite', { token: invite.data, display_name: 'Alex' })).error).toBeNull();
+    const gabrielId = (await gabriel.auth.getUser()).data.user?.id ?? '';
+    const alexId = (await alex.auth.getUser()).data.user?.id ?? '';
+
+    expect(await familyApi(gabriel).deleteMyAccount()).toEqual({ ok: true, data: undefined });
+    expect((await admin.auth.admin.getUserById(gabrielId)).data.user).toBeNull();
+    const { data: family } = await alex.from('families').select('owner_id').eq('id', fam.data).single();
+    expect(family).toEqual({ owner_id: alexId });
+    const { data: me } = await alex.from('members').select('role').eq('user_id', alexId).single();
+    expect(me).toEqual({ role: 'owner' });
+    await clearQueue(gabrielId);
+  }, 30_000);
+
+  it('spec 092 SC-001: the two last members deleting at once leave no Cocon behind', async () => {
+    const [gabriel, alex] = await Promise.all([person('race-a'), person('race-b')]);
+    const fam = await familyApi(gabriel).createFamily('Race delete test', 'Gabriel');
+    if (!fam.ok) throw new Error('No family');
+    const invite = await gabriel.rpc('create_invite');
+    if (invite.error) throw invite.error;
+    expect((await alex.rpc('accept_invite', { token: invite.data, display_name: 'Alex' })).error).toBeNull();
+
+    const results = await Promise.all([gabriel.rpc('delete_my_account'), alex.rpc('delete_my_account')]);
+    expect(results.map((r) => r.error)).toEqual([null, null]);
+    const { count: families } = await admin.from('families').select('id', { count: 'exact', head: true }).eq('id', fam.data);
+    const { count: members } = await admin.from('members').select('id', { count: 'exact', head: true }).eq('family_id', fam.data);
+    expect([families, members]).toEqual([0, 0]);
+  }, 30_000);
+
+  it('spec 092: removing the heir while handing over never leaves a Cocon without exactly one owner', async () => {
+    const [gabriel, alex, mia] = await Promise.all([person('lock-a'), person('lock-b'), person('lock-c')]);
+    const fam = await familyApi(gabriel).createFamily('Lock test', 'Gabriel');
+    if (!fam.ok) throw new Error('No family');
+    for (const [who, name] of [[alex, 'Alex'], [mia, 'Mia']] as const) {
+      const invite = await gabriel.rpc('create_invite');
+      if (invite.error) throw invite.error;
+      expect((await who.rpc('accept_invite', { token: invite.data, display_name: name })).error).toBeNull();
+    }
+    const alexId = (await alex.auth.getUser()).data.user?.id ?? '';
+    // The owner, from two devices at once: remove Alex (who'd take over) and delete the account.
+    await Promise.all([gabriel.rpc('remove_member', { member_id: alexId }), gabriel.rpc('delete_my_account')]);
+    const { data: family } = await admin.from('families').select('owner_id').eq('id', fam.data).maybeSingle();
+    const { data: owners } = await admin.from('members').select('user_id').eq('family_id', fam.data).eq('role', 'owner');
+    expect(family).not.toBeNull();
+    expect(owners?.map((o) => o.user_id)).toEqual([family?.owner_id]);
   }, 30_000);
 });
+

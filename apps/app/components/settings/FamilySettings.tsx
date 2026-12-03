@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { BottomSheet, Button, ColorSwatch, Dialog, Lead, Link, ListGroup, ListRow, PushedScreen, SheetFooter, Text, TextField, type SwatchOption } from '@cocon/ui';
-import { DisplayName, FamilyName, MEMBER_COLORS, isFounder, memberInitials, memberKind, nextMemberColor, type InviteLink, type MemberColor, type Tracker } from '@cocon/schemas';
+import { DisplayName, FamilyName, MEMBER_COLORS, isFounder, memberInitials, memberKind, nextMemberColor, nextOwner, type InviteLink, type MemberColor, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { useToast } from '../../lib/toast';
 import type { FamilyApi } from '../../lib/family';
@@ -83,6 +83,8 @@ export function FamilyPage({ onBack, ...props }: FamilySettingsProps & { onBack:
 /** Members, My color and Your account (specs 003, 033 and 029; design/ui/OC-SettingsFamily.md). */
 export function FamilySettings({ me, family, members, api, tracker, onChanged, onSignOut, shareDeps = systemShare, readOnly = false }: FamilySettingsProps) {
   const isOwner = me.role === 'owner';
+  // Spec 092: who takes over if the owner deletes their account (none: the Cocon goes with them).
+  const heir = isOwner ? nextOwner(members, me) : null;
   const initials = memberInitials(members);
   const toast = useToast();
   const [inviteSheet, setInviteSheet] = useState<InviteSheet | null>(null);
@@ -216,6 +218,7 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
           setConfirm(null);
           const result = await api.deleteMyAccount();
           if (!result.ok) return toast.show({ text: a.failed, tone: 'warn' });
+          tracker.track('account_deleted', { was_owner: isOwner, family_deleted: isOwner && heir === null });
           await onSignOut();
         })();
     }
@@ -271,7 +274,13 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
       case 'leaveFounders':
         return { icon: 'warning' as const, title: f.foundersLeaveTitle, body: f.foundersLeaveBody, confirmLabel: f.foundersLeaveConfirm, cancelLabel: f.foundersStay };
       case 'deleteAccount':
-        return { icon: 'trash' as const, title: a.deleteAccountTitle, body: a.deleteAccountBody, confirmLabel: a.deleteAccountConfirm, cancelLabel: a.keep };
+        return {
+          icon: 'trash' as const,
+          title: isOwner && !heir ? a.deleteAccountLastTitle : a.deleteAccountTitle,
+          body: !isOwner ? a.deleteAccountBody : heir ? a.deleteAccountOwnerBody(heir.display_name) : a.deleteAccountLastBody,
+          confirmLabel: a.deleteAccountConfirm,
+          cancelLabel: a.keep,
+        };
       default:
         return null;
     }
@@ -371,12 +380,9 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
             />
           </View>
         </ListGroup>
-        <Link
-          label={isOwner ? a.deleteFamily : a.deleteAccount}
-          tone="danger"
-          disabled={readOnly}
-          onPress={() => setConfirm({ kind: isOwner ? 'deleteFamily' : 'deleteAccount' })}
-        />
+        {/* Spec 092: the owner keeps Delete family, above Delete my account (everyone's, last). */}
+        {isOwner ? <Link label={a.deleteFamily} tone="danger" disabled={readOnly} onPress={() => setConfirm({ kind: 'deleteFamily' })} /> : null}
+        <Link label={a.deleteAccount} tone="danger" disabled={readOnly} onPress={() => setConfirm({ kind: 'deleteAccount' })} />
       </View>
 
       <BottomSheet visible={selected !== null} onClose={() => setSelected(null)} title={selected?.display_name ?? ''} closeLabel={f.close}>

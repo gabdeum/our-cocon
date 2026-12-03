@@ -113,6 +113,17 @@ export function memberInitials(members: readonly { id: string; display_name: str
 }
 
 /**
+ * Spec 092 FR-002: who becomes the owner when the owner deletes their account: the member with an
+ * account who joined first, other than them (`delete_my_account` picks the same, by joined_at then
+ * id). Null when nobody else has the app: the Cocon is deleted with them.
+ */
+export function nextOwner<M extends { id: string; user_id: string | null; joined_at: string }>(members: readonly M[], me: { id: string }): M | null {
+  const others = members.filter((m) => m.user_id !== null && m.id !== me.id);
+  others.sort((a, b) => a.joined_at.localeCompare(b.joined_at) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return others[0] ?? null;
+}
+
+/**
  * Spec 033 FR-005: who an event can be for besides members. Not rows: every family has both.
  * Everyone reads "All"; Others (people outside the family) shows a person icon.
  */
@@ -131,7 +142,6 @@ export const FamilyError = z.enum([
   'rate_limited',
   'cannot_remove_self',
   'not_a_member',
-  'owner_must_delete_family',
   'not_managed',
   'color_taken',
   // Spec 080.

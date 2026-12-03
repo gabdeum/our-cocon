@@ -96,6 +96,8 @@ export const fr: Strings = {
       join: 'Rejoindre le Cocon de ma famille',
       haveAccount: 'Vous avez déjà un compte ?',
       signIn: 'Se connecter',
+      deleteAccount: 'Supprimer mon compte',
+      deleteAccountBody: 'Votre compte est supprimé et vous êtes déconnecté. Cette action est irréversible.',
     },
     aboutYou: {
       title: 'Comment votre famille doit-elle vous appeler ?',
@@ -761,6 +763,9 @@ export const fr: Strings = {
       deleteAccount: 'Supprimer mon compte',
       deleteAccountTitle: 'Supprimer votre compte ?',
       deleteAccountBody: 'Vos recettes et vos événements restent dans la famille. Vous serez déconnecté sur tous vos appareils.',
+      deleteAccountOwnerBody: (name: string) => `${name} devient propriétaire. Votre famille garde le Cocon et tout ce qu’il contient. Vous serez déconnecté sur tous vos appareils.`,
+      deleteAccountLastTitle: 'Supprimer votre compte et votre Cocon ?',
+      deleteAccountLastBody: 'Votre compte et tout votre Cocon, avec ses recettes, son planning, ses rappels et ses listes, seront supprimés. Cette action est irréversible.',
       deleteAccountConfirm: 'Supprimer mon compte',
       keep: 'Le garder',
       failed: 'Impossible d’enregistrer. Réessayez.',

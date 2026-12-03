@@ -1,7 +1,7 @@
 import { useContext, useRef, useState } from 'react';
 import { Pressable, View, type HostInstance } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { BottomSheet, Button, Link, Logo, Text, WelcomeHero, cn, theme, useLayoutTier } from '@cocon/ui';
+import { BottomSheet, Button, Dialog, Link, Logo, Text, WelcomeHero, cn, theme, useLayoutTier } from '@cocon/ui';
 import { LanguageChoices, type LanguageSettingsProps } from '../settings/LanguageSettings';
 import { strings } from '../../strings';
 
@@ -23,17 +23,21 @@ export interface WelcomeProps {
   onCreate: () => void;
   onJoin: () => void;
   onSignIn: () => void;
+  /** Spec 092: someone signed in without a Cocon deletes their account, once they've confirmed. */
+  onDeleteAccount: () => void;
 }
 
 /**
  * OC-Onboarding-Welcome (spec 084): wordmark and language pill, the hero, title and lead, then
- * "+ Create our Cocon", "Join my family's Cocon" and "Already have an account? Sign in". No progress bar.
+ * "+ Create our Cocon", "Join my family's Cocon" and "Already have an account? Sign in", then "Delete my account"
+ * (spec 092, not drawn). No progress bar.
  * From 600 the same in a centred 560 column; from 960 the picture fills the left half and the rest
  * sits on the right, title 40 (OC-Onboarding-Wide-Welcome, spec 089).
  */
-export function Welcome({ languageName, language, onCreate, onJoin, onSignIn }: WelcomeProps) {
+export function Welcome({ languageName, language, onCreate, onJoin, onSignIn, onDeleteAccount }: WelcomeProps) {
   const pill = useRef<HostInstance>(null);
   const [choosing, setChoosing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const { tier } = useLayoutTier();
   // Outside a SafeAreaProvider (tests): no insets.
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
@@ -87,6 +91,10 @@ export function Welcome({ languageName, language, onCreate, onJoin, onSignIn }: 
         </Text>
         <Link label={t.signIn} onPress={onSignIn} />
       </View>
+      {/* Spec 092: App Review asks that an account can be deleted from the app, Cocon or not. */}
+      <View className={cn('flex-row', tier !== 'expanded' && 'justify-center')}>
+        <Link label={t.deleteAccount} tone="danger" onPress={() => setDeleting(true)} />
+      </View>
     </View>
   );
   // Mounted only while open, as the app's other menus are (a closed Modal can linger on the web).
@@ -100,6 +108,21 @@ export function Welcome({ languageName, language, onCreate, onJoin, onSignIn }: 
         }}
       />
     </BottomSheet>
+  ) : null;
+  const confirmDelete = deleting ? (
+    <Dialog
+      visible
+      icon="trash"
+      title={strings.settings.account.deleteAccountTitle}
+      body={t.deleteAccountBody}
+      confirmLabel={strings.settings.account.deleteAccountConfirm}
+      cancelLabel={strings.settings.account.keep}
+      onConfirm={() => {
+        setDeleting(false);
+        onDeleteAccount();
+      }}
+      onCancel={() => setDeleting(false)}
+    />
   ) : null;
 
   if (tier === 'expanded') {
@@ -116,6 +139,7 @@ export function Welcome({ languageName, language, onCreate, onJoin, onSignIn }: 
           </View>
         </View>
         {sheet}
+        {confirmDelete}
       </View>
     );
   }
@@ -134,6 +158,7 @@ export function Welcome({ languageName, language, onCreate, onJoin, onSignIn }: 
         {actions}
       </View>
       {sheet}
+      {confirmDelete}
     </View>
   );
 }

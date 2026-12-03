@@ -94,6 +94,9 @@ export const strings = {
       join: "Join my family's Cocon",
       haveAccount: 'Already have an account?',
       signIn: 'Sign in',
+      // Spec 092: someone signed in without a Cocon can delete their account here (not drawn).
+      deleteAccount: 'Delete my account',
+      deleteAccountBody: "Your account is deleted and you're signed out. This can't be undone.",
     },
     aboutYou: {
       title: 'What should your family call you?',
@@ -764,6 +767,9 @@ export const strings = {
       deleteAccount: 'Delete my account',
       deleteAccountTitle: 'Delete your account?',
       deleteAccountBody: "Your recipes and events stay with the family. You'll be signed out on every device.",
+      deleteAccountOwnerBody: (name: string) => `${name} becomes the owner. Your family keeps the Cocon and everything in it. You'll be signed out on every device.`,
+      deleteAccountLastTitle: 'Delete your account and your Cocon?',
+      deleteAccountLastBody: "Your account and your whole Cocon, with all its recipes, plans, reminders and lists, are deleted. This can't be undone.",
       deleteAccountConfirm: 'Delete my account',
       keep: 'Keep it',
       failed: "Couldn't save. Try again.",
