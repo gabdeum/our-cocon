@@ -181,14 +181,14 @@ isOneToOne: false
                   ]
                 },"contact_attempts": {
                   Row: {
-                    "created_at": string,"id": number,"who": string
+                    "created_at": string,"id": number,"ip": string | null,"who": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: never,"who": string
+                    "created_at"?: string,"id"?: never,"ip"?: string | null,"who": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: never,"who"?: string
+                    "created_at"?: string,"id"?: never,"ip"?: string | null,"who"?: string
                   }
                   Relationships: [
                     
@@ -1592,7 +1592,7 @@ isOneToOne: false
 { Args: { "tz": string }; Returns: undefined
                            },
 "contact_attempt":
-{ Args: { "p_who": string }; Returns: boolean
+{ Args: { "p_ip"?: string,"p_who": string }; Returns: boolean
                            },
 "create_family":
 { Args: { "display_name": string,"family_name": string,"pick"?: Database["public"]['Enums']["member_color"] }; Returns: string

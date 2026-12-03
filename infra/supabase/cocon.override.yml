@@ -89,10 +89,10 @@ services:
       APPLE_KEY_ID: ${APPLE_KEY_ID:-}
       APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
       # Spec 090 FR-008: the website's contact form (supabase/functions/contact): who may call it,
-      # the key of the address hash, and Resend. Without them the function refuses to send.
+      # the key of the address and IP hashes, and its own sending-only Resend key. Without them it refuses to send.
       CONTACT_SITE_ORIGIN: ${CONTACT_SITE_ORIGIN:-}
       CONTACT_HASH_SALT: ${CONTACT_HASH_SALT:-}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CONTACT_RESEND_API_KEY: ${CONTACT_RESEND_API_KEY:-}
 
   db:
     container_name: !reset null

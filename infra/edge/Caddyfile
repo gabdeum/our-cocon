@@ -56,6 +56,12 @@
 	}
 	respond @contact_preflight 204
 	@contact path /functions/v1/contact
+	# The visitor's IP for the function's per-IP limit (client_ip is Cloudflare's CF-Connecting-IP;
+	# whatever the caller sent under that name is replaced), and no body over 16 KB.
+	request_header @contact X-Cocon-Client-Ip {client_ip}
+	request_body @contact {
+		max_size 16KB
+	}
 	header @contact {
 		Access-Control-Allow-Origin {args[2]}
 		-Access-Control-Allow-Credentials

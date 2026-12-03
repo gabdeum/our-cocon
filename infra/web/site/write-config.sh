@@ -4,6 +4,7 @@
 # - Staging pages say noindex, and its robots.txt keeps search engines out.
 # - /config.js: where the contact form posts, and PostHog (apps/site/src/scripts/config.ts).
 # - /.well-known/openai-apps-challenge and google-connected-apps, only when their value is set.
+# - The Content-Security-Policy, allowing calls only to Supabase and PostHog (headers.conf includes it).
 # Stops the container if a value is missing or could break out of the page.
 set -eu
 
@@ -55,6 +56,11 @@ window.__COCON_SITE__ = {
   posthogHost: "${POSTHOG_HOST:-}" || undefined
 };
 JS
+
+connect="'self' $SUPABASE_URL${POSTHOG_HOST:+ $POSTHOG_HOST}"
+cat > "${SITE_CSP_FILE:-/tmp/cocon-site-csp.conf}" <<CSP
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src $connect; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+CSP
 
 mkdir -p "$html/.well-known"
 rm -f "$html/.well-known/openai-apps-challenge" "$html/.well-known/google-connected-apps"

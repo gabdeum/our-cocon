@@ -60,7 +60,7 @@ describe('site_cta_clicked', () => {
     ['index.html', '.hero a[data-cta="web"]', 'web', 'home'],
     ['index.html', '#assistants a[data-cta]', 'connect_assistant', 'home'],
     ['support.html', '.pill-olive', 'connect_assistant', 'support'],
-    ['privacy.html', 'footer a[data-cta="web"]', 'web', 'privacy'],
+    ['privacy.html', 'a.nav-cta', 'get_the_app', 'privacy'],
   ])('%s: %s sends %s from %s', async (file, selector, cta, page) => {
     const send = await capture(file);
     const link = must(document.querySelector<HTMLElement>(selector), selector);
@@ -79,6 +79,14 @@ describe('site_cta_clicked', () => {
     for (const page of PAGES) {
       for (const [, cta] of (renderedPage(page.file)).matchAll(/data-cta="([^"]+)"/g)) expect(allowed).toContain(cta);
     }
+  });
+
+  it('the footer\'s plain links aren\'t main buttons: they send nothing', async () => {
+    const send = await capture('index.html');
+    const link = must(document.querySelector<HTMLElement>('footer a[href="https://app.ourcocon.com"]'), 'footer link');
+    link.addEventListener('click', (e) => e.preventDefault());
+    link.click();
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('sends nothing without a PostHog key, and stores nothing on the device', async () => {

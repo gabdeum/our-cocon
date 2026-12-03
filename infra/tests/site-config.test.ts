@@ -13,18 +13,19 @@ const PAGE = [
   '</head>',
   '<!--store:link--><a class="btn btn-ink" href="__APP_STORE_URL__" data-cta="app_store">Download on the App Store</a><!--/store-->',
   '<!--store:soon--><span class="btn btn-soft btn-static">Coming soon to the App Store</span><!--/store-->',
-  '<!--store:link--><a href="__APP_STORE_URL__" data-cta="app_store">iPhone app</a><!--/store-->',
+  '<!--store:link--><a href="__APP_STORE_URL__">iPhone app</a><!--/store-->',
   '<!--store:soon--><a href="/#download">iPhone app</a><!--/store-->',
   '',
 ].join('\n');
 
 function start(env: Record<string, string>) {
   const html = mkdtempSync(join(tmpdir(), 'cocon-site-html-'));
+  const csp = join(html, 'csp.conf');
   writeFileSync(join(html, 'index.html'), PAGE);
   writeFileSync(join(html, 'robots.txt'), 'User-agent: *\nAllow: /\n');
   const result = spawnSync('sh', [script], {
     encoding: 'utf8',
-    env: { PATH: process.env.PATH, SITE_HTML: html, COCON_ENV: 'prod', SUPABASE_URL: 'https://api.ourcocon.com', ...env },
+    env: { PATH: process.env.PATH, SITE_HTML: html, SITE_CSP_FILE: csp, COCON_ENV: 'prod', SUPABASE_URL: 'https://api.ourcocon.com', ...env },
   });
   const read = (f: string) => (existsSync(join(html, f)) ? readFileSync(join(html, f), 'utf8') : null);
   return { status: result.status, stderr: result.stderr, read };
@@ -45,7 +46,7 @@ describe('website start script (write-config.sh)', () => {
     const url = 'https://apps.apple.com/app/our-cocon/id1234567890';
     const page = start({ APP_STORE_URL: url }).read('index.html');
     expect(page).toContain(`<a class="btn btn-ink" href="${url}" data-cta="app_store">Download on the App Store</a>`);
-    expect(page).toContain(`<a href="${url}" data-cta="app_store">iPhone app</a>`);
+    expect(page).toContain(`<a href="${url}">iPhone app</a>`);
     expect(page).not.toContain('Coming soon');
   });
 
@@ -79,6 +80,14 @@ describe('website start script (write-config.sh)', () => {
     const both = start({ OPENAI_APPS_CHALLENGE: 'oa-challenge-123', GOOGLE_CONNECTED_APPS: json });
     expect(both.read('.well-known/openai-apps-challenge')).toBe('oa-challenge-123');
     expect(both.read('.well-known/google-connected-apps')).toBe(`${json}\n`);
+  });
+
+  it('the CSP lets the pages call only this environment\'s Supabase and PostHog (security review)', () => {
+    const csp = start({ POSTHOG_HOST: 'https://eu.i.posthog.com' }).read('csp.conf');
+    expect(csp).toContain("connect-src 'self' https://api.ourcocon.com https://eu.i.posthog.com;");
+    expect(csp).toContain("script-src 'self';");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(start({}).read('csp.conf')).toContain("connect-src 'self' https://api.ourcocon.com;");
   });
 
   it('stops without its environment, or with a value that could break out of config.js', () => {

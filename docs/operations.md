@@ -56,6 +56,7 @@ It copies `infra/` to the server and runs `infra/provision.sh`, which installs D
 | --- | --- |
 | sudo password for gabriel | New: generate one, save it as "cocon-1 sudo" |
 | Resend API key | Resend → API keys (sending access) |
+| Resend API key for the website's contact form (spec 090) | Resend → API keys → Create API key, named `contact-form`, "Sending access", domain `ourcocon.com`: a second key, so a flood of the form can't stop sign-in emails |
 | Cloudflare origin certificate, then its private key | Your password manager (paste from `-----BEGIN` to `-----END`) |
 | R2 access key ID, secret, endpoint | Your password manager (R2 token) |
 | Photo backup passphrase | Step 2 above |
@@ -174,7 +175,8 @@ All secrets are sealed in `/etc/cocon/creds` on the server. To change one, log i
 | Expo access token (notifications, spec 046) | `sudo cocon-secrets ask prod-expo-access-token "Expo access token"` | Redeploy (re-run the last workflow) |
 | Google sign-in (`GOOGLE_SIGN_IN`, `GOOGLE_CLIENT_ID` as `<web>,<ios>`, `GOOGLE_SECRET`) | `sudo cocon-secrets edit prod-supabase.env` | `sudo cocon-stack prod up -d` |
 | Sign in with Apple (`APPLE_SIGN_IN`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`: the `.p8` file as base64 on one line, `base64 -i AuthKey_….p8`) | `sudo cocon-secrets edit prod-supabase.env` | `sudo cocon-stack prod up -d` |
-| Resend key (sign-in emails, alerts, check-in emails, spec 083, and the contact form, spec 090) | `sudo rm /etc/cocon/creds/resend-api-key.cred` and re-run the setup | Also update `SMTP_PASS` in both Supabase settings, then redeploy so the notifier gets the new key. The setup copies it to the contact function by itself |
+| Resend key (sign-in emails, alerts, and check-in emails, spec 083) | `sudo rm /etc/cocon/creds/resend-api-key.cred` and re-run the setup | Also update `SMTP_PASS` in both Supabase settings, then redeploy so the notifier gets the new key |
+| Contact form's Resend key (spec 090) | `sudo rm /etc/cocon/creds/contact-resend-api-key.cred` and re-run the setup | The setup copies it to the contact function (`CONTACT_RESEND_API_KEY`) and restarts Supabase |
 | Website (spec 090): `APP_STORE_URL` (the app's App Store page, `https://apps.apple.com/…`), `OPENAI_APPS_CHALLENGE` (the token OpenAI's portal shows), `GOOGLE_CONNECTED_APPS` (the JSON Google's portal gives, on one line between single quotes: `GOOGLE_CONNECTED_APPS='{…}'`) | `sudo cocon-secrets edit prod-app.env` (add the lines; same for `staging-app.env` to try first) | Redeploy (re-run the last workflow), then `curl -s https://ourcocon.com/.well-known/openai-apps-challenge` shows the token |
 | Origin certificate | `sudo rm /etc/cocon/creds/origin.*.cred` and re-run the setup | |
 

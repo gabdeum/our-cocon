@@ -25,6 +25,9 @@ describe('Caddyfile (spec 090)', () => {
     expect(site('api.{$COCON_DOMAIN}')).toContain('import api prod {$PROD_ANON_KEY} https://{$COCON_DOMAIN}');
     expect(site('api-staging.{$COCON_DOMAIN}')).toContain('import api staging {$STAGING_ANON_KEY} https://www-staging.{$COCON_DOMAIN}');
     expect(caddy).toContain('respond @contact_preflight 204');
+    // Security review: the per-IP limit gets Cloudflare's client IP (overwriting the caller's), bodies stop at 16 KB.
+    expect(caddy).toContain('request_header @contact X-Cocon-Client-Ip {client_ip}');
+    expect(caddy).toMatch(/request_body @contact \{\n\t\tmax_size 16KB\n\t\}/);
     expect(caddy).toMatch(/header @contact \{\n\t\tAccess-Control-Allow-Origin \{args\[2\]\}\n[\s\S]*?defer\n/);
   });
 });

@@ -7,6 +7,8 @@
 export const MAIL_FROM = 'Our Cocon <hello@ourcocon.com>';
 export const MAIL_TO = 'hello@ourcocon.com';
 const MAX_BODY = 16 * 1024;
+/** The visitor's IP, set by Caddy from Cloudflare's CF-Connecting-IP (a caller's own value is overwritten). Absent locally. */
+export const CLIENT_IP_HEADER = 'X-Cocon-Client-Ip';
 
 /** What the schema gives back for a valid form (packages/schemas/contact.ts, copied into _shared). */
 export interface ContactInput {
@@ -32,8 +34,8 @@ export interface Deps {
   parse: (body: unknown) => { success: true; data: ContactInput } | { success: false };
   /** The form's topic labels, for the subject. */
   topics: Readonly<Record<string, string>>;
-  /** `contact_attempt(who)` with the service role: false when the address hit its limit. */
-  attempt: (who: string) => Promise<boolean>;
+  /** `contact_attempt(who, ip)` with the service role: false when the address, the IP or everyone hit a limit. */
+  attempt: (who: string, ip: string | null) => Promise<boolean>;
   /** Sends one email to hello@; throws when it wasn't accepted. Null when no mailer is set up. */
   send: ((mail: Mail) => Promise<void>) | null;
 }
@@ -41,18 +43,23 @@ export interface Deps {
 const json = (status: number, body: unknown, cors: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-/** HMAC-SHA256 of the trimmed, lower-cased address, in hex: the same address always gives the same key. */
-export async function addressKey(email: string, salt: string): Promise<string> {
+async function hmac(value: string, salt: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode(salt), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(email.trim().toLowerCase()));
+  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(value));
   return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+/** HMAC-SHA256 of the trimmed, lower-cased address, in hex: the same address always gives the same key. */
+export const addressKey = (email: string, salt: string) => hmac(`email:${email.trim().toLowerCase()}`, salt);
+/** The same for the visitor's IP: never stored as it is. */
+export const ipKey = (ip: string, salt: string) => hmac(`ip:${ip.trim()}`, salt);
 
 /** The email hello@ receives. One line per field; the name can't break into another header line. */
 export function contactMail(input: ContactInput, topics: Readonly<Record<string, string>>): Mail {
   const label = topics[input.topic] ?? input.topic;
-  const name = input.name?.replace(/[\r\n\t]+/g, ' ').trim();
+  // One line, and no <…> that could make the From line show another address than the reply-to.
+  const name = input.name?.replace(/[\r\n\t]+/g, ' ').replace(/[<>]/g, '').trim();
   return {
     subject: `Contact: ${label}`,
     replyTo: input.email,
@@ -80,6 +87,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'method' }, cors);
   if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) return json(415, { error: 'type' }, cors);
 
+  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return json(413, { error: 'too_large' }, cors);
   const raw = await request.text();
   if (raw.length > MAX_BODY) return json(413, { error: 'too_large' }, cors);
   let body: unknown;
@@ -101,7 +109,9 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   }
 
   try {
-    if (!(await deps.attempt(await addressKey(parsed.data.email, deps.hashSalt)))) return json(429, { error: 'limited' }, cors);
+    const ip = request.headers.get(CLIENT_IP_HEADER)?.trim();
+    const who = await addressKey(parsed.data.email, deps.hashSalt);
+    if (!(await deps.attempt(who, ip ? await ipKey(ip, deps.hashSalt) : null))) return json(429, { error: 'limited' }, cors);
   } catch {
     console.error('contact: the limit check failed');
     return json(500, { error: 'failed' }, cors);

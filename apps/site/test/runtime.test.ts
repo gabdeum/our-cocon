@@ -16,7 +16,8 @@ describe('App Store link', () => {
     const url = 'https://apps.apple.com/app/our-cocon/id1234567890';
     const html = applyStoreLink(await readBuilt('index.html'), url);
     expect(html).not.toContain('Coming soon to the App Store');
-    expect(html.match(new RegExp(`href="${url}" data-cta="app_store"`, 'g'))).toHaveLength(3);
+    expect(html.match(new RegExp(`href="${url}" data-cta="app_store"`, 'g'))).toHaveLength(2);
+    expect(html).toContain(`<a href="${url}">iPhone app</a>`);
     expect(html).not.toContain('__APP_STORE_URL__');
   });
 });

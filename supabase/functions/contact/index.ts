@@ -10,7 +10,8 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 
 // On the servers from infra/supabase/cocon.override.yml (provision.sh); locally from
 // supabase/config.toml's [edge_runtime.secrets], where mail goes to Mailpit.
-const resendKey = Deno.env.get('RESEND_API_KEY');
+// Its own sending-only Resend key (security review), so abuse of the form can't use up the one sign-in emails need.
+const resendKey = Deno.env.get('CONTACT_RESEND_API_KEY');
 const mailpitUrl = Deno.env.get('CONTACT_MAILPIT_URL');
 const send = resendKey ? resendSender(resendKey) : mailpitUrl ? mailpitSender(mailpitUrl) : null;
 
@@ -20,8 +21,8 @@ Deno.serve((request) =>
     hashSalt: Deno.env.get('CONTACT_HASH_SALT') ?? null,
     parse: (body) => ContactMessage.safeParse(body),
     topics: contactTopics,
-    attempt: async (who) => {
-      const { data, error } = await admin.rpc('contact_attempt', { p_who: who });
+    attempt: async (who, ip) => {
+      const { data, error } = await admin.rpc('contact_attempt', { p_who: who, p_ip: ip });
       if (error) throw new Error('contact_attempt failed');
       return data === true;
     },

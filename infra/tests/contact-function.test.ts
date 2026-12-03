@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ContactMessage, contactTopics } from '../../packages/schemas/contact';
-import { addressKey, contactMail, handle, MAIL_FROM, MAIL_TO, mailpitSender, resendSender, type Deps, type Mail } from '../../supabase/functions/contact/handler';
+import { addressKey, CLIENT_IP_HEADER, contactMail, ipKey, handle, MAIL_FROM, MAIL_TO, mailpitSender, resendSender, type Deps, type Mail } from '../../supabase/functions/contact/handler';
 
 // Spec 090 FR-008: the website's contact endpoint (supabase/functions/contact), with fakes.
 const SITE = 'https://ourcocon.com';
@@ -13,7 +13,7 @@ function deps(over: Partial<Deps> = {}) {
     hashSalt: 'test-salt',
     parse: (body: unknown) => ContactMessage.safeParse(body),
     topics: contactTopics,
-    attempt: vi.fn(async (_who: string) => true),
+    attempt: vi.fn(async (_who: string, _ip: string | null) => true),
     send: vi.fn(async (mail: Mail) => void sent.push(mail)),
     ...over,
   };
@@ -41,12 +41,28 @@ describe('contact endpoint', () => {
   });
 
   it('counts the address by a salted hash of it, the same whatever its case', async () => {
-    const attempt = vi.fn(async (_who: string) => true);
+    const attempt = vi.fn(async (_who: string, _ip: string | null) => true);
     await handle(post(form), deps({ attempt }));
     const who = attempt.mock.calls[0]?.[0];
     expect(who).toMatch(/^[0-9a-f]{64}$/);
     expect(who).toBe(await addressKey(' eva@example.com', 'test-salt'));
     expect(who).not.toBe(await addressKey('eva@example.com', 'another-salt'));
+    expect(attempt.mock.calls[0]?.[1]).toBeNull(); // locally there's no IP from Caddy
+  });
+
+  it('counts the visitor\'s IP too, hashed, when Caddy passes it (security review)', async () => {
+    const attempt = vi.fn(async (_who: string, _ip: string | null) => true);
+    await handle(post(form, { [CLIENT_IP_HEADER]: '203.0.113.7' }), deps({ attempt }));
+    const ip = attempt.mock.calls[0]?.[1];
+    expect(ip).toBe(await ipKey('203.0.113.7', 'test-salt'));
+    expect(ip).not.toContain('203.0.113.7');
+    expect(ip).not.toBe(await addressKey('203.0.113.7', 'test-salt'));
+  });
+
+  it('refuses a body announced over 16 KB before reading it', async () => {
+    const d = deps();
+    expect((await handle(post(form, { 'Content-Length': '20000' }), d)).status).toBe(413);
+    expect(d.attempt).not.toHaveBeenCalled();
   });
 
   it('answers the preflight only for the website', async () => {
@@ -114,8 +130,9 @@ describe('contact endpoint', () => {
     expect((await handle(post(form), deps({ siteUrl: null }))).status).toBe(500);
   });
 
-  it('keeps a name on one line', () => {
+  it('keeps a name on one line, and unable to show another address', () => {
     expect(contactMail({ ...form, name: 'Eva\r\nBcc: x@y.z' }, contactTopics).text.split('\n')[0]).toBe('From: Eva Bcc: x@y.z <Eva@Example.com>');
+    expect(contactMail({ ...form, name: 'Boss <boss@ourcocon.com>' }, contactTopics).text.split('\n')[0]).toBe('From: Boss boss@ourcocon.com <Eva@Example.com>');
     expect(contactMail({ ...form, name: undefined }, contactTopics).text.split('\n')[0]).toBe('From: Eva@Example.com');
   });
 });
