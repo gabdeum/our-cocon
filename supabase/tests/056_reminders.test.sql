@@ -171,8 +171,11 @@ select ok(not pg_temp.listed(pg_temp.id('tomorrow'), true) and pg_temp.listed(pg
 select pg_temp.login('00000000-0000-0000-0000-00000000056b');
 select ok(pg_temp.listed(pg_temp.id('tomorrow'), true), 'and Eva''s "Mine" has it');
 select pg_temp.login('00000000-0000-0000-0000-00000000056a');
+-- A one-off due a week from when the test runs ('later' was in the future when written; since
+-- 2026-12-01 it's overdue, and an overdue one that rolls over rightly shows in the calendar).
+select pg_temp.add('next_week', now() + interval '7 days', false, 'none');
 select ok(exists (select 1 from public.reminders_in_range(current_date + 300, current_date + 301) r where (r ->> 'id')::uuid = pg_temp.id('bins'))
-  and not exists (select 1 from public.reminders_in_range(current_date + 300, current_date + 301) r where (r ->> 'id')::uuid = pg_temp.id('later')),
+  and not exists (select 1 from public.reminders_in_range(current_date + 300, current_date + 301) r where (r ->> 'id')::uuid = pg_temp.id('next_week')),
   'the calendar gets repeating ones from before its range, not one-offs');
 select ok(exists (select 1 from public.reminders_in_range('2026-11-30', '2026-12-02') r where (r ->> 'id')::uuid = pg_temp.id('later')), 'and the ones due in it');
 select ok(not exists (select 1 from public.reminders_in_range('2026-11-01', '2026-12-31') r where (r ->> 'id')::uuid in (pg_temp.id('deleted'), pg_temp.id('done'))),
