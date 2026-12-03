@@ -142,8 +142,8 @@ export function createHttpServer(config: McpConfig, deps: ServerDeps = {}): Http
     };
 
     // Spec 091 FR-001: 503 when Supabase doesn't answer, for UptimeRobot. `commit` stays in both:
-    // cocon-deploy reads it.
-    if (path === '/health' && req.method === 'GET') {
+    // cocon-deploy reads it. HEAD too: UptimeRobot's free monitors send HEAD (Node drops the body).
+    if (path === '/health' && (req.method === 'GET' || req.method === 'HEAD')) {
       void database()
         .catch(() => false)
         .then((db) => json(db ? 200 : 503, { ok: db, env: config.env, commit: config.commit, db }));

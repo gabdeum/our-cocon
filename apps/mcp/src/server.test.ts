@@ -69,6 +69,12 @@ describe('/health (spec 091 FR-001)', () => {
     expect(await res.json()).toEqual({ ok: false, env: 'staging', commit, db: false });
   });
 
+  it('answers HEAD with the same status, for UptimeRobot', async () => {
+    expect((await fetch(`${base}/health`, { method: 'HEAD' })).status).toBe(200);
+    database.mockResolvedValueOnce(false);
+    expect((await fetch(`${base}/health`, { method: 'HEAD' })).status).toBe(503);
+  });
+
   it('SC-003: gives up on a Supabase that doesn’t answer within 2 s', async () => {
     const hang = vi.fn((_url: string | URL | Request, init?: RequestInit) => new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('timeout')))));
     const started = Date.now();
