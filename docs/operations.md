@@ -113,6 +113,11 @@ The script is safe to run again at any time (`infra/bootstrap-from-laptop.sh <se
    3. **Answer as hello@:** in Gmail → Settings → See all settings → Accounts and Import → "Send mail as" → Add another email address: name `Our Cocon`, address `hello@ourcocon.com`, untick "Treat as an alias". SMTP server `smtp.resend.com`, port `465` (SSL), username `resend`, password: a **new** Resend API key with "Sending access" only, named `gmail` (Resend → API keys), not the server's key. Gmail emails a code to hello@, which step 1 brings to your inbox: paste it.
    4. **Reply:** a contact message's reply-to is the family's own address, so Reply answers them. Pick "From: hello@ourcocon.com" (Gmail → Accounts → "When replying to a message: Reply from the same address the message was sent to" makes it automatic).
    5. **Test:** send a message from `https://www-staging.ourcocon.com/contact`, check it arrives within a minute, reply, and check the reply arrives from `hello@ourcocon.com`.
+9. **Emails to Apple's hidden addresses** (spec 092, about 10 minutes, after step 8). Someone who signs in with Apple can choose **Hide My Email**: Apple then gives us a made-up address ending in `@privaterelay.appleid.com` and passes on mail to their real inbox, but only mail from senders we've registered with Apple. Without this, every email we send them (a sign-in link if they ever use one, check-ins) is silently dropped. Their Apple sign-in itself works either way.
+   1. Apple Developer (developer.apple.com) → Certificates, Identifiers & Profiles → **Services** → **Sign in with Apple for Email Communication** → Configure → "+" next to Email Sources.
+   2. **Domains and Subdomains:** `ourcocon.com`. **Email Addresses:** `no-reply@ourcocon.com` (sign-in emails, sent by Supabase) and `hello@ourcocon.com` (check-in emails, and your replies from Gmail). Register.
+   3. Apple then checks two things for each source, shown as a green tick beside it: **SPF** (a DNS line saying which servers may send for `ourcocon.com`) and **DKIM** (a signature on every email, checked against a key in DNS). Resend's DNS records give both: Resend → Domains → `ourcocon.com` must read "Verified". If a source stays red after an hour, add `send.ourcocon.com` as a domain too (Resend sends from that subdomain behind the scenes).
+   4. **Test once (SC-004):** on an iPhone with TestFlight, sign up with Apple and choose Hide My Email. Find the relay address in prod's Supabase Studio → Authentication → Users, then from Gmail send it a message **as** `hello@ourcocon.com` (step 8.3), and on the web app's sign-in screen ask for a sign-in link to it (from `no-reply@`). Check both reach the Apple ID's real inbox.
 
 ## 2. Deploying and releasing
 
@@ -152,6 +157,16 @@ There is one app, and it talks to prod. Check changes beforehand on staging (the
 4. **Test it:** when Apple emails "has completed processing" (5–30 minutes), open TestFlight on your iPhone and install it. It replaces the App Store version on your phone and uses prod: test with your own family, not fake data. To add other testers: App Store Connect → the app → TestFlight → Internal Testing → add people from Users and Access (no review needed, up to 100).
 5. **Send it for review:** App Store Connect → the app → Distribution → "+" next to iOS App to add the version (same number as step 2) → fill in "What's New" → Build → choose the build you tested → set **App Store Version Release** to "Manually release this version" → Add for Review → Submit. Review takes about a day; Apple emails the result. If it's rejected, the reason is in App Store Connect → the app → App Review; fix, build again and choose the new build.
 6. **Release it:** when the status is "Pending Developer Release", click Release This Version. With **Phased Release** turned on (same page, before submitting), phones that update automatically get it over 7 days and you can pause it; anyone can still download it right away.
+
+**If EAS's free builds run out** (spec 092)
+
+The free plan gives a small number of iOS builds a month (expo.dev → your account → **Billing** → Usage shows how many are left, and when they reset). If they run out before a release that can't wait, build on your Mac instead:
+
+1. Install **Xcode** from the Mac App Store (large; open it once to accept its terms), then quit every other app: an iOS build uses most of this Mac's 8 GB of memory. No Expo dev server, tests or Simulator running.
+2. In `apps/app`: `pnpm exec eas build --platform ios --profile production --local`. EAS still signs the app with the certificates it keeps, so nothing new to set up; the build runs on your Mac (30–60 minutes) and ends with an `.ipa` file (the app, ready to upload) in `apps/app`.
+3. Upload it: `pnpm exec eas submit --platform ios --path <the .ipa file>`, or drag it into Apple's free **Transporter** app (Mac App Store) and click Deliver. It lands in TestFlight as in step 3 above. Delete the `.ipa` afterwards (don't commit it).
+
+**Before launch, check EAS Update's free plan:** expo.dev → the project → **Updates** usage (expo.dev → your account → Billing → Usage) shows the monthly active users that updates reached, against the free plan's limit. Past it, phones stop getting updates until next month (builds still work), so check it monthly once the App Store version is out, and move to a paid plan before it's reached.
 
 **Shipping an update** (JS only)
 

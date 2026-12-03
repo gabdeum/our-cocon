@@ -34,10 +34,10 @@ it("still deletes when Apple can't be reached, and keeps the token for the night
 });
 
 it("passes on the database's refusal, and revokes nothing then", async () => {
-  const d = deps({ deleteAccount: async () => ({ ok: false, status: 400, message: 'owner_must_delete_family' }) });
+  const d = deps({ deleteAccount: async () => ({ ok: false, status: 400, message: 'not_signed_in' }) });
   const res = await handle(post(jwt), d);
   expect(res.status).toBe(400);
-  expect(await res.json()).toEqual({ message: 'owner_must_delete_family' });
+  expect(await res.json()).toEqual({ message: 'not_signed_in' });
   expect(d.toRevoke).not.toHaveBeenCalled();
 });
 

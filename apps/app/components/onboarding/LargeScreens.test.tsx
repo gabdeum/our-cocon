@@ -90,7 +90,7 @@ describe('expanded, from 960 (US1)', () => {
   });
 
   it('Welcome and You\'re in have no step panel', () => {
-    render(<Welcome languageName="English" language={language} onCreate={vi.fn()} onJoin={vi.fn()} onSignIn={vi.fn()} />);
+    render(<Welcome languageName="English" language={language} onCreate={vi.fn()} onJoin={vi.fn()} onSignIn={vi.fn()} onDeleteAccount={vi.fn()} />);
     expect(screen.queryByTestId('onboarding-step-panel')).toBeNull();
     expect(screen.getByRole('button', { name: 'Create our Cocon' })).toBeTruthy();
     cleanup();

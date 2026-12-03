@@ -96,6 +96,8 @@ export const es: Strings = {
       join: 'Unirme al Cocon de mi familia',
       haveAccount: '¿Ya tienes una cuenta?',
       signIn: 'Iniciar sesión',
+      deleteAccount: 'Eliminar mi cuenta',
+      deleteAccountBody: 'Se elimina tu cuenta y se cierra tu sesión. No se puede deshacer.',
     },
     aboutYou: {
       title: '¿Cómo debe llamarte tu familia?',
@@ -761,6 +763,9 @@ export const es: Strings = {
       deleteAccount: 'Eliminar mi cuenta',
       deleteAccountTitle: '¿Eliminar tu cuenta?',
       deleteAccountBody: 'Tus recetas y eventos se quedan en la familia. Se cerrará tu sesión en todos los dispositivos.',
+      deleteAccountOwnerBody: (name: string) => `${name} pasa a ser el propietario. Tu familia conserva el Cocon y todo lo que contiene. Se cerrará tu sesión en todos los dispositivos.`,
+      deleteAccountLastTitle: '¿Eliminar tu cuenta y tu Cocon?',
+      deleteAccountLastBody: 'Se eliminarán tu cuenta y todo tu Cocon, con sus recetas, planes, recordatorios y listas. No se puede deshacer.',
       deleteAccountConfirm: 'Eliminar mi cuenta',
       keep: 'Mantenerla',
       failed: 'No se pudo guardar. Inténtalo de nuevo.',

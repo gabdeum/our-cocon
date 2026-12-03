@@ -1,4 +1,4 @@
-// Spec 003 User Stories 2 and 3, FR-006, spec 033, and spec 029 US3: Menu › Family (members, my color, your account).
+// Spec 003 User Stories 2 and 3, FR-006, spec 033, spec 029 US3 and spec 092 (Delete my account for the owner): Menu › Family (members, my color, your account).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ToastProvider } from '../../lib/toast';
@@ -173,7 +173,7 @@ describe('Account (FR-006)', () => {
   });
 
   it('lets a member delete their account, then signs them out', async () => {
-    const { api, onSignOut } = setup({ me: alex });
+    const { api, tracker, onSignOut } = setup({ me: alex });
     expect(screen.queryByRole('button', { name: 'Delete family' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
     expect(screen.getByText('Delete your account?')).toBeTruthy();
@@ -181,7 +181,45 @@ describe('Account (FR-006)', () => {
     fireEvent.click(last(buttons));
     await flush();
     expect(api.deleteMyAccount).toHaveBeenCalled();
+    expect(tracker.track).toHaveBeenCalledWith('account_deleted', { was_owner: false, family_deleted: false });
     expect(onSignOut).toHaveBeenCalled();
+  });
+
+  it('spec 092 US1: the owner deletes their account; the member who joined first becomes the owner', async () => {
+    const { api, tracker, onSignOut } = setup({ members: [gabriel, mia, alex, james] });
+    // Delete family stays, above Delete my account.
+    const links = screen.getAllByRole('button', { name: /^Delete (family|my account)$/ }).map((b) => b.textContent);
+    expect(links).toEqual(['Delete family', 'Delete my account']);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
+    expect(screen.getByText('Delete your account?')).toBeTruthy();
+    expect(screen.getByText("Alex becomes the owner. Your family keeps the Cocon and everything in it. You'll be signed out on every device.")).toBeTruthy();
+    fireEvent.click(last(screen.getAllByRole('button', { name: 'Delete my account' })));
+    await flush();
+    expect(api.deleteMyAccount).toHaveBeenCalled();
+    expect(tracker.track).toHaveBeenCalledWith('account_deleted', { was_owner: true, family_deleted: false });
+    expect(onSignOut).toHaveBeenCalled();
+  });
+
+  it('spec 092 US2: the last member with the app deletes their account and the Cocon', async () => {
+    const { tracker } = setup({ members: [gabriel, james] });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
+    expect(screen.getByText('Delete your account and your Cocon?')).toBeTruthy();
+    expect(screen.getByText("Your account and your whole Cocon, with all its recipes, plans, reminders and lists, are deleted. This can't be undone.")).toBeTruthy();
+    fireEvent.click(last(screen.getAllByRole('button', { name: 'Delete my account' })));
+    await flush();
+    expect(tracker.track).toHaveBeenCalledWith('account_deleted', { was_owner: true, family_deleted: true });
+  });
+
+  it('spec 092: a failed deletion keeps them signed in and says so', async () => {
+    const api = fakeApi();
+    api.deleteMyAccount = vi.fn().mockResolvedValue({ ok: false, error: 'failed' });
+    const { onSignOut, tracker } = setup({}, api);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
+    fireEvent.click(last(screen.getAllByRole('button', { name: 'Delete my account' })));
+    await flush();
+    expect(screen.getByText("Couldn't save. Try again.")).toBeTruthy();
+    expect(onSignOut).not.toHaveBeenCalled();
+    expect(tracker.track).not.toHaveBeenCalledWith('account_deleted', expect.anything());
   });
 
   it('keeps everything when the dialog is cancelled', () => {
@@ -290,6 +328,7 @@ describe('Offline (spec 004)', () => {
     expect(screen.queryByRole('button', { name: 'Alex, Has the app, Can edit' })).toBeNull();
     expect(screen.queryByRole('link', { name: /Your name/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Delete family' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Delete my account' }).getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(onSignOut).toHaveBeenCalled();
   });

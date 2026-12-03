@@ -85,6 +85,9 @@ export const events = {
   invite_lookup: z.strictObject({ result: z.enum(['found', 'not_found', 'expired', 'rate_limited']), via: z.enum(['code', 'link']) }),
   member_removed: z.strictObject({}),
   family_deleted: z.strictObject({ member_count: z.int().min(1) }),
+  // Spec 092: Delete my account, confirmed by the server. The owner hands the Cocon on, or (last with
+  // the app) deletes it with them.
+  account_deleted: z.strictObject({ was_owner: z.boolean(), family_deleted: z.boolean() }),
   // Spec 033: members without the app, and member colors (the palette key, never a name).
   member_added_without_app: z.strictObject({}),
   member_color_changed: z.strictObject({ color: MemberColor }),

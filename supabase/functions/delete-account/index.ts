@@ -20,7 +20,7 @@ Deno.serve((request) =>
       });
       const { error, status } = await asMember.rpc('delete_my_account');
       if (!error) return { ok: true };
-      // The database's refusals (owner_must_delete_family, not signed in) go back as the RPC's would;
+      // The database's refusals (not signed in) go back as the RPC's would;
       // anything else stays on the server.
       return status >= 400 && status < 500 ? { ok: false, status, message: error.message } : { ok: false, status: 500, message: 'failed' };
     },
