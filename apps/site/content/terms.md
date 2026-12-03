@@ -4,7 +4,7 @@ updated: [DATE]
 
 ## 1. These terms
 
-These terms are an agreement between you and [COMPANY NAME] for using Our Cocon on the web, on your phone and through connected AI assistants. By creating or joining a Cocon, you accept them.
+These terms are an agreement between you and Our Cocon, operated by Gabriel Demange, for using Our Cocon on the web, on your phone and through connected AI assistants. By creating or joining a Cocon, you accept them.
 
 ## 2. Your account and your Cocon
 

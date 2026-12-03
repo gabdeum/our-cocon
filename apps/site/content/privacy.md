@@ -4,7 +4,7 @@ updated: [DATE]
 
 ## 1. Who we are
 
-Our Cocon is run by [COMPANY NAME], [ADDRESS] (“we”). We are responsible for the personal data described here. You can reach us at [hello@ourcocon.com](mailto:hello@ourcocon.com).
+Our Cocon is run by Our Cocon, operated by Gabriel Demange, 1141 Willoughby Avenue, Brooklyn, NY (“we”). We are responsible for the personal data described here. You can reach us at [hello@ourcocon.com](mailto:hello@ourcocon.com).
 
 ## 2. What we collect
 
