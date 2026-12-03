@@ -10,6 +10,7 @@
     "./activity": "./activity.ts",
     "./analytics": "./analytics.ts",
     "./calendar": "./calendar.ts",
+    "./contact": "./contact.ts",
     "./catalog": "./catalog.ts",
     "./family": "./family.ts",
     "./groceries": "./groceries.ts",

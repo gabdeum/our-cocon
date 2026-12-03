@@ -104,6 +104,11 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
          ($1, $2, 'recipes', current_date - 121), ($1, $2, 'calendar', current_date - 119)`,
       [familyId, member.rows[0]?.id],
     );
+    // Spec 090: the contact form's attempts, 25 hours and 1 hour ago (hashes only this test uses).
+    await db.query(
+      `insert into public.contact_attempts (who, created_at) values
+         (repeat('e', 63) || '0', now() - interval '25 hours'), (repeat('e', 63) || '1', now() - interval '1 hour')`,
+    );
     // Spec 051: a cook left in progress 73 hours ago (the trigger stamps now(), so it's set after).
     await db.query('insert into public.cook_sessions (family_id, recipe_id, servings) values ($1, $2, 4)', [familyId, live]);
     await db.query("set session_replication_role = replica");
@@ -119,6 +124,7 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
       body: JSON.stringify({ prefixes: [photos.recent] }),
     });
     await db.query('delete from auth.users where id = $1', [userId]);
+    await db.query("delete from public.contact_attempts where who like repeat('e', 63) || '_'");
     await db.end();
   });
 
@@ -173,6 +179,11 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
     expect(days.rows).toEqual([{ feature: 'calendar' }]);
     const features = await db.query('select 1 from public.feature_usage_features where family_id = $1', [familyId]);
     expect(features.rowCount).toBe(2);
+  });
+
+  it('removes the contact form\'s attempts over a day old (spec 090)', async () => {
+    const { rows } = await db.query<{ who: string }>("select who from public.contact_attempts where who like repeat('e', 63) || '_'");
+    expect(rows).toEqual([{ who: `${'e'.repeat(63)}1` }]);
   });
 
   it('retries the Apple revokes; without Apple set up (locally) they stay queued (spec 045)', async () => {

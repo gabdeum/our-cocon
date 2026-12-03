@@ -20,6 +20,20 @@ services:
     stop_signal: SIGQUIT
     stop_grace_period: 25s
 
+  # Spec 090: the website (ourcocon.com, staging at www-staging.). Reads SUPABASE_URL, POSTHOG_*,
+  # APP_STORE_URL, OPENAI_APPS_CHALLENGE and GOOGLE_CONNECTED_APPS from app.env.
+  site:
+    image: ${COCON_IMAGE_PREFIX}-site:${COCON_SHA:?}
+    container_name: ${COCON_ENV:?}-site
+    restart: unless-stopped
+    env_file: ${COCON_RUN}/${COCON_ENV}/app.env
+    environment:
+      COCON_ENV: ${COCON_ENV}
+    networks: [edge]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 64m
+
   mcp:
     image: ${COCON_IMAGE_PREFIX}-mcp:${COCON_SHA:?}
     container_name: ${COCON_ENV:?}-mcp

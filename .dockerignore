@@ -10,5 +10,8 @@
 **/*.key
 supabase/.temp
 design
+# Spec 090: the website's build reads the colour tokens and the brand icons.
+!design/system/tokens.json
+!design/brand
 specs
 docs

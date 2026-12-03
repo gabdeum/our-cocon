@@ -30,7 +30,7 @@ previous=$(cat "$state/current" 2>/dev/null || true)
 
 log "deploying ${sha:0:7} to $env"
 
-for image in web mcp notifier migrate; do
+for image in web site mcp notifier migrate; do
   docker pull -q "$prefix-$image:$sha" >/dev/null || die "could not pull $image:$sha; $env is unchanged"
 done
 
@@ -109,6 +109,7 @@ health() {
 }
 serves() {
   docker exec "$env-web" wget -qO- http://127.0.0.1:8080/version.json 2>/dev/null | grep -q "\"$1\"" &&
+    docker exec "$env-site" wget -qO- http://127.0.0.1:8080/version.json 2>/dev/null | grep -q "\"$1\"" &&
     health mcp 8787 | grep -q "\"$1\"" &&
     health notifier 8789 | grep -q "\"$1\""
 }

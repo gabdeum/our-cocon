@@ -94,6 +94,9 @@ describe('cocon-deploy', () => {
     expect(readFileSync(join(dir, 'srv/staging/previous'), 'utf8').trim()).toBe(OLD);
     const log = calls();
     expect(log).toContain(`pull -q ghcr.io/gabdeum/our-cocon-migrate:${NEW}`);
+    // Spec 090: the website comes and is checked with the rest.
+    expect(log).toContain(`pull -q ghcr.io/gabdeum/our-cocon-site:${NEW}`);
+    expect(log).toContain('exec staging-site wget -qO- http://127.0.0.1:8080/version.json');
     expect(log).toMatch(/run --rm --network cocon-staging_default --env-file \S+migrate\.env/);
     expect(log.indexOf('docker run')).toBeLessThan(log.indexOf('docker compose'));
   });

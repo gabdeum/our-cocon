@@ -1,5 +1,5 @@
 # Every push and pull request: lint, type check, tests, dependency audit, secret scan.
-# On main, after that: build the three images and deploy them to staging.
+# On main, after that: build the images and deploy them to staging.
 name: CI
 
 on:
@@ -58,8 +58,11 @@ jobs:
           else
             pnpm --dir apps/mcp contract --check
           fi
+      # Spec 090 FR-007: the website's [PLACEHOLDERS] show as warnings here; the Release fails on them.
+      - name: Website placeholders
+        run: pnpm --dir apps/site check --github
       - name: Shell scripts
-        run: shellcheck -x -P infra:infra/lib:infra/bin infra/*.sh infra/lib/*.sh infra/bin/* infra/web/*.sh .claude/hooks/*.sh .github/scripts/*.sh
+        run: shellcheck -x -P infra:infra/lib:infra/bin infra/*.sh infra/lib/*.sh infra/bin/* infra/web/*.sh infra/web/site/*.sh .claude/hooks/*.sh .github/scripts/*.sh
       - name: Workflows
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
       # edge-runtime stays: it serves the share endpoint (supabase/functions, spec 019).
@@ -106,7 +109,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        image: [web, mcp, notifier, migrate]
+        image: [web, site, mcp, notifier, migrate]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

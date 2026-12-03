@@ -31,6 +31,9 @@
 # check a member's token themselves (spec 045: apple-sign-in, delete-account). An assistant's token
 # is refused by both (role cocon_assistant), so they need no assistant check here. Spec 083: the
 # check-in email's unsubscribe link (checkin-unsubscribe), which checks its own random token.
+# Spec 090: the website's contact form (contact), which checks the site's origin, a honeypot and
+# a per-address limit itself. The gateway's CORS answers any origin ("*"), so Caddy answers the
+# form's preflight itself and names only the website (args[2]) on the answer.
 # (Plain respond/reverse_proxy, not handle blocks: Caddy runs handle before the abort above.)
 # Spec 023: AI assistants sign in through Supabase's OAuth server. They send no apikey, which the
 # gateway wants on /auth/v1/*, so the OAuth and discovery routes get this environment's anon key
@@ -38,8 +41,32 @@
 # with a path (RFC 8414: /.well-known/oauth-authorization-server/auth/v1); Supabase answers it
 # without the suffix.
 (api) {
-	@private not path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /graphql/v1 /graphql/v1/* /.well-known/oauth-authorization-server* /functions/v1/shared-recipe /functions/v1/shared-event /functions/v1/shared-groceries /functions/v1/apple-sign-in /functions/v1/delete-account /functions/v1/checkin-unsubscribe
+	@private not path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /graphql/v1 /graphql/v1/* /.well-known/oauth-authorization-server* /functions/v1/shared-recipe /functions/v1/shared-event /functions/v1/shared-groceries /functions/v1/apple-sign-in /functions/v1/delete-account /functions/v1/checkin-unsubscribe /functions/v1/contact
 	respond @private 404
+	@contact_preflight {
+		method OPTIONS
+		path /functions/v1/contact
+	}
+	header @contact_preflight {
+		Access-Control-Allow-Origin {args[2]}
+		Access-Control-Allow-Methods "POST, OPTIONS"
+		Access-Control-Allow-Headers content-type
+		Access-Control-Max-Age 86400
+		Vary Origin
+	}
+	respond @contact_preflight 204
+	@contact path /functions/v1/contact
+	# The visitor's IP for the function's per-IP limit (client_ip is Cloudflare's CF-Connecting-IP;
+	# whatever the caller sent under that name is replaced), and no body over 16 KB.
+	request_header @contact X-Cocon-Client-Ip {client_ip}
+	request_body @contact {
+		max_size 16KB
+	}
+	header @contact {
+		Access-Control-Allow-Origin {args[2]}
+		-Access-Control-Allow-Credentials
+		defer
+	}
 	@oauth path /auth/v1/oauth/* /auth/v1/.well-known/*
 	request_header @oauth apikey {args[1]}
 	rewrite /.well-known/oauth-authorization-server/auth/v1 /.well-known/oauth-authorization-server
@@ -71,6 +98,17 @@ app.{$COCON_DOMAIN} {
 	}
 }
 
+# Spec 090: the website on the bare domain; www sends every path there (301).
+{$COCON_DOMAIN} {
+	import site
+	reverse_proxy prod-site:8080
+}
+
+www.{$COCON_DOMAIN} {
+	import site
+	redir https://{$COCON_DOMAIN}{uri} 301
+}
+
 mcp.{$COCON_DOMAIN} {
 	import site
 	# The MCP server limits requests per address: give it the real one (Cloudflare's CF-Connecting-IP,
@@ -91,7 +129,7 @@ mcp.{$COCON_DOMAIN} {
 
 api.{$COCON_DOMAIN} {
 	import site
-	import api prod {$PROD_ANON_KEY}
+	import api prod {$PROD_ANON_KEY} https://{$COCON_DOMAIN}
 }
 
 # Behind Cloudflare Access (email PIN), then Supabase's dashboard password.
@@ -107,6 +145,12 @@ app-staging.{$COCON_DOMAIN} {
 		lb_try_duration 30s
 		lb_try_interval 250ms
 	}
+}
+
+# Spec 090: the staging website (its pages say noindex).
+www-staging.{$COCON_DOMAIN} {
+	import site
+	reverse_proxy staging-site:8080
 }
 
 mcp-staging.{$COCON_DOMAIN} {
@@ -129,7 +173,7 @@ mcp-staging.{$COCON_DOMAIN} {
 
 api-staging.{$COCON_DOMAIN} {
 	import site
-	import api staging {$STAGING_ANON_KEY}
+	import api staging {$STAGING_ANON_KEY} https://www-staging.{$COCON_DOMAIN}
 }
 
 studio-staging.{$COCON_DOMAIN} {
