@@ -225,8 +225,16 @@ export const events = {
   grocery_recipe_removed: z.strictObject({ item_count: z.int().min(1).max(500) }),
   grocery_recipe_servings_changed: z.strictObject({ from: z.int().min(1).max(50), to: z.int().min(1).max(50) }),
   // Spec 023: an assistant called an MCP tool (sent from the MCP server): which tool, which
-  // assistant ('claude', 'chatgpt', 'gemini' or 'mcp') and whether it worked. Never its input.
-  mcp_tool_called: z.strictObject({ tool: z.string().regex(/^[a-z][a-z_]{0,59}$/), assistant: WriteSource, ok: z.boolean() }),
+  // assistant ('claude', 'chatgpt', 'gemini' or 'mcp'), whether it worked and how long it took
+  // (spec 091). Never its input.
+  mcp_tool_called: z.strictObject({
+    tool: z.string().regex(/^[a-z][a-z_]{0,59}$/),
+    assistant: WriteSource,
+    ok: z.boolean(),
+    duration_ms: z.int().min(0).max(3_600_000),
+  }),
+  // Spec 091: a member's assistant was refused by a limit: 120 calls a minute, or 2,000 a UTC day.
+  mcp_rate_limited: z.strictObject({ assistant: WriteSource, scope: z.enum(['minute', 'day']) }),
   // Spec 060: an assistant changed a reminder (sent from the MCP server): which tool and which assistant.
   assistant_reminder_action: z.strictObject({
     tool: z.enum(['create_reminder', 'update_reminder', 'complete_reminder', 'snooze_reminder', 'delete_reminder']),

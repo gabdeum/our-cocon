@@ -3,6 +3,7 @@ import type { CallToolResult, Tool as McpTool } from '@modelcontextprotocol/sdk/
 import { QuantityError } from '@cocon/quantity';
 import type { Db } from '@cocon/data';
 import type { AiPermission, Tracker } from '@cocon/schemas';
+import { errorDetails, type ErrorDetails } from './analytics.js';
 
 /**
  * What a tool does to the family's data. Sets the MCP hints assistants show before running it.
@@ -24,6 +25,12 @@ export interface ToolContext {
   /** The web app, for links. */
   appUrl: string;
   tracker: Tracker;
+  /** 'local', 'staging' or 'prod', for the call's log line (spec 091 FR-002). */
+  env?: string;
+  /** PostHog error tracking for an unexpected failure: its class and code only (spec 091 FR-003). */
+  onError?: (details: ErrorDetails) => void;
+  /** Where the call's log line goes (stdout unless a test captures it). */
+  log?: (line: string) => void;
 }
 
 /** A failure the assistant can fix: its message is the one plain sentence it reads. */
@@ -125,9 +132,32 @@ export function errorSentence(error: unknown): string {
   return "Something went wrong on Our Cocon's side. Try again in a moment.";
 }
 
+/** One tool call, as its log line says it (spec 091 FR-002). Ids and codes only: never input, results or messages. */
+export interface CallLog {
+  env: string;
+  user: string;
+  family: string | null;
+  assistant: string;
+  tool: string;
+  duration_ms: number;
+  ok: boolean;
+  code?: string;
+}
+
+/** One JSON line on stdout per tool call, which `docker logs` keeps. */
+export function logCall(entry: CallLog, write: (line: string) => void = (line) => console.log(line)): void {
+  write(JSON.stringify({ time: new Date().toISOString(), ...entry }));
+}
+
+/** A failure the assistant reads as its own to fix, or a refusal: not one to track as an error. */
+function expected(error: unknown): boolean {
+  return error instanceof ToolError || error instanceof z.ZodError || error instanceof QuantityError || refusedPermission(error) !== null;
+}
+
 /** tools/call: validate, run, answer with JSON, and record that it was called (never its input). */
 export async function callTool(tool: Tool, args: unknown, ctx: ToolContext): Promise<CallToolResult> {
-  let ok = false;
+  const started = performance.now();
+  let failure: ErrorDetails | null = null;
   try {
     const parsed = tool.input.safeParse(args ?? {});
     if (!parsed.success) throw parsed.error;
@@ -137,19 +167,28 @@ export async function callTool(tool: Tool, args: unknown, ctx: ToolContext): Pro
       if (!allowed.data) throw new ToolError(notAllowedSentence(tool.needs));
     }
     const result = await tool.run(parsed.data, ctx);
-    ok = true;
     return {
       content: [{ type: 'text', text: JSON.stringify(result) }],
       structuredContent: result as Record<string, unknown>,
     };
   } catch (error) {
     // Codes only: a database error's details can quote the row, and so the family's recipe text.
-    if (!(error instanceof ToolError || error instanceof z.ZodError || error instanceof QuantityError || refusedPermission(error))) {
-      const e = error as { code?: unknown; name?: unknown };
-      console.error(`${tool.name} failed`, { code: e?.code ?? null, name: e?.name ?? null });
-    }
+    failure = errorDetails(tool.name, error);
+    if (!expected(error)) ctx.onError?.(failure);
     return { content: [{ type: 'text', text: errorSentence(error) }], isError: true };
   } finally {
-    ctx.tracker.track('mcp_tool_called', { tool: tool.name, assistant: ctx.assistant, ok });
+    const duration_ms = Math.round(performance.now() - started);
+    const ok = failure === null;
+    ctx.tracker.track('mcp_tool_called', { tool: tool.name, assistant: ctx.assistant, ok, duration_ms });
+    logCall({
+      env: ctx.env ?? 'local',
+      user: ctx.userId,
+      family: ctx.familyId,
+      assistant: ctx.assistant,
+      tool: tool.name,
+      duration_ms,
+      ok,
+      ...(failure ? { code: failure.code ?? failure.name } : {}),
+    }, ctx.log);
   }
 }

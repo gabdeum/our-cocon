@@ -50,6 +50,32 @@ describe.skipIf(!local)('AI connections against local Supabase', () => {
     for (const id of userIds) await admin.auth.admin.deleteUser(id);
   });
 
+  it('spec 091 Story 3: a client registered ahead of time signs in with its secret, and reads as Gemini', async () => {
+    const redirect = 'https://gemini.google.com/oauth/callback';
+    const created = await fetch(`${url}/auth/v1/admin/oauth/clients`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: serviceKey, authorization: `Bearer ${serviceKey}` },
+      body: JSON.stringify({ client_name: 'Gemini', redirect_uris: [redirect], token_endpoint_auth_method: 'client_secret_basic', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] }),
+    });
+    expect(created.status).toBeLessThan(300);
+    const client = (await created.json()) as { client_id: string; client_secret: string };
+    try {
+      const gemini = await connectAssistant(url, gabriel, redirect, { clientId: client.client_id, secret: client.client_secret });
+      expect((await listTools(gemini.token)).status).toBe(200);
+      expect((await loadAssistants(gabriel)).known.gemini?.clientIds).toEqual([client.client_id]);
+      // Without its secret, the client gets no new token.
+      const refresh = (secret: string) =>
+        fetch(`${url}/auth/v1/oauth/token`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: `Basic ${Buffer.from(`${client.client_id}:${secret}`).toString('base64')}` },
+          body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: gemini.refreshToken }),
+        });
+      expect((await refresh('wrong')).status).toBeGreaterThanOrEqual(400);
+    } finally {
+      await fetch(`${url}/auth/v1/admin/oauth/clients/${client.client_id}`, { method: 'DELETE', headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` } });
+    }
+  });
+
   it('US1: an allowed assistant is listed, and reads "used just now" after its first call', async () => {
     const before = await loadAssistants(gabriel);
     expect(before.known.claude).toBeUndefined();

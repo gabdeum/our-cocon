@@ -87,6 +87,7 @@ The script is safe to run again at any time (`infra/bootstrap-from-laptop.sh <se
 1. **GitHub images.** The first CI run on `main` creates four packages under github.com/gabdeum → Packages (`our-cocon-web`, `-mcp`, `-notifier`, `-migrate`; `-notifier` arrived later, with spec 046). Open each → Package settings → Change visibility → Public (the code is public; the server downloads them without a password).
 2. **Uptime monitoring.** In UptimeRobot (free), add HTTPS monitors every 5 minutes, alerting your email:
    `https://app.ourcocon.com/version.json`, `https://mcp.ourcocon.com/health`, `https://api.ourcocon.com/auth/v1/health` (expect 401), and the same three with `-staging`.
+   For the two MCP monitors (spec 091), set **alert after 2 failures** (Advanced settings), so a deploy never pages you: their `/health` answers `503` when the MCP server can't reach the database (Supabase Auth or PostgREST), within 3 seconds.
 3. **HSTS** (tells browsers to always use HTTPS): Cloudflare → SSL/TLS → Edge Certificates → HSTS → on, 12 months, include subdomains.
 4. **Branch protection**: GitHub → Settings → Branches → add a rule for `main`: require a pull request, and require the status check **Check** to pass.
 5. **Rate limit for signed-out pages** (constitution VI; spec 019, 032-later L2). A *rate-limiting rule* makes Cloudflare block a visitor (by IP address) for a few seconds when they send too many requests to some addresses. The free plan has one rule; it covers what anyone can call without signing in: the invite preview, shared recipe and (spec 042) event pages and the share endpoints behind them, and (spec 023) the addresses AI assistants use to register themselves and get a sign-in token.
@@ -157,6 +158,7 @@ All secrets are sealed in `/etc/cocon/creds` on the server. To change one, log i
 | --- | --- | --- |
 | A Supabase setting (SMTP, URLs, …) | `sudo cocon-secrets edit staging-supabase.env` | `sudo cocon-stack staging up -d` |
 | App settings (PostHog key, …) | `sudo cocon-secrets edit prod-app.env` | Redeploy (re-run the last workflow) |
+| AI directory domain checks (spec 091: `OPENAI_APPS_CHALLENGE`, the text OpenAI's portal gives; `GOOGLE_CONNECTED_APPS`, Google's JSON on one line) | `sudo cocon-secrets edit prod-app.env` | Redeploy. `https://mcp.ourcocon.com/.well-known/openai-apps-challenge` and `…/google-connected-apps` then answer them (404 until set) |
 | Expo access token (notifications, spec 046) | `sudo cocon-secrets ask prod-expo-access-token "Expo access token"` | Redeploy (re-run the last workflow) |
 | Google sign-in (`GOOGLE_SIGN_IN`, `GOOGLE_CLIENT_ID` as `<web>,<ios>`, `GOOGLE_SECRET`) | `sudo cocon-secrets edit prod-supabase.env` | `sudo cocon-stack prod up -d` |
 | Sign in with Apple (`APPLE_SIGN_IN`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`: the `.p8` file as base64 on one line, `base64 -i AuthKey_….p8`) | `sudo cocon-secrets edit prod-supabase.env` | `sudo cocon-stack prod up -d` |
@@ -213,6 +215,25 @@ Emails come to `hello@ourcocon.com`, at most every 6 hours per problem.
 | cocon-purge@… failed | Nothing is lost: recipes it couldn't remove stay in the database and are tried again the next night. The email holds the last log lines. Re-run it: `sudo systemctl start cocon-purge@prod`. |
 | Unhealthy: prod-notifier | Phone notifications stop; the app works. `sudo docker logs --tail 100 prod-notifier` shows why: "Invalid API key" means the service role key changed (redeploy), an Expo error means checking expo.dev's status page or the access token (section 3). |
 | UptimeRobot: down | Check GitHub Actions (a deploy in progress?), then the containers as above. |
+| UptimeRobot: `mcp.` down with 503 | The MCP server runs but can't reach the database: check Supabase as in "Unhealthy" above (`auth`, `rest`, `db`). |
+
+### The AI assistants' server (spec 091)
+
+**Logs.** Every tool call writes one line to the MCP server's log: time, environment, member and family ids, assistant, tool, how long it took (`duration_ms`), and whether it worked (`ok`, with an error `code` when not). Never what the assistant sent or got back. Read them with `sudo docker logs --since 1h prod-mcp`; to see only failures: `sudo docker logs --since 1h prod-mcp 2>&1 | grep '"ok":false'`.
+
+**Errors.** Unexpected failures go to PostHog's **Error tracking** (left menu), named by tool, error class and code (a Postgres code like `23505`, or a PostgREST one like `PGRST301`). Expected ones (a wrong input, a permission the member didn't give, the daily limit) don't.
+
+**Limits.** Each member's assistants get 120 requests a minute and 2,000 tool calls a day (resets at midnight UTC). PostHog's `mcp_rate_limited` event shows who hits them (`scope`: minute or day). Both live in memory: a restart starts them afresh.
+
+**Pre-registered clients.** Most assistants register themselves when a member connects. A directory portal that asks for a **client ID and secret** instead (Gemini's) gets them from:
+
+```sh
+sudo cocon-oauth-client prod create Gemini https://<the redirect URI the portal shows>
+```
+
+It prints the client ID and the secret **once**: paste both into the portal straight away (the secret is stored hashed and can't be shown again; lost it? delete the client and create another). Redirect URIs must be exact `https://` addresses. Changes made through it show as "via Gemini" when the redirect is on `gemini.google.com` or `vertexaisearch.cloud.google.com` (any other host: named like any assistant it doesn't know). `sudo cocon-oauth-client prod list` shows every client (never secrets); `sudo cocon-oauth-client prod delete <client ID>` removes one and disconnects every member using it. Try it on `staging` first.
+
+**Changing the tools.** Read [mcp-release.md](mcp-release.md) first.
 
 ## 6. Updating Supabase
 
@@ -243,5 +264,7 @@ When running Supabase yourself takes more than an hour or two a month, or a rest
 | `sudo cocon-secrets edit <name>` | Change sealed settings |
 | `sudo systemctl start cocon-backup@<env>` | Backup now |
 | `sudo systemctl start cocon-purge@<env>` | Remove recipes deleted over 30 days ago now |
+| `sudo cocon-oauth-client <env> create\|list\|delete …` | Pre-registered AI assistant clients (spec 091, section 5) |
+| `sudo docker logs --since 1h <env>-mcp` | The MCP server's log: one line per tool call |
 | `systemctl list-timers 'cocon*'` | When backups, the purge and health checks run next |
 | `cat /srv/cocon/<env>/current` | The commit running on that copy |

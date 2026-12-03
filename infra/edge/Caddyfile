@@ -64,7 +64,11 @@
 
 app.{$COCON_DOMAIN} {
 	import site
-	reverse_proxy prod-web:8080
+	reverse_proxy prod-web:8080 {
+		# Spec 091 FR-006: while a deploy replaces the container, wait for the new one (up to 30 s).
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
 }
 
 mcp.{$COCON_DOMAIN} {
@@ -73,6 +77,15 @@ mcp.{$COCON_DOMAIN} {
 	# see client_ip_headers), never what the caller wrote in X-Forwarded-For.
 	reverse_proxy prod-mcp:8787 {
 		header_up X-Forwarded-For {client_ip}
+		# Spec 091 FR-006: a deploy never fails a request. While the container is replaced, dials
+		# fail and Caddy retries them for up to 30 s. A fresh connection per request: Caddy retries a
+		# POST only when its dial failed, never one sent on a pooled connection the old server closed.
+		# Needs Caddy 2.11 (infra/edge/compose.yml): 2.10 lost a POST's body when it retried.
+		lb_try_duration 30s
+		lb_try_interval 250ms
+		transport http {
+			keepalive off
+		}
 	}
 }
 
@@ -89,7 +102,11 @@ studio.{$COCON_DOMAIN} {
 
 app-staging.{$COCON_DOMAIN} {
 	import site
-	reverse_proxy staging-web:8080
+	reverse_proxy staging-web:8080 {
+		# Spec 091 FR-006: while a deploy replaces the container, wait for the new one (up to 30 s).
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
 }
 
 mcp-staging.{$COCON_DOMAIN} {
@@ -98,6 +115,15 @@ mcp-staging.{$COCON_DOMAIN} {
 	# see client_ip_headers), never what the caller wrote in X-Forwarded-For.
 	reverse_proxy staging-mcp:8787 {
 		header_up X-Forwarded-For {client_ip}
+		# Spec 091 FR-006: a deploy never fails a request. While the container is replaced, dials
+		# fail and Caddy retries them for up to 30 s. A fresh connection per request: Caddy retries a
+		# POST only when its dial failed, never one sent on a pooled connection the old server closed.
+		# Needs Caddy 2.11 (infra/edge/compose.yml): 2.10 lost a POST's body when it retried.
+		lb_try_duration 30s
+		lb_try_interval 250ms
+		transport http {
+			keepalive off
+		}
 	}
 }
 

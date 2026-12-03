@@ -7,7 +7,11 @@ export interface RateLimit {
   take(key: string, now?: number): boolean;
 }
 
-export function rateLimit(limit: number, windowMs: number, maxKeys = 10_000): RateLimit {
+/**
+ * `limit` requests per key per window: `windowMs` from the key's first request, or until
+ * `windowEnd(now)` when given (a calendar day, say).
+ */
+export function rateLimit(limit: number, windowMs: number, maxKeys = 10_000, windowEnd?: (now: number) => number): RateLimit {
   const windows = new Map<string, { count: number; resetAt: number }>();
   return {
     take(key, now = Date.now()) {
@@ -20,7 +24,7 @@ export function rateLimit(limit: number, windowMs: number, maxKeys = 10_000): Ra
           const oldest = windows.keys().next().value;
           if (oldest !== undefined) windows.delete(oldest);
         }
-        w = { count: 0, resetAt: now + windowMs };
+        w = { count: 0, resetAt: windowEnd ? windowEnd(now) : now + windowMs };
         // Re-insert, so the Map's order stays oldest window first.
         windows.delete(key);
         windows.set(key, w);
@@ -29,4 +33,10 @@ export function rateLimit(limit: number, windowMs: number, maxKeys = 10_000): Ra
       return w.count <= limit;
     },
   };
+}
+
+/** The next midnight UTC after `now`: daily limits reset there for everyone (spec 091 FR-004). */
+export function nextUtcMidnight(now: number): number {
+  const d = new Date(now);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
 }

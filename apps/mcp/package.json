@@ -7,7 +7,9 @@
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
     "build": "esbuild src/main.ts --bundle --platform=node --target=node24 --format=esm --sourcemap --external:@opentelemetry/api --outfile=dist/main.js --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
-    "typecheck": "tsc --noEmit --pretty false"
+    "typecheck": "tsc --noEmit --pretty false",
+    "contract": "tsx scripts/contract.ts",
+    "load": "tsx scripts/load.ts"
   },
   "dependencies": {
     "@cocon/calendar": "workspace:*",

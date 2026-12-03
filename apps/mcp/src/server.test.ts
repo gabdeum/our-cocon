@@ -2,16 +2,18 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import { createHttpServer } from './server.js';
 import { loadConfig } from './config.js';
+import { databaseReachable, sharedCheck } from './health.js';
 
 const commit = '3f2a9c1d0e8b7a6f5e4d3c2b1a0f9e8d7c6b5a49';
-const config = loadConfig({
+const env = {
   COCON_ENV: 'staging',
   COCON_COMMIT: commit,
   SUPABASE_URL: 'https://api-staging.ourcocon.com',
   SUPABASE_ANON_KEY: 'anon',
   APP_URL: 'https://app-staging.ourcocon.com',
   MCP_URL: 'https://mcp-staging.ourcocon.com',
-});
+};
+const config = loadConfig(env);
 
 /** A token as Supabase's OAuth server issues them: with the client's id (only the claims are read). */
 const jwt = (claims: Record<string, unknown>) => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature-part`;
@@ -27,7 +29,8 @@ const supabase = vi.fn(async (_url: string | URL | Request, init?: RequestInit) 
 });
 const touch = vi.fn(async () => {});
 const hemisphere = vi.fn(async (): Promise<'northern' | 'southern'> => 'northern');
-const server = createHttpServer(config, { fetch: supabase as typeof fetch, modules: [], touch, hemisphere });
+const database = vi.fn(async () => true);
+const server = createHttpServer(config, { fetch: supabase as typeof fetch, modules: [], touch, hemisphere, database });
 let base = '';
 
 beforeAll(async () => {
@@ -52,10 +55,71 @@ const initialize = (token?: string) =>
     }),
   });
 
-it('reports its commit on /health, for the deploy check', async () => {
-  const res = await fetch(`${base}/health`);
-  expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ ok: true, env: 'staging', commit });
+describe('/health (spec 091 FR-001)', () => {
+  it('reports its commit, for the deploy check, and that Supabase answers', async () => {
+    const res = await fetch(`${base}/health`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, env: 'staging', commit, db: true });
+  });
+
+  it('answers 503 when the database doesn’t, still with its commit', async () => {
+    database.mockResolvedValueOnce(false);
+    const res = await fetch(`${base}/health`);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, env: 'staging', commit, db: false });
+  });
+
+  it('SC-003: gives up on a Supabase that doesn’t answer within 2 s', async () => {
+    const hang = vi.fn((_url: string | URL | Request, init?: RequestInit) => new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('timeout')))));
+    const started = Date.now();
+    expect(await databaseReachable({ supabaseUrl: 'https://api.example', supabaseAnonKey: 'anon' }, hang as typeof fetch)).toBe(false);
+    expect(Date.now() - started).toBeLessThan(3000);
+    expect(hang.mock.calls.map(([url]) => String(url))).toEqual(['https://api.example/auth/v1/health', 'https://api.example/rest/v1/families?select=id&limit=0']);
+  });
+
+  it('checks Supabase at most once every 5 s, however many ask (security review)', async () => {
+    let now = 0;
+    const check = vi.fn(async () => true);
+    const shared = sharedCheck(check, 5000, () => now);
+    await Promise.all([shared(), shared(), shared()]);
+    now = 4999;
+    await shared();
+    expect(check).toHaveBeenCalledTimes(1);
+    now = 5000;
+    await shared();
+    expect(check).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts any PostgREST answer below 500 as the database answering', async () => {
+    const answer = (auth: number, rest: number) =>
+      vi.fn(async (url: string | URL | Request) => new Response(null, { status: String(url).includes('/auth/') ? auth : rest })) as typeof fetch;
+    const config = { supabaseUrl: 'https://api.example', supabaseAnonKey: 'anon' };
+    expect(await databaseReachable(config, answer(200, 401))).toBe(true);
+    expect(await databaseReachable(config, answer(200, 503))).toBe(false);
+    expect(await databaseReachable(config, answer(502, 200))).toBe(false);
+  });
+});
+
+describe('domain verification (spec 091 FR-005)', () => {
+  it('answers 404 while no value is set', async () => {
+    expect((await fetch(`${base}/.well-known/openai-apps-challenge`)).status).toBe(404);
+    expect((await fetch(`${base}/.well-known/google-connected-apps`)).status).toBe(404);
+  });
+
+  it('serves each value with its own type', async () => {
+    const verified = createHttpServer(loadConfig({ ...env, OPENAI_APPS_CHALLENGE: 'oa-challenge-123', GOOGLE_CONNECTED_APPS: '{"apps":["our-cocon"]}' }), { modules: [], database });
+    await new Promise<void>((resolve) => verified.listen(0, resolve));
+    const at = `http://127.0.0.1:${(verified.address() as AddressInfo).port}/.well-known`;
+    const openai = await fetch(`${at}/openai-apps-challenge`);
+    expect([openai.status, openai.headers.get('content-type'), await openai.text()]).toEqual([200, 'text/plain; charset=utf-8', 'oa-challenge-123']);
+    const google = await fetch(`${at}/google-connected-apps`);
+    expect([google.status, google.headers.get('content-type'), await google.json()]).toEqual([200, 'application/json', { apps: ['our-cocon'] }]);
+    await new Promise<void>((resolve) => verified.close(() => resolve()));
+  });
+
+  it('refuses to start with a Google value that isn’t JSON', () => {
+    expect(() => loadConfig({ ...env, GOOGLE_CONNECTED_APPS: 'not json' })).toThrow();
+  });
 });
 
 describe('connecting (spec 023 FR-001)', () => {

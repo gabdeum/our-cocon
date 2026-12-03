@@ -45,14 +45,23 @@ export interface Connection {
   clientId: string;
 }
 
-export async function connectAssistant(url: string, member: Db, redirectUri = 'https://claude.ai/api/mcp/auth_callback'): Promise<Connection> {
-  const registered = await fetch(`${url}/auth/v1/oauth/clients/register`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ client_name: 'Claude', redirect_uris: [redirectUri], token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] }),
-  });
-  if (!registered.ok) throw new Error(`register: ${registered.status}`);
-  const { client_id } = (await registered.json()) as { client_id: string };
+export async function connectAssistant(
+  url: string,
+  member: Db,
+  redirectUri = 'https://claude.ai/api/mcp/auth_callback',
+  /** A client registered ahead of time (spec 091 FR-007): it signs in with its secret. */
+  preRegistered?: { clientId: string; secret: string },
+): Promise<Connection> {
+  let client_id = preRegistered?.clientId ?? '';
+  if (!preRegistered) {
+    const registered = await fetch(`${url}/auth/v1/oauth/clients/register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ client_name: 'Claude', redirect_uris: [redirectUri], token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] }),
+    });
+    if (!registered.ok) throw new Error(`register: ${registered.status}`);
+    client_id = ((await registered.json()) as { client_id: string }).client_id;
+  }
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const authorize = await fetch(
@@ -70,7 +79,10 @@ export async function connectAssistant(url: string, member: Db, redirectUri = 'h
   if (!code) throw new Error('approve: no code');
   const token = await fetch(`${url}/auth/v1/oauth/token`, {
     method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    headers: {
+      'content-type': 'application/x-www-form-urlencoded',
+      ...(preRegistered ? { authorization: `Basic ${Buffer.from(`${client_id}:${preRegistered.secret}`).toString('base64')}` } : {}),
+    },
     body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id, redirect_uri: redirectUri }),
   });
   if (!token.ok) throw new Error(`token: ${token.status}`);
