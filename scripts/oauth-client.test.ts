@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { checkRedirectUri, oauthClient, USAGE } from './oauth-client.js';
 
-const SECRET = 'sb_secret_9f8e7d6c5b4a';
+const SECRET = 'not-a-real-secret';
 
 /** Supabase Auth's admin API: records what it was sent, answers as given. */
 function supabase(status = 201, body: unknown = { client_id: 'c1d2e3f4-0000-4000-8000-000000000001', client_name: 'Gemini', client_secret: SECRET }) {
