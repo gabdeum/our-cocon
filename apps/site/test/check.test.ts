@@ -17,10 +17,8 @@ describe('placeholder check', () => {
     ]);
   });
 
-  it('finds every placeholder the UI doc names in today’s pages', async () => {
-    const found = new Set(findPlaceholders(await builtSite()).map((p) => p.text));
-    for (const p of ['[DATE]', '[COMPANY NAME]', '[ADDRESS]', '[REGION]', '[MINIMUM AGE]', '[FREE PERIOD]', '[PRICE]', '[FREE PERIOD AND PRICE]', '[COUNTRY]', '[30]', '[COMPANY NAME AND ADDRESS]']) {
-      expect(found).toContain(p);
-    }
+  it('only placeholders the UI doc names are left in the pages (they go as Gabriel fills them)', async () => {
+    const named = ['[DATE]', '[COMPANY NAME]', '[ADDRESS]', '[REGION]', '[MINIMUM AGE]', '[FREE PERIOD]', '[PRICE]', '[FREE PERIOD AND PRICE]', '[COUNTRY]', '[30]', '[COMPANY NAME AND ADDRESS]'];
+    for (const p of findPlaceholders(await builtSite())) expect(named).toContain(p.text);
   });
 });

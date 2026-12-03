@@ -17,9 +17,12 @@ describe('the built pages', () => {
     const text = pageText(await readBuilt(file));
     let from = 0;
     for (const run of designRuns(design)) {
-      const at = text.indexOf(run, from);
-      expect(at, `"${run}" (after position ${from})`).toBeGreaterThanOrEqual(0);
-      from = at + run.length;
+      // A [PLACEHOLDER] in the design is a blank Gabriel fills (FR-007): any text matches it.
+      const pattern = new RegExp(run.split(/\[[A-Z0-9][A-Z0-9 ]*\]/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+?'), 'g');
+      pattern.lastIndex = from;
+      const match = pattern.exec(text);
+      expect(match, `"${run}" (after position ${from})`).not.toBeNull();
+      from = (match?.index ?? 0) + (match?.[0].length ?? 0);
     }
   });
 

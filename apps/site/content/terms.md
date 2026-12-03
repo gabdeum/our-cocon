@@ -20,7 +20,7 @@ Connected assistants act on your behalf, and their changes count as yours. Assis
 
 ## 5. Plans and payment
 
-Our Cocon starts with a free period of [FREE PERIOD], then costs [PRICE] per family per month. You can cancel any time before renewal, and your Cocon stays readable after cancelling so you can export it.
+Our Cocon starts with a free period of 1 month, then costs $3 per family per month. You can cancel any time before renewal, and your Cocon stays readable after cancelling so you can export it.
 
 ## 6. Fair use
 
