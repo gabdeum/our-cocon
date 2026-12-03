@@ -1,7 +1,7 @@
 -- Spec 092 FR-002: the owner deletes their account (the member who joined first takes over), and
 -- the last member deletes theirs with the Cocon.
 begin;
-select plan(16);
+select plan(18);
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -41,6 +41,18 @@ update public.members set joined_at = now() - interval '2 days' where user_id = 
 update public.members set joined_at = now() - interval '1 day' where user_id = '00000000-0000-0000-0000-00000000092c';
 insert into ids select 'mia', id from public.members where user_id = '00000000-0000-0000-0000-00000000092c';
 insert into ids select 'alex', id from public.members where user_id = '00000000-0000-0000-0000-00000000092b';
+insert into ids select 'gabriel', id from public.members where user_id = '00000000-0000-0000-0000-00000000092a';
+
+-- Gabriel takes James to swimming, Mia takes him to football (who takes someone needs the app).
+create function pg_temp.event(title text, taker text) returns uuid language sql as $$
+  select public.save_event(jsonb_build_object('title', title, 'starts_on', '2026-12-10', 'ends_on', '2026-12-10', 'time_type', 'all_day',
+    'responsible_member_id', (select id from ids where name = taker)), jsonb_build_array((select id from ids where name = 'james')), null, null)
+$$;
+grant execute on function pg_temp.event(text, text) to public;
+select pg_temp.login('00000000-0000-0000-0000-00000000092a');
+insert into ids select 'swim', pg_temp.event('Swimming', 'gabriel');
+select pg_temp.login('00000000-0000-0000-0000-00000000092c');
+insert into ids select 'football', pg_temp.event('Football', 'mia');
 
 -- US1: the owner deletes their account; Alex, who joined first, becomes the owner.
 select pg_temp.login('00000000-0000-0000-0000-00000000092a');
@@ -54,6 +66,7 @@ select is((select string_agg(display_name || ':' || role, ',' order by display_n
   'Alex:owner,James:editor,Mia:editor', 'Alex is the one owner; Mia and James stay');
 select is((select managed_by from public.members where id = (select id from ids where name = 'james')), (select id from ids where name = 'alex'), 'James moves to Alex');
 select is((select count(*)::int from auth.sessions where user_id = '00000000-0000-0000-0000-00000000092b'), 1, 'Alex stays signed in');
+select is((select responsible_member_id from public.events where id = (select id from ids where name = 'swim')), (select id from ids where name = 'alex'), 'Alex now takes James to swimming');
 select is((select count(*)::int from public.invites where created_by = '00000000-0000-0000-0000-00000000092a'), 0, 'Gabriel''s invites go with his account (the new owner makes their own)');
 
 -- A member who isn't the owner leaves as before.
@@ -61,6 +74,7 @@ select pg_temp.login('00000000-0000-0000-0000-00000000092c');
 select lives_ok($$ select public.delete_my_account() $$, 'Mia deletes her account');
 reset role;
 select is((select owner_id from public.families where id = (select id from ids where name = 'family')), '00000000-0000-0000-0000-00000000092b'::uuid, 'Alex is still the owner');
+select is((select responsible_member_id from public.events where id = (select id from ids where name = 'football')), null, 'nobody is set to take James to football any more');
 
 -- US2: the last member with the app deletes their account, and the Cocon goes with them.
 select pg_temp.login('00000000-0000-0000-0000-00000000092b');

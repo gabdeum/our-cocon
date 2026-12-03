@@ -1,7 +1,8 @@
 -- Spec 092 FR-002: everyone can delete their account, the owner included. With the family row
 -- locked: an owner hands the Cocon to the member with an account who joined first (as make_owner
--- does), with the members without the app they took; the last member with an account deletes the
--- Cocon with them (delete_family's path). Someone without a Cocon just goes.
+-- does), with the members without the app they took and the events they take them to; the last
+-- member with an account deletes the Cocon with them (delete_family's path). Someone without a
+-- Cocon just goes.
 --
 -- families.owner_id cascades from auth.users, so ownership moves before the account is deleted.
 -- Two members deleting at once: the second waits on the lock, then (each statement reading afresh)
@@ -35,7 +36,14 @@ begin
       end if;
       update public.families set owner_id = heir.user_id where id = fam;
       update public.members set managed_by = heir.id where managed_by = mine.id;
+      update public.events set responsible_member_id = heir.id where responsible_member_id = mine.id;
     end if;
+  end if;
+  -- Events they took someone to (responsible_member_id) let go of them first: left to the account's
+  -- cascade, an event's other updates there (created_by set null) can run while it still names
+  -- them, and the check that whoever takes someone has the app refuses the whole deletion.
+  if mine.id is not null then
+    update public.events set responsible_member_id = null where responsible_member_id = mine.id;
   end if;
 
   perform set_config('cocon.leaving', me::text, true);
