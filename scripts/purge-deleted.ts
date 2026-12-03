@@ -35,6 +35,8 @@ export interface PurgeResult {
   notifications: number;
   /** Feature use days over 120 days old (spec 079). */
   usage: number;
+  /** The contact form's send attempts over a day old (spec 090). */
+  contacts: number;
   /** Cooks untouched for 72 hours, cancelled as stale (spec 051). */
   staleCooks: number;
   /** Recipes kept for the next night because their photos couldn't be removed. */
@@ -77,12 +79,13 @@ export async function purgeDeleted({ url, serviceKey, fetch: http = fetch }: Pur
   const reminders = await call<number>('POST', '/rest/v1/rpc/purge_deleted_reminders', {});
   const notifications = await call<number>('POST', '/rest/v1/rpc/purge_notification_history', {});
   const usage = await call<number>('POST', '/rest/v1/rpc/purge_feature_usage', {});
+  const contacts = await call<number>('POST', '/rest/v1/rpc/purge_contact_attempts', {});
   const staleCooks = await call<number>('POST', '/rest/v1/rpc/cancel_stale_cook_sessions', {});
   const apple = await call<{ revoked: number; left: number }>('POST', '/functions/v1/apple-sign-in', { retry: true }).catch((error: unknown) => {
     console.error(`Couldn't retry the Apple revokes: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   });
-  return { recipes, photos, groceries, events, reminders, notifications, usage, staleCooks, failed, apple };
+  return { recipes, photos, groceries, events, reminders, notifications, usage, contacts, staleCooks, failed, apple };
 }
 
 /** Local development: the URL and service key from the Supabase CLI (never printed). */
@@ -106,13 +109,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1);
   }
   purgeDeleted(config).then(
-    ({ recipes, photos, groceries, events, reminders, notifications, usage, staleCooks, failed, apple }) => {
+    ({ recipes, photos, groceries, events, reminders, notifications, usage, contacts, staleCooks, failed, apple }) => {
       if (recipes > 0 || photos > 0) console.log(`Removed ${recipes} recipe(s) deleted over 30 days ago, and ${photos} photo(s).`);
       if (groceries > 0) console.log(`Removed ${groceries} grocery item(s) cleared over a day ago.`);
       if (events > 0) console.log(`Removed ${events} event(s) deleted over 30 days ago.`);
       if (reminders > 0) console.log(`Removed ${reminders} reminder(s) deleted over 30 days ago.`);
       if (notifications > 0) console.log(`Removed ${notifications} notification record(s) over 90 days old.`);
       if (usage > 0) console.log(`Removed ${usage} feature use day(s) over 120 days old.`);
+      if (contacts > 0) console.log(`Removed ${contacts} contact form attempt(s) over a day old.`);
       if (staleCooks > 0) console.log(`Cancelled ${staleCooks} cook(s) left in progress for over 72 hours.`);
       if (apple && apple.revoked > 0) console.log(`Revoked ${apple.revoked} Sign in with Apple of deleted accounts.`);
       if (apple && apple.left > 0) console.log(`${apple.left} Sign in with Apple revoke(s) left for the next night (Apple didn't answer).`);

@@ -80,7 +80,7 @@ services:
     container_name: !reset null
 
   # Spec 045 FR-009: the Sign in with Apple key, for the apple-sign-in and delete-account functions
-  # (set by provision.sh; empty until then, and the functions then leave Apple alone).
+  # (set by provision.sh; empty until then, and the functions then leave Apple alone). Spec 090: the contact function's.
   functions:
     container_name: !reset null
     environment:
@@ -88,6 +88,11 @@ services:
       APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
       APPLE_KEY_ID: ${APPLE_KEY_ID:-}
       APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
+      # Spec 090 FR-008: the website's contact form (supabase/functions/contact): who may call it,
+      # the key of the address hash, and Resend. Without them the function refuses to send.
+      CONTACT_SITE_ORIGIN: ${CONTACT_SITE_ORIGIN:-}
+      CONTACT_HASH_SALT: ${CONTACT_HASH_SALT:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
 
   db:
     container_name: !reset null

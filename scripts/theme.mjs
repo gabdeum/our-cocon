@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { iconsTsx, tailwindTheme, themeSwift, themeTs, widgetAssets } from './theme-lib.mjs';
+import { iconsTsx, tailwindTheme, themeSwift, themeTs, tokensCss, widgetAssets } from './theme-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const system = join(root, 'design/system');
@@ -29,6 +29,8 @@ export function generate() {
     // Spec 048: the Live Activity is SwiftUI, so it gets the same tokens and icons in Swift.
     'apps/app/targets/timer-activity/_shared/Theme.swift': themeSwift(tokens),
     ...widgetAssets(icons, logo, 'apps/app/targets/timer-activity/Assets.xcassets'),
+    // Spec 090: the website's stylesheet reads the same tokens as CSS variables.
+    'apps/site/src/styles/tokens.css': tokensCss(tokens),
   };
 }
 

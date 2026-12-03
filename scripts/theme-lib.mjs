@@ -300,3 +300,21 @@ export function widgetAssets(icons, logo, dir) {
     ...set('bell', icons.bell, true),
   };
 }
+
+/**
+ * `apps/site/src/styles/tokens.css` (spec 090): the tokens as CSS custom properties for the static
+ * website, with the unprefixed names design/system/components/bundle.css uses (`--ink`,
+ * `--radius-pill`, `--space-20`, `--font-sans`). Light theme only (constitution, Theme).
+ */
+export function tokensCss(tokens) {
+  const colors = colorThemes(tokens)[tokens.color.themes[0].id];
+  const lines = [
+    ...Object.entries(colors).map(([name, value]) => `--${name}: ${value};`),
+    ...tokens.spacing.tokens.map((t) => `--${t.name}: ${t.value};`),
+    ...tokens.radius.tokens.map((t) => `--${t.name}: ${t.value};`),
+    ...tokens.shadow.tokens.map((t) => `--${t.name}: ${t.value};`),
+    ...tokens.layout.tokens.map((t) => `--${t.name}: ${t.value};`),
+    `--font-sans: ${tokens.type.families.sans};`,
+  ];
+  return `/* ${HEADER} */\n:root {\n${lines.map((l) => `  ${l}`).join('\n')}\n}\n`;
+}

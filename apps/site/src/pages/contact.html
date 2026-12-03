@@ -1,0 +1,72 @@
+<main id="main">
+<section class="wrap contact">
+  <div class="contact-about">
+    <span class="eyebrow">Contact</span>
+    <h1 class="h-page">Say hello</h1>
+    <p class="lead">A question, an idea or something not working? A real person reads every message, usually within two working days.</p>
+    <div class="list-card">
+      <div class="list-row">
+        <span class="icon-tile icon-tile-sm bg-honey"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"></rect><path d="m22 7-10 6L2 7"></path></svg></span>
+        <div class="list-row-text"><span class="list-label">Email</span><a class="list-link" href="mailto:hello@ourcocon.com">hello@ourcocon.com</a></div>
+      </div>
+      <div class="list-row">
+        <span class="icon-tile icon-tile-sm bg-sage"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"></path><circle cx="12" cy="10" r="3"></circle></svg></span>
+        <div class="list-row-text"><span class="list-label">Company</span><span class="list-value">[COMPANY NAME AND ADDRESS]</span></div>
+      </div>
+      <div class="list-row">
+        <span class="icon-tile icon-tile-sm bg-soft"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"></path></svg></span>
+        <div class="list-row-text"><span class="list-label">Quick answers</span><a class="list-link" href="/support">Visit Support</a></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="contact-panel">
+    <form class="form" id="contact-form" novalidate hidden>
+      <h2 class="h-form">Send a message</h2>
+      <div class="field-row">
+        <div class="field">
+          <label for="c-name">Your name</label>
+          <input id="c-name" name="name" type="text" autocomplete="name" maxlength="100" placeholder="Camille">
+        </div>
+        <div class="field">
+          <label for="c-email">Email</label>
+          <input id="c-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" aria-describedby="c-email-hint c-email-error">
+          <span class="hint" id="c-email-hint">The one you use for Our Cocon, so we can find you</span>
+          <span class="field-error" id="c-email-error" hidden></span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="c-topic">What’s it about?</label>
+        <select id="c-topic" name="topic">
+          <option value="assistant">Linking my AI assistant</option>
+          <option value="not_working">Something isn’t working</option>
+          <option value="account">My account or information</option>
+          <option value="idea">An idea for Our Cocon</option>
+          <option value="other">Something else</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="c-msg">Message</label>
+        <textarea id="c-msg" name="message" rows="6" maxlength="5000" placeholder="Tell us what happened. If it’s about an AI assistant, say which one." aria-describedby="c-msg-error"></textarea>
+        <span class="field-error" id="c-msg-error" hidden></span>
+      </div>
+      <div class="hp" aria-hidden="true">
+        <label for="c-website">Leave this empty</label>
+        <input id="c-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <div class="callout-warn" role="alert" data-contact-failed hidden>Your message didn't send. Try again, or email <a href="mailto:hello@ourcocon.com">hello@ourcocon.com</a>.</div>
+      <button class="btn btn-ink btn-block" type="submit">Send message</button>
+      <p class="small">We only use your details to answer you. See our <a class="inline-link" href="/privacy">privacy policy</a>.</p>
+    </form>
+    <div class="form form-done" data-contact-done tabindex="-1" role="status" hidden>
+      <p class="done-text">Thanks! We'll get back to you within two working days.</p>
+    </div>
+    <noscript>
+      <div class="form">
+        <h2 class="h-form">Send a message</h2>
+        <p class="body">To send us a message, email <a class="inline-link" href="mailto:hello@ourcocon.com">hello@ourcocon.com</a>.</p>
+      </div>
+    </noscript>
+  </div>
+</section>
+</main>

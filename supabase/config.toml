@@ -405,8 +405,13 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# [edge_runtime.secrets]
-# secret_key = "env(SECRET_VALUE)"
+# Spec 090: the contact function, locally. The site's dev server (`pnpm --dir apps/site dev`), a
+# salt only for this machine, and Mailpit (http://127.0.0.1:54324) instead of Resend: nobody gets
+# local contact emails. The servers set these in infra/supabase/cocon.override.yml.
+[edge_runtime.secrets]
+CONTACT_SITE_ORIGIN = "http://localhost:8090"
+CONTACT_HASH_SALT = "local-only-not-a-secret"
+CONTACT_MAILPIT_URL = "http://supabase_inbucket_our-cocon:8025"
 
 [analytics]
 # Off locally, like staging, to keep the stack light.
@@ -460,4 +465,9 @@ verify_jwt = false
 
 # Spec 083 FR-003: the check-in email's one-click unsubscribe, signed out; it checks its token itself.
 [functions.checkin-unsubscribe]
+verify_jwt = false
+
+# Spec 090 FR-008: the website's contact form, signed out; it checks the site's origin, the form,
+# the honeypot and a per-address limit itself.
+[functions.contact]
 verify_jwt = false

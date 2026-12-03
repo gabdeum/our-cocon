@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { UndoKind } from './activity';
 import { CalendarView, DefaultReminder, Reminder, SlotKey, TimeType, Visibility } from './calendar';
+import { ContactTopic } from './contact';
 import { AiPermission, CookingSetting, MemberColor, SignInMethod } from './family';
 import { NotificationKind, TodoAction } from './notifications';
 import { AppLanguage, LanguageSetting } from './language';
@@ -447,6 +448,13 @@ export const events = {
   checkin_email_unsubscribed: z.strictObject({}),
   admin_checkin_sent_now: z.strictObject({ forced_sets: z.array(z.string().regex(/^[a-z_]{1,40}\.(heavy|light|lapsed|never_used)$/)).max(12) }),
   admin_checkin_reset: z.strictObject({}),
+  // Spec 090: the website (ourcocon.com), cookieless and anonymous. A main button was clicked, and
+  // the contact endpoint confirmed it sent a message (the topic only, never the message or address).
+  site_cta_clicked: z.strictObject({
+    cta: z.enum(['app_store', 'web', 'connect_assistant', 'get_the_app']),
+    page: z.enum(['home', 'support', 'contact', 'privacy', 'terms', 'not_found']),
+  }),
+  site_contact_sent: z.strictObject({ topic: ContactTopic }),
 } as const;
 
 export type EventName = keyof typeof events;
@@ -515,7 +523,7 @@ export function createTracker(transport: AnalyticsTransport | null): Tracker {
   };
 }
 
-/** Events a shared page sends (specs 019 and 072). Never identified. */
+/** Events a shared page (specs 019 and 072) or the website (spec 090) sends. Never identified. */
 export const anonymousEvents = [
   'shared_recipe_viewed',
   'shared_units_toggled',
@@ -523,6 +531,8 @@ export const anonymousEvents = [
   'shared_grocery_added',
   'shared_grocery_ticked',
   'shared_grocery_removed',
+  'site_cta_clicked',
+  'site_contact_sent',
 ] as const satisfies readonly EventName[];
 export type AnonymousEventName = (typeof anonymousEvents)[number];
 
