@@ -4,7 +4,8 @@ import { Button, Link, StatusBanner, Text, TextField } from '@cocon/ui';
 import type { Tracker } from '@cocon/schemas';
 import { useFailureToast } from '../../lib/toast';
 import { strings } from '../../strings';
-import { sendMagicLink, signInNatively, signInWithProvider, type SendLinkResult, type SignInOptions } from '../../lib/auth';
+import { isReviewEmail, sendMagicLink, signInNatively, signInWithPassword, signInWithProvider, type SendLinkResult, type SignInOptions } from '../../lib/auth';
+import { safeNext } from '../../lib/links';
 import { signInOptions } from '../../lib/native-sign-in';
 import type { Client } from '../../lib/supabase';
 import { WelcomeHeader } from './WelcomeHeader';
@@ -15,7 +16,8 @@ const sendError = (reason: Exclude<SendLinkResult, { ok: true }>['reason']) =>
   ({ invalid_email: t.invalidEmail, rate_limited: t.rateLimited, failed: t.sendFailed })[reason];
 
 export interface SignInProps {
-  auth: Pick<Client['auth'], 'signInWithOtp' | 'signInWithOAuth'>;
+  /** `signInWithPassword` for the reviewers' sign-in (spec 093); every page passes the real client. */
+  auth: Pick<Client['auth'], 'signInWithOtp' | 'signInWithOAuth'> & Partial<Pick<Client['auth'], 'signInWithPassword'>>;
   /** Where to land after signing in (an invite page). */
   next?: string;
   title?: string;
@@ -24,6 +26,7 @@ export interface SignInProps {
   options?: SignInOptions;
   /** What the iPhone's sheets need: they sign in here, so this page tracks it and moves on. */
   native?: {
+    /** Also where a review account's password sign-in (spec 093) moves on to. */
     client: { auth: Pick<Client['auth'], 'signInWithIdToken' | 'updateUser'>; functions: Pick<Client['functions'], 'invoke'> };
     tracker: Tracker;
     onSignedIn: (next: string) => void;
@@ -40,6 +43,27 @@ export function SignIn({ auth, next, title = t.title, lead = t.lead, options = s
   useFailureToast(error);
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
+  // Spec 093 FR-003: a password field, only for the reviewers' addresses.
+  const [password, setPassword] = useState('');
+  const [passwordWarning, setPasswordWarning] = useState<string | undefined>();
+  const review = isReviewEmail(email);
+
+  async function passwordSignIn() {
+    setBusy(true);
+    setError(null);
+    const result = auth.signInWithPassword ? await signInWithPassword({ signInWithPassword: auth.signInWithPassword.bind(auth) }, email, password) : ({ ok: false, reason: 'failed' } as const);
+    setBusy(false);
+    if (result.ok) {
+      // The session changes; the sign-in page moves on (an assistant's Approve access just shows itself).
+      native?.onSignedIn(safeNext(next));
+    } else if (result.reason === 'invalid_email') {
+      setWarning(t.invalidEmail);
+    } else if (result.reason === 'wrong_password') {
+      setPasswordWarning(t.wrongPassword);
+    } else {
+      setError(result.reason === 'rate_limited' ? t.rateLimited : t.passwordFailed);
+    }
+  }
 
   async function send(again = false) {
     setBusy(true);
@@ -107,7 +131,7 @@ export function SignIn({ auth, next, title = t.title, lead = t.lead, options = s
       ) : null}
       <TextField
         label={t.emailLabel}
-        hint={t.emailHint}
+        hint={review ? undefined : t.emailHint}
         warning={warning}
         value={email}
         onChangeText={(v) => {
@@ -118,9 +142,31 @@ export function SignIn({ auth, next, title = t.title, lead = t.lead, options = s
         autoComplete="email"
         autoCapitalize="none"
         autoCorrect={false}
-        onSubmitEditing={() => void send()}
+        onSubmitEditing={() => {
+          if (!review) void send();
+        }}
       />
-      <Button label={t.sendLink} block busy={busy} busyLabel={t.sending} onPress={() => void send()} />
+      {review ? (
+        <>
+          <TextField
+            label={t.password}
+            warning={passwordWarning}
+            value={password}
+            onChangeText={(v) => {
+              setPassword(v);
+              setPasswordWarning(undefined);
+            }}
+            secureTextEntry
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect={false}
+            onSubmitEditing={() => void passwordSignIn()}
+          />
+          <Button label={t.signIn} block busy={busy} busyLabel={t.signingIn} onPress={() => void passwordSignIn()} />
+        </>
+      ) : (
+        <Button label={t.sendLink} block busy={busy} busyLabel={t.sending} onPress={() => void send()} />
+      )}
     </View>
   );
 }

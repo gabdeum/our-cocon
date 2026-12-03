@@ -496,8 +496,10 @@ export interface Tracker {
   track<E extends EventName>(event: E, props: EventProps<E>): void;
   /** Signed-in users are identified by user id only, with their family as a group. */
   identify(userId: string, familyId: string | null): void;
-  /** On sign-out, so the next person on this device starts fresh. */
+  /** On sign-out, so the next person on this device starts fresh. Also ends a `pause`. */
   reset(): void;
+  /** Spec 093 FR-007: sends nothing more (and forgets who it identified) until `reset`. For review accounts. */
+  pause(): void;
   /** Sets super properties, keeping the others; they stay through `reset`. */
   register(props: SuperProperties): void;
 }
@@ -512,17 +514,21 @@ const noopTransport: AnalyticsTransport = {
 export function createTracker(transport: AnalyticsTransport | null): Tracker {
   const out = transport ?? noopTransport;
   let supers: SuperProperties | null = null;
+  let paused = false;
   return {
     track(event, props) {
       const schema = events[event] as z.ZodType | undefined;
       if (!schema) throw new Error(`Unknown analytics event: ${String(event)}`);
-      out.capture(event, schema.parse(props) as Record<string, unknown>);
+      const valid = schema.parse(props) as Record<string, unknown>;
+      if (!paused) out.capture(event, valid);
     },
     identify(userId, familyId) {
+      if (paused) return;
       out.identify(z.uuid().parse(userId));
       if (familyId) out.group('family', z.uuid().parse(familyId));
     },
     reset() {
+      paused = false;
       out.reset();
       // PostHog's reset drops super properties; the window and device haven't changed.
       if (supers) out.register?.(supers);
@@ -530,6 +536,11 @@ export function createTracker(transport: AnalyticsTransport | null): Tracker {
     register(props) {
       supers = superProperties.parse({ ...supers, ...props });
       out.register?.(supers);
+    },
+    pause() {
+      if (paused) return;
+      paused = true;
+      out.reset();
     },
   };
 }

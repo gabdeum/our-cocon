@@ -1,4 +1,4 @@
-// Spec 003 FR-001: magic link and Google, no passwords.
+// Spec 003 FR-001: magic link and Google, no passwords, except for review accounts (spec 093 FR-003).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { render } from '../../test/render';
@@ -11,9 +11,50 @@ vi.mock('expo-linking', () => ({ createURL: (p: string) => p }));
 vi.mock('expo-crypto', () => ({ CryptoDigestAlgorithm: { SHA256: 'SHA-256' }, randomUUID: () => 'n', digestStringAsync: async () => 'hashed' }));
 afterEach(cleanup);
 
-function auth(error: unknown = null) {
-  return { signInWithOtp: vi.fn().mockResolvedValue({ error }), signInWithOAuth: vi.fn().mockResolvedValue({ error: null }) };
+function auth(error: unknown = null, passwordError: unknown = null) {
+  return {
+    signInWithOtp: vi.fn().mockResolvedValue({ error }),
+    signInWithOAuth: vi.fn().mockResolvedValue({ error: null }),
+    signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: passwordError }),
+  };
 }
+
+describe('review accounts (spec 093)', () => {
+  it('never shows a password field for a real email', () => {
+    render(<SignIn auth={auth()} />);
+    fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'alex@example.com' } });
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send me a link' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'review-apple@example.com' } });
+    expect(screen.queryByLabelText('Password')).toBeNull();
+  });
+
+  it('shows a password field under a review email, and signs in with it', async () => {
+    const a = auth();
+    const onSignedIn = vi.fn();
+    render(<SignIn auth={a} next="/recipes" native={{ client: {} as never, tracker: fakeTracker(), onSignedIn }} />);
+    fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'review-apple@ourcocon.com' } });
+    expect(screen.queryByRole('button', { name: 'Send me a link' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'the-review-password' } });
+    await expectAccessible();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await flush();
+    expect(a.signInWithPassword).toHaveBeenCalledWith({ email: 'review-apple@ourcocon.com', password: 'the-review-password' });
+    expect(a.signInWithOtp).not.toHaveBeenCalled();
+    expect(onSignedIn).toHaveBeenCalledWith('/recipes');
+  });
+
+  it('says when the password doesn’t match', async () => {
+    const onSignedIn = vi.fn();
+    render(<SignIn auth={auth(null, { status: 400, code: 'invalid_credentials' })} native={{ client: {} as never, tracker: fakeTracker(), onSignedIn }} />);
+    fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'review-google@ourcocon.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'nope' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await flush();
+    expect(screen.getByText("That password doesn't match. Check it and try again.")).toBeTruthy();
+    expect(onSignedIn).not.toHaveBeenCalled();
+  });
+});
 
 it('sends a magic link and says where to look', async () => {
   const a = auth();

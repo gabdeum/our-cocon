@@ -17,7 +17,7 @@ export interface OAuthConsentProps {
   /** From the address Supabase's OAuth server sent the member to. */
   authorizationId: string;
   signedIn: boolean;
-  auth: Pick<Client['auth'], 'signInWithOtp' | 'signInWithOAuth'> & { oauth: OAuthApi };
+  auth: Pick<Client['auth'], 'signInWithOtp' | 'signInWithOAuth' | 'signInWithPassword'> & { oauth: OAuthApi };
   /**
    * Which assistant a return address belongs to ('claude', 'chatgpt', 'gemini'), or null: the
    * database's rule (`assistant_for_redirect`), the same one that names its writes.

@@ -42,6 +42,6 @@ Route `/oauth/consent?authorization_id=…`. Supabase's OAuth server sends the m
 - Ink block "Allow" (busy "Connecting…"), then soft block "Don't allow".
 - After: info Callout "All set. You can go back to {assistant}." or "{assistant} wasn't given access.", while the page sends the member back.
 - Already allowed before: straight back to the assistant, nothing shown.
-- Signed out: Sign in (OC-Welcome) with title "Sign in to connect your AI assistant", lead "Then you'll choose whether it can use Our Cocon.", coming back here.
+- Signed out: Sign in (OC-Welcome) with title "Sign in to connect your AI assistant", lead "Then you'll choose whether it can use Our Cocon.", coming back here. A reviewer's email (`review-…@ourcocon.com`, spec 093) shows the password field there too.
 - Old, used or malformed request: warn Callout "This request has expired. Go back to your AI assistant and connect again."
 - Allow or Don't allow fails: warn Callout "Couldn't connect. Check your connection and try again."

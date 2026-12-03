@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { loadCalendarSettings, type Db } from '@cocon/data';
 import { hemisphereOf, type Database, type Hemisphere } from '@cocon/schemas';
-import type { McpAnalytics } from './analytics.js';
+import { analyticsFor, type McpAnalytics } from './analytics.js';
 import type { Caller } from './auth.js';
 import type { McpConfig } from './config.js';
 import { ToolError, type ToolContext } from './tools.js';
@@ -38,9 +38,9 @@ export async function toolContext(config: McpConfig, caller: Caller, analytics: 
     familyId,
     assistant,
     appUrl: config.appUrl,
-    tracker: analytics.forCaller(caller.userId, familyId),
+    tracker: analyticsFor(analytics, caller).forCaller(caller.userId, familyId),
     env: config.env,
-    onError: (details) => analytics.captureError(caller.userId, details),
+    onError: (details) => analyticsFor(analytics, caller).captureError(caller.userId, details),
   };
 }
 

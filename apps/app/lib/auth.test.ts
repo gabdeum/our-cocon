@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { completeSignIn, sendMagicLink, signInEvent, signInNatively, signInWithProvider, suggestedName, type NativeSignIn } from './auth';
+import { completeSignIn, isReviewEmail, sendMagicLink, signInEvent, signInNatively, signInWithPassword, signInWithProvider, suggestedName, type NativeSignIn } from './auth';
 import { linkOn, safeNext } from './links';
 
 vi.mock('expo-linking', () => ({ createURL: (p: string) => `exp://192.168.1.20:8081/--${p}` }));
@@ -10,6 +10,28 @@ vi.mock('expo-crypto', () => ({
 }));
 
 const origin = window.location.origin;
+
+describe('review accounts (spec 093)', () => {
+  it('knows only the reviewers’ addresses', () => {
+    expect(isReviewEmail('review-apple@ourcocon.com')).toBe(true);
+    expect(isReviewEmail(' Review-OpenAI@OurCocon.com ')).toBe(true);
+    expect(isReviewEmail('review-apple@ourcocon.com.evil.com')).toBe(false);
+    expect(isReviewEmail('gabriel@ourcocon.com')).toBe(false);
+    expect(isReviewEmail('review-apple@example.com')).toBe(false);
+  });
+
+  it('signs in with the password, and tells a wrong one from a failure', async () => {
+    const ok = vi.fn().mockResolvedValue({ error: null });
+    expect(await signInWithPassword({ signInWithPassword: ok }, ' review-apple@ourcocon.com ', 'pw')).toEqual({ ok: true });
+    expect(ok).toHaveBeenCalledWith({ email: 'review-apple@ourcocon.com', password: 'pw' });
+    const wrong = vi.fn().mockResolvedValue({ error: { status: 400, code: 'invalid_credentials' } });
+    expect(await signInWithPassword({ signInWithPassword: wrong }, 'review-apple@ourcocon.com', 'pw')).toEqual({ ok: false, reason: 'wrong_password' });
+    const busy = vi.fn().mockResolvedValue({ error: { status: 429 } });
+    expect(await signInWithPassword({ signInWithPassword: busy }, 'review-apple@ourcocon.com', 'pw')).toEqual({ ok: false, reason: 'rate_limited' });
+    const down = vi.fn().mockResolvedValue({ error: { status: 0 } });
+    expect(await signInWithPassword({ signInWithPassword: down }, 'review-apple@ourcocon.com', 'pw')).toEqual({ ok: false, reason: 'failed' });
+  });
+});
 
 describe('sendMagicLink', () => {
   it('sends a link to /auth/confirm, carrying the invite to return to', async () => {

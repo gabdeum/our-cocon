@@ -1,0 +1,11 @@
+# Nightly reset of the reviewer demo families in one environment (%i), spec 093. Emails if it fails.
+[Unit]
+Description=Our Cocon reset of the reviewer demo families in %i
+Requires=docker.service
+After=docker.service
+OnFailure=cocon-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cocon-review %i
+Nice=10

@@ -29,7 +29,7 @@ function context(allowed = true): ToolContext & { track: ReturnType<typeof vi.fn
     familyId: 'f',
     assistant: 'claude',
     appUrl: 'https://app',
-    tracker: { track, identify: vi.fn(), reset: vi.fn(), register: vi.fn() },
+    tracker: { track, identify: vi.fn(), reset: vi.fn(), register: vi.fn(), pause: vi.fn() },
     env: 'staging',
     log: (line) => lines.push(line),
     onError: (details) => errors.push(details),

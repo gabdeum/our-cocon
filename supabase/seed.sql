@@ -5,6 +5,10 @@
 -- mia@cocon.local (the link arrives in Mailpit, http://127.0.0.1:54324). Inside: the leek & bacon
 -- quiche with its two variants, and the sample grocery list. Emails use cocon.local so they never
 -- clash with the test users (example.com).
+--
+-- Spec 093: the reviewers' demo families aren't seeded: `pnpm review:reset` makes them, then sign
+-- in as review-apple@ourcocon.com (or -openai, -anthropic, -google) with the password
+-- review-local-password (local only).
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
   confirmation_token, recovery_token, email_change_token_new, email_change, created_at, updated_at)

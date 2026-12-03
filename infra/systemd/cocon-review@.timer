@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly Our Cocon reset of the reviewer demo families in %i
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
