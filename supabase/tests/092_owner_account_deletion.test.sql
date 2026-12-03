@@ -1,7 +1,7 @@
 -- Spec 092 FR-002: the owner deletes their account (the member who joined first takes over), and
 -- the last member deletes theirs with the Cocon.
 begin;
-select plan(18);
+select plan(20);
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -69,12 +69,17 @@ select is((select count(*)::int from auth.sessions where user_id = '00000000-000
 select is((select responsible_member_id from public.events where id = (select id from ids where name = 'swim')), (select id from ids where name = 'alex'), 'Alex now takes James to swimming');
 select is((select count(*)::int from public.invites where created_by = '00000000-0000-0000-0000-00000000092a'), 0, 'Gabriel''s invites go with his account (the new owner makes their own)');
 
--- A member who isn't the owner leaves as before.
+-- A member who isn't the owner leaves as before, events they're in included.
+select pg_temp.login('00000000-0000-0000-0000-00000000092b');
+insert into ids select 'dinner', public.save_event(jsonb_build_object('title', 'Dinner', 'starts_on', '2026-12-11', 'ends_on', '2026-12-11', 'time_type', 'all_day'),
+  jsonb_build_array((select id from ids where name = 'mia')), null, null);
 select pg_temp.login('00000000-0000-0000-0000-00000000092c');
 select lives_ok($$ select public.delete_my_account() $$, 'Mia deletes her account');
 reset role;
 select is((select owner_id from public.families where id = (select id from ids where name = 'family')), '00000000-0000-0000-0000-00000000092b'::uuid, 'Alex is still the owner');
 select is((select responsible_member_id from public.events where id = (select id from ids where name = 'football')), null, 'nobody is set to take James to football any more');
+select is((select who from public.event_members where event_id = (select id from ids where name = 'dinner')), 'removed', 'Mia shows as a former member on Dinner');
+select is((select count(*)::int from public.activity where actor_id = '00000000-0000-0000-0000-00000000092c'), 0, 'leaving logs nothing in her name');
 
 -- US2: the last member with the app deletes their account, and the Cocon goes with them.
 select pg_temp.login('00000000-0000-0000-0000-00000000092b');
