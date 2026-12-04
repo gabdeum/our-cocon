@@ -13,11 +13,18 @@ vi.mock('./useOnboardingFlow', () => ({
   useOnboardingFlow: () => ({ session: flow.session, kind: 'create', position: () => ({ n: 5, of: 6 }), back: vi.fn(), advance }),
 }));
 
+// The iPhone's App Store price, when a test sets one (the web has none).
+const store = { price: null as string | null };
+vi.mock('../../lib/store', () => ({
+  createStore: () => ({ available: store.price !== null, price: async () => store.price }),
+}));
+
 const { PlanStep } = await import('./PlanStep');
 
 afterEach(() => {
   cleanup();
   advance.mockReset();
+  store.price = null;
 });
 
 const martin = { ...family, name: 'The Martin Cocon', founders_joined_at: null, founders_left_at: null };
@@ -54,6 +61,15 @@ describe('PlanStep (spec 088)', () => {
     expect(tracker.track).toHaveBeenCalledWith('onboarding_plan_chosen', { track: 'standard', spots_left: 37 });
     expect(tracker.track).toHaveBeenCalledWith('onboarding_step_completed', expect.objectContaining({ step: 'plan', skipped: false }));
     expect(advance).toHaveBeenCalledWith('plan');
+  });
+
+  it('spec 095: on the iPhone the price is the App Store’s, as Apple charges it here', async () => {
+    store.price = '2,49 €';
+    advance.mockResolvedValue(true);
+    flow.session = { state: { status: 'ready', me: gabriel, family: martin, members: [gabriel] }, api: fakeApi(), tracker: fakeTracker(), refresh: vi.fn(), client: { functions: {} } };
+    render(<PlanStep />, { wrapper: ToastProvider });
+    await flush();
+    expect(rows()[2]).toBe('Day 30Keep going for 2,49 € a month, or stop. Your recipes stay yours.');
   });
 
   it('US2: picking the Founders’ circle changes the timeline and the button, and joins it', async () => {

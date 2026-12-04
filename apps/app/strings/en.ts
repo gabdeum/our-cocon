@@ -230,7 +230,7 @@ export const strings = {
       reminderLine: 'We remind you by email and in the app.',
       freeMonthsEnd: 'When your free months end',
       /** The price after the free time, in US dollars. */
-      price: (usd: number) => `$${usd}`,
+      price: (usd: number) => `$${Number.isInteger(usd) ? usd : usd.toFixed(2)}`,
       endLine: (price: string) => `Keep going for ${price} a month, or stop. Your recipes stay yours.`,
       choices: 'How you start',
       standard: '1 month free',

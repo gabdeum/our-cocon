@@ -226,7 +226,7 @@ export const es: Strings = {
       surveyLine: (months: number) => `Te enviamos una encuesta rápida. Cada una que respondas añade un mes gratis, hasta ${months}.`,
       reminderLine: 'Te avisamos por correo y en la app.',
       freeMonthsEnd: 'Cuando terminen tus meses gratis',
-      price: (usd: number) => `${usd}\u00a0US$`,
+      price: (usd: number) => `${Number.isInteger(usd) ? usd : usd.toFixed(2).replace('.', ',')}\u00a0US$`,
       endLine: (price: string) => `Sigue por ${price} al mes, o para. Tus recetas siguen siendo tuyas.`,
       choices: 'Cómo empiezas',
       standard: '1 mes gratis',

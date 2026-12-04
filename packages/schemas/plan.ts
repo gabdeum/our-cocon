@@ -4,7 +4,11 @@ import { z } from 'zod';
  * Spec 088 (build plan Q7): the numbers the onboarding Plan step explains, which spec 095 (the free
  * period and the subscription) applies: the database mirrors them in `family_free_until`.
  */
-/** Gabriel, 2026-12-01: $3 a month after the free time. */
+/**
+ * Gabriel, 2026-12-01: $3 a month after the free time. What's charged is set in App Store Connect;
+ * this is the price shown where Apple's isn't known (the web, the website). To change the price:
+ * docs/operations.md › iPhone app › Changing the price.
+ */
 export const PLAN_PRICE_USD = 3;
 /** The standard free month, from the day the family is made. */
 export const FREE_TRIAL_DAYS = 30;
