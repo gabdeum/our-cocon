@@ -20,8 +20,8 @@ Not mocked: the full Home, the reminders lists, the calendar. Keep them as they 
 - Height ≥ 72; padding 14; gap 12; background `surface-soft` to stand out from task rows; divider below = existing row divider.
 - Icon disc 44, `honey`, speech-bubble icon 22 (`ink`, stroke 2.2).
 - Title "2-minute check-in" `body` 16/900. Sub-line `caption` 13/600 `ink-muted`: "<Feature A> and <feature B> · N questions" (N = questions in the instance, closing question not counted).
-- Tag "+1 month": `tag` 12/800, `sage` fill, `olive-deep` text, pill. Only for founders (always true today).
-- Chevron 20, stroke 2.5. Whole row is one tap target opening the form. No tick box.
+- Tag "+1 month": `tag` 12/800, `sage` fill, `olive-deep` text, pill, on the title's line 8 after it (it wraps under a long title). Only for founders (always true today).
+- No chevron (2026-12-04, Gabriel: a tighter row; `OC-CheckinReminderRow.dc.html` still draws the chevron and the tag at the end). Whole row is one tap target opening the form. No tick box.
 - ⋮ button on the row (44 tap area; task rows have no swipe or ⋮ since spec 058), opening a menu sheet: "Later" (the drawer's snooze choices), "Skip" (no confirmation; toast "Skipped. See you next time." with Undo).
 
 ## Form (`/checkin/:instanceId`)

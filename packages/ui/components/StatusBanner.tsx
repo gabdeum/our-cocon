@@ -9,8 +9,8 @@ import { Text } from './Text';
 export interface StatusBannerProps {
   /** "Recipe deleted". */
   message: string;
-  /** `warn` for offline (Patterns.md › Offline). */
-  tone?: 'sage' | 'warn';
+  /** `warn` for offline (Patterns.md › Offline); `honey` for something coming up soon (spec 095: the free time ending). */
+  tone?: 'sage' | 'warn' | 'honey';
   /** The trailing button: "Undo", or "Reload" when someone else just changed what you're looking at. */
   actionLabel?: string;
   onAction?: () => void;
@@ -22,17 +22,44 @@ export interface StatusBannerProps {
   /** A round ✕ at the end ("Dismiss"): the toast always has one (spec 053). */
   dismissLabel?: string;
   onDismiss?: () => void;
+  /**
+   * The whole banner is one button, with a chevron at its end (spec 095: the plan banners open the
+   * paywall). `pressHint` says where it goes, for screen readers. Not with the other buttons.
+   */
+  onPress?: () => void;
+  pressHint?: string;
   className?: string;
 }
 
 /** Confirmation with Undo (StatusBanner README › oc-status). Never stack two; a new one replaces the old. */
-export function StatusBanner({ message, tone = 'sage', actionLabel, onAction, actionIcon, linkLabel, onLink, dismissLabel, onDismiss, className }: StatusBannerProps) {
+export function StatusBanner({ message, tone = 'sage', actionLabel, onAction, actionIcon, linkLabel, onLink, dismissLabel, onDismiss, onPress, pressHint, className }: StatusBannerProps) {
   const color = tone === 'warn' ? 'warn' : 'ink';
+  const fill = tone === 'warn' ? 'bg-warn-soft' : tone === 'honey' ? 'bg-honey' : 'bg-sage';
+  if (onPress) {
+    return (
+      <Pressable
+        role="button"
+        aria-label={message}
+        accessibilityHint={pressHint}
+        onPress={onPress}
+        className={cn('min-h-control-lg flex-row items-center justify-between gap-8 rounded-[18px] py-8 pl-16 pr-12', fill, focusRing, className)}
+      >
+        {({ pressed }) => (
+          <>
+            <Text size={15} weight="800" color={color} className={cn('flex-1', pressed && 'opacity-80')}>
+              {message}
+            </Text>
+            <Icon name="chevron-right" size={18} color={color} />
+          </>
+        )}
+      </Pressable>
+    );
+  }
   return (
     <View
       role="status"
       aria-live="polite"
-      className={cn('min-h-control-lg flex-row items-center justify-between gap-8 rounded-[18px] pl-16 pr-8', onDismiss && 'py-8', tone === 'warn' ? 'bg-warn-soft' : 'bg-sage', className)}
+      className={cn('min-h-control-lg flex-row items-center justify-between gap-8 rounded-[18px] pl-16 pr-8', onDismiss && 'py-8', fill, className)}
     >
       <Text size={15} weight="800" color={color} className="flex-1">
         {message}

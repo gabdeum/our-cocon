@@ -55,6 +55,7 @@ The web app ships through the server (`docs/operations.md`). The iPhone app ship
 - When unsure, the runtime version decides: it is a fingerprint of the native project (`runtimeVersion.policy: "fingerprint"`), and an update only reaches builds with the same fingerprint. Compare with `pnpm --dir apps/app exec eas fingerprint:compare`; if it differs from the last build, run `pnpm release:ios`.
 - An update's database calls must work against the database the channel's builds talk to: release the backend to prod first.
 - Keys live in the EAS environment `production`, never in eas.json.
+- The subscription price (spec 095): App Store Connect charges it; `PLAN_PRICE_USD` and the terms show it. To change it or run a sale, follow `docs/operations.md` › iPhone app › Changing the price.
 
 ## Workflow
 

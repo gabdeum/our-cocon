@@ -45,3 +45,4 @@ Menus today: cooking mode's settings, a grocery item's ⋮ menu (and its Move to
 - On the iPhone the sheet rises above the keyboard (KeyboardAvoidingView), so the field being typed in stays in view (spec 030).
 - `returnFocusRef`: the button that opened it gets focus back on close (spec 030 FR-003). Keep the sheet mounted with `visible` for this to work.
 - `titleSwitch`: a pill SegmentedControl in place of the title, between related sheets that keep one sheet open (the calendar's "New event · New reminder"). `title` still names the dialog.
+- `dismissOverlays()` (from `@cocon/ui`) closes every open sheet through its `onClose`, even with unsaved changes: for a screen that must show over everything (spec 095: the paywall after a refused save).

@@ -41,8 +41,13 @@
 # with a path (RFC 8414: /.well-known/oauth-authorization-server/auth/v1); Supabase answers it
 # without the suffix.
 (api) {
-	@private not path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /graphql/v1 /graphql/v1/* /.well-known/oauth-authorization-server* /functions/v1/shared-recipe /functions/v1/shared-event /functions/v1/shared-groceries /functions/v1/apple-sign-in /functions/v1/delete-account /functions/v1/checkin-unsubscribe /functions/v1/contact
+	@private not path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /graphql/v1 /graphql/v1/* /.well-known/oauth-authorization-server* /functions/v1/shared-recipe /functions/v1/shared-event /functions/v1/shared-groceries /functions/v1/apple-sign-in /functions/v1/delete-account /functions/v1/checkin-unsubscribe /functions/v1/contact /functions/v1/app-store/verify /functions/v1/app-store/notifications
 	respond @private 404
+	# Spec 095 FR-009: a signed transaction from the app, or Apple's signed notification: never over 64 KB.
+	@app_store path /functions/v1/app-store/*
+	request_body @app_store {
+		max_size 64KB
+	}
 	@contact_preflight {
 		method OPTIONS
 		path /functions/v1/contact

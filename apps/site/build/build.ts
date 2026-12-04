@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
+import { PLAN_PRICE_USD } from '@cocon/schemas/plan';
 
 export const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = join(SITE_DIR, '../..');
@@ -80,6 +81,9 @@ export const PAGES: Page[] = [
   },
 ];
 
+/** The monthly price as the pages write it, from `PLAN_PRICE_USD`: "$3", "$2.50". */
+export const planPrice = (usd = PLAN_PRICE_USD) => `$${Number.isInteger(usd) ? usd : usd.toFixed(2)}`;
+
 const hash = (content: string | Buffer) => createHash('sha256').update(content).digest('hex').slice(0, 10);
 
 /** `{{> name}}` partials (nested), then `{{name}}` values. Throws on anything left unfilled. */
@@ -116,7 +120,7 @@ export function renderPages(hashes: Hashes = { 'hash:site.css': 'dev', 'hash:sit
   for (const page of PAGES) {
     const current = Object.fromEntries(PAGES.map((p) => [`current:${p.key}`, p.key === page.key ? ' aria-current="page"' : '']));
     let main: string;
-    const values: Record<string, string> = { ...colors, ...hashes, ...current };
+    const values: Record<string, string> = { ...colors, ...hashes, ...current, price: planPrice() };
     if ('page' in page.source) main = read(src('pages', page.source.page));
     else {
       const { updated, body } = legal(read(join(SITE_DIR, 'content', `${page.source.legal}.md`)));

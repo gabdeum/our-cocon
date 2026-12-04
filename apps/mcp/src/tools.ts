@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { CallToolResult, Tool as McpTool } from '@modelcontextprotocol/sdk/types.js';
 import { QuantityError } from '@cocon/quantity';
 import type { Db } from '@cocon/data';
-import type { AiPermission, Tracker } from '@cocon/schemas';
+import { isReadOnlyError, type AiPermission, type Tracker } from '@cocon/schemas';
 import { errorDetails, type ErrorDetails } from './analytics.js';
 
 /**
@@ -57,6 +57,9 @@ function refusedPermission(error: unknown): AiPermission | null {
   if (e?.code !== '42501' || e.hint !== 'ai_not_allowed') return null;
   return typeof e.message === 'string' && e.message in permissionWords ? (e.message as AiPermission) : null;
 }
+
+/** Spec 095 Warnings and errors: the family's free period has ended (the database's `read_only` refusal). */
+export const READ_ONLY_SENTENCE = "Your Cocon's free period has ended. Subscribe in the Our Cocon iPhone app to keep adding things.";
 
 export interface Tool {
   name: string;
@@ -129,6 +132,7 @@ export function errorSentence(error: unknown): string {
   if (error instanceof QuantityError) return `${error.message.replace(/\.$/, '')}. Check the amounts and units and try again.`;
   const refused = refusedPermission(error);
   if (refused) return notAllowedSentence(refused);
+  if (isReadOnlyError(error)) return READ_ONLY_SENTENCE;
   return "Something went wrong on Our Cocon's side. Try again in a moment.";
 }
 
@@ -151,7 +155,7 @@ export function logCall(entry: CallLog, write: (line: string) => void = (line) =
 
 /** A failure the assistant reads as its own to fix, or a refusal: not one to track as an error. */
 function expected(error: unknown): boolean {
-  return error instanceof ToolError || error instanceof z.ZodError || error instanceof QuantityError || refusedPermission(error) !== null;
+  return error instanceof ToolError || error instanceof z.ZodError || error instanceof QuantityError || refusedPermission(error) !== null || isReadOnlyError(error);
 }
 
 /** tools/call: validate, run, answer with JSON, and record that it was called (never its input). */
@@ -175,6 +179,8 @@ export async function callTool(tool: Tool, args: unknown, ctx: ToolContext): Pro
     // Codes only: a database error's details can quote the row, and so the family's recipe text.
     failure = errorDetails(tool.name, error);
     if (!expected(error)) ctx.onError?.(failure);
+    // Spec 095 FR-006: an assistant refused because the free period ended, counted as a paywall shown.
+    if (isReadOnlyError(error)) ctx.tracker.track('paywall_viewed', { source: 'assistant' });
     return { content: [{ type: 'text', text: errorSentence(error) }], isError: true };
   } finally {
     const duration_ms = Math.round(performance.now() - started);

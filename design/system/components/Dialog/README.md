@@ -18,3 +18,4 @@ A centred confirmation for destructive or irreversible actions. It's the only mo
 
 - `role="alertdialog"`, labelled by the title and described by the body. Focus starts on the safe button.
 - Never use a dialog for information. Use a Callout or StatusBanner instead.
+- `dismissOverlays()` (from `@cocon/ui`) closes an open Dialog through its `onCancel` (spec 095: the paywall after a refused save).

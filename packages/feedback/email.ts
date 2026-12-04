@@ -87,3 +87,54 @@ export function checkinEmail(input: CheckinEmailInput): Email {
   const text = [hello, '', intro, '', `${w.emailButton}: ${input.link}`, '', w.emailFounders, until, '', '—', w.emailWhy, `${w.emailStop} ${w.emailStopNote}`, input.unsubscribeLink].join('\n');
   return { subject: w.emailSubject, html, text };
 }
+
+// --- Spec 095 FR-015: the owner's reminder 5 days before the free time ends -------------------
+
+export interface TrialEmailInput {
+  name: string;
+  language: AppLanguage;
+  founders: boolean;
+  freeUntil: Date;
+  /** The family's time zone, for the end day. */
+  timeZone: string;
+  /** Settings › Plan in the app. */
+  link: string;
+}
+
+/** "3 January", in the family's time zone. */
+export const trialEndDay = (at: Date, timeZone: string, language: AppLanguage) => new Intl.DateTimeFormat(LOCALES[language], { day: 'numeric', month: 'long', timeZone }).format(at);
+
+/** Says what happens (read-only, nothing deleted) and how to subscribe (the iPhone app). */
+export function trialEmail(input: TrialEmailInput): Email {
+  const w = checkinWordsByLanguage[input.language];
+  const date = trialEndDay(input.freeUntil, input.timeZone, input.language);
+  const subject = w.trialSubject(date, input.founders);
+  const hello = w.trialHello(input.name);
+  const title = w.trialTitle(date, input.founders);
+  const link = escape(input.link);
+  const html = `<!doctype html>
+<html lang="${input.language}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(subject)}</title></head>
+<body style="margin:0;padding:0;background:${C.page};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;font-family:${FONT};color:${C.ink};">
+<tr><td style="background:${C.card};border-radius:28px;padding:32px;">
+<p style="margin:0 0 18px;font-size:18px;font-weight:900;color:${C.olive};">Our Cocon</p>
+<p style="margin:0 0 8px;font-size:17px;font-weight:700;color:${C.ink};">${escape(hello)}</p>
+<h1 style="margin:0 0 18px;font-size:28px;line-height:1.15;font-weight:900;letter-spacing:-0.5px;color:${C.ink};">${escape(title)}</h1>
+<p style="margin:0 0 14px;font-size:17px;line-height:1.5;font-weight:600;color:${C.muted};">${escape(w.trialAfter)}</p>
+<p style="margin:0 0 18px;font-size:17px;line-height:1.5;font-weight:600;color:${C.muted};">${escape(w.trialHow)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;"><tr><td style="background:${C.ink};border-radius:999px;">
+<a href="${link}" style="display:inline-block;padding:16px 28px;font-size:17px;font-weight:900;color:#FFFFFF;text-decoration:none;">${escape(w.trialButton)}</a>
+</td></tr></table>
+</td></tr>
+<tr><td style="padding:20px 8px 0;font-size:13px;line-height:1.5;font-weight:600;color:${C.muted};">${escape(w.trialWhy)}</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+  const text = [hello, '', title, '', w.trialAfter, '', w.trialHow, '', `${w.trialButton}: ${input.link}`, '', '—', w.trialWhy].join('\n');
+  return { subject, html, text };
+}

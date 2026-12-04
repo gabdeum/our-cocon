@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PAGES } from '../build/build';
+import { PAGES, planPrice } from '../build/build';
 import { designRuns, must, pageText, readBuilt } from './helpers';
 
 // Spec 090 FR-001 and US1: every page is built from its design file, with the shared header and
@@ -64,6 +64,13 @@ describe('the built pages', () => {
     expect(privacy.match(/<section class="legal-section">/g)).toHaveLength(9);
     expect(pageText(privacy)).toContain('Feature use: which parts of the app your family uses');
     expect((await readBuilt('terms.html')).match(/<section class="legal-section">/g)).toHaveLength(9);
+  });
+
+  it('spec 095: the price comes from PLAN_PRICE_USD, and the terms state the same one', async () => {
+    expect(pageText(await readBuilt('index.html'))).toContain(`then ${planPrice()} a month for the whole family`);
+    expect(planPrice(2.5)).toBe('$2.50');
+    // The terms are written by hand (a legal text): changing the price means changing them too.
+    expect(pageText(await readBuilt('terms.html'))).toContain(`then costs ${planPrice()} per family per month`);
   });
 
   it('marks the current page in the header', async () => {

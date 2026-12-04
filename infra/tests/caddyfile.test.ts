@@ -21,7 +21,7 @@ describe('Caddyfile (spec 090)', () => {
   });
 
   it('opens the contact function, with CORS for the website only', () => {
-    expect(caddy).toMatch(/@private not path [^\n]* \/functions\/v1\/contact\n/);
+    expect(caddy).toMatch(/@private not path [^\n]* \/functions\/v1\/contact[ \n]/);
     expect(site('api.{$COCON_DOMAIN}')).toContain('import api prod {$PROD_ANON_KEY} https://{$COCON_DOMAIN}');
     expect(site('api-staging.{$COCON_DOMAIN}')).toContain('import api staging {$STAGING_ANON_KEY} https://www-staging.{$COCON_DOMAIN}');
     expect(caddy).toContain('respond @contact_preflight 204');
@@ -29,5 +29,11 @@ describe('Caddyfile (spec 090)', () => {
     expect(caddy).toContain('request_header @contact X-Cocon-Client-Ip {client_ip}');
     expect(caddy).toMatch(/request_body @contact \{\n\t\tmax_size 16KB\n\t\}/);
     expect(caddy).toMatch(/header @contact \{\n\t\tAccess-Control-Allow-Origin \{args\[2\]\}\n[\s\S]*?defer\n/);
+  });
+
+  it('opens only the subscription function\'s two endpoints (spec 095), with small bodies', () => {
+    expect(caddy).toMatch(/@private not path [^\n]* \/functions\/v1\/app-store\/verify \/functions\/v1\/app-store\/notifications\n/);
+    expect(caddy).not.toMatch(/@private not path [^\n]* \/functions\/v1\/app-store[ \n*]/);
+    expect(caddy).toMatch(/request_body @app_store \{\n\t\tmax_size 64KB\n\t\}/);
   });
 });

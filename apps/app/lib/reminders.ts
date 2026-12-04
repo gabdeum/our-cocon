@@ -140,11 +140,6 @@ export function lateText(x: PlacedReminder, history: readonly ReminderOccurrence
   return head + (x.repeat_rule?.freq === 'weekly' ? r.lastWeekMissed(date) : r.oneMissed(date));
 }
 
-/** Home's footer hint: "2 more today · 1 snoozed"; each part drops when zero, '' when both are. */
-export function homeFooterHint(moreToday: number, snoozed: number): string {
-  return r.joinParts([...(moreToday ? [r.moreToday(moreToday)] : []), ...(snoozed ? [r.snoozedCount(snoozed)] : [])]);
-}
-
 export interface SnoozeChoice {
   option: Exclude<ReminderSnoozeOption, 'date'>;
   label: string;

@@ -93,6 +93,16 @@ services:
       CONTACT_SITE_ORIGIN: ${CONTACT_SITE_ORIGIN:-}
       CONTACT_HASH_SALT: ${CONTACT_HASH_SALT:-}
       CONTACT_RESEND_API_KEY: ${CONTACT_RESEND_API_KEY:-}
+      # Spec 095 FR-009: the subscription (supabase/functions/app-store). The In-App Purchase key reads
+      # a subscription's state from Apple; the app's Apple ID checks production payloads. Without them,
+      # /verify trusts the signed transaction's own dates and production purchases are refused.
+      APP_STORE_BUNDLE_ID: ${APP_STORE_BUNDLE_ID:-}
+      APP_STORE_APP_ID: ${APP_STORE_APP_ID:-}
+      APP_STORE_KEY_ID: ${APP_STORE_KEY_ID:-}
+      APP_STORE_ISSUER_ID: ${APP_STORE_ISSUER_ID:-}
+      APP_STORE_PRIVATE_KEY: ${APP_STORE_PRIVATE_KEY:-}
+      APP_STORE_POSTHOG_KEY: ${APP_STORE_POSTHOG_KEY:-}
+      APP_STORE_POSTHOG_HOST: ${APP_STORE_POSTHOG_HOST:-}
 
   db:
     container_name: !reset null

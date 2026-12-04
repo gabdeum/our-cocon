@@ -7,3 +7,10 @@ cf8c807817378924fcd18b1673e6da20e765b542:infra/tests/checkin-unsubscribe-functio
 
 # Not a key: the made-up client secret Supabase's fake admin API answers with in the OAuth client test (spec 091, on its own branch; CI scans every branch). Gabriel chose to ignore it.
 56bb96748a90e9ad3e172acce6fbcf29495d0c75:scripts/oauth-client.test.ts:generic-api-key:4
+
+# Not keys: signed App Store payloads (JWS) in the subscription tests' fixture (spec 095), signed by a
+# throwaway test chain whose private keys were never kept; they hold made-up purchase data.
+7c2b0242127b2fec4164806516544bc2c5194a50:infra/tests/fixtures/app-store-jws.json:jwt:6
+7c2b0242127b2fec4164806516544bc2c5194a50:infra/tests/fixtures/app-store-jws.json:jwt:7
+7c2b0242127b2fec4164806516544bc2c5194a50:infra/tests/fixtures/app-store-jws.json:jwt:8
+7c2b0242127b2fec4164806516544bc2c5194a50:infra/tests/fixtures/app-store-jws.json:jwt:9

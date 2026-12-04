@@ -25,7 +25,7 @@ Height ≥ 58, padding 4 px 0, divider `#F2E6C4` 1.5 px between rows. Left to ri
 - Header: "Reminders" 20/900 + green "+" (44 px olive circle, white plus, same as the calendar card) → create sheet.
 - Top 3 rows (056 `reminders_home`).
 - Hidden when nothing is due today or late (snoozed and later ones don't count; Gabriel, 2026-11-17). One ticked on Home keeps it, struck through, until Home is left.
-- Footer row (border-top): "See all reminders" 15/800 olive · right "{n} more today · {n} snoozed" 14/700 + chevron. Parts drop when zero; if both are zero it reads just "See all reminders".
+- Title "Reminders ({n})": every open reminder due today or late, shown or not (as Menu counts them); just "Reminders" at 0. Footer row (border-top): "See all reminders" 15/800 olive + chevron, as the calendar card's "Open calendar" (Gabriel, 2026-12-04: more compact; the drawn screen still has the "{n} more today · {n} snoozed" hint).
 - Spec 058: no ⋮ menu. Tapping a row (right of the dot) opens its drawer, where snooze, edit and delete are. (057 had a glass menu here: snooze times, Pick a date…, Edit, Delete reminder.)
 
 ## Reminders screen
@@ -82,7 +82,7 @@ Written for the build (spec 058, not drawn):
 - Screen readers read a row as "{title}, reminder, {detail}, {late badge}".
 - Done today (spec 058): a ticked reminder goes to the bottom of Today, struck through ("Done just now"), and stays there until midnight, after a reload too ("Done at 15:20"), on the Reminders screen and in the calendar (Agenda's Today, Day view's "Done" group after the bands, the day sheet). Wherever it was ticked from (Overdue, Tomorrow…), it's listed under Today. A repeat's next date shows as usual. Ticking it again undoes it. Home drops it once it's left or reloaded. Month and Week marks count only what's still to do.
 - The drawer's who pill and when line sit just under the title (057's −10 px pull made the list clip the pill). Sheet titles and their right button (✕, "Edit") are centred on each other (BottomSheet README).
-- A late "Next week" reminder rests, snoozed, between its weekdays: listed on its next weekday (usually under Later) with the "Snoozed" pill and "Back Sun, Nov 22" (at its time), then Overdue again that day, on Home with its late badge (Gabriel, 2026-11-16: under Overdue all week but missing from Home looked like a bug). Nothing is written; a real snooze still wins. Home's footer counts it in "{n} snoozed".
+- A late "Next week" reminder rests, snoozed, between its weekdays: listed on its next weekday (usually under Later) with the "Snoozed" pill and "Back Sun, Nov 22" (at its time), then Overdue again that day, on Home with its late badge (Gabriel, 2026-11-16: under Overdue all week but missing from Home looked like a bug). Nothing is written; a real snooze still wins. (Home's footer used to count it in "{n} snoozed"; since 2026-12-04 it has no hint.)
 - Online, reminders show once fetched since the screen opened (not the copy saved for offline, which can be hours old): Home's card appears when its list is in, the Reminders screen says "Loading reminders" until then. Offline, the saved copy shows, read-only.
 - The Reminders screen's lists are plain white cards (radius 22, padding 0 14): no extra space above, below or between rows.
 

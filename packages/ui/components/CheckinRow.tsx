@@ -29,8 +29,8 @@ export interface CheckinRowProps {
 
 /**
  * CheckinRow README (spec 082, OC-CheckinReminderRow): a family check-in among the reminders.
- * Honey disc with a speech bubble · title and detail · "+1 month" · chevron, all one button that
- * opens the form (no tick box), then a ⋮ for Later and Skip. Soft fill, min 72.
+ * Honey disc with a speech bubble · title with "+1 month" beside it, and the detail under them, all
+ * one button that opens the form (no tick box), then a ⋮ for Later and Skip. Soft fill, min 72.
  */
 export function CheckinRow({ title, detail, tag, snoozed, onOpen, openLabel, onMenu, menuLabel, menuExpanded, menuRef, last = false }: CheckinRowProps) {
   return (
@@ -41,27 +41,29 @@ export function CheckinRow({ title, detail, tag, snoozed, onOpen, openLabel, onM
             <Icon name="chat" size={22} color="ink" />
           </View>
           <View className="min-w-0 flex-1 gap-[2px]">
-            <Text size={16} weight="900">
-              {title}
-            </Text>
+            {/* The tag (or "Snoozed") right after the title, on its line; it wraps under a long title. */}
+            <View className="flex-row flex-wrap items-center gap-x-8 gap-y-4">
+              <Text size={16} weight="900" className="shrink">
+                {title}
+              </Text>
+              {snoozed ? (
+                <View className="flex-none rounded-full bg-surface-card px-8 py-[3px]">
+                  <Text size={12} weight="900" color="ink-muted">
+                    {snoozed}
+                  </Text>
+                </View>
+              ) : tag ? (
+                <View className="flex-none rounded-pill bg-sage px-10 py-4">
+                  <Text variant="tag" weight="800" color="olive-deep" numberOfLines={1}>
+                    {tag}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
             <Text variant="caption" weight="600" color="ink-muted">
               {detail}
             </Text>
           </View>
-          {snoozed ? (
-            <View className="flex-none rounded-full bg-surface-card px-8 py-[3px]">
-              <Text size={12} weight="900" color="ink-muted">
-                {snoozed}
-              </Text>
-            </View>
-          ) : tag ? (
-            <View className="flex-none rounded-pill bg-sage px-10 py-4">
-              <Text variant="tag" weight="800" color="olive-deep" numberOfLines={1}>
-                {tag}
-              </Text>
-            </View>
-          ) : null}
-          <Icon name="chevron-right" size={20} color="ink" />
         </Pressable>
         {onMenu && menuLabel ? <IconButton ref={menuRef} icon="more-vertical" label={menuLabel} variant="soft" expanded={menuExpanded} aria-haspopup="menu" onPress={onMenu} className="mr-6" /> : null}
       </View>

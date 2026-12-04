@@ -4,6 +4,7 @@ import type { EventProps, Tracker } from '@cocon/schemas';
 import { onlineManager } from '@tanstack/react-query';
 import { useOnline } from '../../lib/online';
 import { strings } from '../../strings';
+import { PlanBanner, type PlanBannerScreen } from '../plan/PlanBanner';
 
 export type OfflineScreen = EventProps<'offline_banner_shown'>['screen'];
 
@@ -13,9 +14,12 @@ onlineManager.subscribe((online) => {
   if (online) shownThisSpell.clear();
 });
 
+// Cached data stays readable offline; screens disable their editing controls with useOnline().
+const PLAN_SCREENS: readonly OfflineScreen[] = ['home', 'calendar', 'recipes', 'groceries'];
+
 /**
- * "You're offline…" at the top of a screen's content (spec 004, Patterns.md › Offline). Cached
- * data stays readable; screens disable their editing controls with useOnline().
+ * "You're offline…" at the top of a screen's content (spec 004, Patterns.md › Offline); online, on
+ * the four main tabs, the family's plan banner in its place (spec 095 FR-013: never two banners).
  */
 export function OfflineBanner({ screen, tracker }: { screen: OfflineScreen; tracker: Tracker }) {
   const online = useOnline();
@@ -25,5 +29,6 @@ export function OfflineBanner({ screen, tracker }: { screen: OfflineScreen; trac
     shownThisSpell.add(screen);
     tracker.track('offline_banner_shown', { screen });
   }, [online, screen, tracker]);
-  return online ? null : <StatusBanner tone="warn" message={strings.sync.offline} />;
+  if (online) return PLAN_SCREENS.includes(screen) ? <PlanBanner screen={screen as PlanBannerScreen} /> : null;
+  return <StatusBanner tone="warn" message={strings.sync.offline} />;
 }

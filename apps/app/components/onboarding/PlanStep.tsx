@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { RadioCard, Timeline, useLayoutTier } from '@cocon/ui';
 import { FOUNDERS_MAX_FREE_MONTHS, FREE_TRIAL_DAYS, PLAN_PRICE_USD, TRIAL_REMINDER_DAYS_BEFORE, isFounder, type PlanChosen, type PlanTrack } from '@cocon/schemas';
+import { useStorePrice } from '../../lib/store-price';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { OnboardingFrame } from './OnboardingFrame';
@@ -19,6 +20,8 @@ const t = strings.onboarding.plan;
 export function PlanStep() {
   const { session, kind, position, advance, back } = useOnboardingFlow();
   const { state, api, tracker } = session;
+  // The App Store's price on the iPhone (what's charged); `PLAN_PRICE_USD` on the web.
+  const storePrice = useStorePrice(session.client);
   const complete = useOnboardingStep(tracker, kind, 'plan');
   const toast = useToast();
   const founder = state.status === 'ready' && isFounder(state.family);
@@ -88,7 +91,7 @@ export function PlanStep() {
     founders
       ? { title: t.everyTwoWeeks, line: t.surveyLine(FOUNDERS_MAX_FREE_MONTHS) }
       : { title: t.day(FREE_TRIAL_DAYS - TRIAL_REMINDER_DAYS_BEFORE), line: t.reminderLine },
-    { title: founders ? t.freeMonthsEnd : t.day(FREE_TRIAL_DAYS), line: t.endLine(t.price(PLAN_PRICE_USD)) },
+    { title: founders ? t.freeMonthsEnd : t.day(FREE_TRIAL_DAYS), line: t.endLine(storePrice ?? t.price(PLAN_PRICE_USD)) },
   ];
 
   return (

@@ -14,6 +14,7 @@ Our Cocon is run by Our Cocon, operated by Gabriel Demange, 1141 Willoughby Aven
 - **Feature use:** which parts of the app your family uses (recipes, groceries, the calendar, reminders, assistants), to improve the app and choose which questions to ask in surveys.
 - **Technical data:** logs, device type and error reports, used to keep the app secure and working.
 - **Feedback:** answers you choose to give in in-app surveys.
+- **Subscription:** if someone in your Cocon subscribes in the iPhone app, Apple tells us which account subscribed, when the subscription renews or ends, and whether it was a test purchase. Apple handles the payment: we never see your card or payment details.
 
 ## 3. AI assistants
 
@@ -30,6 +31,7 @@ Only service providers that help us run Our Cocon, under contract and only for t
 - Hetzner, for hosting our servers and database (Germany).
 - Cloudflare, for domain and network security.
 - Resend, for sending emails.
+- Apple, which sells and manages the subscription in the App Store under its own privacy policy.
 - PostHog, for counting how features are used (in the EU), without your name or what you write.
 - The AI assistants you choose to connect.
 

@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, type ReactNode } from 'react';
 import { ToastProvider as UiToastProvider, useToast as useUiToast } from '@cocon/ui';
 import type { Tracker } from '@cocon/schemas';
 import { strings } from '../strings';
+import { readOnlyRecently } from './read-only';
 
 export { TOAST_ACTION_MS, TOAST_MS } from '@cocon/ui';
 
@@ -39,7 +40,9 @@ export function useToast() {
   return useMemo(
     () => ({
       hide: toast.hide,
-      show: ({ text, tone, onUndo, undoFailed, retry, action }: ToastRequest) =>
+      show: ({ text, tone, onUndo, undoFailed, retry, action }: ToastRequest) => {
+        // Spec 095 FR-014: the paywall says why that write failed; "couldn't save" would mislead.
+        if (tone === 'warn' && readOnlyRecently()) return;
         toast.show({
           text,
           tone,
@@ -47,7 +50,8 @@ export function useToast() {
           actionIcon: onUndo ? 'undo' : retry ? 'retry' : undefined,
           onAction: onUndo ? () => void onUndo().catch(() => toast.show({ text: undoFailed ?? strings.toast.undoFailed, tone: 'warn' })) : (retry ?? action?.onPress),
           link: (onUndo || retry) && action ? action : undefined,
-        }),
+        });
+      },
     }),
     [toast],
   );

@@ -40,7 +40,6 @@ export function HomeReminders() {
       <RemindersCard
         rows={[...open.map((row) => ({ row, done: false })), ...done]}
         moreToday={data.moreToday}
-        snoozed={data.snoozed}
         members={ctx.members}
         today={ctx.today}
         tz={ctx.tz}

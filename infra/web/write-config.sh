@@ -21,6 +21,8 @@ check SUPABASE_ANON_KEY "$SUPABASE_ANON_KEY"
 check MCP_URL "$MCP_URL"
 check POSTHOG_KEY "${POSTHOG_KEY:-}"
 check POSTHOG_HOST "${POSTHOG_HOST:-}"
+# Spec 095: the web's "Get the iPhone app" link (hidden while unset), as the website's.
+check APP_STORE_URL "${APP_STORE_URL:-}"
 
 html=/usr/share/nginx/html
 commit=$(sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p' "$html/version.json")
@@ -33,6 +35,7 @@ window.__COCON__ = {
   supabaseAnonKey: "$SUPABASE_ANON_KEY",
   mcpUrl: "$MCP_URL",
   posthogKey: "${POSTHOG_KEY:-}" || undefined,
-  posthogHost: "${POSTHOG_HOST:-}" || undefined
+  posthogHost: "${POSTHOG_HOST:-}" || undefined,
+  appStoreUrl: "${APP_STORE_URL:-}" || undefined
 };
 JS

@@ -31,7 +31,7 @@ function call(fn: (...a: unknown[]) => unknown): [unknown, unknown[]] {
 /** Words spelled the same in French or Spanish. */
 const SAME_EVERYWHERE = new Set([
   'Our Cocon', 'English', 'Français', 'Español', 'Claude', 'ChatGPT', 'Gemini', 'Menu', 'Notes', 'Pause', 'Agenda', 'Apps', 'Assistants', 'Color', 'Cuisine', 'Europe', 'Imperial', 'Imperial · oz, °F', 'Instructions', 'Message',
-  'Notifications', 'Photo', 'Rose', 'Social', 'Source', 'Sport', 'Suggestions', 'Surprise', 'Type', 'Version', 'Volume',
+  'Notifications', 'Photo', 'Plan', 'Rose', 'Social', 'Source', 'Sport', 'Suggestions', 'Surprise', 'Type', 'Version', 'Volume',
 ]);
 /** No word to translate: symbols, joins, "8 min". */
 const wordless = (v: string) => !/\p{L}{4,}/u.test(v.replace(/https?/g, ''));

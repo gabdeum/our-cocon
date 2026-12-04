@@ -3,6 +3,7 @@ import { Animated, Dimensions, Easing, Keyboard, KeyboardAvoidingView, Modal, Pa
 import { useReturnFocus } from '../a11y';
 import { cn } from '../cn';
 import { POPOVER, popoverPlacement, sheetPresentation, useLayoutTier, type Rect, type SheetKind, type SheetPresentation } from '../layout';
+import { useDismissible } from '../overlays';
 import { useReduceMotion } from '../reduceMotion';
 import { theme } from '../theme';
 import { Button, type ButtonProps } from './Button';
@@ -73,6 +74,7 @@ export function BottomSheet(props: BottomSheetProps) {
   const { visible, onClose, dirty, fieldFocus = false, returnFocusRef, kind = 'flow', anchorRef } = props;
   const titleId = useId();
   useReturnFocus(visible, returnFocusRef);
+  useDismissible(visible, onClose);
   const titleRef = useRef<HostInstance>(null);
   const { tier } = useLayoutTier();
   const wanted = sheetPresentation(tier, kind);

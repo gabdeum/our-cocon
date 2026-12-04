@@ -210,6 +210,15 @@ describe('Account (FR-006)', () => {
     expect(tracker.track).toHaveBeenCalledWith('account_deleted', { was_owner: true, family_deleted: true });
   });
 
+  it('spec 095 FR-017: a subscriber hears the App Store subscription goes on, with Manage subscription', () => {
+    const onManageSubscription = vi.fn();
+    setup({ me: alex, onManageSubscription });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
+    expect(screen.getByText(/Your App Store subscription doesn't stop by itself\. Cancel it in Settings › Apple Account › Subscriptions\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage subscription' }));
+    expect(onManageSubscription).toHaveBeenCalled();
+  });
+
   it('spec 092: a failed deletion keeps them signed in and says so', async () => {
     const api = fakeApi();
     api.deleteMyAccount = vi.fn().mockResolvedValue({ ok: false, error: 'failed' });

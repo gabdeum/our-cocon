@@ -5,6 +5,7 @@ export { ThemeProvider, useThemeColors } from './ThemeProvider';
 export { cn } from './cn';
 export { announce, pressedState, useLargeText, useReturnFocus, LARGE_TEXT_SCALE } from './a11y';
 export { useReduceMotion } from './reduceMotion';
+export { dismissOverlays } from './overlays';
 export {
   gutterFor,
   layoutTier,

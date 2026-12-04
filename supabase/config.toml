@@ -471,3 +471,9 @@ verify_jwt = false
 # the honeypot and a per-address limit itself.
 [functions.contact]
 verify_jwt = false
+
+# Spec 095 FR-009: the subscription. /verify takes a member's token (checked by the function, never
+# an assistant's); /notifications comes from Apple, signed: the function checks the signature chain.
+# Locally there's no In-App Purchase key, so /verify trusts the signed transaction's own dates.
+[functions.app-store]
+verify_jwt = false

@@ -7,6 +7,8 @@ import { FormScreen } from '@cocon/ui';
 import { CheckinForm } from '../../components/checkin/CheckinForm';
 import { CheckinClosed, CheckinDone } from '../../components/checkin/CheckinEnd';
 import { checkinKey } from '../../lib/checkins';
+import { PLAN_KEY, usePlan } from '../../lib/plan';
+import { planDate } from '../../lib/plan-words';
 import { useSession } from '../../lib/session';
 import { getLanguage, strings } from '../../strings';
 
@@ -66,6 +68,13 @@ function CheckinAnswer({ instanceId, entry: entryParam }: { instanceId: string; 
   const checkin = useQuery({ queryKey: [...checkinKey(id), 'form'], queryFn: () => loadCheckin(client, id), enabled: familyId !== null, staleTime: 0, gcTime: 0 });
   const [end, setEnd] = useState<'sent' | 'closed' | null>(null);
   const tracked = useRef(false);
+  // Spec 095 FR-016: the done screen's date line, from the plan reloaded once the answers are in.
+  const plan = usePlan();
+  const sentNow = end === 'sent';
+  useEffect(() => {
+    if (sentNow) void queryClient.invalidateQueries({ queryKey: PLAN_KEY });
+  }, [sentNow, queryClient]);
+  const freeUntil = plan.data?.track === 'founders' && plan.data.state === 'free' && !plan.isFetching ? planDate(plan.data.free_until) : undefined;
   const data = checkin.data;
 
   useEffect(() => {
@@ -88,7 +97,7 @@ function CheckinAnswer({ instanceId, entry: entryParam }: { instanceId: string; 
   };
 
   if (state.status !== 'ready') return null;
-  if (end === 'sent' || data?.state === 'sent') return <CheckinDone onHome={home} />;
+  if (end === 'sent' || data?.state === 'sent') return <CheckinDone onHome={home} freeUntil={freeUntil} />;
   if (end === 'closed' || data?.state === 'closed') return <CheckinClosed onHome={home} />;
   if (checkin.isError) return <CheckinClosed onHome={home} text={strings.checkin.loadFailed} />;
   if (data?.state !== 'open') return <FormScreen bar={null} card onDismiss={back}>{null}</FormScreen>;

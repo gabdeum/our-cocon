@@ -19,7 +19,9 @@ export interface MenuScreenProps {
   notificationsOff?: boolean;
   /** Spec 076: the language the app is in, in its own words. */
   languageName?: string;
-  /** Spec 083 FR-008: the app admin gets a "Family check-ins" row; nobody else sees it. */
+  /** Spec 095 FR-011: the Plan row's detail ("Free until January 3"), warn once the free period ended. */
+  planDetail?: { text: string; tone?: 'warn' };
+  /** Spec 083 FR-008: the app admin gets a "Family check-ins" row (and spec 095's "Free plans"); nobody else sees them. */
   admin?: boolean;
   tracker: Tracker;
   /** A tile switches tabs (or opens Timers or Reminders); a row pushes its settings page. */
@@ -36,7 +38,7 @@ function Heading({ children }: { children: string }) {
 }
 
 /** The Menu tab (spec 029, design/ui/OC-Menu.md): Apps, then Settings. */
-export function MenuScreen({ details, memberNames, connected, deleted, notificationsOff, languageName, admin, tracker, onNavigate, footer }: MenuScreenProps) {
+export function MenuScreen({ details, memberNames, connected, deleted, notificationsOff, languageName, planDetail, admin, tracker, onNavigate, footer }: MenuScreenProps) {
   const wide = useLayoutTier().tier !== 'compact';
   const openApp = (app: (typeof APPS)[number]) => {
     tracker.track('menu_app_opened', { app: app.key });
@@ -46,7 +48,7 @@ export function MenuScreen({ details, memberNames, connected, deleted, notificat
     tracker.track('settings_row_opened', { row });
     onNavigate(SETTINGS_PAGES[row]);
   };
-  const row = (key: SettingsPage, icon: 'people' | 'sparkle' | 'bell' | 'message' | 'calendar' | 'recipes' | 'groceries', title: string, sub: string | undefined, last = false, subTone?: 'olive' | 'warn') => (
+  const row = (key: SettingsPage, icon: 'people' | 'sparkle' | 'bell' | 'message' | 'calendar' | 'recipes' | 'groceries' | 'gift', title: string, sub: string | undefined, last = false, subTone?: 'olive' | 'warn') => (
     <ListRow key={key} title={title} sub={sub} subTone={subTone} leading={{ kind: 'icon', icon }} trailing={{ kind: 'chevron' }} onPress={() => open(key)} last={last} />
   );
   return (
@@ -71,7 +73,8 @@ export function MenuScreen({ details, memberNames, connected, deleted, notificat
               {notificationsOff
                 ? row('notifications', 'bell', m.notifications, m.notificationsOff, false, 'warn')
                 : row('notifications', 'bell', m.notifications, m.notificationsDetail)}
-              {row('language', 'message', m.language, languageName, true)}
+              {row('language', 'message', m.language, languageName)}
+              {row('plan', 'gift', m.plan, planDetail?.text, true, planDetail?.tone)}
             </ListGroup>
           </View>
           <View className={cn('gap-10', wide && 'flex-1 basis-0')}>
@@ -90,7 +93,8 @@ export function MenuScreen({ details, memberNames, connected, deleted, notificat
             </ListGroup>
             {admin ? (
               <ListGroup>
-                <ListRow title={m.adminCheckins} sub={m.adminDetail} leading={{ kind: 'icon', icon: 'chat' }} trailing={{ kind: 'chevron' }} onPress={() => open('admin')} last />
+                <ListRow title={m.adminCheckins} sub={m.adminDetail} leading={{ kind: 'icon', icon: 'chat' }} trailing={{ kind: 'chevron' }} onPress={() => open('admin')} />
+                <ListRow title={m.adminFreePlans} sub={m.adminDetail} leading={{ kind: 'icon', icon: 'gift' }} trailing={{ kind: 'chevron' }} onPress={() => open('admin_free_plans')} last />
               </ListGroup>
             ) : null}
           </View>

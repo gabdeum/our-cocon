@@ -9,6 +9,7 @@ import { loadConfig } from './config.js';
 import { createMailer } from './mail.js';
 import { createReminderJob } from './reminders.js';
 import { createTodoJob } from './todo.js';
+import { createTrialReminderJob } from './trial-reminders.js';
 import { createHealthServer, createWorker, type Job } from './worker.js';
 
 const config = loadConfig();
@@ -23,6 +24,8 @@ const checkinPushes = createCheckinPushJob(db, notifier);
 const mailer = createMailer(config);
 if (!mailer) console.log('checkin-emails: off (no RESEND_API_KEY)');
 const checkinEmails = createCheckinEmailJob({ db, mailer, analytics: analytics.forFamily, appUrl: config.appUrl, publicApiUrl: config.publicApiUrl });
+// Spec 095 FR-015: the owner's reminder before the free time ends (also off without the Resend key).
+const trialReminders = createTrialReminderJob({ db, mailer, analytics: analytics.forFamily, appUrl: config.appUrl });
 
 const jobs: Job[] = [
   { name: 'reminders', run: reminders.run },
@@ -30,6 +33,7 @@ const jobs: Job[] = [
   { name: 'checkins', run: checkins.run },
   { name: 'checkin-pushes', run: checkinPushes.run },
   { name: 'checkin-emails', run: checkinEmails.run },
+  { name: 'trial-reminders', run: trialReminders.run },
   {
     name: 'receipts',
     run: async () => {

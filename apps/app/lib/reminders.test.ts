@@ -14,7 +14,6 @@ import {
   formRollover,
   freshReminders,
   formToDraft,
-  homeFooterHint,
   lateBadge,
   lateText,
   newReminderForm,
@@ -96,17 +95,6 @@ describe('lateBadge and lateText', () => {
     const daily = placedReminder({ repeat_rule: { freq: 'daily', ends: { type: 'never' } }, late_hours: 3 });
     expect(lateText(daily, [occ('2026-11-10', 'missed')], tz)).toBe('3 hours late. The one on Tue, Nov 10 was missed too.');
     expect(lateText(placedReminder({}), [], tz)).toBeNull();
-  });
-});
-
-describe('homeFooterHint', () => {
-  it.each([
-    [2, 1, '2 more today · 1 snoozed'],
-    [0, 1, '1 snoozed'],
-    [3, 0, '3 more today'],
-    [0, 0, ''],
-  ])('%i more, %i snoozed', (more, snoozed, expected) => {
-    expect(homeFooterHint(more, snoozed)).toBe(expected);
   });
 });
 

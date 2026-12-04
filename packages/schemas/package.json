@@ -18,6 +18,7 @@
     "./language": "./language.ts",
     "./notes": "./notes.ts",
     "./notifications": "./notifications.ts",
+    "./plan": "./plan.ts",
     "./recipes": "./recipes.ts",
     "./reminders": "./reminders.ts",
     "./seasons": "./seasons.ts",
