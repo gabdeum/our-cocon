@@ -2418,10 +2418,8 @@ export const es: Strings = {
     /** Beside the rail, the title's olive "+ New" (as Recipes'), read "New reminder". */
     new: 'Nuevo',
     seeAll: 'Ver todos los recordatorios',
-    /** The Home card footer's right side; each part drops when zero. */
-    moreToday: (n: number) => `${n} más hoy`,
-    snoozedCount: (n: number) => `${n} ${n === 1 ? 'pospuesto' : 'pospuestos'}`,
-    joinParts: (parts: string[]) => parts.join(' · '),
+    /** Home's card: "Recordatorios (5)", the open ones (as Menu counts them). */
+    titleCount: (n: number) => `Recordatorios (${n})`,
     // Rows
     markDone: (title: string) => `Marcar como hecho: ${title}`,
     markNotDone: (title: string) => `Marcar como no hecho: ${title}`,

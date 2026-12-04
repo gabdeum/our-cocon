@@ -448,12 +448,12 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           label="Reminders"
           header={
             <Text size={20} weight="900">
-              Reminders
+              Reminders (5)
             </Text>
           }
           addLabel="New reminder"
           onAdd={noop}
-          footer={{ label: 'See all reminders', hint: '2 more today · 1 snoozed', onPress: noop }}
+          footer={{ label: 'See all reminders', onPress: noop }}
         >
           <View>
             <ReminderRow

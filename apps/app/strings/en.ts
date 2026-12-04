@@ -2434,10 +2434,8 @@ export const strings = {
     /** Beside the rail, the title's olive "+ New" (as Recipes'), read "New reminder". */
     new: 'New',
     seeAll: 'See all reminders',
-    /** The Home card footer's right side; each part drops when zero. */
-    moreToday: (n: number) => `${n} more today`,
-    snoozedCount: (n: number) => `${n} snoozed`,
-    joinParts: (parts: string[]) => parts.join(' · '),
+    /** Home's card: "Reminders (5)", the open ones (as Menu counts them). */
+    titleCount: (n: number) => `Reminders (${n})`,
     // Rows
     markDone: (title: string) => `Mark done: ${title}`,
     markNotDone: (title: string) => `Mark not done: ${title}`,

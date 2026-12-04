@@ -16,7 +16,7 @@ Reference: `design/screens/CalCard.dc.html`, `OC-CalCardWeek.dc.html`, `OC-CalCa
 | A day picked | Header row min 36: date 15/900 ("Wednesday, Oct. 28") and the Link "Whole week"; that day's `EventListRow size="sm"`s, or 15/700 ink-muted "Nothing planned on Thursday."; "+" reads "Add event on Wednesday" |
 | Empty | 16/700 ink-muted line, then an ink Button 56 tall "+ Add event" |
 | Footer | "Open calendar" 15/800 olive with a chevron-right, 44 tall (34 drawn, raised to the touch minimum), 1.5 px `line` divider above, padding-top 6. None in the empty state. With a `hint`: 14/700 ink-muted at the right, then an ink-muted chevron ("See all reminders · 2 more today · 1 snoozed") |
-| Reminders card (spec 057) | The same card: title "Reminders" 20/900, the "+" is "New reminder", ReminderRows, footer "See all reminders" with its hint (`OC-HomeReminders.dc.html`) |
+| Reminders card (spec 057) | The same card: title "Reminders (5)" 20/900 (the open ones), the "+" is "New reminder", ReminderRows, footer "See all reminders" with no hint, as the calendar's (2026-12-04; `OC-HomeReminders.dc.html` still draws the hint) |
 
 ## States
 

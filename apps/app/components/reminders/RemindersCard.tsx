@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { PlacedReminder } from '@cocon/data';
 import { CalCard, ReminderRow, Text } from '@cocon/ui';
-import { detailLine, homeFooterHint, lateBadge, reminderMember } from '../../lib/reminders';
+import { detailLine, lateBadge, reminderMember } from '../../lib/reminders';
 import type { Member } from '../../lib/session';
 import { strings } from '../../strings';
 
@@ -11,8 +11,8 @@ const r = strings.reminders;
 export interface RemindersCardProps {
   /** Top 3 open (056 `reminders_home`), then the ones ticked here, struck through. */
   rows: readonly { row: PlacedReminder; done: boolean }[];
+  /** Open ones not shown (the title counts them in). */
   moreToday: number;
-  snoozed: number;
   members: readonly Member[];
   today: string;
   tz: string;
@@ -30,22 +30,23 @@ export interface RemindersCardProps {
 
 /**
  * OC-HomeReminders (spec 057 FR-001): the top 3 reminders, each opening its drawer (spec 058: no ⋮
- * menu, as the calendar's rows), and "See all reminders". Under the greeting, above the calendar card.
+ * menu, as the calendar's rows), and "See all reminders". The title counts the open ones: "Reminders (5)".
+ * Under the greeting, above the calendar card.
  */
 export function RemindersCard(p: RemindersCardProps) {
-  const hint = homeFooterHint(p.moreToday, p.snoozed);
+  const open = p.rows.filter((x) => !x.done).length + p.moreToday;
   return (
     <CalCard
         label={r.title}
         header={
           <Text role="heading" aria-level={2} size={20} weight="900">
-            {r.title}
+            {open ? r.titleCount(open) : r.title}
           </Text>
         }
         addLabel={r.newReminder}
         onAdd={p.onAdd}
         addDisabled={p.readOnly}
-        footer={{ label: r.seeAll, hint: hint || undefined, onPress: p.onSeeAll }}
+        footer={{ label: r.seeAll, onPress: p.onSeeAll }}
       >
         {p.rows.length ? (
           <View>

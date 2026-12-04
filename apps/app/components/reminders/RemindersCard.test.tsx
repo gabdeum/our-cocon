@@ -27,7 +27,6 @@ function setup(over: Partial<RemindersCardProps> = {}) {
   const props: RemindersCardProps = {
     rows: [plants, insurance, checkup].map((row) => ({ row, done: false })),
     moreToday: 2,
-    snoozed: 1,
     members: [gabriel, alex],
     today: '2026-11-11',
     tz,
@@ -46,7 +45,7 @@ describe('RemindersCard', () => {
   it('shows its rows with who, when and how late, and opens a new reminder', async () => {
     const p = setup();
     const card = screen.getByRole('region', { name: 'Reminders' });
-    expect(within(card).getByRole('heading', { name: 'Reminders' })).toBeTruthy();
+    expect(within(card).getByRole('heading', { name: 'Reminders (5)' })).toBeTruthy();
     expect(within(card).getByText('Water the plants')).toBeTruthy();
     expect(within(card).getByText('Was due Mon')).toBeTruthy();
     expect(within(card).getByText('2d late')).toBeTruthy();
@@ -58,20 +57,20 @@ describe('RemindersCard', () => {
     await expectAccessible(card);
   });
 
-  it.each([
-    [2, 1, '2 more today · 1 snoozed'],
-    [0, 3, '3 snoozed'],
-  ])('reads the footer: %i more today, %i snoozed', (moreToday, snoozed, hint) => {
-    const p = setup({ moreToday, snoozed });
+  it('ends with just "See all reminders", as the calendar card', () => {
+    const p = setup();
     const footer = screen.getByRole('link');
-    expect(footer.textContent).toBe(`See all reminders${hint}`);
+    expect(footer.textContent).toBe('See all reminders');
     fireEvent.click(footer);
     expect(p.onSeeAll).toHaveBeenCalledOnce();
   });
 
-  it('reads just "See all reminders" when nothing else is waiting', () => {
-    setup({ moreToday: 0, snoozed: 0 });
-    expect(screen.getByRole('link').textContent).toBe('See all reminders');
+  it('counts only the open ones in the title, and none when nothing is open', () => {
+    setup({ rows: [{ row: plants, done: false }, { row: checkup, done: true }], moreToday: 0 });
+    expect(screen.getByRole('heading', { name: 'Reminders (1)' })).toBeTruthy();
+    cleanup();
+    setup({ rows: [], moreToday: 0 });
+    expect(screen.getByRole('heading', { name: 'Reminders' })).toBeTruthy();
   });
 
   it('ticks a row, and shows a ticked one struck through with Undo by ticking again', () => {
