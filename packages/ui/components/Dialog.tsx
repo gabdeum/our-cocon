@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type RefObject } from 'react';
 import { Modal, View, type HostInstance } from 'react-native';
 import { useReturnFocus } from '../a11y';
+import { useDismissible } from '../overlays';
 import { useReduceMotion } from '../reduceMotion';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
@@ -32,6 +33,7 @@ export interface DialogProps {
 /** Centred confirmation for destructive or irreversible actions only (Dialog README). */
 export function Dialog({ visible, title, body, confirmLabel, onConfirm, secondaryLabel, onSecondary, cancelLabel, onCancel, icon = 'trash', emphasis, returnFocusRef }: DialogProps) {
   useReturnFocus(visible, returnFocusRef);
+  useDismissible(visible, onCancel);
   const titleId = useId();
   const bodyId = useId();
   const safeRef = useRef<HostInstance>(null);

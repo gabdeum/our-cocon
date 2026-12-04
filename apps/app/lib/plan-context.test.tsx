@@ -2,7 +2,7 @@
 // web), once, and not again while it's open; the screen's "couldn't save" toast stays quiet.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { ToastProvider } from '@cocon/ui';
+import { BottomSheet, Text, ToastProvider } from '@cocon/ui';
 import { noteReadOnly } from './read-only';
 import { useToast } from './toast';
 
@@ -36,6 +36,21 @@ describe('PaywallGate', () => {
     expect(push).toHaveBeenCalledWith('/plan/subscribe?source=blocked_write');
     act(() => screen.getByText('save').click());
     expect(screen.queryByText("Couldn't save. Try again.")).toBeNull();
+  });
+
+  it('closes the sheet the save came from, so the paywall is not behind it', () => {
+    const onClose = vi.fn();
+    render(
+      <ToastProvider>
+        <PaywallGate />
+        <BottomSheet visible dirty title="Add to the list" closeLabel="Close" onClose={onClose}>
+          <Text>Leeks</Text>
+        </BottomSheet>
+      </ToastProvider>,
+    );
+    act(() => noteReadOnly());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith('/plan/subscribe?source=blocked_write');
   });
 
   it('not again from the paywall itself', () => {

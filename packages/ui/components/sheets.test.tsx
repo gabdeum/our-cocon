@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import type { HostInstance } from 'react-native';
+import { dismissOverlays } from '../overlays';
 import { BottomSheet, SheetFooter } from './BottomSheet';
+import { Dialog } from './Dialog';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
 
@@ -134,4 +136,24 @@ it('keeps the card above the keyboard on the iPad', async () => {
   render(flow(() => undefined));
   await flush();
   expect(screen.getByTestId('sheet-keyboard').contains(screen.getByRole('dialog', { name: 'Share this recipe' }))).toBe(true);
+});
+
+it('spec 095: dismissOverlays closes every open sheet and dialog, unsaved changes or not; closed ones stay out', async () => {
+  const sheet = vi.fn();
+  const dialog = vi.fn();
+  const closed = vi.fn();
+  render(
+    <>
+      {flow(sheet, true)}
+      <Dialog visible title="Delete it?" body="Gone for good." confirmLabel="Delete" onConfirm={() => undefined} cancelLabel="Keep" onCancel={dialog} />
+      <BottomSheet visible={false} title="Closed" closeLabel="Close" onClose={closed}>
+        <Text>Closed</Text>
+      </BottomSheet>
+    </>,
+  );
+  await flush();
+  act(() => dismissOverlays());
+  expect(sheet).toHaveBeenCalledTimes(1);
+  expect(dialog).toHaveBeenCalledTimes(1);
+  expect(closed).not.toHaveBeenCalled();
 });
