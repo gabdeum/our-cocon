@@ -1,0 +1,96 @@
+// Spec 095 FR-012 and Warnings and errors: the paywall on the iPhone (price, Subscribe, Restore,
+// Apple's terms) and on the web (the iPhone app instead), with what each purchase outcome says.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { render } from '../../test/render';
+import { expectAccessible } from '../../test/axe';
+import { Paywall, type PaywallProps } from './Paywall';
+
+afterEach(cleanup);
+
+function setup(over: Partial<PaywallProps> = {}) {
+  const props: PaywallProps = {
+    canBuy: true,
+    price: '$2.99',
+    onSubscribe: vi.fn().mockResolvedValue('subscribed'),
+    onRestore: vi.fn().mockResolvedValue(true),
+    openUrl: vi.fn(),
+    onClose: vi.fn(),
+    ...over,
+  };
+  const view = render(<Paywall {...props} />);
+  return { props, view };
+}
+const flush = () => act(async () => undefined);
+
+describe('Paywall', () => {
+  it("shows the benefits, the App Store's price for the whole family, and Apple's terms", async () => {
+    const { props, view } = setup();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Keep your Cocon going');
+    for (const text of ['Everyone in your family, on every device', 'Family plans, reminders, recipes and groceries', 'Your AI assistants keep helping', '$2.99', 'per month for the whole family']) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+    expect(screen.getByText(/Payment is charged to your Apple Account when you confirm/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Terms of Use' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Privacy Policy' }));
+    expect(props.openUrl).toHaveBeenCalledWith('https://ourcocon.com/terms');
+    expect(props.openUrl).toHaveBeenCalledWith('https://ourcocon.com/privacy');
+    await expectAccessible(view.container);
+  });
+
+  it('US2: Subscribe buys, thanks and closes', async () => {
+    const { props } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
+    await flush();
+    expect(props.onSubscribe).toHaveBeenCalledOnce();
+    expect(screen.getByText("You're subscribed. Thank you!")).toBeTruthy();
+    expect(props.onClose).toHaveBeenCalled();
+  });
+
+  it('says nothing when cancelled in Apple’s sheet, and what to do when it failed or is not confirmed yet', async () => {
+    const onSubscribe = vi.fn().mockResolvedValueOnce('cancelled').mockResolvedValueOnce('failed').mockResolvedValueOnce('unverified');
+    const { props } = setup({ onSubscribe });
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
+    await flush();
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
+    await flush();
+    expect(screen.getByText("The purchase didn't go through. You haven't been charged.")).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
+    await flush();
+    expect(screen.getByText("Your purchase went through, but we couldn't confirm it yet. Tap Restore purchases in a minute.")).toBeTruthy();
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  it('US3: Restore purchases finds the subscription, or says there is none', async () => {
+    const onRestore = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const { props } = setup({ onRestore });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
+    await flush();
+    expect(screen.getByText('No subscription found for this Apple Account.')).toBeTruthy();
+    expect(props.onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
+    await flush();
+    expect(props.onClose).toHaveBeenCalled();
+  });
+
+  it('waits for the price before Subscribe can be pressed', () => {
+    setup({ price: null });
+    expect(screen.getByText('Loading the price…')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Subscribe' }).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('on the web: the benefits, then the iPhone app instead of a price', () => {
+    const { props } = setup({ canBuy: false, appStoreUrl: 'https://apps.apple.com/app/id1' });
+    expect(screen.getByText('Subscribe from the iPhone app')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Subscribe' })).toBeNull();
+    expect(screen.queryByText('$2.99')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Get the iPhone app' }));
+    expect(props.openUrl).toHaveBeenCalledWith('https://apps.apple.com/app/id1');
+  });
+
+  it('on the web without the App Store link yet, no link', () => {
+    setup({ canBuy: false });
+    expect(screen.queryByRole('button', { name: 'Get the iPhone app' })).toBeNull();
+  });
+});

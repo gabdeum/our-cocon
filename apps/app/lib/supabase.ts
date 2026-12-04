@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 import type { Database } from '@cocon/schemas';
+import { watchReadOnly } from './read-only';
 import { config } from './tracker';
 
 export type Client = SupabaseClient<Database>;
@@ -20,4 +21,6 @@ export const supabase: Client = createClient<Database>(config.supabaseUrl, confi
     // /auth/callback exchanges the code itself, so it can show what went wrong.
     detectSessionInUrl: false,
   },
+  // Spec 095 FR-014: a write refused for a read-only family opens the paywall (lib/read-only.ts).
+  global: { fetch: watchReadOnly((...args) => fetch(...args)) },
 });

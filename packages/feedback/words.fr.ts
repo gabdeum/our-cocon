@@ -15,4 +15,11 @@ export const fr: CheckinWords = {
   emailWhy: 'Vous recevez ce message car votre famille fait partie du Cercle des fondateurs.',
   emailStop: 'Ne plus recevoir ces e-mails',
   emailStopNote: '(le rappel dans l’app reste).',
+  trialSubject: (date, founders) => `${founders ? 'Votre période gratuite' : 'Votre mois gratuit'} Our Cocon se termine le ${date}`,
+  trialHello: (name) => `Bonjour ${name},`,
+  trialTitle: (date, founders) => `${founders ? 'Votre période gratuite' : 'Votre mois gratuit'} se termine le ${date}`,
+  trialAfter: 'Ensuite, toute votre famille voit toujours tout dans votre Cocon, et rien n’est supprimé. Pour ajouter ou modifier, il faudra un abonnement.',
+  trialHow: 'Une seule personne s’abonne pour toute la famille, dans l’app iPhone Our Cocon : Menu › Formule › S’abonner.',
+  trialButton: 'Ouvrir Our Cocon',
+  trialWhy: 'Vous recevez ce message une seule fois, parce que vous avez créé ce Cocon.',
 };

@@ -94,7 +94,7 @@ export const events = {
   managed_member_linked: z.strictObject({ days_since_added: z.int().min(0) }),
   // Spec 029: the Menu tab. A tile in Apps, a row in Settings, and signing out from Family.
   menu_app_opened: z.strictObject({ app: z.enum(['calendar', 'recipes', 'groceries', 'timers', 'reminders']) }),
-  settings_row_opened: z.strictObject({ row: z.enum(['family', 'ai', 'notifications', 'language', 'calendar', 'recipes', 'groceries', 'deleted', 'admin']) }),
+  settings_row_opened: z.strictObject({ row: z.enum(['family', 'ai', 'notifications', 'language', 'calendar', 'recipes', 'groceries', 'deleted', 'admin', 'plan', 'admin_free_plans']) }),
   signed_out: z.strictObject({}),
   // Spec 029: a calendar setting changed. Its new value (on/off for switches), the slot changed for
   // times of day, "phone" for the home time zone: never the zone's name or the hours.
@@ -466,6 +466,15 @@ export const events = {
     page: z.enum(['home', 'support', 'contact', 'privacy', 'terms', 'not_found']),
   }),
   site_contact_sent: z.strictObject({ topic: ContactTopic }),
+  // Spec 095: the free period and the subscription. The paywall shown (or an assistant refused while
+  // read-only), a purchase the server verified and a subscription Apple ended (server events), Restore
+  // purchases, the owner's reminder email (notifier), and an app admin's free plan.
+  paywall_viewed: z.strictObject({ source: z.enum(['trial_end', 'settings', 'blocked_write', 'banner', 'assistant']) }),
+  subscription_started: z.strictObject({ days_into_free_time: z.int().min(0), environment: z.enum(['production', 'sandbox']) }),
+  subscription_ended: z.strictObject({ reason: z.enum(['expired', 'refunded', 'revoked']) }),
+  restore_purchases_tapped: z.strictObject({ found: z.boolean() }),
+  trial_reminder_sent: z.strictObject({ track: z.enum(['standard', 'founders']) }),
+  admin_free_plan_set: z.strictObject({ for_good: z.boolean(), removed: z.boolean() }),
 } as const;
 
 export type EventName = keyof typeof events;

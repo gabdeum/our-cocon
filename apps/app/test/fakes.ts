@@ -63,6 +63,9 @@ export const family: Family = {
   founders_joined_at: null,
   founders_left_at: null,
   founders_invite_dismissals: 0,
+  free_from: '2026-10-01T10:00:00Z',
+  complimentary_until: null,
+  trial_reminder_sent_at: null,
 };
 
 function member(user_id: string, display_name: string, role: Member['role'], color: Member['color'], joined_at: string): AccountMember {

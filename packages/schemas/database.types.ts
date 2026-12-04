@@ -363,14 +363,14 @@ isOneToOne: false
                   ]
                 },"families": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"founders_invite_dismissals": number,"founders_joined_at": string | null,"founders_left_at": string | null,"id": string,"name": string,"owner_id": string,"source": string,"updated_at": string,"updated_by": string | null
+                    "complimentary_until": string | null,"created_at": string,"created_by": string | null,"founders_invite_dismissals": number,"founders_joined_at": string | null,"founders_left_at": string | null,"free_from": string,"id": string,"name": string,"owner_id": string,"source": string,"trial_reminder_sent_at": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"founders_invite_dismissals"?: number,"founders_joined_at"?: string | null,"founders_left_at"?: string | null,"id"?: string,"name": string,"owner_id": string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "complimentary_until"?: string | null,"created_at"?: string,"created_by"?: string | null,"founders_invite_dismissals"?: number,"founders_joined_at"?: string | null,"founders_left_at"?: string | null,"free_from"?: string,"id"?: string,"name": string,"owner_id": string,"source"?: string,"trial_reminder_sent_at"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"founders_invite_dismissals"?: number,"founders_joined_at"?: string | null,"founders_left_at"?: string | null,"id"?: string,"name"?: string,"owner_id"?: string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "complimentary_until"?: string | null,"created_at"?: string,"created_by"?: string | null,"founders_invite_dismissals"?: number,"founders_joined_at"?: string | null,"founders_left_at"?: string | null,"free_from"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"source"?: string,"trial_reminder_sent_at"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -441,6 +441,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"family_subscriptions": {
+                  Row: {
+                    "created_at": string,"environment": string,"expires_at": string | null,"family_id": string,"id": string,"original_transaction_id": string,"product_id": string,"status": string,"subscriber_user_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"environment": string,"expires_at"?: string | null,"family_id": string,"id"?: string,"original_transaction_id": string,"product_id": string,"status": string,"subscriber_user_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"environment"?: string,"expires_at"?: string | null,"family_id"?: string,"id"?: string,"original_transaction_id"?: string,"product_id"?: string,"status"?: string,"subscriber_user_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "family_subscriptions_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"feature_usage_days": {
                   Row: {
                     "day": string,"family_id": string,"feature": Database["public"]['Enums']["usage_feature"],"member_id": string
@@ -500,6 +520,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"free_plan_changes": {
+                  Row: {
+                    "admin_id": string | null,"created_at": string,"family_id": string | null,"id": string,"until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_id"?: string | null,"created_at"?: string,"family_id"?: string | null,"id"?: string,"until"?: string | null
+                  }
+                  Update: {
+                    "admin_id"?: string | null,"created_at"?: string,"family_id"?: string | null,"id"?: string,"until"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "free_plan_changes_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"grocery_items": {
                   Row: {
@@ -1281,6 +1321,9 @@ isOneToOne: false
 "_activity_kind":
 { Args: { "p_key": string }; Returns: string
                            },
+"_assert_writable":
+{ Args: { "fam": string }; Returns: undefined
+                           },
 "_assistant_for_redirects":
 { Args: { "uris": string }; Returns: string
                            },
@@ -1298,6 +1341,9 @@ isOneToOne: false
                            },
 "_default_slot_times":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"_delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "_demo_id":
 { Args: { "key": string,"ns": string }; Returns: string
@@ -1501,6 +1547,9 @@ isOneToOne: false
 "_push_prefs_ok":
 { Args: { "p": Json }; Returns: boolean
                            },
+"_read_only_exempt_table":
+{ Args: { "t": unknown }; Returns: boolean
+                           },
 "_recipe_folder_deleted":
 { Args: { "path": string }; Returns: boolean
                            },
@@ -1517,6 +1566,9 @@ isOneToOne: false
                            },
 "_request_source":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"_require_app_admin":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "_require_owner":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1593,14 +1645,29 @@ isOneToOne: false
 "add_managed_member":
 { Args: { "name": string,"pick"?: Database["public"]['Enums']["member_color"] }; Returns: string
                            },
+"admin_find_family":
+{ Args: { "p_email": string }; Returns: Json
+                           },
+"admin_free_plans":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_reset_checkins":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "admin_send_checkin_now":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"admin_set_free_plan":
+{ Args: { "p_family": string,"p_until": string }; Returns: undefined
+                           },
 "ai_allowed":
 { Args: { "permission": string }; Returns: boolean
+                           },
+"app_store_record":
+{ Args: { "p_environment": string,"p_expires_at": string,"p_original_transaction_id": string,"p_product_id": string,"p_status": string,"p_user": string }; Returns: Json
+                           },
+"app_store_subscriber":
+{ Args: { "p_original_transaction_id": string }; Returns: string
                            },
 "apple_keep_token":
 { Args: { "p_token": string,"p_user": string }; Returns: undefined
@@ -1673,10 +1740,16 @@ isOneToOne: false
 "expire_survey_instances":
 { Args: { "p_now": string }; Returns: number
                            },
+"family_access":
+{ Args: { "fam": string }; Returns: Record<string, unknown>
+                           },
 "family_assistants":
 { Args: Record<PropertyKey, never>; Returns: {
               "assistant": string,"member_id": string
             }[]
+                           },
+"family_free_until":
+{ Args: { "fam": string }; Returns: string
                            },
 "family_quiet_hours":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1735,6 +1808,9 @@ isOneToOne: false
                            },
 "my_family_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"my_plan":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "password_attempt_hook":
 { Args: { "event": Json }; Returns: Json
@@ -1953,6 +2029,11 @@ isOneToOne: false
                            },
 "track_usage":
 { Args: { "p_feature": Database["public"]['Enums']["usage_feature"] }; Returns: undefined
+                           },
+"trial_reminder_candidates":
+{ Args: { "p_now": string }; Returns: {
+              "device_lang": string,"email": string,"family_id": string,"free_until": string,"language": string,"name": string,"time_zone": string,"track": string
+            }[]
                            },
 "undo_ai_change":
 { Args: { "p_key": string,"p_skip_changed"?: boolean }; Returns: Json

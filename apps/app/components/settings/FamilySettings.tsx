@@ -26,6 +26,11 @@ export interface FamilySettingsProps {
   shareDeps?: ShareDeps;
   /** Offline (spec 004): everything stays readable, changes are disabled. Sign out still works. */
   readOnly?: boolean;
+  /**
+   * Spec 095 FR-017: the person pays for an App Store subscription, which deleting the account
+   * doesn't stop: the dialog says so, with "Manage subscription" (Apple's page).
+   */
+  onManageSubscription?: () => void;
 }
 
 type Confirm =
@@ -81,7 +86,7 @@ export function FamilyPage({ onBack, ...props }: FamilySettingsProps & { onBack:
 }
 
 /** Members, My color and Your account (specs 003, 033 and 029; design/ui/OC-SettingsFamily.md). */
-export function FamilySettings({ me, family, members, api, tracker, onChanged, onSignOut, shareDeps = systemShare, readOnly = false }: FamilySettingsProps) {
+export function FamilySettings({ me, family, members, api, tracker, onChanged, onSignOut, shareDeps = systemShare, readOnly = false, onManageSubscription }: FamilySettingsProps) {
   const isOwner = me.role === 'owner';
   // Spec 092: who takes over if the owner deletes their account (none: the Cocon goes with them).
   const heir = isOwner ? nextOwner(members, me) : null;
@@ -277,9 +282,12 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
         return {
           icon: 'trash' as const,
           title: isOwner && !heir ? a.deleteAccountLastTitle : a.deleteAccountTitle,
-          body: !isOwner ? a.deleteAccountBody : heir ? a.deleteAccountOwnerBody(heir.display_name) : a.deleteAccountLastBody,
+          body: [!isOwner ? a.deleteAccountBody : heir ? a.deleteAccountOwnerBody(heir.display_name) : a.deleteAccountLastBody, onManageSubscription ? a.deleteAccountSubscription : null]
+            .filter(Boolean)
+            .join('\n\n'),
           confirmLabel: a.deleteAccountConfirm,
           cancelLabel: a.keep,
+          ...(onManageSubscription ? { secondaryLabel: a.manageSubscription, onSecondary: onManageSubscription } : {}),
         };
       default:
         return null;

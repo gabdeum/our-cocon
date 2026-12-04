@@ -488,6 +488,36 @@ EOF
       [ $changed = 0 ] || note "contact form: settings updated"
     fi
     rm -f "$resend"
+    # Spec 095 FR-009: the subscription (supabase/functions/app-store), asked once per environment,
+    # also on servers set up before (docs/operations.md › In-App Purchase). The In-App Purchase key
+    # reads a subscription's state from Apple; the app's Apple ID checks production purchases. Its
+    # server events go to the environment's PostHog project (kept in step with the app's key).
+    if grep -q '^APP_STORE_BUNDLE_ID=' "$settings"; then note "In-App Purchase: already set"
+    elif [ $dry = 1 ]; then note "would ask for the In-App Purchase key of $env"
+    else
+      set_env "$settings" APP_STORE_BUNDLE_ID com.ourcocon.app
+      iap_id=$(hidden "In-App Purchase Key ID for $env (10 letters and digits, or - to skip for now)")
+      if [ "$iap_id" != - ]; then
+        set_env "$settings" APP_STORE_APP_ID "$(hidden "The app's Apple ID (App Store Connect › App Information, digits only)")"
+        set_env "$settings" APP_STORE_ISSUER_ID "$(hidden "In-App Purchase Issuer ID (App Store Connect › Users and Access › Integrations)")"
+        set_env "$settings" APP_STORE_KEY_ID "$iap_id"
+        iap_key=$(hidden_key "In-App Purchase key for $env: paste the whole .p8 file (it won't show)")
+        set_env "$settings" APP_STORE_PRIVATE_KEY "$iap_key"
+      fi
+      changed=1
+    fi
+    if [ $dry = 0 ]; then
+      app_settings=$(mktemp)
+      opened+=("$app_settings")
+      cocon-secrets open "$env-app.env" "$app_settings"
+      posthog=$(sed -n 's/^POSTHOG_KEY=//p' "$app_settings")
+      rm -f "$app_settings"
+      if [ "$(sed -n 's/^APP_STORE_POSTHOG_KEY=//p' "$settings")" != "$posthog" ]; then
+        set_env "$settings" APP_STORE_POSTHOG_KEY "$posthog"
+        set_env "$settings" APP_STORE_POSTHOG_HOST "$POSTHOG_HOST"
+        changed=1
+      fi
+    fi
     [ $changed = 0 ] || cocon-secrets seal "$env-supabase.env" "$settings"
   fi
   rm -f "$settings"

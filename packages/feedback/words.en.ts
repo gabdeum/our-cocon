@@ -18,6 +18,14 @@ export interface CheckinWords {
   emailWhy: string;
   emailStop: string;
   emailStopNote: string;
+  /** Spec 095 FR-015: the owner's email 5 days before the free time ends. `date`: "3 January". */
+  trialSubject: (date: string, founders: boolean) => string;
+  trialHello: (name: string) => string;
+  trialTitle: (date: string, founders: boolean) => string;
+  trialAfter: string;
+  trialHow: string;
+  trialButton: string;
+  trialWhy: string;
 }
 
 export const en: CheckinWords = {
@@ -35,4 +43,11 @@ export const en: CheckinWords = {
   emailWhy: "You get this because your family is in the Founders' circle.",
   emailStop: 'Stop check-in emails',
   emailStopNote: '(the reminder in the app stays).',
+  trialSubject: (date, founders) => `Your Cocon's free ${founders ? 'time' : 'month'} ends on ${date}`,
+  trialHello: (name) => `Hi ${name},`,
+  trialTitle: (date, founders) => `Your free ${founders ? 'time' : 'month'} ends on ${date}`,
+  trialAfter: 'After that, everyone in your family still sees everything in your Cocon, and nothing is deleted. Adding or changing things will need a subscription.',
+  trialHow: 'One person subscribes for the whole family, in the Our Cocon iPhone app: Menu › Plan › Subscribe.',
+  trialButton: 'Open Our Cocon',
+  trialWhy: 'You get this once, because you made this Cocon.',
 };

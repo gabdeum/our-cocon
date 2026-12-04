@@ -19,6 +19,11 @@ describe('CheckinDone', () => {
     expect(onHome).toHaveBeenCalled();
     await expectAccessible(document.body);
   });
+
+  it('spec 095 FR-016: once the plan has loaded, the date the free time now runs until', () => {
+    render(<CheckinDone onHome={vi.fn()} freeUntil="April 4" />);
+    expect(screen.getByText('Your free time now runs until April 4.')).toBeTruthy();
+  });
 });
 
 describe('CheckinClosed', () => {

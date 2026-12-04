@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { QuantityError } from '@cocon/quantity';
-import { callTool, defineTool, errorSentence, inputSentence, listing, notAllowedSentence, ToolError, type ToolContext } from './tools.js';
+import { callTool, defineTool, errorSentence, inputSentence, listing, notAllowedSentence, READ_ONLY_SENTENCE, ToolError, type ToolContext } from './tools.js';
 import { nextUtcMidnight, rateLimit } from './rate-limit.js';
 import { scrubbedError, type ErrorDetails } from './analytics.js';
 
@@ -171,6 +171,17 @@ describe('permissions (spec 024 FR-002)', () => {
     // Spec 044 Warnings and errors.
     expect(errorSentence({ code: '42501', hint: 'ai_not_allowed', message: 'events' })).toBe('This member hasn’t allowed AI to change the calendar. They can change it in Menu › AI assistants.');
     expect(errorSentence({ code: '42501', message: 'permission denied for table recipes' })).toBe("Something went wrong on Our Cocon's side. Try again in a moment.");
+  });
+
+  it('spec 095: a read-only family gets the subscribe sentence, counted as a paywall shown, not as an error', async () => {
+    const refusal = { code: '42501', hint: 'read_only', message: 'read_only' };
+    expect(errorSentence(refusal)).toBe("Your Cocon's free period has ended. Subscribe in the Our Cocon iPhone app to keep adding things.");
+    const ctx = context();
+    const failing = { ...echo, run: async () => Promise.reject(refusal) };
+    const result = await callTool(failing, { name: 'x' }, ctx);
+    expect(result).toMatchObject({ isError: true, content: [{ text: READ_ONLY_SENTENCE }] });
+    expect(ctx.track).toHaveBeenCalledWith('paywall_viewed', { source: 'assistant' });
+    expect(ctx.errors).toEqual([]);
   });
 });
 

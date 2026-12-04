@@ -718,6 +718,8 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         <StatusBanner message="Added to the family list" actionLabel="Undo" onAction={noop} />
         <StatusBanner tone="warn" message="Couldn't undo. Check your connection and try again." />
         <StatusBanner tone="warn" message="You're offline. You can read, but changes need a connection." />
+        <StatusBanner tone="honey" message="Your free month ends on January 3. Subscribe to keep adding things." onPress={noop} pressHint="Opens the subscription" />
+        <StatusBanner tone="warn" message="Your free period has ended. Subscribe to keep adding things." onPress={noop} pressHint="Opens the subscription" />
         <PillRow>
           <Presence label="Mia is shopping" />
           <AwakeChip label="Screen stays on" />

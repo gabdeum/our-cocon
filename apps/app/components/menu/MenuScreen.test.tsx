@@ -42,6 +42,7 @@ describe('Menu (OC-Menu)', () => {
       'AI assistants2 connected',
       'NotificationsTimers, event reminders',
       'Language',
+      'Plan',
       'CalendarYour view, times of day',
       'RecipesCooking defaults, units',
       'GroceriesWhere you shop, store sizes',
@@ -85,6 +86,20 @@ describe('Menu (OC-Menu)', () => {
     fireEvent.click(screen.getByRole('link', { name: /^Family check-ins/ }));
     expect(onNavigate).toHaveBeenLastCalledWith('/settings/admin-checkins');
     expect(tracker.track).toHaveBeenLastCalledWith('settings_row_opened', { row: 'admin' });
+  });
+
+  it('Spec 095: Plan shows the state, warn once the free period ended; app admins also get Free plans', () => {
+    const { onNavigate, tracker } = setup({ planDetail: { text: 'Free period ended', tone: 'warn' } });
+    fireEvent.click(screen.getByRole('link', { name: /^Plan/ }));
+    expect(screen.getByRole('link', { name: /^Plan/ }).textContent).toBe('PlanFree period ended');
+    expect(onNavigate).toHaveBeenLastCalledWith('/settings/plan');
+    expect(tracker.track).toHaveBeenLastCalledWith('settings_row_opened', { row: 'plan' });
+    expect(screen.queryByRole('link', { name: /^Free plans/ })).toBeNull();
+    cleanup();
+    const admin = setup({ admin: true });
+    fireEvent.click(screen.getByRole('link', { name: /^Free plans/ }));
+    expect(admin.onNavigate).toHaveBeenLastCalledWith('/settings/admin-free-plans');
+    expect(admin.tracker.track).toHaveBeenLastCalledWith('settings_row_opened', { row: 'admin_free_plans' });
   });
 
   it('States: nothing yet, all done, paused timers, no assistants, empty bin', () => {

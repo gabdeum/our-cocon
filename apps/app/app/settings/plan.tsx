@@ -1,0 +1,36 @@
+import { useMemo } from 'react';
+import { Linking } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { PlanSettings } from '../../components/settings/PlanSettings';
+import { paywallHref } from '../../lib/plan-state';
+import { PLAN_KEY, usePlan } from '../../lib/plan';
+import { useSession } from '../../lib/session';
+import { createStore } from '../../lib/store';
+import { config } from '../../lib/tracker';
+
+/** /settings/plan (spec 095 FR-011): the family's plan, pushed from the Menu. */
+export default function PlanSettingsRoute() {
+  const { client, tracker } = useSession();
+  const queryClient = useQueryClient();
+  const plan = usePlan();
+  const store = useMemo(() => createStore(client), [client]);
+  return (
+    <PlanSettings
+      plan={plan.data ?? null}
+      loadFailed={plan.isError && !plan.data}
+      canBuy={store.available}
+      onSubscribe={() => router.push(paywallHref('settings') as Href)}
+      onRestore={async () => {
+        const found = await store.restore();
+        tracker.track('restore_purchases_tapped', { found });
+        if (found) await queryClient.invalidateQueries({ queryKey: PLAN_KEY });
+        return found;
+      }}
+      onManage={() => void store.manage()}
+      appStoreUrl={config.appStoreUrl}
+      openUrl={(url) => void Linking.openURL(url)}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/menu' as Href))}
+    />
+  );
+}

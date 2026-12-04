@@ -18,4 +18,11 @@ describe('StatusBanner', () => {
     expect(screen.getByRole('status').textContent).toBe("You're offline.");
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('spec 095: the whole banner can be one button, named by its message', () => {
+    const onPress = vi.fn();
+    render(<StatusBanner tone="honey" message="Your free month ends on January 3." onPress={onPress} pressHint="Opens the subscription" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Your free month ends on January 3.' }));
+    expect(onPress).toHaveBeenCalledOnce();
+  });
 });

@@ -16,6 +16,8 @@ export const AppConfig = z.object({
   appUrl: z.url().optional(),
   posthogKey: z.string().optional(),
   posthogHost: z.url().optional(),
+  /** Spec 095 FR-011: the app's App Store page, for the web's "Get the iPhone app"; hidden while unset. */
+  appStoreUrl: z.url().optional(),
 });
 export type AppConfig = z.infer<typeof AppConfig>;
 
@@ -41,6 +43,7 @@ function fromBuildEnv(): Record<string, unknown> {
     appUrl: blankToUndefined(process.env.EXPO_PUBLIC_APP_URL),
     posthogKey: blankToUndefined(process.env.EXPO_PUBLIC_POSTHOG_KEY),
     posthogHost: blankToUndefined(process.env.EXPO_PUBLIC_POSTHOG_HOST),
+    appStoreUrl: blankToUndefined(process.env.EXPO_PUBLIC_APP_STORE_URL),
   };
 }
 

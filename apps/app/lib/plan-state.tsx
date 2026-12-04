@@ -1,0 +1,18 @@
+import { createContext, useContext } from 'react';
+import type { MyPlan } from '@cocon/schemas';
+
+/**
+ * Spec 095: the family's plan for the banners (FR-013), with the way to the paywall. Set once at the
+ * root (plan-context.tsx); a screen rendered without it (in its tests) shows no banner.
+ */
+export type PaywallSource = 'trial_end' | 'settings' | 'blocked_write' | 'banner';
+export const paywallHref = (source: PaywallSource) => `/plan/subscribe?source=${source}`;
+
+export interface PlanState {
+  plan: MyPlan;
+  openPaywall: (source: PaywallSource) => void;
+}
+
+const PlanStateContext = createContext<PlanState | null>(null);
+export const usePlanState = () => useContext(PlanStateContext);
+export const PlanStateProvider = PlanStateContext.Provider;

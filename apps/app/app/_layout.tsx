@@ -50,6 +50,7 @@ import { liveTimerNative } from '../lib/live-timer-native';
 import { linkOn } from '../lib/links';
 // Spec 076: the device's language before anything renders, then the person's.
 import { LanguageProvider } from '../lib/language';
+import { PaywallGate, PlanProvider } from '../lib/plan-context';
 import { strings, useLanguageChange } from '../strings';
 import { playChime, vibrateDone } from '../lib/chime';
 import { trackUsage } from '../lib/usage';
@@ -275,7 +276,9 @@ export default function RootLayout() {
               <Timers>
               <CalendarPrefsProvider>
               <LanguageProvider>
+              <PlanProvider>
                 <OpeningSheets />
+                <PaywallGate />
                 <NavigationTheme value={navigationTheme}>
                 <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
                   {/* From 960, back from Reminders or Timers opened on their own (a notification): the tabs appear in place too. */}
@@ -321,6 +324,9 @@ export default function RootLayout() {
                   <Stack.Screen name="settings/language" options={presentation.stack} />
                   <Stack.Screen name="settings/recipes" options={presentation.stack} />
                   <Stack.Screen name="settings/admin-checkins" options={presentation.stack} />
+                  <Stack.Screen name="settings/plan" options={presentation.stack} />
+                  <Stack.Screen name="settings/admin-free-plans" options={presentation.stack} />
+                  <Stack.Screen name="plan/subscribe" options={card(presentation.fullScreen)} />
                   <Stack.Screen name="dev/gallery" options={presentation.stack} />
                   <Stack.Screen name="dev/sheet" options={presentation.sheet} />
                   <Stack.Screen name="dev/modal" options={presentation.fullScreen} />
@@ -328,6 +334,7 @@ export default function RootLayout() {
                 </NavigationTheme>
                 {/* After the screens, so its cover sits on top of them. */}
                 <SessionGate />
+              </PlanProvider>
               </LanguageProvider>
               </CalendarPrefsProvider>
               </Timers>
