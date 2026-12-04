@@ -1001,6 +1001,40 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"review_families": {
+                  Row: {
+                    "family_id": string,"platform": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "family_id": string,"platform": string
+                  }
+                  Update: {
+                    "family_id"?: string,"platform"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_families_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: true
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"review_seed": {
+                  Row: {
+                    "one": boolean,"seed": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "one"?: boolean,"seed"?: string
+                  }
+                  Update: {
+                    "one"?: boolean,"seed"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"share_links": {
                   Row: {
                     "created_at": string,"created_by": string | null,"family_id": string,"id": string,"include_tips": boolean,"include_variants": boolean,"recipe_id": string,"source": string,"stopped_at": string | null,"stopped_by": string | null,"stopped_source": string | null,"token": string,"updated_at": string,"updated_by": string | null
@@ -1265,6 +1299,9 @@ isOneToOne: false
 "_default_slot_times":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"_demo_id":
+{ Args: { "key": string,"ns": string }; Returns: string
+                           },
 "_event_changed_outside":
 { Args: { "at": string,"eid": string,"p_key": string }; Returns: Json
                            },
@@ -1272,6 +1309,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "category": string,"created_at": string,"created_by": string,"creator_member_id": string,"deleted_at": string,"deleted_by": string,"end_time": string,"ends_on": string,"exceptions": Json,"family_id": string,"id": string,"location": string,"members": Json,"notes": string,"recurrence": Json,"reminder": string,"removed_members": Json,"responsible_member_id": string,"slots": (string)[],"source": string,"start_time": string,"starts_on": string,"surprise": Json,"time_type": string,"title": string,"updated_at": string,"updated_by": string,"view": string,"visibility": string
             }[]
+                           },
+"_example_recipe":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "_family_table":
 { Args: { "live": boolean,"t": unknown }; Returns: undefined
@@ -1321,6 +1361,12 @@ isOneToOne: false
               "catalog_key": string,"family_ingredient_id": string,"label": string,"loose": boolean,"position": number,"profile": Database["public"]['Enums']["store_profile"],"size": number,"unit": Database["public"]['Enums']["unit"]
             }[]
                            },
+"_is_review_family":
+{ Args: { "fam": string }; Returns: boolean
+                           },
+"_is_review_user":
+{ Args: { "uid": string }; Returns: boolean
+                           },
 "_lang":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1329,6 +1375,9 @@ isOneToOne: false
                            },
 "_load_catalog":
 { Args: { "data": Json }; Returns: undefined
+                           },
+"_lock_owner":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "_log_app_write":
 { Args: { "op": string,"r": Json,"tbl": string,"was": Json }; Returns: undefined
@@ -1475,11 +1524,17 @@ isOneToOne: false
 "_require_user":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"_review_recipes":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "_row_fingerprint":
 { Args: { "r": Json }; Returns: string
                            },
 "_same_clock":
 { Args: { "a": string,"b": string }; Returns: boolean
+                           },
+"_seed_recipe":
+{ Args: { "author": string,"fam": string,"ns": string,"recipe": Json,"src": string }; Returns: string
                            },
 "_sees_event":
 { Args: { "eid": string }; Returns: boolean
@@ -1750,6 +1805,9 @@ isOneToOne: false
                            },
 "request_source":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"reset_review_family":
+{ Args: { "p_alex": string,"p_owner": string,"p_platform": string }; Returns: string
                            },
 "revoke_invite":
 { Args: { "for_member"?: string }; Returns: undefined

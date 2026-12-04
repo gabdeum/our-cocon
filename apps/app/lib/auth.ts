@@ -33,6 +33,26 @@ export async function sendMagicLink(auth: Pick<Auth, 'signInWithOtp'>, rawEmail:
   return { ok: false, reason: error.status === 429 ? 'rate_limited' : 'failed' };
 }
 
+/**
+ * Spec 093 FR-003: the App Store's and AI directories' reviewers sign in with a password, as they
+ * can't read an inbox. Only these addresses show the password field; the database refuses a password
+ * for every account not flagged as a review account (`password_attempt_hook`), whatever is typed here.
+ */
+export const isReviewEmail = (email: string) => /^review-[a-z0-9-]+@ourcocon\.com$/i.test(email.trim());
+
+export type PasswordSignInResult = { ok: true } | { ok: false; reason: 'invalid_email' | 'wrong_password' | 'rate_limited' | 'failed' };
+
+/** A review account's password sign-in (spec 093). Sends no analytics: review accounts are left out (FR-007). */
+export async function signInWithPassword(auth: Pick<Auth, 'signInWithPassword'>, rawEmail: string, password: string): Promise<PasswordSignInResult> {
+  const email = Email.safeParse(rawEmail);
+  if (!email.success) return { ok: false, reason: 'invalid_email' };
+  if (!password) return { ok: false, reason: 'wrong_password' };
+  const { error } = await auth.signInWithPassword({ email: email.data, password });
+  if (!error) return { ok: true };
+  if (error.status === 429) return { ok: false, reason: 'rate_limited' };
+  return { ok: false, reason: error.status === 400 || error.code === 'invalid_credentials' ? 'wrong_password' : 'failed' };
+}
+
 /** On the web: leaves for the provider's sign-in page; it comes back to /auth/callback. */
 export async function signInWithProvider(auth: Pick<Auth, 'signInWithOAuth'>, provider: 'google', next?: string) {
   const { error } = await auth.signInWithOAuth({ provider, options: { redirectTo: callbackUrl(next) } });

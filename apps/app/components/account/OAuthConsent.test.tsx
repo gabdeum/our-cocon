@@ -73,6 +73,13 @@ it('signs a signed-out member in first, coming back to this request', async () =
   expect(oauth.getAuthorizationDetails).not.toHaveBeenCalled();
 });
 
+it('lets a reviewer sign in with their password there too (spec 093 FR-003)', async () => {
+  setup({ signedIn: false });
+  fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'review-openai@ourcocon.com' } });
+  expect(screen.getByLabelText('Password')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+});
+
 it('says an old or malformed request has expired', async () => {
   setup({ found: false });
   await flush();

@@ -4,7 +4,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { Hemisphere } from '@cocon/schemas';
 import { modules } from '../tools/index.js';
-import { createMcpAnalytics, errorDetails, type McpAnalytics } from './analytics.js';
+import { analyticsFor, createMcpAnalytics, errorDetails, type McpAnalytics } from './analytics.js';
 import { authenticate, RESOURCE_METADATA_PATH, resourceMetadata, unauthorized, type Caller } from './auth.js';
 import type { McpConfig } from './config.js';
 import { assistantOf, familyHemisphere, toolContext, touchAssistant } from './context.js';
@@ -104,7 +104,7 @@ export function createHttpServer(config: McpConfig, deps: ServerDeps = {}): Http
   const trackLimited = (caller: Caller, scope: 'minute' | 'day') => {
     void assistantFor(caller)
       .catch(() => 'mcp')
-      .then((assistant) => analytics.forCaller(caller.userId, null).track('mcp_rate_limited', { assistant, scope }))
+      .then((assistant) => analyticsFor(analytics, caller).forCaller(caller.userId, null).track('mcp_rate_limited', { assistant, scope }))
       .catch(() => undefined);
   };
 
@@ -127,7 +127,7 @@ export function createHttpServer(config: McpConfig, deps: ServerDeps = {}): Http
       ctx = await contextFor(caller, tool);
     } catch (error) {
       const details = errorDetails(tool, error);
-      if (!(error instanceof ToolError)) analytics.captureError(caller.userId, details);
+      if (!(error instanceof ToolError)) analyticsFor(analytics, caller).captureError(caller.userId, details);
       fail('mcp', null, details.code ?? details.name);
       throw error;
     }
@@ -198,7 +198,7 @@ export function createHttpServer(config: McpConfig, deps: ServerDeps = {}): Http
           })
           .then(() => (closed ? undefined : transport.handleRequest(req, res)))
           .catch((error: unknown) => {
-            analytics.captureError(caller.userId, errorDetails(null, error));
+            analyticsFor(analytics, caller).captureError(caller.userId, errorDetails(null, error));
             if (!res.headersSent) json(500, { error: 'Internal error' });
             else res.end();
           });

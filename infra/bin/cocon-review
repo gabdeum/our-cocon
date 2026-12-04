@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Nightly reset of the App Store's and AI directories' reviewer demo families (spec 093 FR-006;
+# systemd timer cocon-review@<env>). Runs scripts/review-families.ts from the migrate image of the
+# commit the environment is on, against its Supabase API with the service key and the review
+# password sealed as <env>-review-password.
+#
+#   cocon-review <staging|prod>
+[ -z "${SUDO_USER:-}" ] || unset COCON_HOME
+. "${COCON_HOME:-/opt/cocon/infra}/lib/common.sh"
+
+env=${1:-}
+check_env "$env"
+
+cocon-secrets has "$env-review-password" \
+  || die "$env's review password is not sealed: sudo cocon-secrets ask $env-review-password \"Review password\""
+
+trap 'rm -f "$COCON_RUN/$env/review.env" "$COCON_RUN/$env/review-password"; release_env' EXIT
+use_env "$env"
+
+sha=$(cat "$COCON_SRV/$env/current" 2>/dev/null || true)
+[ -n "$sha" ] || die "$env has no deployed commit yet"
+key=$(env_value "$COCON_RUN/$env/supabase.env" SERVICE_ROLE_KEY)
+[ -n "$key" ] || die "SERVICE_ROLE_KEY is missing from $env's Supabase settings"
+cocon-secrets open "$env-review-password" "$COCON_RUN/$env/review-password" || die "could not open $env's review password"
+password=$(cat "$COCON_RUN/$env/review-password")
+rm -f "$COCON_RUN/$env/review-password"
+[ -n "$password" ] || die "$env's review password is empty"
+# Inside the stack's network, the Supabase API gateway (Envoy, infra/supabase/cocon.override.yml).
+(umask 077 && printf 'SUPABASE_URL=http://api-gw:8000\nSUPABASE_SERVICE_ROLE_KEY=%s\nREVIEW_PASSWORD=%s\n' "$key" "$password" >"$COCON_RUN/$env/review.env")
+
+stack_container "$env" api-gw >/dev/null
+docker run --rm --network "cocon-${env}_default" --env-file "$COCON_RUN/$env/review.env" \
+  "$COCON_IMAGE_PREFIX-migrate:$sha" node review.mjs || die "the reset of the review families failed in $env"

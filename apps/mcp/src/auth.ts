@@ -8,6 +8,8 @@ export interface Caller {
   token: string;
   /** The OAuth client (the assistant's registration). */
   clientId: string;
+  /** A review account (spec 093 FR-001, the token's `review` claim): nothing goes to PostHog. */
+  review?: boolean;
 }
 
 /** Where assistants find how to sign in (RFC 9728), under the server's own address. */
@@ -51,7 +53,8 @@ export async function authenticate(
 ): Promise<Caller | null> {
   const token = bearer(req);
   if (!token) return null;
-  const clientId = claims(token)?.client_id;
+  const said = claims(token);
+  const clientId = said?.client_id;
   if (typeof clientId !== 'string' || clientId.length === 0) return null;
   try {
     const res = await fetchImpl(`${config.supabaseUrl}/auth/v1/user`, {
@@ -60,7 +63,8 @@ export async function authenticate(
     });
     if (!res.ok) return null;
     const user = (await res.json()) as { id?: unknown };
-    return typeof user.id === 'string' ? { userId: user.id, token, clientId } : null;
+    // Supabase just accepted the token, so its claims are its own.
+    return typeof user.id === 'string' ? { userId: user.id, token, clientId, ...(said?.review === true ? { review: true } : {}) } : null;
   } catch {
     return null;
   }

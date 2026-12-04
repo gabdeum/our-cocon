@@ -195,6 +195,7 @@ All secrets are sealed in `/etc/cocon/creds` on the server. To change one, log i
 | Resend key (sign-in emails, alerts, and check-in emails, spec 083) | `sudo rm /etc/cocon/creds/resend-api-key.cred` and re-run the setup | Also update `SMTP_PASS` in both Supabase settings, then redeploy so the notifier gets the new key |
 | Contact form's Resend key (spec 090) | `sudo rm /etc/cocon/creds/contact-resend-api-key.cred` and re-run the setup | The setup copies it to the contact function (`CONTACT_RESEND_API_KEY`) and restarts Supabase |
 | Website (spec 090): `APP_STORE_URL` (the app's App Store page, `https://apps.apple.com/…`), `OPENAI_APPS_CHALLENGE` (the token OpenAI's portal shows), `GOOGLE_CONNECTED_APPS` (the JSON Google's portal gives, on one line between single quotes: `GOOGLE_CONNECTED_APPS='{…}'`) | `sudo cocon-secrets edit prod-app.env` (add the lines; same for `staging-app.env` to try first) | Redeploy (re-run the last workflow), then `curl -s https://ourcocon.com/.well-known/openai-apps-challenge` shows the token |
+| Review password (spec 093: the App Store's and AI directories' reviewers sign in with it; at least 12 characters, the same one you paste in each portal's review notes) | `sudo cocon-secrets ask staging-review-password "Review password"`, and the same with `prod-` | `sudo systemctl start cocon-review@prod` (and `@staging`) sets it and resets the demo families now |
 | Origin certificate | `sudo rm /etc/cocon/creds/origin.*.cred` and re-run the setup | |
 
 The editor is nano: change the line, Ctrl+O, Enter, Ctrl+X.
@@ -225,6 +226,8 @@ Anything older than 30 days is deleted. Backups are encrypted to two keys: yours
 
 **Run a backup now:** `sudo systemctl start cocon-backup@prod` (watch it: `journalctl -fu cocon-backup@prod`).
 
+**Reviewer demo families.** Every night at 04:00 UTC, `cocon-review@<env>` puts the four "The Martins" families (one per review account: `review-apple@`, `review-openai@`, `review-anthropic@`, `review-google@ourcocon.com`) back to their full content, dated around today (spec 093). Reviewers stay signed in and their assistants stay connected. It needs the review password sealed (section 3). Run it now: `sudo systemctl start cocon-review@prod`.
+
 **Deleted recipes.** Every night (between 04:30 and 05:00 UTC, after the backups), `cocon-purge@<env>` removes for good the recipes deleted more than 30 days ago, with their photos (spec 018). Until then families can restore them from Settings › Recently deleted. Run it now: `sudo systemctl start cocon-purge@prod`.
 
 ### If the server is lost
@@ -244,6 +247,7 @@ Emails come to `hello@ourcocon.com` (forwarded to your inbox, section 1 › Afte
 | Memory over 90% used, or swap over 50% | See which container uses most: `sudo docker stats --no-stream`. If it lasts, rescale the server (section 7). |
 | Unhealthy: \<containers> | `sudo cocon-stack prod ps` and `sudo cocon-stack prod logs --tail 100 <service>`. Often `sudo cocon-stack prod restart <service>` fixes it. |
 | cocon-backup@… failed | The email holds the last log lines. Re-run it: `sudo systemctl start cocon-backup@prod`. |
+| cocon-review@… failed | Usually the review password isn't sealed yet (the email says the command). Otherwise the demo families keep yesterday's content until the next night. Re-run it: `sudo systemctl start cocon-review@prod`. |
 | cocon-purge@… failed | Nothing is lost: recipes it couldn't remove stay in the database and are tried again the next night. The email holds the last log lines. Re-run it: `sudo systemctl start cocon-purge@prod`. |
 | Unhealthy: prod-notifier | Phone notifications stop; the app works. `sudo docker logs --tail 100 prod-notifier` shows why: "Invalid API key" means the service role key changed (redeploy), an Expo error means checking expo.dev's status page or the access token (section 3). |
 | UptimeRobot: down | Check GitHub Actions (a deploy in progress?), then the containers as above. |
@@ -295,6 +299,7 @@ When running Supabase yourself takes more than an hour or two a month, or a rest
 | `sudo cocon-secrets get <env> <KEY>` | One Supabase setting |
 | `sudo cocon-secrets edit <name>` | Change sealed settings |
 | `sudo systemctl start cocon-backup@<env>` | Backup now |
+| `sudo systemctl start cocon-review@<env>` | Reset the reviewer demo families now |
 | `sudo systemctl start cocon-purge@<env>` | Remove recipes deleted over 30 days ago now |
 | `sudo cocon-oauth-client <env> create\|list\|delete …` | Pre-registered AI assistant clients (spec 091, section 5) |
 | `sudo docker logs --since 1h <env>-mcp` | The MCP server's log: one line per tool call |

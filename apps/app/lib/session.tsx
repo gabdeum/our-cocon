@@ -86,12 +86,15 @@ export function SessionProvider({
       const owner = queryClient.getQueryData<string>(cacheOwnerKey);
       if (owner !== undefined && owner !== person) queryClient.clear();
       if (person) queryClient.setQueryData(cacheOwnerKey, person);
+      // Spec 093 FR-007: an App Store or AI directory reviewer's account sends nothing to PostHog,
+      // from before anything is tracked for it until sign-out (`tracker.reset`).
+      if (next?.user.app_metadata?.review === true) tracker.pause();
       setSession(next);
     };
     void client.auth.getSession().then(({ data }) => take(data.session));
     const { data } = client.auth.onAuthStateChange((_event, next) => void take(next));
     return () => data.subscription.unsubscribe();
-  }, [client, queryClient, restored]);
+  }, [client, queryClient, restored, tracker]);
 
   // Loaded once per person (not on every token refresh), and kept from the cache while offline:
   // an offline reload keeps the family instead of asking to set one up.

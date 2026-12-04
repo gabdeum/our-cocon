@@ -21,6 +21,13 @@ export interface McpAnalytics {
   shutdown(): Promise<void>;
 }
 
+const silent: McpAnalytics = { forCaller: () => createTracker(null), captureError: () => undefined, shutdown: async () => undefined };
+
+/** The analytics for one caller: nothing at all for a review account (spec 093 FR-007, SC-004). */
+export function analyticsFor(analytics: McpAnalytics, caller: { review?: boolean }): McpAnalytics {
+  return caller.review ? silent : analytics;
+}
+
 /** A new error carrying only the details: the original's message and stack never leave the server. */
 export function scrubbedError(details: ErrorDetails): Error {
   const error = new Error(`${details.tool ?? 'mcp request'} failed${details.code ? ` (${details.code})` : ''}`);
@@ -42,7 +49,7 @@ export function errorDetails(tool: string | null, error: unknown): ErrorDetails 
  * members at once, so each call gets its own tracker instead of sharing an identity.
  */
 export function createMcpAnalytics(config: Pick<McpConfig, 'posthogKey' | 'posthogHost'>): McpAnalytics {
-  if (!config.posthogKey) return { forCaller: () => createTracker(null), captureError: () => undefined, shutdown: async () => undefined };
+  if (!config.posthogKey) return silent;
   const posthog = new PostHog(config.posthogKey, config.posthogHost ? { host: config.posthogHost } : {});
   return {
     forCaller(userId, familyId) {

@@ -94,6 +94,21 @@ describe('createTracker', () => {
     expect(() => tracker.track('invite_sent' as never, {} as never)).toThrow();
   });
 
+  it('sends nothing while paused for a review account, until sign-out (spec 093 SC-004)', () => {
+    const t = fakeTransport();
+    const tracker = createTracker(t);
+    tracker.pause();
+    tracker.identify('0b9f3c1e-2a4d-4e5f-8a6b-7c8d9e0f1a2b', '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f');
+    tracker.track('recipes_searched', { query_length: 4, result_count: 1 });
+    expect(t.identify).not.toHaveBeenCalled();
+    expect(t.group).not.toHaveBeenCalled();
+    expect(t.capture).not.toHaveBeenCalled();
+    expect(t.reset).toHaveBeenCalledTimes(1);
+    tracker.reset();
+    tracker.track('recipes_searched', { query_length: 4, result_count: 1 });
+    expect(t.capture).toHaveBeenCalledTimes(1);
+  });
+
   it('resets on sign-out', () => {
     const t = fakeTransport();
     createTracker(t).reset();

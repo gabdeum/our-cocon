@@ -9,6 +9,8 @@ Not drawn (described in words; spec 003). Built from existing components: Logo, 
 4. TextField "Your email", hint "We'll send you a link to sign in. No password needed."
 5. Ink button "Send me a link" (busy: "Sending…").
 
+Review accounts (spec 093): when the email typed is a reviewer's (`review-…@ourcocon.com`), a TextField "Password" (hidden as typed) appears under the email (whose hint then hides: it says no password is needed) and the button reads "Sign in" (busy: "Signing you in…"). Nothing changes for anyone else. The same on Approve access's sign-in.
+
 On the iPhone (spec 045), the buttons above "or" are two: outline button with Apple's mark "Continue with Apple" (label and mark in ink, as Apple's rules ask), then "Continue with Google". Each opens Apple's or Google's own sheet and signs in without leaving the app; closing the sheet shows nothing. The web shows only Google. Expo Go (development) shows neither, and no "or". Join opens in the app on the iPhone (spec 054), so it shows Apple and Google there too. Approve access always opens in the browser (an assistant's connection finishes where it started), so inside the app it shows only the email form.
 
 After sending, the same page shows:
@@ -44,6 +46,8 @@ Opened from an invite link, signed in or not.
 | Apple sign-in couldn't finish (iPhone) | warn Callout "Couldn't sign in with Apple. Try again, or use your email." |
 | Apple's or Google's sheet closed | nothing shown |
 | Too many tries | warn Callout "Too many tries. Wait a minute, then try again." |
+| Wrong password (review accounts) | TextField warning "That password doesn't match. Check it and try again." |
+| Password sign-in failed (review accounts) | warn Callout "Couldn't sign you in. Check your connection and try again." |
 | Link expired or used | title "Our Cocon", warn Callout "This sign-in link has expired or was already used. Ask for a new one.", ink button "Back to sign in" |
 | Link opened in another browser | same, with "Open the link in the same browser where you asked for it, or ask for a new one." Only for links sent before spec 045 (until they expire). |
 | Name missing | TextField warning "Add your name so your family knows who you are." |

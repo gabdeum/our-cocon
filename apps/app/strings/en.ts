@@ -39,6 +39,11 @@ export const strings = {
     sentAgain: 'Sent again. Check your email.',
     differentEmail: 'Use a different email',
     signingIn: 'Signing you in…',
+    // Spec 093: review accounts only (review-…@ourcocon.com).
+    password: 'Password',
+    signIn: 'Sign in',
+    wrongPassword: "That password doesn't match. Check it and try again.",
+    passwordFailed: "Couldn't sign you in. Check your connection and try again.",
     linkExpired: 'This sign-in link has expired or was already used. Ask for a new one.',
     linkOtherBrowser: 'Open the link in the same browser where you asked for it, or ask for a new one.',
     backToSignIn: 'Back to sign in',
