@@ -53,7 +53,7 @@ describe.skipIf(!local)('the free time reminder against local Supabase', () => {
       p_user: userIds[3] ?? '',
       p_original_transaction_id: `trial-${run}`,
       p_product_id: 'cocon_family_monthly',
-      p_environment: 'sandbox',
+      p_environment: 'production',
       p_status: 'active',
       p_expires_at: new Date(Date.now() + 30 * DAY).toISOString(),
       p_signed_at: new Date().toISOString(),

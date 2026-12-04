@@ -51,6 +51,8 @@ export interface Recorded {
   family_id: string;
   new: boolean;
   days_into_free_time: number;
+  /** False for a sandbox purchase outside a review family by someone not an app admin: saved, unlocks nothing. */
+  counts: boolean;
 }
 
 export interface Deps {
@@ -144,7 +146,7 @@ async function verify(request: Request, deps: Deps): Promise<Response> {
   }
   const recorded = await deps.record({ user, originalTransactionId: transaction.originalTransactionId, productId: transaction.productId, environment: transaction.environment, ...state });
   if (!recorded) return json(409, { message: 'no_family' });
-  const live = (state.status === 'active' || state.status === 'grace') && state.expiresAt !== null && state.expiresAt > deps.now();
+  const live = recorded.counts && (state.status === 'active' || state.status === 'grace') && state.expiresAt !== null && state.expiresAt > deps.now();
   if (recorded.new && live) {
     await deps.track(user, recorded.family_id, 'subscription_started', { days_into_free_time: recorded.days_into_free_time, environment: transaction.environment }).catch(() => undefined);
   }
@@ -171,7 +173,7 @@ async function notifications(request: Request, deps: Deps): Promise<Response> {
     const ended = ENDED[change.status];
     if (ended && (n.type === 'EXPIRED' || n.type === 'GRACE_PERIOD_EXPIRED' || n.type === 'REFUND' || n.type === 'REVOKE')) {
       await deps.track(user, recorded.family_id, 'subscription_ended', { reason: ended }).catch(() => undefined);
-    } else if (recorded.new && change.status === 'active') {
+    } else if (recorded.new && recorded.counts && change.status === 'active') {
       await deps.track(user, recorded.family_id, 'subscription_started', { days_into_free_time: recorded.days_into_free_time, environment: t.environment }).catch(() => undefined);
     }
   }

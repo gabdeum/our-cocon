@@ -1,7 +1,7 @@
 -- Spec 095: free time (standard and founders), read-only families, subscriptions, free plans given
 -- by app admins (SC-004, SC-006).
 begin;
-select plan(66);
+select plan(71);
 
 create function pg_temp.login(uid uuid, extra jsonb default '{}') returns void language plpgsql as $$
 begin
@@ -112,10 +112,29 @@ select lives_ok($$ select public.set_my_language('fr') $$, 'your language still 
 select pg_temp.service();
 select lives_ok(format($$ update public.recipes set name = 'Leek soup' where id = %L $$, pg_temp.id('recipe')), 'the server (no one signed in) still writes');
 
+-- Decided after the security review: a sandbox purchase (a TestFlight tester) unlocks nothing,
+-- unless an app admin made it or it's for a review family.
+select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'sbx-1', 'cocon_family_monthly', 'sandbox', 'active', now() + interval '30 days', now()) ->> 'counts',
+  'false', 'a tester''s sandbox purchase is saved but doesn''t count');
+select pg_temp.login('00000000-0000-0000-0000-00000000095b');
+select is(pg_temp.plan() ->> 'state', 'read_only', 'the family stays read-only');
+select is(pg_temp.plan() -> 'subscriptions', '[]'::jsonb, 'and Settings › Plan shows no subscription');
+select pg_temp.service();
+insert into public.app_admins (user_id) values ('00000000-0000-0000-0000-00000000095a');
+select pg_temp.login('00000000-0000-0000-0000-00000000095b');
+select is(pg_temp.plan() ->> 'state', 'subscribed', 'an app admin''s sandbox purchase counts');
+select pg_temp.service();
+delete from public.app_admins where user_id = '00000000-0000-0000-0000-00000000095a';
+insert into public.review_families (family_id, platform) select family_id, 'test' from public.family_subscriptions where original_transaction_id = 'sbx-1';
+select is((select public._subscription_counts(s) from public.family_subscriptions s where s.original_transaction_id = 'sbx-1'), true, 'so does one for a review family');
+delete from public.review_families where family_id = (select family_id from public.family_subscriptions where original_transaction_id = 'sbx-1');
+update public.families set complimentary_until = null where id = (select family_id from public.family_subscriptions where original_transaction_id = 'sbx-1');
+delete from public.family_subscriptions where original_transaction_id = 'sbx-1';
+
 -- US2: Gabriel subscribes for the family.
-select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'active', now() + interval '30 days', now() - interval '99 minutes') ->> 'new',
+select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'production', 'active', now() + interval '30 days', now() - interval '99 minutes') ->> 'new',
   'true', 'a new purchase is recorded');
-select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'active', now() + interval '30 days', now() - interval '98 minutes') ->> 'new',
+select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'production', 'active', now() + interval '30 days', now() - interval '98 minutes') ->> 'new',
   'false', 'the same purchase again is not new');
 select pg_temp.login('00000000-0000-0000-0000-00000000095b');
 select is(pg_temp.plan() ->> 'state', 'subscribed', 'the whole family is subscribed');
@@ -140,16 +159,16 @@ update public.family_subscriptions set expires_at = now() - interval '1 minute' 
 select pg_temp.login('00000000-0000-0000-0000-00000000095b');
 select is(pg_temp.plan() ->> 'state', 'read_only', 'read-only once the paid period ends');
 select pg_temp.service();
-select public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'refunded', now() + interval '20 days', now() - interval '97 minutes');
+select public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'production', 'refunded', now() + interval '20 days', now() - interval '97 minutes');
 select pg_temp.login('00000000-0000-0000-0000-00000000095b');
 select is(pg_temp.plan() ->> 'state', 'read_only', 'a refund ends it at once');
 select pg_temp.service();
-select public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'grace', now() + interval '6 days', now() - interval '96 minutes');
+select public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'production', 'grace', now() + interval '6 days', now() - interval '96 minutes');
 select pg_temp.login('00000000-0000-0000-0000-00000000095b');
 select is(pg_temp.plan() ->> 'state', 'subscribed', 'Apple''s billing grace period keeps access');
 -- Security review: a notification Apple signed before the saved one (a retry) changes nothing.
 select pg_temp.service();
-select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'active', now() + interval '30 days', now() - interval '1 day'),
+select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'production', 'active', now() + interval '30 days', now() - interval '1 day'),
   null, 'an older notification is ignored');
 select is((select status from public.family_subscriptions where original_transaction_id = 'otx-1'), 'grace', 'and the newer state stays');
 update public.family_subscriptions set status = 'expired' where original_transaction_id = 'otx-1';

@@ -44,7 +44,7 @@ Deno.serve((request) =>
         p_signed_at: (row.signedAt === null ? null : new Date(row.signedAt).toISOString()) as string,
       });
       if (error) throw error;
-      return data as { family_id: string; new: boolean; days_into_free_time: number } | null;
+      return data as { family_id: string; new: boolean; days_into_free_time: number; counts: boolean } | null;
     },
     subscriberOf: async (originalTransactionId) => {
       const { data, error } = await admin.rpc('app_store_subscriber', { p_original_transaction_id: originalTransactionId });

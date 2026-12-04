@@ -443,9 +443,9 @@ isOneToOne: true
                   ]
                 },"family_subscriptions": {
                   Row: {
-                    "created_at": string,"environment": string,"expires_at": string | null,"family_id": string,"id": string,"original_transaction_id": string,"product_id": string,"signed_at": string | null,"status": string,"subscriber_user_id": string | null,"updated_at": string
+                    "created_at": string,"environment": string,"expires_at": string | null,"family_id": string,"id": string,"original_transaction_id": string,"product_id": string,"signed_at": string | null,"status": string,"subscriber_user_id": string | null,"updated_at": string,"_subscription_counts": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "_subscription_counts"
                   Insert: {
                     "created_at"?: string,"environment": string,"expires_at"?: string | null,"family_id": string,"id"?: string,"original_transaction_id": string,"product_id": string,"signed_at"?: string | null,"status": string,"subscriber_user_id"?: string | null,"updated_at"?: string
                   }
@@ -1607,6 +1607,9 @@ isOneToOne: false
                            },
 "_slots_range":
 { Args: { "edge": string,"slots": (string)[],"t": Json }; Returns: string
+                           },
+"_subscription_counts":
+{ Args: { "s": Omit<Database["public"]['Tables']["family_subscriptions"]['Row'], Database["public"]['Tables']["family_subscriptions"]['ComputedFields']> }; Returns: boolean
                            },
 "_take_founders_place":
 { Args: { "fam": string }; Returns: number

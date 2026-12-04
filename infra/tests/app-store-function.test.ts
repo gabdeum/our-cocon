@@ -22,7 +22,7 @@ const deps = (over: Partial<Deps> = {}): Deps => ({
   verifyTransaction: vi.fn(async (jws: string) => (jws === 'signed-by-apple' ? tx() : null)),
   verifyNotification: vi.fn(async () => null),
   currentState: vi.fn(async () => ({ status: 'active' as const, expiresAt: NOW + 30 * DAY })),
-  record: vi.fn(async () => ({ family_id: FAMILY, new: true, days_into_free_time: 31 })),
+  record: vi.fn(async () => ({ family_id: FAMILY, new: true, days_into_free_time: 31, counts: true })),
   subscriberOf: vi.fn(async () => null),
   track: vi.fn(async () => undefined),
   ...over,
@@ -46,7 +46,7 @@ describe('/verify', () => {
   });
 
   it('US3: Restore purchases of a subscription already saved: no new start', async () => {
-    const d = deps({ record: vi.fn(async () => ({ family_id: FAMILY, new: false, days_into_free_time: 40 })) });
+    const d = deps({ record: vi.fn(async () => ({ family_id: FAMILY, new: false, days_into_free_time: 40, counts: true })) });
     expect((await handle(post('verify', { transaction: 'signed-by-apple' }, 'alex-token'), d)).status).toBe(200);
     expect(d.track).not.toHaveBeenCalled();
   });
@@ -85,6 +85,14 @@ describe('/verify', () => {
     expect(theirs.record).not.toHaveBeenCalled();
   });
 
+  it("a tester's sandbox purchase is saved but unlocks nothing, and isn't tracked as a start", async () => {
+    const d = deps({ record: vi.fn(async () => ({ family_id: FAMILY, new: true, days_into_free_time: 31, counts: false })) });
+    const res = await handle(post('verify', { transaction: 'signed-by-apple' }, 'alex-token'), d);
+    expect(await res.json()).toEqual({ status: 'active', active: false });
+    expect(d.record).toHaveBeenCalled();
+    expect(d.track).not.toHaveBeenCalled();
+  });
+
   it('a person without a Cocon has nothing to subscribe', async () => {
     const d = deps({ record: vi.fn(async () => null) });
     expect((await handle(post('verify', { transaction: 'signed-by-apple' }, 'alex-token'), d)).status).toBe(409);
@@ -102,12 +110,12 @@ describe('/notifications', () => {
   });
 
   it('US6: an expiry or a refund ends the subscription, and is tracked', async () => {
-    const expired = deps({ verifyNotification: vi.fn(async () => note('EXPIRED', { transaction: tx({ expiresDate: NOW - DAY }) })), record: vi.fn(async () => ({ family_id: FAMILY, new: false, days_into_free_time: 60 })) });
+    const expired = deps({ verifyNotification: vi.fn(async () => note('EXPIRED', { transaction: tx({ expiresDate: NOW - DAY }) })), record: vi.fn(async () => ({ family_id: FAMILY, new: false, days_into_free_time: 60, counts: true })) });
     expect((await handle(post('notifications', { signedPayload: 'p' }), expired)).status).toBe(200);
     expect(expired.record).toHaveBeenCalledWith(expect.objectContaining({ user: ALEX, status: 'expired', expiresAt: NOW - DAY }));
     expect(expired.track).toHaveBeenCalledWith(ALEX, FAMILY, 'subscription_ended', { reason: 'expired' });
 
-    const refund = deps({ verifyNotification: vi.fn(async () => note('REFUND', { signedDate: NOW, transaction: tx({ revocationDate: NOW }) })), record: vi.fn(async () => ({ family_id: FAMILY, new: false, days_into_free_time: 60 })) });
+    const refund = deps({ verifyNotification: vi.fn(async () => note('REFUND', { signedDate: NOW, transaction: tx({ revocationDate: NOW }) })), record: vi.fn(async () => ({ family_id: FAMILY, new: false, days_into_free_time: 60, counts: true })) });
     await handle(post('notifications', { signedPayload: 'p' }), refund);
     expect(refund.record).toHaveBeenCalledWith(expect.objectContaining({ status: 'refunded', expiresAt: NOW, signedAt: NOW }));
     expect(refund.track).toHaveBeenCalledWith(ALEX, FAMILY, 'subscription_ended', { reason: 'refunded' });
