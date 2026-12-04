@@ -1,7 +1,7 @@
 -- Spec 095: free time (standard and founders), read-only families, subscriptions, free plans given
 -- by app admins (SC-004, SC-006).
 begin;
-select plan(61);
+select plan(66);
 
 create function pg_temp.login(uid uuid, extra jsonb default '{}') returns void language plpgsql as $$
 begin
@@ -113,9 +113,9 @@ select pg_temp.service();
 select lives_ok(format($$ update public.recipes set name = 'Leek soup' where id = %L $$, pg_temp.id('recipe')), 'the server (no one signed in) still writes');
 
 -- US2: Gabriel subscribes for the family.
-select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'active', now() + interval '30 days') ->> 'new',
+select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'active', now() + interval '30 days', now() - interval '99 minutes') ->> 'new',
   'true', 'a new purchase is recorded');
-select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'active', now() + interval '30 days') ->> 'new',
+select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'active', now() + interval '30 days', now() - interval '98 minutes') ->> 'new',
   'false', 'the same purchase again is not new');
 select pg_temp.login('00000000-0000-0000-0000-00000000095b');
 select is(pg_temp.plan() ->> 'state', 'subscribed', 'the whole family is subscribed');
@@ -131,7 +131,7 @@ select is(pg_temp.plan() ->> 'can_buy', 'false', 'the subscriber can''t buy twic
 select is(pg_temp.plan() -> 'subscriptions' -> 0 ->> 'mine', 'true', 'and sees it is theirs');
 select pg_temp.login('00000000-0000-0000-0000-00000000095c');
 select is((select count(*)::int from public.family_subscriptions), 0, 'another family sees nothing');
-select is(has_function_privilege('authenticated', 'public.app_store_record(uuid, text, text, text, text, timestamptz)', 'execute'), false, 'only the server records purchases');
+select is(has_function_privilege('authenticated', 'public.app_store_record(uuid, text, text, text, text, timestamptz, timestamptz)', 'execute'), false, 'only the server records purchases');
 select is(has_function_privilege('anon', 'public.my_plan()', 'execute'), false, 'signed out: no plan');
 
 -- US6: the paid period ends (no notification needed), or a refund ends it at once.
@@ -140,14 +140,18 @@ update public.family_subscriptions set expires_at = now() - interval '1 minute' 
 select pg_temp.login('00000000-0000-0000-0000-00000000095b');
 select is(pg_temp.plan() ->> 'state', 'read_only', 'read-only once the paid period ends');
 select pg_temp.service();
-select public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'refunded', now() + interval '20 days');
+select public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'refunded', now() + interval '20 days', now() - interval '97 minutes');
 select pg_temp.login('00000000-0000-0000-0000-00000000095b');
 select is(pg_temp.plan() ->> 'state', 'read_only', 'a refund ends it at once');
 select pg_temp.service();
-select public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'grace', now() + interval '6 days');
+select public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'grace', now() + interval '6 days', now() - interval '96 minutes');
 select pg_temp.login('00000000-0000-0000-0000-00000000095b');
 select is(pg_temp.plan() ->> 'state', 'subscribed', 'Apple''s billing grace period keeps access');
+-- Security review: a notification Apple signed before the saved one (a retry) changes nothing.
 select pg_temp.service();
+select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'sandbox', 'active', now() + interval '30 days', now() - interval '1 day'),
+  null, 'an older notification is ignored');
+select is((select status from public.family_subscriptions where original_transaction_id = 'otx-1'), 'grace', 'and the newer state stays');
 update public.family_subscriptions set status = 'expired' where original_transaction_id = 'otx-1';
 
 -- SC-006: only app admins give free plans, never through an assistant's token.
@@ -190,12 +194,40 @@ select is((select complimentary_until from public.families where id = pg_temp.id
 delete from public.review_families where family_id = pg_temp.id('mother');
 update public.families set complimentary_until = null, free_from = now() - interval '40 days' where id = pg_temp.id('mother');
 
+-- Security review: a shared grocery list (written by the server) and photos are read-only too.
+select pg_temp.login('00000000-0000-0000-0000-00000000095a');
+select is(public.my_family_writable(), false, 'photos: the family can''t upload while read-only');
+select pg_temp.service();
+insert into public.grocery_share_links (family_id, token, duration, can_edit, created_by)
+  values (pg_temp.id('demanges'), repeat('a', 43), 'none', true, '00000000-0000-0000-0000-00000000095a');
+select throws_ok($$ select public.shared_grocery_add(repeat('a', 43), 'Onions', null, null, null, null) $$, '42501', 'read_only', 'a shared list can''t add to a read-only family''s groceries');
+
+-- Removing a member without the app who is in upcoming events still works while read-only.
+select pg_temp.login('00000000-0000-0000-0000-00000000095a');
+select pg_temp.service();
+update public.families set free_from = now() where id = pg_temp.id('demanges');
+select pg_temp.login('00000000-0000-0000-0000-00000000095a');
+insert into ids select 'james', public.add_managed_member('James');
+select public.save_event(jsonb_build_object('title', 'Swimming', 'starts_on', (current_date + 7)::text, 'ends_on', (current_date + 7)::text, 'time_type', 'all_day'),
+  jsonb_build_array(pg_temp.id('james')), null, null);
+select pg_temp.service();
+update public.families set free_from = now() - interval '40 days' where id = pg_temp.id('demanges');
+select pg_temp.login('00000000-0000-0000-0000-00000000095a');
+select lives_ok(format($$ select public.remove_managed_member(%L) $$, pg_temp.id('james')), 'removing a member without the app (and their events) still works');
+
+-- Security review: the subscriber deletes their account; Apple's later refund is still saved.
+select pg_temp.service();
+select public.app_store_record('00000000-0000-0000-0000-00000000095c', 'otx-2', 'cocon_family_monthly', 'production', 'active', now() + interval '30 days', now() - interval '2 days');
+select pg_temp.login('00000000-0000-0000-0000-00000000095c');
+select public.delete_my_account();
+select pg_temp.service();
+select lives_ok($$ select public.app_store_record('00000000-0000-0000-0000-00000000095c', 'otx-2', 'cocon_family_monthly', 'production', 'refunded', now(), now()) $$,
+  'a refund after the subscriber''s account is gone is saved');
+
 -- Leaving and deleting still work while read-only, the family's content going with them.
 select pg_temp.login('00000000-0000-0000-0000-00000000095a');
 select lives_ok($$ select public.remove_member('00000000-0000-0000-0000-00000000095b') $$, 'the owner can still remove a member');
 select lives_ok($$ select public.delete_family() $$, 'and delete the family');
-select pg_temp.login('00000000-0000-0000-0000-00000000095c');
-select lives_ok($$ select public.delete_my_account() $$, 'the last member can delete their account (and the Cocon)');
 select pg_temp.service();
 select is((select count(*)::int from public.recipes where family_id in (pg_temp.id('demanges'), pg_temp.id('mother'))), 0, 'their content went with them');
 

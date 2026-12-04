@@ -13,7 +13,8 @@ export default function FamilyRoute() {
   const online = useOnline();
   const plan = usePlan();
   const store = useMemo(() => createStore(client), [client]);
-  // Spec 095 FR-017: someone paying for the family hears their subscription won't stop by itself.
+  // Spec 095 FR-017: someone paying for the family hears their subscription won't stop by itself
+  // (on the iPhone, where Apple's subscription page opens).
   const paying = mySubscription(plan.data) !== null;
   if (state.status !== 'ready') return null;
   return (
@@ -26,7 +27,7 @@ export default function FamilyRoute() {
       onChanged={refresh}
       onSignOut={signOut}
       readOnly={!online}
-      onManageSubscription={paying ? () => void store.manage() : undefined}
+      onManageSubscription={paying && store.available ? () => void store.manage() : undefined}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/menu' as Href))}
     />
   );

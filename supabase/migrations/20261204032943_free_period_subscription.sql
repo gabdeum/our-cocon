@@ -39,6 +39,9 @@ create table public.family_subscriptions (
   environment text not null check (environment in ('production', 'sandbox')),
   status text not null check (status in ('active', 'grace', 'expired', 'refunded', 'revoked')),
   expires_at timestamptz,
+  -- When Apple signed what we last saved: an older notification (Apple retries for days) never
+  -- overwrites a newer one (security review).
+  signed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -143,7 +146,7 @@ $$;
 -- Refuses a write to a read-only family's content. Not for the server (no signed-in person: the
 -- notifier, purges, Apple's notifications), nor while an exempt action runs: deleting an account
 -- (`_leaving`, `cocon.read_only_exempt`), deleting the family (its row is gone), removing a member
--- (`cocon.read_only_exempt`, set by `members_read_only_exempt`), and moving the family's time zone
+-- (`cocon.read_only_exempt`, set by `a_members_read_only_exempt`, and by remove_managed_member first), and moving the family's time zone
 -- (`cocon.travel`, a personal setting that keeps reminders on their clock).
 create function public._assert_writable(fam uuid) returns void
 language plpgsql stable security definer set search_path = '' as $$
@@ -252,25 +255,34 @@ begin
   return old;
 end;
 $$;
-create trigger members_read_only_exempt before delete on public.members
+-- `a_`: before members_leave_events, which changes their events (triggers run in name order).
+create trigger a_members_read_only_exempt before delete on public.members
   for each row execute function public._member_leaving();
 
 -- --- Purchases, from the `app-store` Edge Function (FR-009) --------------------------------------
 
 -- Saves what Apple says about one subscription. The family is the subscriber's family now, so a
 -- renewal follows them (Edge cases); a subscriber who deleted their account (no family) leaves the
--- row's family as it was. Returns whether the row is new and the days of free time used, for
--- analytics; null when there's no family to give it to.
+-- row's family as it was. What Apple signed before what's saved is ignored (a retried old
+-- notification). Returns whether the row is new and the days of free time used, for analytics; null
+-- when there's no family to give it to, or when it was older than what's saved.
 create function public.app_store_record(
   p_user uuid, p_original_transaction_id text, p_product_id text, p_environment text,
-  p_status text, p_expires_at timestamptz
+  p_status text, p_expires_at timestamptz, p_signed_at timestamptz
 ) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   fam uuid;
   existing public.family_subscriptions;
 begin
+  -- An account deleted since (Apple still names it): the row keeps its family, with no subscriber.
+  if p_user is not null and not exists (select 1 from auth.users u where u.id = p_user) then
+    p_user := null;
+  end if;
   select * into existing from public.family_subscriptions where original_transaction_id = p_original_transaction_id for update;
+  if existing.id is not null and existing.signed_at is not null and p_signed_at is not null and p_signed_at < existing.signed_at then
+    return null;
+  end if;
   if p_user is not null then
     select m.family_id into fam from public.members m where m.user_id = p_user;
   end if;
@@ -279,8 +291,8 @@ begin
     return null;
   end if;
   insert into public.family_subscriptions as s
-    (family_id, subscriber_user_id, original_transaction_id, product_id, environment, status, expires_at)
-  values (fam, p_user, p_original_transaction_id, p_product_id, p_environment, p_status, p_expires_at)
+    (family_id, subscriber_user_id, original_transaction_id, product_id, environment, status, expires_at, signed_at)
+  values (fam, p_user, p_original_transaction_id, p_product_id, p_environment, p_status, p_expires_at, p_signed_at)
   on conflict (original_transaction_id) do update set
     family_id = excluded.family_id,
     subscriber_user_id = coalesce(excluded.subscriber_user_id, s.subscriber_user_id),
@@ -288,6 +300,7 @@ begin
     environment = excluded.environment,
     status = excluded.status,
     expires_at = excluded.expires_at,
+    signed_at = coalesce(excluded.signed_at, s.signed_at),
     updated_at = now();
   return jsonb_build_object(
     'family_id', fam,
@@ -296,8 +309,8 @@ begin
   );
 end;
 $$;
-revoke all on function public.app_store_record(uuid, text, text, text, text, timestamptz) from public, anon, authenticated;
-grant execute on function public.app_store_record(uuid, text, text, text, text, timestamptz) to service_role;
+revoke all on function public.app_store_record(uuid, text, text, text, text, timestamptz, timestamptz) from public, anon, authenticated;
+grant execute on function public.app_store_record(uuid, text, text, text, text, timestamptz, timestamptz) to service_role;
 
 -- The subscriber of a known subscription (a notification without an appAccountToken).
 create function public.app_store_subscriber(p_original_transaction_id text) returns uuid
@@ -446,3 +459,82 @@ revoke all on function public.admin_find_family(text) from public, anon;
 revoke all on function public.admin_set_free_plan(uuid, timestamptz) from public, anon;
 revoke all on function public.admin_free_plans() from public, anon;
 grant execute on function public.admin_find_family(text), public.admin_set_free_plan(uuid, timestamptz), public.admin_free_plans() to authenticated;
+
+-- --- Other ways in (security review) -------------------------------------------------------------
+
+-- Whether the signed-in person's family may change things: for the Storage policies below, which
+-- don't go through `_stamp_row`.
+create function public.my_family_writable() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select a.state from public.family_access(public.my_family_id()) a) <> 'read_only', false)
+$$;
+revoke all on function public.my_family_writable() from public, anon;
+grant execute on function public.my_family_writable() to authenticated;
+
+-- Recipe photos: no uploading, replacing or deleting while read-only.
+drop policy "members add their family's recipe photos" on storage.objects;
+create policy "members add their family's recipe photos" on storage.objects for insert to authenticated with check (
+  bucket_id = 'recipe-photos' and name ~ ('^' || public.my_family_id()::text || '/[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|webp)$')
+  and not public._recipe_folder_deleted(name) and public.my_family_writable());
+drop policy "members change their family's recipe photos" on storage.objects;
+create policy "members change their family's recipe photos" on storage.objects for update to authenticated using (
+  bucket_id = 'recipe-photos' and name ~ ('^' || public.my_family_id()::text || '/[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|webp)$')
+) with check (
+  bucket_id = 'recipe-photos' and name ~ ('^' || public.my_family_id()::text || '/[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|webp)$')
+  and not public._recipe_folder_deleted(name) and public.my_family_writable());
+drop policy "members remove their family's recipe photos" on storage.objects;
+create policy "members remove their family's recipe photos" on storage.objects for delete to authenticated using (
+  bucket_id = 'recipe-photos' and name ~ ('^' || public.my_family_id()::text || '/[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|webp)$')
+  and public.my_family_writable());
+
+-- A shared grocery list (spec 072) writes as the server, with no one signed in: its link refuses
+-- edits while the family is read-only, as the family's own app does.
+create or replace function public._grocery_share_link(p_token text, p_write boolean) returns public.grocery_share_links
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  link public.grocery_share_links;
+begin
+  if p_token is null or p_token !~ '^[A-Za-z0-9_-]{43}$' then
+    return null;
+  end if;
+  select * into link from public.grocery_share_links s
+  where s.token = p_token and s.stopped_at is null and (s.expires_at is null or s.expires_at > now());
+  if link.id is null then
+    if p_write then
+      raise exception 'not_shared' using errcode = 'P0001';
+    end if;
+    return null;
+  end if;
+  if p_write and not link.can_edit then
+    raise exception 'read_only' using errcode = 'P0001';
+  end if;
+  if p_write and (select a.state from public.family_access(link.family_id) a) = 'read_only' then
+    raise exception 'read_only' using errcode = '42501', hint = 'read_only';
+  end if;
+  return link;
+end;
+$$;
+
+-- Removing a member without the app moves their events before the member row goes, so it turns the
+-- check off first (as written in 20261027131107_calendar_events.sql, plus that line).
+create or replace function public.remove_managed_member(member_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  me public.members := public._me_locked();
+  target uuid := remove_managed_member.member_id;
+  leaving uuid[];
+begin
+  perform public._managed(target, me.family_id);
+  perform set_config('cocon.read_only_exempt', 'on', true);
+  leaving := array(select public._upcoming_events_of(target, me.family_id));
+  insert into public.event_members (event_id, who)
+    select l, 'everyone' from unnest(leaving) l
+    where not exists (
+      select 1 from public.event_members o where o.event_id = l
+        and (o.who = 'everyone' or (o.who = 'member' and o.member_id <> target))
+    );
+  delete from public.event_members em where em.member_id = target and em.event_id = any (leaving);
+  delete from public.members m where m.id = target;
+  perform set_config('cocon.read_only_exempt', '', true);
+end;
+$$;

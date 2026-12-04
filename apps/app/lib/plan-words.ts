@@ -4,11 +4,11 @@ import { strings } from '../strings';
 
 // Spec 095: how the plan reads (dates, the Menu row), shared by its screens and banners.
 
-/** "January 3" (en), "3 janvier" (fr), "3 de enero" (es); with the year when it isn't this year's. */
-export function planDate(iso: string, now = new Date()): string {
+/** "January 3" (en), "3 janvier" (fr), "3 de enero" (es); with the year when it isn't this year's, or `withYear`. */
+export function planDate(iso: string, now = new Date(), withYear = false): string {
   const at = new Date(iso);
   const day = calendarWords.monthDay(calendarWords.months[at.getMonth()] ?? '', at.getDate());
-  return at.getFullYear() === now.getFullYear() ? day : `${day} ${at.getFullYear()}`;
+  return at.getFullYear() === now.getFullYear() && !withYear ? day : `${day} ${at.getFullYear()}`;
 }
 
 /** The live subscription paid by the person looking, if any. */

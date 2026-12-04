@@ -41,6 +41,7 @@ Deno.serve((request) =>
         p_environment: row.environment,
         p_status: row.status,
         p_expires_at: (row.expiresAt === null ? null : new Date(row.expiresAt).toISOString()) as string,
+        p_signed_at: (row.signedAt === null ? null : new Date(row.signedAt).toISOString()) as string,
       });
       if (error) throw error;
       return data as { family_id: string; new: boolean; days_into_free_time: number } | null;

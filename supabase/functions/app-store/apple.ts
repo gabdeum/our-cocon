@@ -33,6 +33,7 @@ export function transactionOf(p: Record<string, unknown>, config: StoreConfig): 
     expiresDate: num(p.expiresDate),
     revocationDate: num(p.revocationDate),
     revocationReason: num(p.revocationReason),
+    signedDate: num(p.signedDate),
   };
 }
 
@@ -83,6 +84,7 @@ export function appleStore(config: StoreConfig, http: typeof fetch = fetch, now 
       return {
         type: String(p.notificationType ?? ''),
         subtype: str(p.subtype),
+        signedDate: num(p.signedDate),
         transaction,
         renewal: r ? { gracePeriodExpiresDate: num(r.gracePeriodExpiresDate) } : null,
       };
@@ -92,7 +94,8 @@ export function appleStore(config: StoreConfig, http: typeof fetch = fetch, now 
       const response = await http(`${HOSTS[environment]}/inApps/v1/subscriptions/${originalTransactionId}`, {
         headers: { Authorization: `Bearer ${await serverToken(config, now())}` },
       });
-      if (!response.ok) return null;
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`App Store Server API answered ${response.status}`);
       const body = (await response.json()) as { data?: { lastTransactions?: { originalTransactionId?: string; status?: number; signedTransactionInfo?: string; signedRenewalInfo?: string }[] }[] };
       for (const group of body.data ?? []) {
         for (const last of group.lastTransactions ?? []) {

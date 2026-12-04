@@ -56,6 +56,7 @@ describe.skipIf(!local)('the free time reminder against local Supabase', () => {
       p_environment: 'sandbox',
       p_status: 'active',
       p_expires_at: new Date(Date.now() + 30 * DAY).toISOString(),
+      p_signed_at: new Date().toISOString(),
     });
     if (paid.error) throw paid.error;
     const gift = await admin.from('families').update({ complimentary_until: 'infinity' }).eq('id', family('gift'));

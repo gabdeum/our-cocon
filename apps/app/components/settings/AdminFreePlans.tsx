@@ -105,7 +105,7 @@ export function AdminFreePlans({ plans, loadFailed, onFind, onSet, month, weekda
               <ListRow
                 key={plan.family_id}
                 title={plan.name}
-                sub={`${plan.members.join(', ')} · ${plan.until === 'infinity' ? a.forGood : a.until(planDate(plan.until))}`}
+                sub={`${plan.members.join(', ')} · ${plan.until === 'infinity' ? a.forGood : a.until(planDate(plan.until, new Date(), true))}`}
                 trailing={{ kind: 'node', node: <Link label={a.remove} tone="danger" accessibilityLabel={a.removeLabel(plan.name)} onPress={() => setRemoving(plan)} /> }}
                 last={i === (plans?.length ?? 0) - 1}
               />
@@ -147,7 +147,7 @@ export function AdminFreePlans({ plans, loadFailed, onFind, onSet, month, weekda
                 <View role="radiogroup" aria-label={a.howLong} className="gap-8">
                   <RadioCard label={a.forGoodChoice} selected={length === 'forever'} onPress={() => setLength('forever')} />
                   <RadioCard
-                    label={until ? a.untilDate(planDate(`${until}T12:00:00`)) : a.untilChoice}
+                    label={until ? a.untilDate(planDate(`${until}T12:00:00`, new Date(), true)) : a.untilChoice}
                     selected={length === 'until'}
                     onPress={() => {
                       setLength('until');

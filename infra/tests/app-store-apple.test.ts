@@ -31,6 +31,7 @@ describe('appleStore', () => {
       expiresDate: f.signedDate + 30 * 86400000,
       revocationDate: undefined,
       revocationReason: undefined,
+      signedDate: f.signedDate,
     });
   });
 
@@ -58,6 +59,11 @@ describe('appleStore', () => {
     const [header, claims] = token.split('.').slice(0, 2).map((p) => JSON.parse(Buffer.from(p, 'base64url').toString()) as Record<string, unknown>);
     expect(header).toEqual({ alg: 'ES256', kid: 'KEY1234567', typ: 'JWT' });
     expect(claims).toMatchObject({ iss: 'issuer-uuid', aud: 'appstoreconnect-v1', bid: 'com.ourcocon.app' });
+  });
+
+  it('throws when Apple answers with an error, so /verify asks to try again', async () => {
+    const http = vi.fn(async () => new Response('down', { status: 503 }));
+    await expect(appleStore(config(), http as unknown as typeof fetch, now).currentState('2000000999', 'sandbox')).rejects.toThrow();
   });
 
   it("without the key, or when Apple's answer doesn't check out, says nothing", async () => {

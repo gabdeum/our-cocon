@@ -28,6 +28,8 @@ export interface Transaction {
   revocationDate?: number;
   /** Apple: 0 another reason, 1 a problem in the app (refunds both). */
   revocationReason?: number;
+  /** When Apple signed it (milliseconds). */
+  signedDate?: number;
 }
 
 /** A verified signed renewal info (JWSRenewalInfoDecodedPayload), the fields we use. */
@@ -38,6 +40,8 @@ export interface RenewalInfo {
 /** A verified notification (ResponseBodyV2DecodedPayload), the fields we use. */
 export interface Notification {
   type: string;
+  /** When Apple signed the notification (milliseconds): a retried older one never overwrites a newer state. */
+  signedDate?: number;
   subtype?: string;
   transaction: Transaction | null;
   renewal: RenewalInfo | null;
@@ -56,10 +60,13 @@ export interface Deps {
   verifyTransaction(jws: string): Promise<Transaction | null>;
   /** The notification, if its signature leads to Apple's root; null otherwise. */
   verifyNotification(signedPayload: string): Promise<Notification | null>;
-  /** The subscription's state now, from Apple's App Store Server API; null when Apple can't say. */
+  /**
+   * The subscription's state now, from Apple's App Store Server API; null without the In-App Purchase
+   * key (locally). Throws when Apple can't be reached: the app then says to try Restore in a minute.
+   */
   currentState(originalTransactionId: string, environment: Environment): Promise<{ status: Status; expiresAt: number | null } | null>;
-  /** `app_store_record` (service role). Null: no family to give it to. */
-  record(row: { user: string | null; originalTransactionId: string; productId: string; environment: Environment; status: Status; expiresAt: number | null }): Promise<Recorded | null>;
+  /** `app_store_record` (service role). Null: no family to give it to, or older than what's saved. */
+  record(row: { user: string | null; originalTransactionId: string; productId: string; environment: Environment; status: Status; expiresAt: number | null; signedAt: number | null }): Promise<Recorded | null>;
   /** The subscriber of a subscription already saved (a notification without an appAccountToken). */
   subscriberOf(originalTransactionId: string): Promise<string | null>;
   /** A server event to PostHog (never content). */
@@ -126,7 +133,15 @@ async function verify(request: Request, deps: Deps): Promise<Response> {
   if (!transaction || transaction.productId !== deps.productId) return json(400, { message: 'invalid' });
   // FR-008: bought by this person (the app sets appAccountToken = their user id).
   if (userOf(transaction.appAccountToken) !== user) return json(403, { message: 'not_yours' });
-  const state = (await deps.currentState(transaction.originalTransactionId, transaction.environment).catch(() => null)) ?? stateOf(transaction, deps.now());
+  // Apple's answer is the truth (a transaction sent again after a refund still reads as paid); only
+  // without the key (locally) does the transaction's own date decide. Apple down: try again later.
+  let state: { status: Status; expiresAt: number | null; signedAt: number | null };
+  try {
+    const fresh = await deps.currentState(transaction.originalTransactionId, transaction.environment);
+    state = fresh ? { ...fresh, signedAt: deps.now() } : { ...stateOf(transaction, deps.now()), signedAt: transaction.signedDate ?? null };
+  } catch {
+    return json(503, { message: 'try_later' });
+  }
   const recorded = await deps.record({ user, originalTransactionId: transaction.originalTransactionId, productId: transaction.productId, environment: transaction.environment, ...state });
   if (!recorded) return json(409, { message: 'no_family' });
   const live = (state.status === 'active' || state.status === 'grace') && state.expiresAt !== null && state.expiresAt > deps.now();
@@ -151,7 +166,7 @@ async function notifications(request: Request, deps: Deps): Promise<Response> {
   const t = n.transaction;
   if (!change || !t || t.productId !== deps.productId) return json(200, { status: 'ignored' });
   const user = userOf(t.appAccountToken) ?? (await deps.subscriberOf(t.originalTransactionId));
-  const recorded = await deps.record({ user, originalTransactionId: t.originalTransactionId, productId: t.productId, environment: t.environment, ...change });
+  const recorded = await deps.record({ user, originalTransactionId: t.originalTransactionId, productId: t.productId, environment: t.environment, ...change, signedAt: n.signedDate ?? null });
   if (recorded) {
     const ended = ENDED[change.status];
     if (ended && (n.type === 'EXPIRED' || n.type === 'GRACE_PERIOD_EXPIRED' || n.type === 'REFUND' || n.type === 'REVOKE')) {

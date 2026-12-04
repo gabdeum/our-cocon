@@ -443,14 +443,14 @@ isOneToOne: true
                   ]
                 },"family_subscriptions": {
                   Row: {
-                    "created_at": string,"environment": string,"expires_at": string | null,"family_id": string,"id": string,"original_transaction_id": string,"product_id": string,"status": string,"subscriber_user_id": string | null,"updated_at": string
+                    "created_at": string,"environment": string,"expires_at": string | null,"family_id": string,"id": string,"original_transaction_id": string,"product_id": string,"signed_at": string | null,"status": string,"subscriber_user_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"environment": string,"expires_at"?: string | null,"family_id": string,"id"?: string,"original_transaction_id": string,"product_id": string,"status": string,"subscriber_user_id"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"environment": string,"expires_at"?: string | null,"family_id": string,"id"?: string,"original_transaction_id": string,"product_id": string,"signed_at"?: string | null,"status": string,"subscriber_user_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"environment"?: string,"expires_at"?: string | null,"family_id"?: string,"id"?: string,"original_transaction_id"?: string,"product_id"?: string,"status"?: string,"subscriber_user_id"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"environment"?: string,"expires_at"?: string | null,"family_id"?: string,"id"?: string,"original_transaction_id"?: string,"product_id"?: string,"signed_at"?: string | null,"status"?: string,"subscriber_user_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1664,7 +1664,7 @@ isOneToOne: false
 { Args: { "permission": string }; Returns: boolean
                            },
 "app_store_record":
-{ Args: { "p_environment": string,"p_expires_at": string,"p_original_transaction_id": string,"p_product_id": string,"p_status": string,"p_user": string }; Returns: Json
+{ Args: { "p_environment": string,"p_expires_at": string,"p_original_transaction_id": string,"p_product_id": string,"p_signed_at": string,"p_status": string,"p_user": string }; Returns: Json
                            },
 "app_store_subscriber":
 { Args: { "p_original_transaction_id": string }; Returns: string
@@ -1808,6 +1808,9 @@ isOneToOne: false
                            },
 "my_family_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"my_family_writable":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "my_plan":
 { Args: Record<PropertyKey, never>; Returns: Json

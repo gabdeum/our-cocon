@@ -41,7 +41,7 @@ describe('/verify', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: 'active', active: true });
     expect(d.currentState).toHaveBeenCalledWith('2000000123', 'sandbox');
-    expect(d.record).toHaveBeenCalledWith({ user: ALEX, originalTransactionId: '2000000123', productId: 'cocon_family_monthly', environment: 'sandbox', status: 'active', expiresAt: NOW + 30 * DAY });
+    expect(d.record).toHaveBeenCalledWith({ user: ALEX, originalTransactionId: '2000000123', productId: 'cocon_family_monthly', environment: 'sandbox', status: 'active', expiresAt: NOW + 30 * DAY, signedAt: NOW });
     expect(d.track).toHaveBeenCalledWith(ALEX, FAMILY, 'subscription_started', { days_into_free_time: 31, environment: 'sandbox' });
   });
 
@@ -51,10 +51,18 @@ describe('/verify', () => {
     expect(d.track).not.toHaveBeenCalled();
   });
 
-  it("falls back on the transaction's own dates when Apple's API can't be reached", async () => {
+  it("security review: when Apple's API can't be reached, nothing is saved (try again later)", async () => {
     const d = deps({ currentState: vi.fn(async () => Promise.reject(new Error('timeout'))) });
     const res = await handle(post('verify', { transaction: 'signed-by-apple' }, 'alex-token'), d);
+    expect(res.status).toBe(503);
+    expect(d.record).not.toHaveBeenCalled();
+  });
+
+  it("without the In-App Purchase key (locally), the transaction's own dates decide", async () => {
+    const d = deps({ currentState: vi.fn(async () => null), verifyTransaction: vi.fn(async () => tx({ signedDate: NOW - 1000 })) });
+    const res = await handle(post('verify', { transaction: 'signed-by-apple' }, 'alex-token'), d);
     expect(await res.json()).toEqual({ status: 'active', active: true });
+    expect(d.record).toHaveBeenCalledWith(expect.objectContaining({ signedAt: NOW - 1000 }));
   });
 
   it('members only: no token, an assistant or a bad token is refused, before anything is checked', async () => {
@@ -99,9 +107,9 @@ describe('/notifications', () => {
     expect(expired.record).toHaveBeenCalledWith(expect.objectContaining({ user: ALEX, status: 'expired', expiresAt: NOW - DAY }));
     expect(expired.track).toHaveBeenCalledWith(ALEX, FAMILY, 'subscription_ended', { reason: 'expired' });
 
-    const refund = deps({ verifyNotification: vi.fn(async () => note('REFUND', { transaction: tx({ revocationDate: NOW }) })), record: vi.fn(async () => ({ family_id: FAMILY, new: false, days_into_free_time: 60 })) });
+    const refund = deps({ verifyNotification: vi.fn(async () => note('REFUND', { signedDate: NOW, transaction: tx({ revocationDate: NOW }) })), record: vi.fn(async () => ({ family_id: FAMILY, new: false, days_into_free_time: 60 })) });
     await handle(post('notifications', { signedPayload: 'p' }), refund);
-    expect(refund.record).toHaveBeenCalledWith(expect.objectContaining({ status: 'refunded', expiresAt: NOW }));
+    expect(refund.record).toHaveBeenCalledWith(expect.objectContaining({ status: 'refunded', expiresAt: NOW, signedAt: NOW }));
     expect(refund.track).toHaveBeenCalledWith(ALEX, FAMILY, 'subscription_ended', { reason: 'refunded' });
   });
 
