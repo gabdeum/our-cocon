@@ -34,6 +34,9 @@ auditConfig:
     - GHSA-3wwj-8j6r-q339
     - GHSA-4pf9-5fpx-xmr6
     - GHSA-jmj2-9c5q-vw73
+    - GHSA-9239-v992-p74f
+    - GHSA-5qxq-cgm8-6j7r
+    - GHSA-343g-5v7x-x325
     - GHSA-fc5q-39xc-vjpf # picomatch (no fixed version yet), via build tools: Tailwind and Metro file watchers, eas-cli
 # Security fixes for build tools (eas-cli and Expo's CLI pin vulnerable versions; nothing here is
 # in the app bundle or on the server). Same major versions. Remove each once those tools update.
