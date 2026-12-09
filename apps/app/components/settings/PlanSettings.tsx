@@ -3,8 +3,10 @@ import { View } from 'react-native';
 import type { MyPlan } from '@cocon/schemas';
 import { Button, Callout, Card, Link, ListGroup, ListRow, Overline, PushedScreen, Text } from '@cocon/ui';
 import { mySubscription, planDate } from '../../lib/plan-words';
+import type { RestoreResult } from '../../lib/store';
 import { useFailureToast, useToast } from '../../lib/toast';
 import { strings } from '../../strings';
+import { restoreMessage } from '../plan/messages';
 
 const s = strings.plan;
 
@@ -15,7 +17,7 @@ export interface PlanSettingsProps {
   canBuy: boolean;
   onSubscribe: () => void;
   /** True when a live subscription was found. */
-  onRestore: () => Promise<boolean>;
+  onRestore: () => Promise<RestoreResult>;
   onManage: () => void;
   appStoreUrl?: string;
   openUrl: (url: string) => void;
@@ -50,9 +52,9 @@ export function PlanSettings({ plan, loadFailed, canBuy, onSubscribe, onRestore,
 
   const restore = async () => {
     setRestoring(true);
-    const found = await onRestore().catch(() => false);
+    const result = await onRestore().catch(() => 'none' as const);
     setRestoring(false);
-    toast.show(found ? { text: strings.paywall.restored } : { text: strings.paywall.nothingToRestore, tone: 'warn' });
+    toast.show(restoreMessage(result));
   };
 
   return (

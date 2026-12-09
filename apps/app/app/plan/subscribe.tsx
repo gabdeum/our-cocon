@@ -32,16 +32,16 @@ export default function SubscribeRoute() {
     <Paywall
       canBuy={store.available}
       price={price.data ?? null}
-      onSubscribe={async () => {
-        const result = await store.buy(userId);
+      onSubscribe={async (onChecking) => {
+        const result = await store.buy(userId, onChecking);
         if (result === 'subscribed') await refresh();
         return result;
       }}
-      onRestore={async () => {
-        const found = await store.restore();
-        tracker.track('restore_purchases_tapped', { found });
-        if (found) await refresh();
-        return found;
+      onRestore={async (onChecking) => {
+        const result = await store.restore(onChecking);
+        tracker.track('restore_purchases_tapped', { found: result === 'found' });
+        if (result === 'found') await refresh();
+        return result;
       }}
       appStoreUrl={config.appStoreUrl}
       openUrl={(url) => void Linking.openURL(url)}

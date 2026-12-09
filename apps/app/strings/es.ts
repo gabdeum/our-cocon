@@ -1969,6 +1969,8 @@ export const es: Strings = {
     failed: 'La compra no se completó. No se te ha cobrado nada.',
     unverified: 'Tu compra se hizo, pero aún no hemos podido confirmarla. Toca Restaurar compras dentro de un minuto.',
     nothingToRestore: 'No se encontró ninguna suscripción para esta cuenta de Apple.',
+    otherAccount: 'Esta cuenta de Apple ya paga por otro Cocon. Inicia sesión en ese Cocon o suscríbete con otra cuenta de Apple.',
+    noPurchase: 'Apple no terminó la compra. No se te ha cobrado nada. Si esta cuenta de Apple ya paga por otro Cocon, usa otra cuenta de Apple o cancela antes esa suscripción.',
     waitingSubscribe: 'Activando tu suscripción…',
     waitingRestore: 'Buscando tu suscripción…',
     waitingBody: 'Puede tardar unos segundos. Mantén la app abierta.',
