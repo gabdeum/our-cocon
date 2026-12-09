@@ -38,10 +38,10 @@ export default function SubscribeRoute() {
         return result;
       }}
       onRestore={async (onChecking) => {
-        const found = await store.restore(onChecking);
-        tracker.track('restore_purchases_tapped', { found });
-        if (found) await refresh();
-        return found;
+        const result = await store.restore(onChecking);
+        tracker.track('restore_purchases_tapped', { found: result === 'found' });
+        if (result === 'found') await refresh();
+        return result;
       }}
       appStoreUrl={config.appStoreUrl}
       openUrl={(url) => void Linking.openURL(url)}

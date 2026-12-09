@@ -1969,6 +1969,8 @@ export const fr: Strings = {
     failed: 'L’achat n’a pas abouti. Vous n’avez pas été débité.',
     unverified: 'Votre achat est passé, mais nous n’avons pas encore pu le confirmer. Touchez Restaurer les achats dans une minute.',
     nothingToRestore: 'Aucun abonnement trouvé pour ce compte Apple.',
+    otherAccount: 'Ce compte Apple paie déjà pour un autre Cocon. Connectez-vous à ce Cocon, ou abonnez-vous avec un autre compte Apple.',
+    noPurchase: 'Apple n’a pas terminé l’achat. Vous n’avez pas été débité. Si ce compte Apple paie déjà pour un autre Cocon, utilisez un autre compte Apple ou résiliez d’abord cet abonnement.',
     waitingSubscribe: 'Activation de votre abonnement…',
     waitingRestore: 'Recherche de votre abonnement…',
     waitingBody: 'Cela peut prendre quelques secondes. Gardez l’app ouverte.',

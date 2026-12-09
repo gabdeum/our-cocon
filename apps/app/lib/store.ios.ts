@@ -11,7 +11,7 @@ import {
   type Purchase,
 } from 'expo-iap';
 import { PLAN_PRODUCT_ID } from '@cocon/schemas';
-import type { Store } from './store';
+import type { RestoreResult, Store } from './store';
 import type { Client } from './supabase';
 
 /**
@@ -34,11 +34,12 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 const VERIFY_TIMEOUT_MS = 30_000;
 
 /** `app-store` /verify: 'active' when the subscription is live and saved for the family. */
-async function verify(client: Pick<Client, 'functions'>, purchase: Purchase): Promise<'active' | 'inactive' | 'failed'> {
+async function verify(client: Pick<Client, 'functions'>, purchase: Purchase): Promise<'active' | 'inactive' | 'notYours' | 'failed'> {
   const jws = jwsOf(purchase);
   if (!jws) return 'failed';
   const { data, error } = await client.functions.invoke<{ active?: boolean }>('app-store/verify', { body: { transaction: jws }, timeout: VERIFY_TIMEOUT_MS });
-  if (error) return 'failed';
+  // 403 not_yours: the purchase carries another Cocon account's id (handler.ts).
+  if (error) return (error as { context?: { status?: number } }).context?.status === 403 ? 'notYours' : 'failed';
   return data?.active ? 'active' : 'inactive';
 }
 
@@ -64,25 +65,27 @@ export function createStore(client: Pick<Client, 'functions'>): Store {
           failed.remove();
         };
       });
-      let purchase: Purchase | 'cancelled' | 'failed';
+      let purchase: Purchase | 'cancelled' | 'failed' | 'noPurchase';
       try {
         // Resolves once Apple's sheet closes. Its own answer counts too: StoreKit doesn't always send
         // an event (seen on TestFlight: the button then waited forever), so an empty answer gets a
         // few seconds for a late event, then counts as failed.
         const returned = await requestPurchase({ type: 'subs', request: { apple: { sku: PLAN_PRODUCT_ID, appAccountToken: userId } } });
         const own = (Array.isArray(returned) ? returned : returned ? [returned] : []).find((p) => p.productId === PLAN_PRODUCT_ID);
-        purchase = own ?? (await Promise.race([heard, wait(LATE_EVENT_MS).then(() => 'failed' as const)]));
+        purchase = own ?? (await Promise.race([heard, wait(LATE_EVENT_MS).then(() => 'noPurchase' as const)]));
       } catch (e) {
         const code = (e as { code?: unknown }).code;
         purchase = code === ErrorCode.UserCancelled ? 'cancelled' : 'failed';
       } finally {
         stop();
       }
-      if (purchase === 'cancelled' || purchase === 'failed') return purchase;
+      if (purchase === 'cancelled' || purchase === 'failed' || purchase === 'noPurchase') return purchase;
       onChecking?.();
       // Finished only once the server has it: otherwise StoreKit hands it back on the next launch.
       const verified = await verify(client, purchase).catch(() => 'failed' as const);
       if (verified === 'failed') return 'unverified';
+      // Not ours to finish: it belongs to the other account's family.
+      if (verified === 'notYours') return 'otherAccount';
       await finishTransaction({ purchase, isConsumable: false }).catch(() => undefined);
       return verified === 'active' ? 'subscribed' : 'unverified';
     },
@@ -90,11 +93,13 @@ export function createStore(client: Pick<Client, 'functions'>): Store {
       await connect();
       const purchases = (await getAvailablePurchases()).filter((p) => p.productId === PLAN_PRODUCT_ID);
       if (purchases.length > 0) onChecking?.();
-      let found = false;
+      let result: RestoreResult = 'none';
       for (const purchase of purchases) {
-        if ((await verify(client, purchase).catch(() => 'failed')) === 'active') found = true;
+        const verified = await verify(client, purchase).catch(() => 'failed' as const);
+        if (verified === 'active') return 'found';
+        if (verified === 'notYours') result = 'otherAccount';
       }
-      return found;
+      return result;
     },
     manage: async () => {
       await deepLinkToSubscriptions();

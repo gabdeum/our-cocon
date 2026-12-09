@@ -46,13 +46,21 @@ describe('iPhone store', () => {
     expect(await createStore(client(true) as never).buy('user-1')).toBe('subscribed');
   });
 
+  it("an Apple Account whose subscription another Cocon account bought: told apart, never finished", async () => {
+    iap.requestPurchase.mockResolvedValue(purchase);
+    iap.finishTransaction.mockClear();
+    const c = { functions: { invoke: vi.fn(async () => ({ data: null, error: { context: { status: 403 } } })) } };
+    expect(await createStore(c as never).buy('user-2')).toBe('otherAccount');
+    expect(iap.finishTransaction).not.toHaveBeenCalled();
+  });
+
   it('gives up when Apple sends nothing at all, without the waiting screen', async () => {
     vi.useFakeTimers();
     iap.requestPurchase.mockResolvedValue(null);
     const onChecking = vi.fn();
     const result = createStore(client(true) as never).buy('user-1', onChecking);
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(await result).toBe('failed');
+    expect(await result).toBe('noPurchase');
     expect(onChecking).not.toHaveBeenCalled();
   });
 

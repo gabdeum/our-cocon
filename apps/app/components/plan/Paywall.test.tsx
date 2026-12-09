@@ -13,7 +13,7 @@ function setup(over: Partial<PaywallProps> = {}) {
     canBuy: true,
     price: '$2.99',
     onSubscribe: vi.fn().mockResolvedValue('subscribed'),
-    onRestore: vi.fn().mockResolvedValue(true),
+    onRestore: vi.fn().mockResolvedValue('found'),
     openUrl: vi.fn(),
     onClose: vi.fn(),
     ...over,
@@ -45,6 +45,17 @@ describe('Paywall', () => {
     expect(props.onSubscribe).toHaveBeenCalledOnce();
     expect(screen.getByText("You're subscribed. Thank you!")).toBeTruthy();
     expect(props.onClose).toHaveBeenCalled();
+  });
+
+  it('when this Apple Account already pays for another Cocon: says so when we know, hints at it when Apple says nothing', async () => {
+    const onSubscribe = vi.fn().mockResolvedValueOnce('otherAccount').mockResolvedValueOnce('noPurchase');
+    setup({ onSubscribe });
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
+    await flush();
+    expect(screen.getByText('This Apple Account already pays for another Cocon. Sign in to that Cocon, or subscribe with a different Apple Account.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
+    await flush();
+    expect(screen.getByText(/Apple didn't finish the purchase\. .* If this Apple Account already pays for another Cocon/)).toBeTruthy();
   });
 
   it('says nothing when cancelled in Apple’s sheet, and what to do when it failed or is not confirmed yet', async () => {
@@ -82,18 +93,21 @@ describe('Paywall', () => {
   });
 
   it('says it is looking while our server checks a restored purchase', async () => {
-    setup({ onRestore: vi.fn((onChecking: () => void) => (onChecking(), new Promise<boolean>(() => undefined))) });
+    setup({ onRestore: vi.fn((onChecking: () => void) => (onChecking(), new Promise<'found'>(() => undefined))) });
     fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
     await flush();
     expect(screen.getByRole('progressbar', { name: 'Looking for your subscription…' })).toBeTruthy();
   });
 
-  it('US3: Restore purchases finds the subscription, or says there is none', async () => {
-    const onRestore = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  it("US3: Restore purchases finds the subscription, says there is none, or that it is another account's", async () => {
+    const onRestore = vi.fn().mockResolvedValueOnce('none').mockResolvedValueOnce('otherAccount').mockResolvedValueOnce('found');
     const { props } = setup({ onRestore });
     fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
     await flush();
     expect(screen.getByText('No subscription found for this Apple Account.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
+    await flush();
+    expect(screen.getByText('This Apple Account already pays for another Cocon. Sign in to that Cocon, or subscribe with a different Apple Account.')).toBeTruthy();
     expect(props.onClose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
     await flush();

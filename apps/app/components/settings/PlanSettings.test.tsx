@@ -14,7 +14,7 @@ const base: MyPlan = { state: 'free', changes_at: '2027-01-03T12:00:00', free_un
 const sub = (over: Partial<MyPlan['subscriptions'][number]> = {}): MyPlan['subscriptions'][number] => ({ member_name: 'Alex', status: 'active', expires_at: '2027-01-03T12:00:00', environment: 'production', mine: false, ...over });
 
 function setup(plan: MyPlan, over: Partial<PlanSettingsProps> = {}) {
-  const props: PlanSettingsProps = { plan, loadFailed: false, canBuy: true, onSubscribe: vi.fn(), onRestore: vi.fn().mockResolvedValue(true), onManage: vi.fn(), openUrl: vi.fn(), onBack: vi.fn(), now: NOW, ...over };
+  const props: PlanSettingsProps = { plan, loadFailed: false, canBuy: true, onSubscribe: vi.fn(), onRestore: vi.fn().mockResolvedValue('found'), onManage: vi.fn(), openUrl: vi.fn(), onBack: vi.fn(), now: NOW, ...over };
   const view = render(<PlanSettings {...props} />);
   return { props, view };
 }
@@ -68,11 +68,14 @@ describe('Settings › Plan', () => {
   });
 
   it('US3: Restore purchases says what it found', async () => {
-    const onRestore = vi.fn().mockResolvedValueOnce(false);
+    const onRestore = vi.fn().mockResolvedValueOnce('none').mockResolvedValueOnce('otherAccount');
     setup(base, { onRestore });
     fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
     await act(async () => undefined);
     expect(screen.getByText('No subscription found for this Apple Account.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
+    await act(async () => undefined);
+    expect(screen.getByText('This Apple Account already pays for another Cocon. Sign in to that Cocon, or subscribe with a different Apple Account.')).toBeTruthy();
   });
 
   it('on the web: "Subscribe from the iPhone app", no buttons', () => {

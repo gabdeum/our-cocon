@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { PRIVACY_URL, TERMS_URL } from '@cocon/schemas';
 import { Button, Card, Link, ListGroup, ListRow, PushedScreen, Text, WaitingOverlay, type IconName } from '@cocon/ui';
-import type { BuyResult } from '../../lib/store';
+import type { BuyResult, RestoreResult } from '../../lib/store';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
+import { restoreMessage } from './messages';
 
 const p = strings.paywall;
 const ICONS: readonly IconName[] = ['people', 'calendar', 'sparkle'];
@@ -16,8 +17,8 @@ export interface PaywallProps {
   price: string | null;
   /** Calls `onChecking` once Apple's sheet has closed with a purchase: the waiting screen shows from then. */
   onSubscribe: (onChecking: () => void) => Promise<BuyResult>;
-  /** True when a live subscription was found. `onChecking` as for `onSubscribe`. */
-  onRestore: (onChecking: () => void) => Promise<boolean>;
+  /** `onChecking` as for `onSubscribe`. */
+  onRestore: (onChecking: () => void) => Promise<RestoreResult>;
   /** Where the web sends people for the iPhone app; hidden while empty (FR-011). */
   appStoreUrl?: string;
   openUrl: (url: string) => void;
@@ -49,18 +50,18 @@ export function Paywall({ canBuy, price, onSubscribe, onRestore, appStoreUrl, op
       toast.show({ text: p.subscribed });
       setDone(true);
     } else if (result === 'failed') toast.show({ text: p.failed, tone: 'warn' });
+    else if (result === 'noPurchase') toast.show({ text: p.noPurchase, tone: 'warn' });
     else if (result === 'unverified') toast.show({ text: p.unverified, tone: 'warn' });
+    else if (result === 'otherAccount') toast.show({ text: p.otherAccount, tone: 'warn' });
   };
 
   const restore = async () => {
     setBusy('restore');
-    const found = await onRestore(() => setChecking(true)).catch(() => false);
+    const result = await onRestore(() => setChecking(true)).catch(() => 'none' as const);
     setChecking(false);
     setBusy(null);
-    if (found) {
-      toast.show({ text: p.restored });
-      setDone(true);
-    } else toast.show({ text: p.nothingToRestore, tone: 'warn' });
+    toast.show(restoreMessage(result));
+    if (result === 'found') setDone(true);
   };
 
   return (

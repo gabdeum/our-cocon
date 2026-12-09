@@ -22,10 +22,10 @@ export default function PlanSettingsRoute() {
       canBuy={store.available}
       onSubscribe={() => router.push(paywallHref('settings') as Href)}
       onRestore={async () => {
-        const found = await store.restore();
-        tracker.track('restore_purchases_tapped', { found });
-        if (found) await queryClient.invalidateQueries({ queryKey: PLAN_KEY });
-        return found;
+        const result = await store.restore();
+        tracker.track('restore_purchases_tapped', { found: result === 'found' });
+        if (result === 'found') await queryClient.invalidateQueries({ queryKey: PLAN_KEY });
+        return result;
       }}
       onManage={() => void store.manage()}
       appStoreUrl={config.appStoreUrl}
