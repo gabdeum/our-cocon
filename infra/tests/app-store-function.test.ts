@@ -93,6 +93,16 @@ describe('/verify', () => {
     expect(d.track).not.toHaveBeenCalled();
   });
 
+  it("when Apple's notification saved the purchase first, the app still hears it's live", async () => {
+    // The app's copy is older, so nothing changes; the saved row decides (seen on TestFlight, 9 Dec 2026).
+    const saved = { family_id: FAMILY, new: false, days_into_free_time: 31, counts: true, stale: true, status: 'active' as const, expires_at: new Date(NOW + DAY).toISOString() };
+    const d = deps({ currentState: vi.fn(async () => null), record: vi.fn(async () => saved) });
+    const res = await handle(post('verify', { transaction: 'signed-by-apple' }, 'alex-token'), d);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: 'active', active: true });
+    expect(d.track).not.toHaveBeenCalled();
+  });
+
   it('a person without a Cocon has nothing to subscribe', async () => {
     const d = deps({ record: vi.fn(async () => null) });
     expect((await handle(post('verify', { transaction: 'signed-by-apple' }, 'alex-token'), d)).status).toBe(409);
@@ -107,6 +117,13 @@ describe('/notifications', () => {
     const res = await handle(post('notifications', { signedPayload: 'forged' }), d);
     expect(res.status).toBe(400);
     expect(d.record).not.toHaveBeenCalled();
+  });
+
+  it('an older notification changes nothing and tracks nothing', async () => {
+    const saved = { family_id: FAMILY, new: false, days_into_free_time: 60, counts: true, stale: true, status: 'active' as const, expires_at: new Date(NOW + DAY).toISOString() };
+    const d = deps({ verifyNotification: vi.fn(async () => note('EXPIRED', { transaction: tx({ expiresDate: NOW - DAY }) })), record: vi.fn(async () => saved) });
+    expect((await handle(post('notifications', { signedPayload: 'p' }), d)).status).toBe(200);
+    expect(d.track).not.toHaveBeenCalled();
   });
 
   it('US6: an expiry or a refund ends the subscription, and is tracked', async () => {

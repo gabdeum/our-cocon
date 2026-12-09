@@ -83,6 +83,7 @@ export { Swipeable, SWIPE_COMMIT, type SwipeableProps } from './components/Swipe
 export { EventListGroup, EventListRow, ReminderListRow, WeekEventGroup, type EventListItem, type ReminderListItem, type ReminderListRowProps, type WeekEventDay, type WeekEventItem } from './components/EventListRow';
 export { CalCard, CalCardBanner, WeekStrip, type CalCardProps, type WeekStripDay } from './components/CalCard';
 export { AllDayRow, DayEventRow, DayReminderRow, SlotBand, type DayAllDayItem, type DayBand, type DayBandItem, type DayReminderItem, type DayEventItem, type SlotBandProps } from './components/SlotBand';
+export { WaitingOverlay, type WaitingOverlayProps } from './components/WaitingOverlay';
 export { FloatingAdd, Toast, ToastHost, ToastProvider, useToast, TOAST_MS, TOAST_ACTION_MS, type FloatingAddProps, type ToastProps, type ToastProviderProps, type ToastRequest } from './components/Toast';
 export { CalendarHeader, type CalendarHeaderChip, type CalendarHeaderProps } from './components/CalendarHeader';
 export { ComingUpRow, MiniMonth, type ComingUpRowProps, type MiniMonthDay, type MiniMonthProps } from './components/MiniMonth';

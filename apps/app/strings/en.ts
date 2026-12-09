@@ -1983,6 +1983,9 @@ export const strings = {
     failed: "The purchase didn't go through. You haven't been charged.",
     unverified: "Your purchase went through, but we couldn't confirm it yet. Tap Restore purchases in a minute.",
     nothingToRestore: 'No subscription found for this Apple Account.',
+    waitingSubscribe: 'Setting up your subscription…',
+    waitingRestore: 'Looking for your subscription…',
+    waitingBody: 'This can take a few seconds. Keep the app open.',
   },
   // Spec 095 FR-013: Home's banner before the end, and on every tab once the family is read-only.
   planBanner: {

@@ -3,7 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { claimsOf } from '../_shared/apple.ts';
 import { appleStore } from './apple.ts';
 import { APPLE_ROOT_CA_G3 } from './apple-root.ts';
-import { handle } from './handler.ts';
+import { handle, type Recorded } from './handler.ts';
 
 const env = (name: string) => Deno.env.get(name) ?? '';
 const admin = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -44,7 +44,7 @@ Deno.serve((request) =>
         p_signed_at: (row.signedAt === null ? null : new Date(row.signedAt).toISOString()) as string,
       });
       if (error) throw error;
-      return data as { family_id: string; new: boolean; days_into_free_time: number; counts: boolean } | null;
+      return data as Recorded | null;
     },
     subscriberOf: async (originalTransactionId) => {
       const { data, error } = await admin.rpc('app_store_subscriber', { p_original_transaction_id: originalTransactionId });

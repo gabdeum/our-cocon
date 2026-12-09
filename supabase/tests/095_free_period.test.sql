@@ -168,8 +168,9 @@ select pg_temp.login('00000000-0000-0000-0000-00000000095b');
 select is(pg_temp.plan() ->> 'state', 'subscribed', 'Apple''s billing grace period keeps access');
 -- Security review: a notification Apple signed before the saved one (a retry) changes nothing.
 select pg_temp.service();
-select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'production', 'active', now() + interval '30 days', now() - interval '1 day'),
-  null, 'an older notification is ignored');
+select is(public.app_store_record('00000000-0000-0000-0000-00000000095a', 'otx-1', 'cocon_family_monthly', 'production', 'active', now() + interval '30 days', now() - interval '1 day')
+  - 'days_into_free_time' - 'family_id' - 'expires_at',
+  '{"counts": true, "new": false, "stale": true, "status": "grace"}'::jsonb, 'an older notification is ignored, and says what is saved');
 select is((select status from public.family_subscriptions where original_transaction_id = 'otx-1'), 'grace', 'and the newer state stays');
 update public.family_subscriptions set status = 'expired' where original_transaction_id = 'otx-1';
 
@@ -189,7 +190,7 @@ select lives_ok(format($$ select public.admin_set_free_plan(%L, 'infinity') $$, 
 select lives_ok(format($$ select public.admin_set_free_plan(%L, now() + interval '30 days') $$, pg_temp.id('demanges')), 'and one until a date');
 select is((select string_agg(e ->> 'name' || ':' || (e ->> 'until' = 'infinity')::text, ',') from jsonb_array_elements(public.admin_free_plans()) e),
   'Les Demange:true,The Demanges:false', 'both are listed');
-select is((select count(*)::int from public.free_plan_changes), 2, 'each change is logged for admins');
+select is((select count(*)::int from public.free_plan_changes where created_at = now()), 2, 'each change is logged for admins');
 select pg_temp.login('00000000-0000-0000-0000-00000000095c');
 select is(pg_temp.plan() ->> 'state', 'complimentary', 'their Cocon is on a free plan');
 select is((select count(*)::int from public.free_plan_changes), 0, 'members don''t read the log');
