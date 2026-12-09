@@ -62,21 +62,27 @@ describe('Paywall', () => {
     expect(props.onClose).not.toHaveBeenCalled();
   });
 
-  it('covers the screen while the purchase or the restore runs, then goes', async () => {
+  it("waits while our server checks the purchase, never over Apple's sheet", async () => {
+    let checking: () => void = () => undefined;
     let finish: (v: 'subscribed') => void = () => undefined;
-    const onSubscribe = vi.fn(() => new Promise<'subscribed'>((resolve) => (finish = resolve)));
+    const onSubscribe = vi.fn((onChecking: () => void) => {
+      checking = onChecking;
+      return new Promise<'subscribed'>((resolve) => (finish = resolve));
+    });
     setup({ onSubscribe });
-    expect(screen.queryByText('Setting up your subscription…')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
     await flush();
+    // Apple's sheet is up: nothing of ours over it.
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    await act(async () => checking());
     expect(screen.getByRole('progressbar', { name: 'Setting up your subscription…' })).toBeTruthy();
     expect(screen.getByText('This can take a few seconds. Keep the app open.')).toBeTruthy();
     await act(async () => finish('subscribed'));
-    expect(screen.queryByText('Setting up your subscription…')).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
-  it('says it is looking while Restore purchases runs', async () => {
-    setup({ onRestore: vi.fn(() => new Promise<boolean>(() => undefined)) });
+  it('says it is looking while our server checks a restored purchase', async () => {
+    setup({ onRestore: vi.fn((onChecking: () => void) => (onChecking(), new Promise<boolean>(() => undefined))) });
     fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
     await flush();
     expect(screen.getByRole('progressbar', { name: 'Looking for your subscription…' })).toBeTruthy();

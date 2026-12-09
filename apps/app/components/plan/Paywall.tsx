@@ -14,9 +14,10 @@ export interface PaywallProps {
   canBuy: boolean;
   /** StoreKit's localized price; null while it loads. */
   price: string | null;
-  onSubscribe: () => Promise<BuyResult>;
-  /** True when a live subscription was found. */
-  onRestore: () => Promise<boolean>;
+  /** Calls `onChecking` once Apple's sheet has closed with a purchase: the waiting screen shows from then. */
+  onSubscribe: (onChecking: () => void) => Promise<BuyResult>;
+  /** True when a live subscription was found. `onChecking` as for `onSubscribe`. */
+  onRestore: (onChecking: () => void) => Promise<boolean>;
   /** Where the web sends people for the iPhone app; hidden while empty (FR-011). */
   appStoreUrl?: string;
   openUrl: (url: string) => void;
@@ -31,6 +32,8 @@ export interface PaywallProps {
 export function Paywall({ canBuy, price, onSubscribe, onRestore, appStoreUrl, openUrl, onClose }: PaywallProps) {
   const toast = useToast();
   const [busy, setBusy] = useState<'subscribe' | 'restore' | null>(null);
+  // Only while our server checks: a screen over Apple's purchase sheet keeps it from showing (seen on TestFlight).
+  const [checking, setChecking] = useState(false);
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (done) onClose();
@@ -38,7 +41,8 @@ export function Paywall({ canBuy, price, onSubscribe, onRestore, appStoreUrl, op
 
   const subscribe = async () => {
     setBusy('subscribe');
-    const result = await onSubscribe().catch(() => 'failed' as const);
+    const result = await onSubscribe(() => setChecking(true)).catch(() => 'failed' as const);
+    setChecking(false);
     setBusy(null);
     // Cancelled in Apple's sheet: nothing to say.
     if (result === 'subscribed') {
@@ -50,7 +54,8 @@ export function Paywall({ canBuy, price, onSubscribe, onRestore, appStoreUrl, op
 
   const restore = async () => {
     setBusy('restore');
-    const found = await onRestore().catch(() => false);
+    const found = await onRestore(() => setChecking(true)).catch(() => false);
+    setChecking(false);
     setBusy(null);
     if (found) {
       toast.show({ text: p.restored });
@@ -114,8 +119,8 @@ export function Paywall({ canBuy, price, onSubscribe, onRestore, appStoreUrl, op
           </View>
         </Card>
       )}
-      {/* Apple's sheet, then our server's check: 5–15 s in which leaving would lose the confirmation. */}
-      <WaitingOverlay visible={busy !== null} title={busy === 'restore' ? p.waitingRestore : p.waitingSubscribe} body={p.waitingBody} />
+      {/* Our server's check after Apple's sheet: seconds in which leaving would lose the confirmation. */}
+      <WaitingOverlay visible={checking} title={busy === 'restore' ? p.waitingRestore : p.waitingSubscribe} body={p.waitingBody} />
     </PushedScreen>
   );
 }

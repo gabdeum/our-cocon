@@ -26,11 +26,18 @@ const connect = () => (connected ??= initConnection().catch((e: unknown) => ((co
 /** The signed transaction (JWS) StoreKit gave for this purchase. */
 const jwsOf = (purchase: Purchase) => purchase.purchaseToken ?? null;
 
+/** After Apple's sheet closed with no purchase in its answer: how long a late purchase event may take. */
+const LATE_EVENT_MS = 5_000;
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Past this, the check counts as failed ("Tap Restore purchases in a minute"), so nothing waits forever. */
+const VERIFY_TIMEOUT_MS = 30_000;
+
 /** `app-store` /verify: 'active' when the subscription is live and saved for the family. */
 async function verify(client: Pick<Client, 'functions'>, purchase: Purchase): Promise<'active' | 'inactive' | 'failed'> {
   const jws = jwsOf(purchase);
   if (!jws) return 'failed';
-  const { data, error } = await client.functions.invoke<{ active?: boolean }>('app-store/verify', { body: { transaction: jws } });
+  const { data, error } = await client.functions.invoke<{ active?: boolean }>('app-store/verify', { body: { transaction: jws }, timeout: VERIFY_TIMEOUT_MS });
   if (error) return 'failed';
   return data?.active ? 'active' : 'inactive';
 }
@@ -44,40 +51,45 @@ export function createStore(client: Pick<Client, 'functions'>): Store {
       const product = (products ?? []).find((p) => p.id === PLAN_PRODUCT_ID);
       return product?.displayPrice ?? null;
     },
-    buy: async (userId) => {
+    buy: async (userId, onChecking) => {
       await connect();
-      const bought = new Promise<Purchase | 'cancelled' | 'failed'>((resolve) => {
+      let stop: () => void = () => undefined;
+      const heard = new Promise<Purchase | 'cancelled' | 'failed'>((resolve) => {
         const done = purchaseUpdatedListener((purchase) => {
-          if (purchase.productId !== PLAN_PRODUCT_ID) return;
-          stop();
-          resolve(purchase);
+          if (purchase.productId === PLAN_PRODUCT_ID) resolve(purchase);
         });
-        const failed = purchaseErrorListener((error) => {
-          stop();
-          resolve(error.code === ErrorCode.UserCancelled ? 'cancelled' : 'failed');
-        });
-        const stop = () => {
+        const failed = purchaseErrorListener((error) => resolve(error.code === ErrorCode.UserCancelled ? 'cancelled' : 'failed'));
+        stop = () => {
           done.remove();
           failed.remove();
         };
       });
+      let purchase: Purchase | 'cancelled' | 'failed';
       try {
-        await requestPurchase({ type: 'subs', request: { apple: { sku: PLAN_PRODUCT_ID, appAccountToken: userId } } });
+        // Resolves once Apple's sheet closes. Its own answer counts too: StoreKit doesn't always send
+        // an event (seen on TestFlight: the button then waited forever), so an empty answer gets a
+        // few seconds for a late event, then counts as failed.
+        const returned = await requestPurchase({ type: 'subs', request: { apple: { sku: PLAN_PRODUCT_ID, appAccountToken: userId } } });
+        const own = (Array.isArray(returned) ? returned : returned ? [returned] : []).find((p) => p.productId === PLAN_PRODUCT_ID);
+        purchase = own ?? (await Promise.race([heard, wait(LATE_EVENT_MS).then(() => 'failed' as const)]));
       } catch (e) {
         const code = (e as { code?: unknown }).code;
-        return code === ErrorCode.UserCancelled ? 'cancelled' : 'failed';
+        purchase = code === ErrorCode.UserCancelled ? 'cancelled' : 'failed';
+      } finally {
+        stop();
       }
-      const purchase = await bought;
       if (purchase === 'cancelled' || purchase === 'failed') return purchase;
+      onChecking?.();
       // Finished only once the server has it: otherwise StoreKit hands it back on the next launch.
       const verified = await verify(client, purchase).catch(() => 'failed' as const);
       if (verified === 'failed') return 'unverified';
       await finishTransaction({ purchase, isConsumable: false }).catch(() => undefined);
       return verified === 'active' ? 'subscribed' : 'unverified';
     },
-    restore: async () => {
+    restore: async (onChecking) => {
       await connect();
       const purchases = (await getAvailablePurchases()).filter((p) => p.productId === PLAN_PRODUCT_ID);
+      if (purchases.length > 0) onChecking?.();
       let found = false;
       for (const purchase of purchases) {
         if ((await verify(client, purchase).catch(() => 'failed')) === 'active') found = true;
