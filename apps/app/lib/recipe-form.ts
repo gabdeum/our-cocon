@@ -54,6 +54,8 @@ export interface DetailsForm {
   photoPath: string | null;
   /** Spec 051 FR-013: the recipe's own cooking settings ("This recipe"), saved with the rest. */
   overrides: RecipeOverrides;
+  /** Spec 017: the base recipe's name among the versions, typed in the Variants section; empty reads "Classic". */
+  baseName: string;
 }
 
 /** A recipe's saved details, as the form loads them (`loadRecipeForm`). */
@@ -68,6 +70,8 @@ export interface RecipeDetails {
   source_text: string | null;
   best_months: number[];
   photo_path: string | null;
+  /** Spec 017: the base recipe's name among the versions; null reads "Classic". */
+  base_name?: string | null;
   /** Spec 027's settings, edited in "This recipe" (spec 051). */
   overrides?: RecipeOverrides;
   /** Spec 015: the ingredients and catalog facts by key; spec 016: the steps. */
@@ -95,7 +99,7 @@ export async function loadRecipeForm(client: Pick<Client, 'from'>, id: string): 
   const { data, error } = await client
     .from('recipes')
     .select(
-      `id, name, description, serves, total_minutes, prep_minutes, cuisine, source_text, best_months, photo_path,
+      `id, name, description, serves, total_minutes, prep_minutes, cuisine, source_text, best_months, photo_path, base_name,
       keep_awake, has_scale, has_thermometer, units,
       recipe_ingredients(${ingredientColumns}), recipe_steps(${stepColumns}), recipe_variants(id, position, name, kind, changes)`,
     )
@@ -150,6 +154,7 @@ export function formFromRecipe(recipe: RecipeDetails | null): DetailsForm {
     bestMonths: [...(recipe?.best_months ?? [])].sort((a, b) => a - b),
     photoPath: recipe?.photo_path ?? null,
     overrides: recipe?.overrides ?? NO_RECIPE_OVERRIDES,
+    baseName: recipe?.base_name ?? '',
   };
 }
 
@@ -194,6 +199,7 @@ export function readDetails(form: DetailsForm): { input: RecipeInput } | { warni
     source_text: form.source.trim() || null,
     best_months: [...form.bestMonths].sort((a, b) => a - b),
     photo_path: form.photoPath,
+    base_name: form.baseName.trim() || null,
   });
   // The fields' own limits (maxLength) keep text within the schema; this is the last word. No
   // warning fits anything else, so the form says it couldn't save.

@@ -67,6 +67,8 @@ export const RecipeInput = z.strictObject({
     .array(z.int().min(1).max(12))
     .refine((months) => new Set(months).size === months.length, 'Each month once'),
   photo_path: PhotoPath.nullish(),
+  /** Spec 017: the base recipe's name among the versions; null reads "Classic" in the app's language. */
+  base_name: z.string().trim().min(1).max(40).nullish(),
 });
 export type RecipeInput = z.infer<typeof RecipeInput>;
 

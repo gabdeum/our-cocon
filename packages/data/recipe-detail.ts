@@ -17,6 +17,8 @@ export interface RecipeDetail {
   source_text: string | null;
   best_months: number[];
   photo_path: string | null;
+  /** Spec 017: the base recipe's name among the versions; null reads "Classic" in the app's language. */
+  base_name: string | null;
   created_by: string | null;
   source: string;
   /** Set when someone deleted it while it was open ("This recipe was deleted by {name}."). */
@@ -34,7 +36,7 @@ export interface RecipeDetail {
 const ingredientColumns =
   'id, position, name, catalog_key, quantity, unit, size_word, weight_per_piece_g, piece_noun_singular, piece_noun_plural, prep_note';
 const stepColumns = 'id, position, name, body, timer_seconds, timer_label, temp_check_c, temp_check_text, tip, photo_path';
-const columns = `id, name, description, serves, total_minutes, prep_minutes, cuisine, source_text, best_months, photo_path, created_by, source, deleted_at, deleted_by,
+const columns = `id, name, description, serves, total_minutes, prep_minutes, cuisine, source_text, best_months, photo_path, base_name, created_by, source, deleted_at, deleted_by,
   keep_awake, has_scale, has_thermometer, units,
   recipe_ingredients(${ingredientColumns}), recipe_steps(${stepColumns}), recipe_variants(id, position, name, kind, changes)`;
 

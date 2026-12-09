@@ -51,6 +51,12 @@ const details = {
     .describe(
       'Months it’s at its best where the family lives, 1–12: send them for a dish built on seasonal produce (ratatouille: 6–9 in the Northern Hemisphere) or made for a season or occasion (mulled wine, Christmas pudding). Leave empty only for an all-year dish (lasagne).',
     ),
+  base_name: z
+    .string()
+    .max(40)
+    .nullable()
+    .optional()
+    .describe('What the recipe without any version is called next to its versions ("Original", "With meat"). Leave out, or null, for the default: Classic. Only send it when the member names it.'),
 };
 
 /** RecipeInput from what was sent, on top of what's there, or the sentence to fix it. */
@@ -59,6 +65,7 @@ function recipeInput(sent: Partial<Record<keyof typeof details, unknown>>, curre
   const merged: Record<string, unknown> = { best_months: [], ...current, ...(current ? { cuisine: cuisineOf(current.cuisine as string | null) } : {}) };
   for (const [k, v] of Object.entries(sent)) if (v !== undefined) merged[k] = v;
   if (typeof sent.cuisine === 'string') merged.cuisine = sent.cuisine.trim() ? cuisineKey(sent.cuisine, false) : null;
+  if (typeof merged.base_name === 'string' && !merged.base_name.trim()) merged.base_name = null;
   if (Array.isArray(merged.best_months)) merged.best_months = [...new Set(merged.best_months)].sort((a, b) => a - b);
   const parsed = RecipeInput.safeParse(merged);
   if (!parsed.success) {

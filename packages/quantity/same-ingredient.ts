@@ -5,8 +5,10 @@ import type { QuantityIngredient } from './types';
 import { convert, kindOf } from './units';
 
 /**
- * Which rows are one ingredient: the same catalog item, or the same name as cooks read it, so
- * "Onion (sauce)" and "Onion, sliced" are one onion line (as on the grocery list, spec 020).
+ * Which rows are one ingredient: the same catalog item under the same name, or the same name as
+ * cooks read it, so "Onion (sauce)" and "Onion, sliced" are one onion line (as on the grocery
+ * list, spec 020), and "Rye flour" and "Spelt flour" stay two lines though the catalog files both
+ * under whole wheat flour.
  */
 export function sameIngredientKey(row: { name: string; catalog_key?: string | null }): string {
   return groceryIdentity({ catalog_key: row.catalog_key ?? null, name: ingredientName(row.name) });

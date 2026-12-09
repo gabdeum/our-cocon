@@ -14,8 +14,13 @@ const item = (over: Partial<ListedGrocery>): ListedGrocery => ({
 });
 
 describe('groceryIdentity', () => {
-  it('is the catalog entry, or the normalised name', () => {
-    expect(groceryIdentity({ catalog_key: 'lemon', name: 'Lemons' })).toBe('lemon');
+  it('is the catalog entry and the name it goes by, or the normalised name', () => {
+    expect(groceryIdentity({ catalog_key: 'lemon', name: 'Lemons' })).toBe(groceryIdentity({ catalog_key: 'lemon', name: 'lemon' }));
+    // Sizes, brackets and how it's prepared don't make it another thing.
+    expect(groceryIdentity({ catalog_key: 'egg', name: 'Large eggs' })).toBe(groceryIdentity({ catalog_key: 'egg', name: 'Eggs (glaze)' }));
+    expect(groceryIdentity({ catalog_key: 'butter', name: 'Cold butter' })).toBe(groceryIdentity({ catalog_key: 'butter', name: 'butter, softened' }));
+    // One catalog entry, two things: the catalog files rye and spelt flour under whole wheat flour.
+    expect(groceryIdentity({ catalog_key: 'whole_wheat_flour', name: 'Rye flour' })).not.toBe(groceryIdentity({ catalog_key: 'whole_wheat_flour', name: 'Spelt flour' }));
     expect(groceryIdentity({ catalog_key: null, name: "Za'atar" })).toBe(groceryIdentity({ catalog_key: null, name: 'zaatar' }));
     expect(groceryIdentity({ catalog_key: null, name: 'Birthday candles' })).toBe(groceryIdentity({ catalog_key: null, name: 'birthday candle' }));
   });

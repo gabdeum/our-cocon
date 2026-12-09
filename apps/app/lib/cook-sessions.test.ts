@@ -36,9 +36,11 @@ describe('what the cards say (FR-003, FR-004)', () => {
 
   it('the page card names the version and servings', () => {
     const variants = [{ id: 'v-veg', name: 'Vegetarian' }] as never;
-    expect(pageCard(cook, { variants }, 6, members, now, true)).toEqual({ title: 'Cooking now · step 3 of 6', line: 'Gabriel started at 18:40 · Vegetarian, serves 6' });
-    expect(pageCard({ ...cook, variant_id: null }, { variants }, 6, members, now, true).line).toBe('Gabriel started at 18:40 · Classic, serves 6');
-    expect(pageCard(cook, { variants: [] }, 6, members, now, true).line).toBe('Gabriel started at 18:40 · Serves 6');
+    expect(pageCard(cook, { variants, base_name: null }, 6, members, now, true)).toEqual({ title: 'Cooking now · step 3 of 6', line: 'Gabriel started at 18:40 · Vegetarian, serves 6' });
+    expect(pageCard({ ...cook, variant_id: null }, { variants, base_name: null }, 6, members, now, true).line).toBe('Gabriel started at 18:40 · Classic, serves 6');
+    // Spec 017: the base recipe's own name, when the family gave it one.
+    expect(pageCard({ ...cook, variant_id: null }, { variants, base_name: 'Original' }, 6, members, now, true).line).toBe('Gabriel started at 18:40 · Original, serves 6');
+    expect(pageCard(cook, { variants: [], base_name: null }, 6, members, now, true).line).toBe('Gabriel started at 18:40 · Serves 6');
   });
 });
 

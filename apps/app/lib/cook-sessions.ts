@@ -60,9 +60,9 @@ export function listLine(session: CookSession, total: number, members: Members, 
 }
 
 /** The recipe page card (FR-004): its title and "Gabriel started at 18:40 · Classic, serves 6". */
-export function pageCard(session: CookSession, recipe: Pick<RecipeDetail, 'variants'>, total: number, members: Members, now: Date, use24h: boolean) {
+export function pageCard(session: CookSession, recipe: Pick<RecipeDetail, 'variants' | 'base_name'>, total: number, members: Members, now: Date, use24h: boolean) {
   const p = strings.recipePage;
-  const variant = recipe.variants.length === 0 ? null : (recipe.variants.find((v) => v.id === session.variant_id)?.name ?? p.classic);
+  const variant = recipe.variants.length === 0 ? null : (recipe.variants.find((v) => v.id === session.variant_id)?.name ?? recipe.base_name ?? p.classic);
   return {
     title: p.cookingNow(session.current_step + 1, total),
     line: p.cookStarted(nameOf(session.started_by, members), since(session, now, use24h), variant, session.servings),

@@ -7,7 +7,7 @@ Source `screens/OC-SharedView.dc.html` · Route `/r/[token]` (no account, no tab
 2. Photo 220.
 3. "Shared by {name}" ("Shared from Our Cocon" when that person has left the family), title, description.
    Under them, a small honey button "Save to my Our Cocon" (plus icon), the same action as the promo card's, so it's there without scrolling.
-4. When the link includes variants: "Version" with the version pills ("Classic" first) and the option switches, as on OC-Recipe (works, not saved).
+4. When the link includes variants: "Version" with the version pills ("Classic", or the base recipe's own name, first) and the option switches, as on OC-Recipe (works, not saved).
 5. Servings card with stepper (works, not saved), and the Metric · Imperial pill toggle under it, in the same card.
 6. "Ingredients": rows "name" left, "{amount} · {weight}" right (bold; IngredientRow compact); after 5 rows the link "Show {n} more".
 7. "Steps": StepCards as on OC-RecipeSteps (number badge and name, body with highlighted amounts, temperature check, tip); timed steps have the StepCard timer row ("Start timer" with its clock, then Pause, Resume, −1 / +1). A finished timer shows the chime banner without "Open timers".

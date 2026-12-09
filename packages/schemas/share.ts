@@ -67,6 +67,8 @@ export const SharedRecipeResponse = z.object({
     source_text: z.string().nullish(),
     source: z.string().nullish(),
     author_name: z.string().nullish(),
+    /** Spec 017: the base recipe's name among the versions (null: "Classic"); absent from older answers. */
+    base_name: z.string().nullish(),
     ingredients: z.array(Ingredient),
     steps: z.array(Step),
     variants: z.array(z.object({ id: z.uuid(), name: z.string(), kind: VariantKind, changes: z.unknown() })),
@@ -92,6 +94,7 @@ export interface SharedRecipe {
   source_text?: string | null;
   source?: string | null;
   author_name?: string | null;
+  base_name?: string | null;
   ingredients: IngredientRow[];
   steps: StepRow[];
   variants: RecipeVariant[];

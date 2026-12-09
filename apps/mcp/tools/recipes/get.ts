@@ -13,14 +13,18 @@ const input = z.strictObject({
     .array(z.string().max(60))
     .max(20)
     .optional()
-    .describe('Variants to apply, by name: at most one version, and any options.'),
+    .describe('Variants to apply, by name: at most one version, and any options. The base recipe’s own name (Classic unless named) means no version.'),
   units: z.enum(['metric', 'imperial']).optional().describe('Amounts in metric (default) or US imperial units.'),
 });
 
-/** The chosen variants by name or id; an unknown one says which exist. */
-export function variantChoice(recipe: Pick<RecipeDetail, 'variants'>, wanted: readonly string[]): VariantChoice {
+/** The base recipe's name among its versions: the family's, or Classic (MCP text stays English). */
+export const baseVersionName = (recipe: Pick<RecipeDetail, 'base_name'>) => recipe.base_name ?? 'Classic';
+
+/** The chosen variants by name or id; an unknown one says which exist. The base recipe's name picks no version. */
+export function variantChoice(recipe: Pick<RecipeDetail, 'variants' | 'base_name'>, wanted: readonly string[]): VariantChoice {
   const choice: { version: string | null; options: string[] } = { version: null, options: [] };
   for (const w of wanted) {
+    if (normalizeText(w.trim()) === normalizeText(baseVersionName(recipe)) && !recipe.variants.some((x) => normalizeText(x.name) === normalizeText(w.trim()))) continue;
     const v = recipe.variants.find((x) => x.id === w || normalizeText(x.name) === normalizeText(w.trim()));
     if (!v) {
       const names = recipe.variants.map((x) => x.name);
@@ -154,6 +158,8 @@ export async function readRecipe(ctx: Pick<ToolContext, 'db' | 'appUrl'>, id: st
       name: recipe.name,
       servings: scaled.servings,
       variants_applied: recipe.variants.filter((v) => v.id === choice.version || choice.options.includes(v.id)).map((v) => v.name),
+      // The version shown: the base recipe's name ("Classic" unless the family named it) when none is picked.
+      version: recipe.variants.some((v) => v.kind === 'version') ? (recipe.variants.find((v) => v.id === choice.version)?.name ?? baseVersionName(recipe)) : null,
       best_months: recipe.best_months.map((m) => MONTHS[m - 1]),
       // As the app's list (spec 008): rows of one ingredient ("Flour (tangzhong)", "Flour (dough)") are one line, added up.
       ingredients: groupSameIngredient(scaled.ingredients).map((rows) => {
@@ -189,6 +195,7 @@ export async function readRecipe(ctx: Pick<ToolContext, 'db' | 'appUrl'>, id: st
       cuisine: recipe.cuisine,
       source_text: recipe.source_text,
       best_months: recipe.best_months,
+      base_name: recipe.base_name,
       ingredients: recipe.ingredients.map((i) => ({ id: i.id, ...ingredientForEditing(i) })),
       steps: recipe.steps.map((s, index) => ({ id: s.id, number: index + 1, text: editableText(s.body, baseNames), ...stepAddOns(s) })),
       variants: recipe.variants.map((v) => variantForEditing(recipe, v)),

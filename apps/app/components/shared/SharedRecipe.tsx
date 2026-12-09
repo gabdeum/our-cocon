@@ -143,7 +143,7 @@ function Loaded({
           </Text>
           {versions.length > 0 ? (
             <PillRow>
-              <Choice label={r.classic} selected={choice.version === null} onPress={() => setPicked({ ...choice, version: null })} />
+              <Choice label={recipe.base_name ?? r.classic} selected={choice.version === null} onPress={() => setPicked({ ...choice, version: null })} />
               {versions.map((x) => (
                 <Choice key={x.id} label={x.name} selected={choice.version === x.id} onPress={() => setPicked({ ...choice, version: x.id })} />
               ))}

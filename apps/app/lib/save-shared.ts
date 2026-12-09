@@ -74,6 +74,8 @@ export function sharedCopy(recipe: SharedRecipe, id: string, newId: () => string
       source_text: recipe.shared_by ? strings.sharedView.source(recipe.shared_by) : strings.sharedView.sharedByNobody,
       best_months: recipe.best_months,
       photo_path: photo(recipe.photo_path),
+      // Only with its versions: the name means nothing without them.
+      base_name: recipe.variants.length > 0 ? (recipe.base_name?.trim().slice(0, 40) || null) : null,
     },
     ingredients: recipe.ingredients.map((i) => ({ ...i, id: id_(i.id) })),
     steps: recipe.steps.map((s) => ({ ...s, id: id_(s.id), body: body(s.body), photo_path: photo(s.photo_path) })),
