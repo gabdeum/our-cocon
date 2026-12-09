@@ -1,14 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { PRIVACY_URL, TERMS_URL } from '@cocon/schemas';
 import { Button, Card, Link, ListGroup, ListRow, PushedScreen, Text, WaitingOverlay, type IconName } from '@cocon/ui';
 import type { BuyResult, RestoreResult } from '../../lib/store';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
-import { restoreMessage } from './messages';
+import { restoreMessage, type Message } from './messages';
 
 const p = strings.paywall;
 const ICONS: readonly IconName[] = ['people', 'calendar', 'sparkle'];
+const BUY_MESSAGES: Record<Exclude<BuyResult, 'cancelled'>, Message> = {
+  subscribed: { text: p.subscribed },
+  failed: { text: p.failed, tone: 'warn' },
+  noPurchase: { text: p.noPurchase, tone: 'warn' },
+  unverified: { text: p.unverified, tone: 'warn' },
+  otherAccount: { text: p.otherAccount, tone: 'warn' },
+};
 
 export interface PaywallProps {
   /** False on the web: the benefits, then "Subscribe from the iPhone app". */
@@ -35,24 +42,20 @@ export function Paywall({ canBuy, price, onSubscribe, onRestore, appStoreUrl, op
   const [busy, setBusy] = useState<'subscribe' | 'restore' | null>(null);
   // Only while our server checks: a screen over Apple's purchase sheet keeps it from showing (seen on TestFlight).
   const [checking, setChecking] = useState(false);
-  const [done, setDone] = useState(false);
-  useEffect(() => {
-    if (done) onClose();
-  }, [done, onClose]);
+  // Every outcome but a cancel closes the paywall, then says how it went: on the iPhone the paywall
+  // is a full-screen layer, and a message shown under it stayed hidden (seen on TestFlight).
+  const closeAndSay = (message: Message) => {
+    onClose();
+    toast.show(message);
+  };
 
   const subscribe = async () => {
     setBusy('subscribe');
     const result = await onSubscribe(() => setChecking(true)).catch(() => 'failed' as const);
     setChecking(false);
     setBusy(null);
-    // Cancelled in Apple's sheet: nothing to say.
-    if (result === 'subscribed') {
-      toast.show({ text: p.subscribed });
-      setDone(true);
-    } else if (result === 'failed') toast.show({ text: p.failed, tone: 'warn' });
-    else if (result === 'noPurchase') toast.show({ text: p.noPurchase, tone: 'warn' });
-    else if (result === 'unverified') toast.show({ text: p.unverified, tone: 'warn' });
-    else if (result === 'otherAccount') toast.show({ text: p.otherAccount, tone: 'warn' });
+    // Cancelled in Apple's sheet: nothing to say, and the paywall stays.
+    if (result !== 'cancelled') closeAndSay(BUY_MESSAGES[result]);
   };
 
   const restore = async () => {
@@ -60,8 +63,7 @@ export function Paywall({ canBuy, price, onSubscribe, onRestore, appStoreUrl, op
     const result = await onRestore(() => setChecking(true)).catch(() => 'none' as const);
     setChecking(false);
     setBusy(null);
-    toast.show(restoreMessage(result));
-    if (result === 'found') setDone(true);
+    closeAndSay(restoreMessage(result));
   };
 
   return (

@@ -69,8 +69,9 @@ describe('Paywall', () => {
     expect(screen.getByText("The purchase didn't go through. You haven't been charged.")).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
     await flush();
-    expect(screen.getByText("Your purchase went through, but we couldn't confirm it yet. Tap Restore purchases in a minute.")).toBeTruthy();
-    expect(props.onClose).not.toHaveBeenCalled();
+    expect(screen.getByText("Your purchase went through, but we couldn't confirm it yet. In a minute, tap Restore purchases in Menu › Plan.")).toBeTruthy();
+    // The paywall closes first, so the message isn't hidden under it; a cancel leaves it open.
+    expect(props.onClose).toHaveBeenCalledTimes(2);
   });
 
   it("waits while our server checks the purchase, never over Apple's sheet", async () => {
@@ -108,10 +109,11 @@ describe('Paywall', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
     await flush();
     expect(screen.getByText('This Apple Account already pays for another Cocon. Sign in to that Cocon, or subscribe with a different Apple Account.')).toBeTruthy();
-    expect(props.onClose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
     await flush();
-    expect(props.onClose).toHaveBeenCalled();
+    expect(screen.getByText('Your subscription is back.')).toBeTruthy();
+    // Each answer closes the paywall first, so it isn't hidden under it.
+    expect(props.onClose).toHaveBeenCalledTimes(3);
   });
 
   it('waits for the price before Subscribe can be pressed', () => {
