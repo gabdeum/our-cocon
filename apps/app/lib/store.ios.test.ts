@@ -6,13 +6,14 @@ const iap = vi.hoisted(() => ({
   updated: null as ((p: unknown) => void) | null,
   requestPurchase: vi.fn(),
   finishTransaction: vi.fn(async () => undefined),
+  getAvailablePurchases: vi.fn(async (): Promise<unknown[]> => []),
 }));
 
 vi.mock('expo-iap', () => ({
   ErrorCode: { UserCancelled: 'user-cancelled' },
   initConnection: vi.fn(async () => true),
   fetchProducts: vi.fn(async () => []),
-  getAvailablePurchases: vi.fn(async () => []),
+  getAvailablePurchases: iap.getAvailablePurchases,
   deepLinkToSubscriptions: vi.fn(async () => undefined),
   finishTransaction: iap.finishTransaction,
   requestPurchase: iap.requestPurchase,
@@ -62,6 +63,27 @@ describe('iPhone store', () => {
     await vi.advanceTimersByTimeAsync(5_000);
     expect(await result).toBe('noPurchase');
     expect(onChecking).not.toHaveBeenCalled();
+  });
+
+  it('when this Apple Account already holds the subscription, says whose it is without buying again', async () => {
+    iap.getAvailablePurchases.mockResolvedValueOnce([purchase]);
+    const theirs = { functions: { invoke: vi.fn(async () => ({ data: null, error: { context: { status: 403 } } })) } };
+    const onChecking = vi.fn();
+    expect(await createStore(theirs as never).buy('user-2', onChecking)).toBe('otherAccount');
+    expect(onChecking).toHaveBeenCalled();
+    expect(iap.requestPurchase).not.toHaveBeenCalled();
+
+    iap.getAvailablePurchases.mockResolvedValueOnce([purchase]);
+    expect(await createStore(client(true) as never).buy('user-1')).toBe('subscribed');
+    expect(iap.requestPurchase).not.toHaveBeenCalled();
+  });
+
+  it('a held purchase that no longer unlocks anything: buys as usual', async () => {
+    iap.getAvailablePurchases.mockResolvedValueOnce([purchase]);
+    iap.requestPurchase.mockResolvedValue(purchase);
+    const c = { functions: { invoke: vi.fn().mockResolvedValueOnce({ data: { active: false }, error: null }).mockResolvedValue({ data: { active: true }, error: null }) } };
+    expect(await createStore(c as never).buy('user-1')).toBe('subscribed');
+    expect(iap.requestPurchase).toHaveBeenCalled();
   });
 
   it('a cancelled sheet says nothing', async () => {
