@@ -51,6 +51,9 @@ const fieldOf: Record<IngredientWarning, IngredientEditField> = {
 
 export interface VariantsSectionProps {
   variants: VariantDraft[];
+  /** The base recipe's name among the versions, as typed; empty reads "Classic". */
+  baseName: string;
+  onBaseNameChange: (name: string) => void;
   warnings: VariantWarnings;
   /** The recipe's ingredient rows and steps as they are in the form now (what changes point at). */
   ingredients: IngredientDraft[];
@@ -182,6 +185,11 @@ export function VariantsSection(p: VariantsSectionProps) {
       <Text size={14} weight="600" color="ink-muted">
         {v.lead}
       </Text>
+
+      {/* The base recipe is a version too, once there are versions to pick from. */}
+      {p.variants.some((d) => d.kind === 'version') ? (
+        <TextField label={v.baseName} value={p.baseName} maxLength={40} placeholder={v.baseNamePlaceholder} hint={v.baseNameHint} onChangeText={p.onBaseNameChange} />
+      ) : null}
 
       {p.variants.map((d) => {
         const warned = p.warnings[d.key];

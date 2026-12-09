@@ -130,6 +130,32 @@ describe('rows of one ingredient', () => {
   });
 });
 
+describe('a swap for several of one catalog entry', () => {
+  it('lists each by its name: the catalog files rye and spelt flour under whole wheat flour', () => {
+    const flours: RecipeVariant = {
+      id: 'c0c03000-0000-4000-8000-0000000000aa',
+      position: 2,
+      name: 'Rye and spelt',
+      kind: 'version',
+      changes: [
+        {
+          type: 'swap_ingredient',
+          ingredient_id: quicheIds.pastry,
+          with: [
+            { id: 'c0c04000-0000-4000-8000-0000000000a1', name: 'Rye flour', catalog_key: 'whole_wheat_flour', quantity: 120, unit: 'g' },
+            { id: 'c0c04000-0000-4000-8000-0000000000a2', name: 'Spelt flour', catalog_key: 'whole_wheat_flour', quantity: 80, unit: 'g' },
+          ],
+        },
+      ],
+    };
+    const view = recipeView({ ...recipe, variants: [...quiche.variants, flours] }, 6, { version: flours.id, options: [] });
+    expect(view.ingredients.slice(0, 2).map((i) => [i.amount, i.name])).toEqual([
+      ['120 g', 'Rye flour'],
+      ['80 g', 'Spelt flour'],
+    ]);
+  });
+});
+
 describe('servings range (edge cases)', () => {
   it('is 1–16, or up to what a bigger recipe serves', () => {
     expect(servingsMax(6)).toBe(16);

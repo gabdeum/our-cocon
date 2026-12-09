@@ -35,6 +35,7 @@ const detail: RecipeDetail = {
   cuisine: 'french',
   best_months: [10, 11, 12, 1, 2, 3],
   photo_path: null,
+  base_name: null,
   created_by: gabriel.user_id,
   source: 'claude',
   deleted_at: null,
@@ -161,6 +162,12 @@ describe('US1: cook for more people', () => {
 });
 
 describe('US2: pick a version', () => {
+  it('spec 017: the base recipe’s pill reads its own name when the family gave one', async () => {
+    await setup({ recipe: { ...detail, base_name: 'With bacon' } });
+    expect(screen.getByRole('button', { name: 'With bacon' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Classic' })).toBeNull();
+  });
+
   it('Vegetarian replaces "Bacon lardons 200 g" with "Mushrooms 250 g" and a Variant tag', async () => {
     const { tracker } = await setup();
     expect(row('Bacon lardons')?.textContent).toContain('200 g');

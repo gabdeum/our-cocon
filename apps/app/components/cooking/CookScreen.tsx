@@ -318,7 +318,7 @@ function Cooking({
     return { time: step.timer ? clock(step.timer.seconds) : null, running: false };
   };
   // "Serves 6 · Classic" from 600; the version only when the recipe has some.
-  const versionName = recipe.variants.some((v) => v.kind === 'version') ? (recipe.variants.find((v) => v.id === choices.version)?.name ?? p.classic) : null;
+  const versionName = recipe.variants.some((v) => v.kind === 'version') ? (recipe.variants.find((v) => v.id === choices.version)?.name ?? recipe.base_name ?? p.classic) : null;
   // FR-004: a small square beside the step's title, only when it has a photo.
   const photoFor = (step: (typeof steps)[number], i: number) => {
     const uri = step.photoPath ? photoUrls[step.photoPath] : undefined;

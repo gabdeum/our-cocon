@@ -300,8 +300,9 @@ export async function moveToAisle(
       .from('family_ingredients')
       .upsert({ ...row, family_id: familyId }, { onConflict: item.catalog_key ? 'family_id,catalog_key' : 'family_id,name_norm' });
     if (error) return false;
+    // The correction holds for the whole catalog entry, so everything under it moves now too.
     const identity = groceryIdentity(item);
-    const ids = list.filter((i) => groceryIdentity(i) === identity).map((i) => i.id);
+    const ids = list.filter((i) => (item.catalog_key ? i.catalog_key === item.catalog_key : groceryIdentity(i) === identity)).map((i) => i.id);
     const moved = await client.from('grocery_items').update({ aisle }).in('id', ids.length > 0 ? ids : [item.id]);
     return !moved.error;
   } catch {

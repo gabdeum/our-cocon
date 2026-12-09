@@ -373,6 +373,7 @@ export const VARIANT_WRITING = [
   'Variants: a few changes to ingredients or steps, picked with one tap on the recipe page. A version is one at a time ("Vegetarian"); an option is on or off on top ("Extra cheese").',
   '- Save the ones the member gave ("or use chicken", an optional extra, a diet swap). Name ingredients as in the list, and steps by their number in for_editing.',
   '- An ingredient a variant adds goes by importance too: next_to says where (a swap keeps its place).',
+  '- Next to its versions, the recipe without one is called Classic. To name it otherwise ("Original", "With meat"), set the recipe’s base_name; null goes back to Classic.',
   '- Swapping one ingredient for one other updates the steps that name it. Swapping it for several, or removing it, doesn’t: change those steps too (change_step); the reply’s warnings name them.',
   '- Don’t add variants unasked. After saving, suggest ones that suit the recipe, and add them if the member agrees.',
 ].join('\n');

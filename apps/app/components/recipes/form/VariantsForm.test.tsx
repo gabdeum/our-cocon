@@ -77,8 +77,16 @@ function setup(over: Partial<Props> = {}, data = recipe()) {
     return Promise.resolve({ data: null, error: null });
   });
   const eq = vi.fn(() => Promise.resolve({ error: null }));
+  const updates: Record<string, unknown>[] = [];
   const client = {
-    from: vi.fn(() => ({ insert: vi.fn(() => Promise.resolve({ error: null })), update: vi.fn(() => ({ eq })), upsert: vi.fn(() => Promise.resolve({ error: null })) })),
+    from: vi.fn(() => ({
+      insert: vi.fn(() => Promise.resolve({ error: null })),
+      update: vi.fn((row: Record<string, unknown>) => {
+        updates.push(row);
+        return { eq };
+      }),
+      upsert: vi.fn(() => Promise.resolve({ error: null })),
+    })),
     rpc,
     storage: { from: vi.fn(() => ({ remove: vi.fn(), createSignedUrls: vi.fn(() => Promise.resolve({ data: [], error: null })) })) },
   } as unknown as Props['client'];
@@ -115,7 +123,7 @@ function setup(over: Partial<Props> = {}, data = recipe()) {
     </QueryClientProvider>
   );
   const view = render(ui());
-  return { tracker, rpc, onSaved, onClose, goTo: onSectionChange, removePhotos: (over.photos ?? photos).removePhotos as ReturnType<typeof vi.fn> };
+  return { tracker, rpc, updates, onSaved, onClose, goTo: onSectionChange, removePhotos: (over.photos ?? photos).removePhotos as ReturnType<typeof vi.fn> };
 }
 
 const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
@@ -156,6 +164,30 @@ describe('the section (OC-EditVariants › Layout)', () => {
     expect(swap.textContent).toBe('Replace ingredientShortcrust pastry → 200 g flour, 100 g cubed cold butter, 50 ml ice water');
     expect(card('Add step · before step 1. Tap to edit.').textContent).toContain('Make the dough · 30 min timer');
     for (const label of ['Swap ingredient', 'Add ingredient', 'Remove ingredient', 'Add a step', 'Change a step', 'Remove a step']) expect(screen.getByRole('button', { name: label })).toBeTruthy();
+  });
+});
+
+describe('the base recipe’s name', () => {
+  it('shows once a variant is a version; empty is Classic, a name is saved', { timeout: 20_000 }, async () => {
+    const options = quiche.variants.filter((x) => x.kind === 'option');
+    setup({}, recipe(options));
+    expect(screen.queryByLabelText('Base recipe name')).toBeNull();
+    cleanup();
+    const { updates, onSaved } = setup({}, recipe(quiche.variants));
+    const field = screen.getByLabelText('Base recipe name') as HTMLInputElement;
+    expect(field.value).toBe('');
+    expect(field.placeholder).toBe('Classic');
+    type(field, '  With bacon ');
+    await save();
+    expect(updates.at(-1)).toMatchObject({ base_name: 'With bacon' });
+    expect(onSaved).toHaveBeenCalled();
+  });
+
+  it('cleared, it goes back to Classic', { timeout: 20_000 }, async () => {
+    const { updates } = setup({}, { ...recipe(quiche.variants), base_name: 'With bacon' });
+    type(screen.getByLabelText('Base recipe name'), '');
+    await save();
+    expect(updates.at(-1)).toMatchObject({ base_name: null });
   });
 });
 

@@ -241,7 +241,7 @@ function LoadedRecipe({
         </Text>
         {versions.length > 0 ? (
           <PillRow>
-            <Choice label={p.classic} selected={current.version === null} onPress={() => pickVariants({ ...current, version: null })} />
+            <Choice label={recipe.base_name ?? p.classic} selected={current.version === null} onPress={() => pickVariants({ ...current, version: null })} />
             {versions.map((v) => (
               <Choice key={v.id} label={v.name} selected={current.version === v.id} onPress={() => pickVariants({ ...current, version: v.id })} />
             ))}

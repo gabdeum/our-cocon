@@ -326,6 +326,25 @@ describe.skipIf(!local)('recipe write tools against local Supabase', () => {
     expect(veg.data?.as_shown.steps[0].text).toBe('Fry 14 mushrooms (250 g).');
   });
 
+  it('names the base recipe among its versions: Classic until base_name says otherwise, and back with null', async () => {
+    const { data } = await call('create_recipe', {
+      name: 'Leek tart',
+      serves: 4,
+      ingredients: ['200 g lardons', '2 leeks'],
+      steps: ['Fry the lardons.', 'Add the leeks.'],
+      variants: [{ name: 'Vegetarian', kind: 'version', changes: [{ type: 'swap_ingredient', ingredient: 'lardons', with: ['250 g mushrooms'] }] }],
+    });
+    const id = data?.id;
+    expect((await call('get_recipe', { id })).data?.as_shown.version).toBe('Classic');
+    expect((await call('update_recipe', { id, base_name: 'With bacon' })).error).toBeNull();
+    const named = await call('get_recipe', { id, variants: ['With bacon'] });
+    expect(named.data?.for_editing.base_name).toBe('With bacon');
+    expect(named.data?.as_shown).toMatchObject({ version: 'With bacon', variants_applied: [] });
+    expect((await call('get_recipe', { id, variants: ['Vegetarian'] })).data?.as_shown.version).toBe('Vegetarian');
+    await call('update_recipe', { id, base_name: null });
+    expect((await call('get_recipe', { id })).data?.for_editing.base_name).toBeNull();
+  });
+
   it('bao: an ingredient in two parts is two bracketed rows, read as one ingredient', async () => {
     const { data, error } = await call('create_recipe', {
       name: 'Bao buns',

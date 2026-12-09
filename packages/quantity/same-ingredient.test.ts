@@ -23,6 +23,15 @@ describe('groupSameIngredient', () => {
     ];
     expect(groupSameIngredient(rows).map((g) => g.map((r) => r.id))).toEqual([['a', 'c'], ['b', 'd'], ['e']]);
   });
+
+  it('keeps apart different things the catalog files under one entry', () => {
+    const rows = [
+      row('a', 'Rye flour', 100, 'g', { catalog_key: 'whole_wheat_flour' }),
+      row('b', 'Spelt flour', 100, 'g', { catalog_key: 'whole_wheat_flour' }),
+      row('c', 'Rye flour (levain)', 50, 'g', { catalog_key: 'whole_wheat_flour' }),
+    ];
+    expect(groupSameIngredient(rows).map((g) => g.map((r) => r.id))).toEqual([['a', 'c'], ['b']]);
+  });
 });
 
 describe('sumIngredients', () => {

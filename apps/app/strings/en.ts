@@ -1300,6 +1300,10 @@ export const strings = {
       open: (name: string, count: string) => `${name || 'Unnamed variant'}, ${count}. Tap to edit.`,
       name: 'Variant name',
       namePlaceholder: 'Like Vegetarian',
+      /** Above the variants once one is a version: the base recipe's own name among them. */
+      baseName: 'Base recipe name',
+      baseNamePlaceholder: 'Classic',
+      baseNameHint: 'What the recipe is called next to its versions. Left empty, it’s Classic.',
       shownAs: 'Shown as',
       version: 'A version (pick one)',
       option: 'An option (on/off)',

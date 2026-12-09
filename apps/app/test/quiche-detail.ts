@@ -18,6 +18,7 @@ export const quicheDetail: RecipeDetail = {
   cuisine: 'french',
   best_months: [],
   photo_path: null,
+  base_name: null,
   created_by: gabriel.user_id,
   source: 'app',
   deleted_at: null,

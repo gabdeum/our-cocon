@@ -45,7 +45,7 @@ describe('sections (FR-001)', () => {
 
 describe('the form from a recipe', () => {
   it('starts a new recipe empty, serving 4', () => {
-    expect(empty).toEqual({ name: '', description: '', serves: '4', totalTime: '', prepTime: '', cuisine: null, source: '', bestMonths: [], photoPath: null, overrides: NO_RECIPE_OVERRIDES });
+    expect(empty).toEqual({ name: '', description: '', serves: '4', totalTime: '', prepTime: '', cuisine: null, source: '', bestMonths: [], photoPath: null, overrides: NO_RECIPE_OVERRIDES, baseName: '' });
   });
 
   it('shows a saved recipe as it reads, times included', () => {
@@ -60,6 +60,7 @@ describe('the form from a recipe', () => {
       bestMonths: [1, 2, 12],
       photoPath: '5f3e2d1c-0b9a-4876-9543-210fedcba987/0b1c2d3e-4f50-4617-8899-aabbccddeeff/9a8b7c6d-5e4f-4321-8fed-cba987654321.jpg',
       overrides: NO_RECIPE_OVERRIDES,
+      baseName: '',
     });
   });
 
@@ -76,6 +77,7 @@ describe('the form from a recipe', () => {
         source_text: 'Grandma',
         best_months: [1, 2, 12],
         photo_path: '5f3e2d1c-0b9a-4876-9543-210fedcba987/0b1c2d3e-4f50-4617-8899-aabbccddeeff/9a8b7c6d-5e4f-4321-8fed-cba987654321.jpg',
+        base_name: null,
       },
     });
   });
@@ -98,6 +100,7 @@ describe('Save (US1, FR-002, FR-003)', () => {
         source_text: null,
         best_months: [],
         photo_path: null,
+        base_name: null,
       },
     });
   });

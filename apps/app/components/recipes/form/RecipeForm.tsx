@@ -782,6 +782,8 @@ export function RecipeForm({
         {section === 'variants' ? (
           <VariantsSection
             variants={variants}
+            baseName={form.baseName}
+            onBaseNameChange={(baseName) => change({ baseName })}
             warnings={variantWarnings}
             ingredients={drafts}
             steps={steps}

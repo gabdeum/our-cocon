@@ -8,7 +8,7 @@ Source `screens/OC-Recipe.dc.html` (shared with the Steps tab; at 430 wide, in p
 3. Content sheet: title, description, chips "{time}" (`total_minutes`, hidden when empty), "{cuisine}" (hidden when Other), "Best {Mon} – {Mon}" (hidden if all year), then the sage Source chip with a book icon (spec 051 FR-015; as OC-Recipes › Source line, never "via").
    - Meta line under the chips: "Cooked {n} times · last by {member}, {relative}", or "Cooked once · {relative}"; none when it was never cooked. {relative} is "today", "yesterday", "{n} days ago", "{n} weeks ago", "{n} months ago" or "over a year ago".
    - While someone is cooking it, the in-progress card under the meta line (role status): a honey disc with a pot icon, "Cooking now · step {k} of {n}", "{member} started at {HH:mm} · {variant}, serves {n}" ("{member} started at {HH:mm} · Serves {n}" with no version; "{member} started yesterday · …" after a day), then Cancel · Done · Resume (44 tall).
-4. "Version": choice pills ("Classic" + each version variant); then a switch row per option variant: title (e.g. "Make my own dough"), hint describing its changes (e.g. "Adds 3 ingredients and 1 step").
+4. "Version": choice pills ("Classic", or the base recipe's own name when the form sets one, + each version variant); then a switch row per option variant: title (e.g. "Make my own dough"), hint describing its changes (e.g. "Adds 3 ingredients and 1 step").
 5. Servings card: "Servings", Stepper, "More options" square button (…). When open, the panel shows, in order:
    - Switch "I'm using a kitchen scale" with hint "Showing exact weights, like 100 g" / "Showing cups and spoons, like about ¾ cup"
    - Row "Scale by an ingredient ›"

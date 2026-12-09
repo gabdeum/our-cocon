@@ -1,12 +1,17 @@
-import { normaliseName } from '@cocon/schemas/ingredient-text';
+import { normaliseName, parseIngredientText } from '@cocon/schemas/ingredient-text';
 import type { Unit } from '@cocon/schemas/recipes';
 import { sumNeeds } from './packs';
 import type { IngredientFactsInput } from './types';
 import { convert, kindOf, toBase } from './units';
 
-/** What a grocery item is, for merging and "Move to…" (spec 020): its catalog entry, or its name. */
+/**
+ * What a grocery item is, for merging (spec 020): its catalog entry and the name it goes by, or its
+ * name alone. The catalog files some different things under one entry (rye and spelt flour under
+ * whole wheat flour), so the name keeps them apart; brackets, sizes, how it's prepared and plurals
+ * don't ("Onion (sauce)", "Large eggs" and "cold butter" are onion, eggs and butter).
+ */
 export function groceryIdentity(item: { catalog_key: string | null; name: string }): string {
-  return item.catalog_key ?? `custom:${normaliseName(item.name)}`;
+  return item.catalog_key ? `${item.catalog_key}:${parseIngredientText(item.name).core}` : `custom:${normaliseName(item.name)}`;
 }
 
 export interface GroceryAmount {
