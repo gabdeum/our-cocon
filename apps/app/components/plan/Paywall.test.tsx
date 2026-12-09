@@ -62,6 +62,26 @@ describe('Paywall', () => {
     expect(props.onClose).not.toHaveBeenCalled();
   });
 
+  it('covers the screen while the purchase or the restore runs, then goes', async () => {
+    let finish: (v: 'subscribed') => void = () => undefined;
+    const onSubscribe = vi.fn(() => new Promise<'subscribed'>((resolve) => (finish = resolve)));
+    setup({ onSubscribe });
+    expect(screen.queryByText('Setting up your subscription…')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
+    await flush();
+    expect(screen.getByRole('progressbar', { name: 'Setting up your subscription…' })).toBeTruthy();
+    expect(screen.getByText('This can take a few seconds. Keep the app open.')).toBeTruthy();
+    await act(async () => finish('subscribed'));
+    expect(screen.queryByText('Setting up your subscription…')).toBeNull();
+  });
+
+  it('says it is looking while Restore purchases runs', async () => {
+    setup({ onRestore: vi.fn(() => new Promise<boolean>(() => undefined)) });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore purchases' }));
+    await flush();
+    expect(screen.getByRole('progressbar', { name: 'Looking for your subscription…' })).toBeTruthy();
+  });
+
   it('US3: Restore purchases finds the subscription, or says there is none', async () => {
     const onRestore = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     const { props } = setup({ onRestore });

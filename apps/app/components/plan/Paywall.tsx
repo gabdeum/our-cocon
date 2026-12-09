@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { PRIVACY_URL, TERMS_URL } from '@cocon/schemas';
-import { Button, Card, Link, ListGroup, ListRow, PushedScreen, Text, type IconName } from '@cocon/ui';
+import { Button, Card, Link, ListGroup, ListRow, PushedScreen, Text, WaitingOverlay, type IconName } from '@cocon/ui';
 import type { BuyResult } from '../../lib/store';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
@@ -114,6 +114,8 @@ export function Paywall({ canBuy, price, onSubscribe, onRestore, appStoreUrl, op
           </View>
         </Card>
       )}
+      {/* Apple's sheet, then our server's check: 5–15 s in which leaving would lose the confirmation. */}
+      <WaitingOverlay visible={busy !== null} title={busy === 'restore' ? p.waitingRestore : p.waitingSubscribe} body={p.waitingBody} />
     </PushedScreen>
   );
 }

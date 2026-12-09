@@ -1969,6 +1969,9 @@ export const es: Strings = {
     failed: 'La compra no se completó. No se te ha cobrado nada.',
     unverified: 'Tu compra se hizo, pero aún no hemos podido confirmarla. Toca Restaurar compras dentro de un minuto.',
     nothingToRestore: 'No se encontró ninguna suscripción para esta cuenta de Apple.',
+    waitingSubscribe: 'Activando tu suscripción…',
+    waitingRestore: 'Buscando tu suscripción…',
+    waitingBody: 'Puede tardar unos segundos. Mantén la app abierta.',
   },
   planBanner: {
     endingMonth: (date: string) => `Tu mes gratis termina el ${date}. Suscríbete para seguir añadiendo cosas.`,

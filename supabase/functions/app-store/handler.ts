@@ -53,6 +53,16 @@ export interface Recorded {
   days_into_free_time: number;
   /** False for a sandbox purchase outside a review family by someone not an app admin: saved, unlocks nothing. */
   counts: boolean;
+  /** True when what Apple signed was older than the saved row (Apple's notification got there first): nothing changed, and `status`/`expires_at` say what is saved. */
+  stale?: boolean;
+  status?: Status;
+  expires_at?: string | null;
+}
+
+/** The state that stands after a write: the saved one when ours was older. */
+function standing(recorded: Recorded, state: { status: Status; expiresAt: number | null }): { status: Status; expiresAt: number | null } {
+  if (!recorded.stale || !recorded.status) return state;
+  return { status: recorded.status, expiresAt: recorded.expires_at ? Date.parse(recorded.expires_at) : null };
 }
 
 export interface Deps {
@@ -146,11 +156,12 @@ async function verify(request: Request, deps: Deps): Promise<Response> {
   }
   const recorded = await deps.record({ user, originalTransactionId: transaction.originalTransactionId, productId: transaction.productId, environment: transaction.environment, ...state });
   if (!recorded) return json(409, { message: 'no_family' });
-  const live = recorded.counts && (state.status === 'active' || state.status === 'grace') && state.expiresAt !== null && state.expiresAt > deps.now();
+  const now = standing(recorded, state);
+  const live = recorded.counts && (now.status === 'active' || now.status === 'grace') && now.expiresAt !== null && now.expiresAt > deps.now();
   if (recorded.new && live) {
     await deps.track(user, recorded.family_id, 'subscription_started', { days_into_free_time: recorded.days_into_free_time, environment: transaction.environment }).catch(() => undefined);
   }
-  return json(200, { status: state.status, active: live });
+  return json(200, { status: now.status, active: live });
 }
 
 async function notifications(request: Request, deps: Deps): Promise<Response> {
@@ -169,7 +180,7 @@ async function notifications(request: Request, deps: Deps): Promise<Response> {
   if (!change || !t || t.productId !== deps.productId) return json(200, { status: 'ignored' });
   const user = userOf(t.appAccountToken) ?? (await deps.subscriberOf(t.originalTransactionId));
   const recorded = await deps.record({ user, originalTransactionId: t.originalTransactionId, productId: t.productId, environment: t.environment, ...change, signedAt: n.signedDate ?? null });
-  if (recorded) {
+  if (recorded && !recorded.stale) {
     const ended = ENDED[change.status];
     if (ended && (n.type === 'EXPIRED' || n.type === 'GRACE_PERIOD_EXPIRED' || n.type === 'REFUND' || n.type === 'REVOKE')) {
       await deps.track(user, recorded.family_id, 'subscription_ended', { reason: ended }).catch(() => undefined);

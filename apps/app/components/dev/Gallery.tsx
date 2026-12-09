@@ -74,6 +74,7 @@ import {
   SheetFooter,
   StatTile,
   StatusBanner,
+  WaitingOverlay,
   StepCard,
   StepEditCard,
   StepFootnote,
@@ -210,6 +211,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
   const [displaySheet, setDisplaySheet] = useState(false);
   const [times, setTimes] = useState({ start: '18:00', end: '' });
   const [dialog, setDialog] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const [scopeDialog, setScopeDialog] = useState(false);
   const [calendarView, setCalendarView] = useState<(typeof calendarViews)[number]['key']>('month');
   const [calendarHidden, setCalendarHidden] = useState<string[]>(['e']);
@@ -724,6 +726,18 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <Presence label="Mia is shopping" />
           <AwakeChip label="Screen stays on" />
         </PillRow>
+      </Section>
+
+      <Section group="Display" title="WaitingOverlay (spec 095)">
+        <Button
+          label="Show for 3 seconds"
+          variant="soft"
+          onPress={() => {
+            setWaiting(true);
+            setTimeout(() => setWaiting(false), 3000);
+          }}
+        />
+        <WaitingOverlay visible={waiting} title="Setting up your subscription…" body="This can take a few seconds. Keep the app open." />
       </Section>
 
       <Section group="Inputs" title="Switch">
