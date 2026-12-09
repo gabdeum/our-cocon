@@ -88,7 +88,7 @@
 ## Warnings and errors
 - Purchase failed: "The purchase didn't go through. You haven't been charged."
 - Purchase cancelled in Apple's sheet: nothing shown.
-- Verification failed after a purchase: "Your purchase went through, but we couldn't confirm it yet. Tap Restore purchases in a minute." (the notification usually fixes it on its own).
+- Verification failed after a purchase: "Your purchase went through, but we couldn't confirm it yet. In a minute, tap Restore purchases in Menu › Plan." (the notification usually fixes it on its own).
 - Nothing to restore: "No subscription found for this Apple Account."
 - Assistant, read-only: "Your Cocon's free period has ended. Subscribe in the Our Cocon iPhone app to keep adding things."
 
@@ -110,3 +110,4 @@
 - 2026-12-09: From Gabriel's TestFlight testing: Subscribe could wait forever when StoreKit closed its sheet without sending a purchase event. The purchase now also comes from `requestPurchase`'s own answer, an empty answer waits 5 s for a late event and then counts as failed, and the server check times out after 30 s ("couldn't confirm"). The waiting screen goes up only once Apple's sheet has closed with a purchase, never over it.
 - 2026-12-09: An Apple Account holds one subscription, stamped with the Cocon account that bought it. When another Cocon account on the same Apple Account subscribes or restores, the server refuses it as not theirs (403 `not_yours`), and the app now says "This Apple Account already pays for another Cocon. Sign in to that Cocon, or subscribe with a different Apple Account." (was "No subscription found" / "couldn't confirm"). When Apple's sheet closes with no purchase and no error, the message says so and points to that likely cause.
 - 2026-12-09: From Gabriel's TestFlight testing: with an Apple Account that already held the subscription (bought from another Cocon account), Subscribe went quiet after a second (StoreKit answered as if cancelled). Subscribe now first checks what the Apple Account holds, as Restore purchases does: one live for this person's family → "You're subscribed"; one bought from another Cocon account → "This Apple Account already pays for another Cocon…"; otherwise it buys as before.
+- 2026-12-09: From Gabriel's TestFlight testing: on the iPhone the paywall is a full-screen layer, and its messages showed under it, hidden. Every outcome of Subscribe and Restore purchases (but a cancel) now closes the paywall first, then shows its message; the "couldn't confirm" message points to Menu › Plan for Restore purchases.

@@ -1967,7 +1967,7 @@ export const fr: Strings = {
     subscribed: 'Vous êtes abonnés. Merci !',
     restored: 'Votre abonnement est de retour.',
     failed: 'L’achat n’a pas abouti. Vous n’avez pas été débité.',
-    unverified: 'Votre achat est passé, mais nous n’avons pas encore pu le confirmer. Touchez Restaurer les achats dans une minute.',
+    unverified: 'Votre achat est passé, mais nous n’avons pas encore pu le confirmer. Dans une minute, touchez Restaurer les achats dans Menu › Formule.',
     nothingToRestore: 'Aucun abonnement trouvé pour ce compte Apple.',
     otherAccount: 'Ce compte Apple paie déjà pour un autre Cocon. Connectez-vous à ce Cocon, ou abonnez-vous avec un autre compte Apple.',
     noPurchase: 'Apple n’a pas terminé l’achat. Vous n’avez pas été débité. Si ce compte Apple paie déjà pour un autre Cocon, utilisez un autre compte Apple ou résiliez d’abord cet abonnement.',

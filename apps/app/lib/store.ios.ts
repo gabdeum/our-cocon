@@ -30,7 +30,7 @@ const jwsOf = (purchase: Purchase) => purchase.purchaseToken ?? null;
 const LATE_EVENT_MS = 5_000;
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** Past this, the check counts as failed ("Tap Restore purchases in a minute"), so nothing waits forever. */
+/** Past this, the check counts as failed ("couldn't confirm it yet"), so nothing waits forever. */
 const VERIFY_TIMEOUT_MS = 30_000;
 
 /** `app-store` /verify: 'active' when the subscription is live and saved for the family. */

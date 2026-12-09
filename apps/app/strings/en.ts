@@ -1981,7 +1981,7 @@ export const strings = {
     subscribed: "You're subscribed. Thank you!",
     restored: 'Your subscription is back.',
     failed: "The purchase didn't go through. You haven't been charged.",
-    unverified: "Your purchase went through, but we couldn't confirm it yet. Tap Restore purchases in a minute.",
+    unverified: "Your purchase went through, but we couldn't confirm it yet. In a minute, tap Restore purchases in Menu › Plan.",
     nothingToRestore: 'No subscription found for this Apple Account.',
     otherAccount: 'This Apple Account already pays for another Cocon. Sign in to that Cocon, or subscribe with a different Apple Account.',
     noPurchase: "Apple didn't finish the purchase. You haven't been charged. If this Apple Account already pays for another Cocon, use a different Apple Account or cancel that subscription first.",
