@@ -61,6 +61,9 @@ jobs:
       # Spec 090 FR-007: the website's [PLACEHOLDERS] show as warnings here; the Release fails on them.
       - name: Website placeholders
         run: pnpm --dir apps/site check --github
+      # Spec 094 FR-008: store and directory listings within limits, in step with the MCP tools.
+      - name: Listings
+        run: pnpm listings:check
       - name: Shell scripts
         run: shellcheck -x -P infra:infra/lib:infra/bin infra/*.sh infra/lib/*.sh infra/bin/* infra/web/*.sh infra/web/site/*.sh .claude/hooks/*.sh .github/scripts/*.sh
       - name: Workflows
