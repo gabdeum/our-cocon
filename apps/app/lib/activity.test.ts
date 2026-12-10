@@ -38,6 +38,8 @@ describe('describeEntry', () => {
       title: 'Alex added 6 items',
       sub: 'Groceries · via ChatGPT · 4 h ago',
       badge: { kind: 'ai', label: 'AI', color: 'rose' },
+      // Spec 096 FR-014: Home shows Alex's own circle for it.
+      person: { kind: 'person', initial: 'A', color: 'rose' },
       action: 'undo',
     });
   });
@@ -47,13 +49,14 @@ describe('describeEntry', () => {
       title: 'Gabriel ticked 4 items',
       sub: 'Groceries · 4 h ago',
       badge: { kind: 'person', initial: 'G', color: 'honey' },
+      person: { kind: 'person', initial: 'G', color: 'honey' },
       action: null,
     });
   });
 
   it('spec 060: a reminder an assistant deleted reads under Reminders, with Restore', () => {
     const removed = entry({ source: 'claude', kind: 'reminder_deleted', count: 1, reminder_id: '00000000-0000-4000-8000-000000000060', reminder_name: 'Water the plants', can_undo: false, can_restore: true });
-    expect(describeEntry(removed, members, now)).toMatchObject({ title: 'Alex deleted Water the plants', sub: 'Reminders · via Claude · 4 h ago', action: 'restore' });
+    expect(describeEntry(removed, members, now)).toMatchObject({ title: 'Alex deleted Water the plants', sub: 'To-dos · via Claude · 4 h ago', action: 'restore' });
   });
 
   it('items added from a recipe, and an event with when it is', () => {
@@ -65,7 +68,7 @@ describe('describeEntry', () => {
       event_name: 'Pediatrician',
       event_when: { starts_on: '2026-10-28', time_type: 'custom', slots: [], start_time: '10:00', end_time: '11:00' },
     });
-    expect(describeEntry(event, members, now)).toMatchObject({ title: 'Alex added Pediatrician', sub: 'Calendar · Wed, 10:00 · via Claude · 4 h ago' });
+    expect(describeEntry(event, members, now)).toMatchObject({ title: 'Alex added Pediatrician', sub: 'Plans · Wed, 10:00 · via Claude · 4 h ago' });
   });
 
   it('US2 (026): once undone, "Undone by Gabriel" and no Undo', () => {
@@ -102,15 +105,15 @@ describe('entryTitle', () => {
     [{ kind: 'groceries_removed', count: 1, names: ['Onion'] }, 'Eva removed Onion'],
     [{ kind: 'groceries_cleared', count: 4 }, 'Eva cleared 4 done items'],
     [{ kind: 'event_created', count: 2, event_name: 'Pediatrician' }, 'Eva added Pediatrician'],
-    [{ kind: 'event_created', count: 1, event_secret: true }, 'Eva added a private event'],
-    [{ kind: 'event_deleted', count: 1 }, 'Eva deleted an event'],
+    [{ kind: 'event_created', count: 1, event_secret: true }, 'Eva added a private plan'],
+    [{ kind: 'event_deleted', count: 1 }, 'Eva deleted a plan'],
     [{ kind: 'event_edited', count: 1, event_name: 'Baby music class' }, 'Eva edited Baby music class'],
     [{ kind: 'event_date_deleted', count: 1, event_name: 'Swim' }, 'Eva deleted one date of Swim'],
     [{ kind: 'reminder_created', count: 1, reminder_name: 'Water the plants' }, 'Eva added Water the plants'],
     [{ kind: 'reminder_edited', count: 1, reminder_name: 'Water the plants' }, 'Eva edited Water the plants'],
     [{ kind: 'reminder_completed', count: 2, reminder_name: 'Water the plants' }, 'Eva ticked off Water the plants'],
     [{ kind: 'reminder_snoozed', count: 1, reminder_name: 'Water the plants' }, 'Eva snoozed Water the plants'],
-    [{ kind: 'reminder_deleted', count: 1 }, 'Eva deleted a reminder'],
+    [{ kind: 'reminder_deleted', count: 1 }, 'Eva deleted a to-do'],
     [{ kind: 'reminder_restored', count: 1, reminder_name: 'Water the plants' }, 'Eva restored Water the plants'],
     [{ kind: 'reminder_reopened', count: 1, reminder_name: 'Water the plants' }, 'Eva reopened Water the plants'],
     [{ kind: 'other', count: 3 }, 'Eva made 3 changes'],

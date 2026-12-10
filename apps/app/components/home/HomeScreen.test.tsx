@@ -113,7 +113,7 @@ describe('Home v2', () => {
 
   it('FR-002: none of the old Home is left: no toggles, no "+", no count tiles', () => {
     setup({ events: [at('Surf lesson', '16:00')], activity: [entry(1)] });
-    expect(screen.queryByRole('button', { name: 'Add event' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add plan' })).toBeNull();
     expect(screen.queryByText('This week')).toBeNull();
     expect(screen.queryByText('AI only')).toBeNull();
     expect(screen.queryByText(/family recipes/)).toBeNull();

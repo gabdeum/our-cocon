@@ -53,7 +53,7 @@ async function setup(over: Partial<CalendarScreenProps> = {}, width = 820) {
   return { ...props, rerender: (p: Partial<CalendarScreenProps>) => view.rerender(<CalendarScreen {...props} {...p} />), unmount: view.unmount };
 }
 
-const chips = () => screen.getByRole('group', { name: 'Show events for' });
+const chips = () => screen.getByRole('group', { name: 'Show plans for' });
 const panel = (title: string) => screen.getByRole('region', { name: title });
 
 describe('header from 600 (spec 070 FR-002)', () => {
@@ -64,8 +64,8 @@ describe('header from 600 (spec 070 FR-002)', () => {
     expect(within(screen.getByRole('group', { name: 'Calendar view' })).getByRole('button', { name: 'Month' }).getAttribute('aria-pressed')).toBe('true');
     expect(within(chips()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Gabriel', 'Eva', 'Everyone', 'Others']);
     // One add button: the header's.
-    expect(screen.getAllByRole('button', { name: 'Add event' })).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
+    expect(screen.getAllByRole('button', { name: 'Add plan' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Add plan' }));
     expect(onAddEvent).toHaveBeenCalledWith('2026-10-27');
 
     fireEvent.click(within(screen.getByRole('group', { name: 'Calendar view' })).getByRole('button', { name: 'Week' }));
@@ -76,11 +76,11 @@ describe('header from 600 (spec 070 FR-002)', () => {
   it('titles Week and Day in full, and "+ New" adds on the week\'s first day or the day shown', async () => {
     const { onAddEvent, rerender } = await setup({ view: 'week', anchor: '2026-11-04' });
     expect(screen.getAllByRole('heading')[0]?.textContent).toBe('November 1 – 7');
-    fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add plan' }));
     expect(onAddEvent).toHaveBeenLastCalledWith('2026-11-01');
     rerender({ view: 'day', anchor: '2026-10-28' });
     expect(screen.getAllByRole('heading')[0]?.textContent).toBe('Wednesday, October 28');
-    fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add plan' }));
     expect(onAddEvent).toHaveBeenLastCalledWith('2026-10-28');
   });
 
@@ -139,14 +139,14 @@ describe('Month from 600 (spec 070 FR-003/FR-004)', () => {
     expect(screen.getAllByRole('heading')[0]?.textContent).toBe('October');
     expect(screen.getByRole('button', { name: /^October 1: / }).parentElement?.parentElement?.parentElement).toBe(grid);
     const day = panel('Wednesday, October 28');
-    expect(day.textContent).toContain('2 events');
+    expect(day.textContent).toContain('2 plans');
     expect(within(day).getAllByRole('link').map((r) => r.getAttribute('aria-label'))).toEqual(['Baby swim, Gabriel, 14:30', 'Yoga, Eva, Evening']);
     expect(screen.getByRole('button', { name: /^October 28: / }).getAttribute('aria-pressed')).toBe('true');
     expect(tracker.track).toHaveBeenCalledWith('calendar_day_selected', { view: 'month', source: 'grid' });
     expect(tracker.track).not.toHaveBeenCalledWith('calendar_day_sheet_opened', expect.anything());
     expect(onNavigate).not.toHaveBeenCalled();
 
-    fireEvent.click(within(day).getByRole('button', { name: 'Add event on Wednesday, October 28' }));
+    fireEvent.click(within(day).getByRole('button', { name: 'Add plan on Wednesday, October 28' }));
     expect(onAddEvent).toHaveBeenCalledWith('2026-10-28');
     expect(within(day).getByText('+ Add on Wed 28')).toBeTruthy();
     // FR-003: weekday names over the grid, which scrolls on into the next month like the phone's.
@@ -169,7 +169,7 @@ describe('Month from 600 (spec 070 FR-003/FR-004)', () => {
   it('FR-004: at 1180 the panel is beside the grid, and the first-visit hint waits for the phone', async () => {
     await setup({ monthHint: { show: true, onDismiss: vi.fn() } }, 1180);
     fireEvent.click(screen.getByRole('button', { name: /^October 29: / }));
-    expect(panel('Thursday, October 29').textContent).toContain('1 event');
+    expect(panel('Thursday, October 29').textContent).toContain('1 plan');
     expect(screen.queryByText('Got it')).toBeNull();
   });
 });
@@ -181,7 +181,7 @@ describe('event detail and add from 600 (spec 070 FR-008)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^October 28: / }));
     fireEvent.click(within(panel('Wednesday, October 28')).getByRole('link', { name: 'Baby swim, Gabriel, 14:30' }));
     expect(onOpenEvent).toHaveBeenCalledWith(events[0]?.id, '2026-10-28');
-    fireEvent.click(screen.getByRole('button', { name: 'Add event on Wednesday, October 28' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add plan on Wednesday, October 28' }));
     expect(onAddEvent).toHaveBeenCalledWith('2026-10-28');
   });
 });
@@ -212,7 +212,7 @@ describe('Day from 600 (spec 070 FR-006/FR-007)', () => {
   it('FR-007: at 1180 a mini month and the next three days open other days', async () => {
     const { onNavigate, tracker } = await setup({ view: 'day', anchor: '2026-10-27' }, 1180);
     expect(screen.getByRole('heading', { name: 'October' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'October 28, has events' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'October 28, has plans' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'October 30' }));
     expect(onNavigate).toHaveBeenLastCalledWith({ date: '2026-10-30' });
     expect(tracker.track).toHaveBeenLastCalledWith('calendar_day_selected', { view: 'day', source: 'mini_month' });
@@ -231,8 +231,8 @@ describe('phone (spec 070 FR-001)', () => {
   it('keeps the view and people buttons and the floating add button', async () => {
     await setup({}, 390);
     expect(screen.getByRole('button', { name: /^View: / })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Show events for:/ })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Add event' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^Show plans for:/ })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Add plan' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /^October 28: / }));
     expect(screen.getByRole('dialog')).toBeTruthy();
   });

@@ -56,7 +56,7 @@ describe('AI assistants', () => {
   it('lists Claude, ChatGPT and Gemini with their status, then permissions and phrases to try', async () => {
     setup();
     expect(screen.getByRole('heading', { name: 'AI assistants' })).toBeTruthy();
-    expect(screen.getByText('Let your AI save recipes, fill the grocery list and add events for you. Each person connects their own.')).toBeTruthy();
+    expect(screen.getByText('Let your AI save recipes, fill the grocery list and add plans for you. Each person connects their own.')).toBeTruthy();
     expect(screen.getByText('Connected · used 2 h ago')).toBeTruthy();
     expect(screen.getByText('Connected · used 1 h ago')).toBeTruthy();
     expect(screen.getByText('Not connected')).toBeTruthy();
@@ -70,8 +70,8 @@ describe('AI assistants', () => {
     expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual([
       'Create & edit recipes',
       'Change the grocery list',
-      'Add & change events',
-      'Add & change reminders',
+      'Add & change plans',
+      'Add & change to-dos',
       'Delete recipes',
     ]);
     expect(screen.getByText('Try saying')).toBeTruthy();
@@ -164,7 +164,7 @@ describe('AI assistants', () => {
 
   it('spec 044 FR-003: "Add & change events" turns off like the others', async () => {
     const { tracker, onSetPermission } = setup();
-    fireEvent.click(screen.getByRole('switch', { name: 'Add & change events' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Add & change plans' }));
     await flush();
     expect(onSetPermission).toHaveBeenCalledWith('events', false);
     expect(tracker.track).toHaveBeenCalledWith('ai_permission_changed', { permission: 'events', allowed: false });
@@ -172,7 +172,7 @@ describe('AI assistants', () => {
 
   it('spec 060 FR-002: "Add & change reminders" turns off like the others', async () => {
     const { tracker, onSetPermission } = setup();
-    fireEvent.click(screen.getByRole('switch', { name: 'Add & change reminders' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Add & change to-dos' }));
     await flush();
     expect(onSetPermission).toHaveBeenCalledWith('reminders', false);
     expect(tracker.track).toHaveBeenCalledWith('ai_permission_changed', { permission: 'reminders', allowed: false });

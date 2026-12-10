@@ -79,7 +79,7 @@ describe('layoutDayView', () => {
       ['Afternoon', '14:00–18:00', ['Baby swim class', 'Coffee with Sam'], null],
       ['Evening', '18:00–22:00', ['Movie night', 'Poker night'], null],
     ]);
-    expect(bands[1]?.addLabel).toBe('Add event in the morning, Sunday October 25');
+    expect(bands[1]?.addLabel).toBe('Add plan in the morning, Sunday October 25');
   });
 
   it('FR-003: the time line, who takes James, and Now while it’s happening', () => {
@@ -191,10 +191,10 @@ describe('layoutDaySheet', () => {
 
   it('titles the day and counts its events', () => {
     expect(sheet([]).title).toBe('Sunday, October 25');
-    expect(sheet([]).addLabel).toBe('Add event on Sunday, October 25');
+    expect(sheet([]).addLabel).toBe('Add plan on Sunday, October 25');
     // Spec 070: the panel's button from 600.
     expect(sheet([]).addOn).toBe('+ Add on Sun 25');
-    expect([sheet([]).count, sheet([ev({})]).count, sheet([ev({}), ev({})]).count]).toEqual(['Nothing planned', '1 event', '2 events']);
+    expect([sheet([]).count, sheet([ev({})]).count, sheet([ev({}), ev({})]).count]).toEqual(['Nothing planned', '1 plan', '2 plans']);
   });
 
   it('lists all-day and multi-day events first, then the rest by time, as the day view words them', () => {

@@ -122,7 +122,7 @@ describe('week grid (spec 038)', () => {
     const next = grid(events, '2026-11-01');
     expect(next.days.map((d) => d.num)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
     expect(next.bars.map((b) => [b.text, b.column, b.days, b.startsHere])).toEqual([['E Lyon trip (cont.)', 0, 2, false]]);
-    expect(next.columns[0]?.addLabel).toBe('Add event, Sunday November 1');
+    expect(next.columns[0]?.addLabel).toBe('Add plan, Sunday November 1');
   });
 
   it('C8: a week that starts on Monday', () => {

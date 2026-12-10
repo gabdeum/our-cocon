@@ -160,16 +160,16 @@ describe('ReminderDrawer', () => {
 
   it('confirms before deleting all future dates of a repeating reminder', async () => {
     const p = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete reminder' }));
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete all future reminders?' });
-    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Delete reminder' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete to-do' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete all future to-dos?' });
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Delete to-do' })));
     expect(p.onDelete).toHaveBeenCalledOnce();
     expect(p.onClose).toHaveBeenCalled();
   });
 
   it('deletes a one-off at once', async () => {
     const p = setup({ reminder: placedReminder({ title: 'Book the check-up' }), history: [] });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete reminder' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete to-do' })));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(p.onDelete).toHaveBeenCalledOnce();
   });

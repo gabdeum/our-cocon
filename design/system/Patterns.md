@@ -65,3 +65,13 @@ These are the layouts every Our Cocon screen is built from. Compose new screens 
 - **Loading:** skeleton blocks in `surface-soft` at the size of the real content, with no spinners on cards.
 - **Error:** a `warn` Toast with the plain-language cause, a round Try again and ✕ (spec 053); the list keeps its skeleton or what it had. Messages tied to one field stay under that field.
 - **Offline:** a `StatusBanner` in `warn-soft` at the top of the content: "You're offline. You can read, but changes need a connection."
+
+## Long text (spec 096 FR-016)
+
+The app is translated, and French runs about 20–30 % longer. Every text follows one of three rules, set with `Text`'s `fit` prop (never per screen):
+
+| `fit` | Does | Where |
+| --- | --- | --- |
+| `wrap` | onto more lines | greetings, sentences, empty-state lines, labels that can drop a line (a QuickButton's) |
+| `oneLine` | one line ending with "…" | card titles, row titles and details, multi-day lines (the detail cut before the name), "See all …", recipe chip / title / info, buttons side by side |
+| `fixed` | never shrinks or cuts | numbers, badges (`Tag`), "Now", Undo, icons, chevrons |

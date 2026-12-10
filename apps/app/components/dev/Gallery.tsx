@@ -73,6 +73,14 @@ import {
   SettingRow,
   SheetFooter,
   StatTile,
+  QuickButton,
+  HomeCard,
+  HomeCardEmpty,
+  HomeCardFooter,
+  MultiDayBlock,
+  HomeRecipeCard,
+  HomeCarousel,
+  HOME_CAROUSEL_CARD,
   StatusBanner,
   WaitingOverlay,
   StepCard,
@@ -628,6 +636,62 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <StatTile icon="groceries" value={7} label="to buy" tone="honey" onPress={noop} className="flex-1" />
           <StatTile icon="recipes" value={32} label="family recipes" tone="sage" onPress={noop} className="flex-1" />
         </View>
+      </Section>
+
+      <Section group="Home" title="Home v2 (spec 096): QuickButton, HomeCard, MultiDayBlock, rows, HomeRecipeCard">
+        <View className="flex-row gap-10">
+          <QuickButton icon="calendar" tone="honey" value={5} label="plans" onPress={noop} className="min-w-0 flex-1" />
+          <QuickButton icon="todo" tone="sage" value={4} label="to-dos" onPress={noop} className="min-w-0 flex-1" />
+          <QuickButton icon="groceries" tone="peach" value={0} label="to buy" onPress={noop} className="min-w-0 flex-1" />
+        </View>
+        <HomeCard title="Today’s plans" icon="calendar" tone="honey" footer={<HomeCardFooter label="See all 5 plans today" onPress={noop} />}>
+          <MultiDayBlock
+            onOpen={noop}
+            groups={[
+              { type: 'trip', label: 'Trips', items: [{ key: 't1', name: 'Biarritz trip', detail: ' · day 2 of 3 · Everyone', label: 'Biarritz trip · day 2 of 3 · Everyone' }] },
+              { type: 'birthday', label: 'Birthdays', items: [{ key: 'b1', name: 'Grandma’s birthday', detail: '', label: 'Grandma’s birthday' }] },
+              { type: 'other', label: 'Several days', items: [{ key: 'o1', name: 'School holidays', detail: ' · until Jan 4 · James', label: 'School holidays · until Jan 4 · James' }] },
+            ]}
+          />
+          <View role="list">
+            <EventListRow size="home" onPress={noop} event={{ key: 'e1', title: 'Baby swim class', sub: '10:30 · Gabriel takes James', tag: { label: 'Now', tone: 'honey' }, initials: 'J', colors: ['mint'], label: 'Baby swim class' }} />
+            <EventListRow size="home" onPress={noop} last event={{ key: 'e2', title: 'Lunch by the beach', sub: '13:00 · Everyone', tag: null, initials: 'All', colors: ['everyone'], label: 'Lunch by the beach' }} />
+          </View>
+        </HomeCard>
+        <HomeCard title="My to-dos" icon="todo" tone="sage" footer={<HomeCardFooter label="See all to-dos" onPress={noop} />}>
+          <ReminderRow size="home" title="Water the plants" detail="Was due Mon" late="2d late" onToggle={noop} toggleLabel="Mark done: Water the plants" onOpen={noop} openLabel="Open Water the plants" />
+          <ReminderRow size="home" title="Take the bins out" detail="20:00" onToggle={noop} toggleLabel="Mark done: Take the bins out" onOpen={noop} openLabel="Open Take the bins out" last />
+        </HomeCard>
+        <HomeCard title="Latest activity" icon="pulse" tone="stone" footer={<HomeCardFooter label="See all activity" onPress={noop} />}>
+          <ActivityRow compact badge={{ kind: 'person', initial: 'E', color: 'rose' }} title="Eva added Spa afternoon" sub="Plans · via ChatGPT · 1 h ago" action={{ label: 'Undo', accessibilityLabel: 'Undo Eva added Spa afternoon', onPress: noop }} last />
+        </HomeCard>
+        <HomeCard title="Nothing yet" icon="calendar" tone="honey" footer={<HomeCardFooter label="See all plans" onPress={noop} />}>
+          <HomeCardEmpty title="Nothing planned today." next="Next up: Yoga, Friday evening." />
+        </HomeCard>
+        <HomeRecipeCard state="latest" chip="Latest recipe" title="Leek & bacon quiche" info="Added by Eva · 1 day ago" openLabel="Open Leek & bacon quiche" onPress={noop} />
+        <HomeRecipeCard state="tonight" chip="Tonight" title="Pumpkin soup" info="Start at 18:45 · ready by 19:30" openLabel="Open Pumpkin soup" onPress={noop} />
+        <HomeCarousel label="2 recipes cooking">
+          {(['Leek & bacon quiche', 'Pumpkin soup'] as const).map((title, i) => (
+            <HomeRecipeCard
+              key={title}
+              state="cooking"
+              chip={`Cooking · step ${i ? 1 : 3}`}
+              title={title}
+              info={i ? 'Gabriel · started 5 min ago' : 'Timer: 12:40 left'}
+              infoIsTimer={!i}
+              openLabel={`Resume ${title}`}
+              onPress={noop}
+              width={HOME_CAROUSEL_CARD}
+              menu={{
+                label: `More options for ${title}`,
+                closeLabel: `Close options for ${title}`,
+                resume: { label: 'Resume', accessibilityLabel: `Resume ${title}`, onPress: noop },
+                done: { label: 'Done', accessibilityLabel: `Done cooking ${title}`, onPress: noop },
+                stop: { label: 'Stop', accessibilityLabel: `Stop cooking ${title}`, onPress: noop },
+              }}
+            />
+          ))}
+        </HomeCarousel>
       </Section>
 
       <Section group="Display" title="AppTile">

@@ -51,7 +51,7 @@ function setup(over: Partial<RemindersScreenProps> = {}) {
 describe('RemindersScreen', () => {
   it('lists the sections with their rows, icons and badges', async () => {
     const { view } = setup();
-    expect(screen.getByRole('heading', { name: 'Reminders' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'To-dos' })).toBeTruthy();
     const overdue = screen.getByRole('region', { name: 'Overdue' });
     expect(within(overdue).getByText('Water the plants')).toBeTruthy();
     expect(within(overdue).getByRole('img', { name: 'Repeats' })).toBeTruthy();
@@ -105,7 +105,7 @@ describe('RemindersScreen', () => {
     const { props } = setup({ sections: [] });
     expect(screen.getByText('Nothing to remember. Nice.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Snoozed' })).toBeNull();
-    const add = screen.getAllByRole('button', { name: 'New reminder' });
+    const add = screen.getAllByRole('button', { name: 'New to-do' });
     expect(add).toHaveLength(2);
     add.forEach((b) => fireEvent.click(b));
     expect(props.onAdd).toHaveBeenCalledTimes(2);

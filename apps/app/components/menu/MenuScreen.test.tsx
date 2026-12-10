@@ -34,13 +34,13 @@ describe('Menu (OC-Menu)', () => {
       'Recipes, 48 recipes',
       'Groceries, 7 to buy',
       'Timers, None running',
-      'Reminders, 2 to do',
+      'To-dos, 2 to do',
     ]);
     const rows = screen.getAllByRole('link').filter((l) => !apps.contains(l)).map((l) => l.textContent);
     expect(rows).toEqual([
       'FamilyGabriel, Eva, James · your account',
       'AI assistants2 connected',
-      'NotificationsTimers, event reminders',
+      'NotificationsTimers, plan reminders',
       'Language',
       'Plan',
       'CalendarYour view, times of day',
@@ -64,7 +64,7 @@ describe('Menu (OC-Menu)', () => {
     expect(go(/^Groceries, 7/)).toBe('/groceries');
     expect(go(/^Timers/)).toBe('/timers');
     expect(tracker.track).toHaveBeenLastCalledWith('menu_app_opened', { app: 'timers' });
-    expect(go(/^Reminders, 2 to do/)).toBe('/reminders');
+    expect(go(/^To-dos, 2 to do/)).toBe('/reminders');
     expect(tracker.track).toHaveBeenLastCalledWith('menu_app_opened', { app: 'reminders' });
     expect(go(/^Family/)).toBe('/settings/family');
     expect(tracker.track).toHaveBeenLastCalledWith('settings_row_opened', { row: 'family' });

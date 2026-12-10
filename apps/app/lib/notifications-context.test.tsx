@@ -141,7 +141,7 @@ describe('the ask (US1, FR-002)', () => {
     await flush();
     fireEvent.click(screen.getByText('Save event'));
     await flush();
-    expect(screen.getByRole('heading', { name: 'Get a heads-up before events' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Get a heads-up before plans' })).toBeTruthy();
     expect(screen.getByText('Turn on notifications so reminders reach your phone, even when Our Cocon is closed.')).toBeTruthy();
     expect(tracker.track).toHaveBeenCalledWith('notifications_ask_shown', { trigger: 'reminder' });
   });
@@ -152,7 +152,7 @@ describe('the ask (US1, FR-002)', () => {
     fireEvent.click(screen.getByText('Add reminder'));
     await flush();
     expect(screen.getByRole('heading', { name: 'Get reminded on time' })).toBeTruthy();
-    expect(screen.getByText('Turn on notifications so your reminders reach your phone at their time, even when Our Cocon is closed.')).toBeTruthy();
+    expect(screen.getByText('Turn on notifications so your to-dos reach your phone at their time, even when Our Cocon is closed.')).toBeTruthy();
     expect(tracker.track).toHaveBeenCalledWith('notifications_ask_shown', { trigger: 'todo' });
   });
 
@@ -164,7 +164,7 @@ describe('the ask (US1, FR-002)', () => {
     await flush();
     expect(sheet()).toBeNull();
     await act(async () => gone());
-    expect(screen.getByRole('heading', { name: 'Get a heads-up before events' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Get a heads-up before plans' })).toBeTruthy();
   });
 
   it('never once the iPhone said no, or yes', async () => {

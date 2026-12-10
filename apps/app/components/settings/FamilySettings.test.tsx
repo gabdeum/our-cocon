@@ -204,7 +204,7 @@ describe('Account (FR-006)', () => {
     const { tracker } = setup({ members: [gabriel, james] });
     fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
     expect(screen.getByText('Delete your account and your Cocon?')).toBeTruthy();
-    expect(screen.getByText("Your account and your whole Cocon, with all its recipes, plans, reminders and lists, are deleted. This can't be undone.")).toBeTruthy();
+    expect(screen.getByText("Your account and your whole Cocon, with all its recipes, plans, to-dos and lists, are deleted. This can't be undone.")).toBeTruthy();
     fireEvent.click(last(screen.getAllByRole('button', { name: 'Delete my account' })));
     await flush();
     expect(tracker.track).toHaveBeenCalledWith('account_deleted', { was_owner: true, family_deleted: true });
@@ -406,8 +406,8 @@ describe('members without the app (spec 033)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'James, Added by Gabriel, No account' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     await flush();
-    expect(screen.getByText("Move James's 4 upcoming events to Everyone?")).toBeTruthy();
-    expect(screen.getByText('Their past events stay on the calendar. Their name and color come off the family list.')).toBeTruthy();
+    expect(screen.getByText("Move James's 4 upcoming plans to Everyone?")).toBeTruthy();
+    expect(screen.getByText('Their past plans stay on the calendar. Their name and color come off the family list.')).toBeTruthy();
     fireEvent.click(last(screen.getAllByRole('button', { name: 'Remove' })));
     await flush();
     expect(api.removeManagedMember).toHaveBeenCalledWith('m-james');
@@ -419,7 +419,7 @@ describe('members without the app (spec 033)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'James, Added by Gabriel, No account' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     await flush();
-    expect(screen.getByText("Move James's 1 upcoming event to Everyone?")).toBeTruthy();
+    expect(screen.getByText("Move James's 1 upcoming plan to Everyone?")).toBeTruthy();
   });
 
   it("doesn't ask without the count, and says it couldn't", async () => {

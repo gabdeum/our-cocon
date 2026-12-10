@@ -131,7 +131,7 @@ describe('AppTabBar', () => {
       const rail = screen.getByRole('navigation', { name: 'Main' });
       expect(within(rail).getByRole('link', { name: 'Recipes' }).getAttribute('aria-current')).toBe('page');
       // The rail: every label, in the TabBar's order (SC-002), with Reminders and Timers before Menu.
-      expect(within(rail).getAllByRole('link').map((l) => l.textContent)).toEqual(['Home', 'Calendar', 'Recipes', 'Groceries', 'Reminders', 'Timers', 'Menu']);
+      expect(within(rail).getAllByRole('link').map((l) => l.textContent)).toEqual(['Home', 'Calendar', 'Recipes', 'Groceries', 'To-dos', 'Timers', 'Menu']);
 
       dims.width = 959;
       rerender(<Harness transport={t} />);
@@ -153,7 +153,7 @@ describe('AppTabBar', () => {
       const onOpenPage = vi.fn();
       dims.width = 1180;
       render(<Harness transport={t} onOpenPage={onOpenPage} />);
-      fireEvent.click(screen.getByRole('link', { name: 'Reminders' }));
+      fireEvent.click(screen.getByRole('link', { name: 'To-dos' }));
       expect(onOpenPage).toHaveBeenCalledExactlyOnceWith('reminders');
       expect(screen.getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
       fireEvent.click(screen.getByRole('link', { name: 'Timers' }));

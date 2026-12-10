@@ -78,7 +78,7 @@ describe('Event detail', () => {
     ];
     // The top bar: back, ✎ and ⋯; the page's own buttons are gone (spec 050 FR-006).
     expect(screen.getByRole('button', { name: 'Back to Calendar' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Edit event' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit plan' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'More actions' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Duplicate' })).toBeNull();
     // After the bar, which holds the title too (shown once it scrolls under).
@@ -184,7 +184,7 @@ describe('Event detail', () => {
 
   it('US2: deleting a repeating event Eva added asks which ones', async () => {
     const { onDelete, tracker, undo, onChanged } = setup();
-    menu('Delete event');
+    menu('Delete plan');
     const dialog = screen.getByRole('alertdialog', { name: 'Delete “Baby music class”?' });
     expect(dialog.textContent).toContain("Eva added this. Delete only this one, or this and all future ones? It's removed for the whole family.");
     expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['Only this one', 'This and all future ones', 'Keep it']);
@@ -192,7 +192,7 @@ describe('Event detail', () => {
     await flush();
     expect(onDelete).toHaveBeenCalledWith('future');
     expect(tracker.track).toHaveBeenCalledWith('event_deleted', { scope: 'future', own_event: false, undone: false });
-    expect(screen.getByRole('status').textContent).toContain('Event deleted');
+    expect(screen.getByRole('status').textContent).toContain('Plan deleted');
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await flush();
     expect(undo).toHaveBeenCalledOnce();
@@ -202,10 +202,10 @@ describe('Event detail', () => {
 
   it('"Only this one" deletes that date; "Keep it" deletes nothing', async () => {
     const { onDelete } = setup();
-    menu('Delete event');
+    menu('Delete plan');
     fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(onDelete).not.toHaveBeenCalled();
-    menu('Delete event');
+    menu('Delete plan');
     fireEvent.click(screen.getByRole('button', { name: 'Only this one' }));
     await flush();
     expect(onDelete).toHaveBeenCalledWith('this');
@@ -213,17 +213,17 @@ describe('Event detail', () => {
 
   it('a one-off event goes at once, with Undo in the toast and no Dialog', async () => {
     const { onDelete, tracker } = setup(babyMusic({ recurrence: null, starts_on: '2026-10-31', ends_on: '2026-10-31', creator_member_id: gabriel.id }));
-    menu('Delete event');
+    menu('Delete plan');
     expect(screen.queryByRole('alertdialog')).toBeNull();
     await flush();
     expect(onDelete).toHaveBeenCalledWith('all');
-    expect(screen.getByRole('status').textContent).toContain('Event deleted');
+    expect(screen.getByRole('status').textContent).toContain('Plan deleted');
     expect(tracker.track).toHaveBeenCalledWith('event_deleted', { scope: 'all', own_event: true, undone: false });
   });
 
   it('says so when Delete fails', async () => {
     setup(babyMusic(), { onDelete: vi.fn(async () => Promise.reject(new Error('offline'))) });
-    menu('Delete event');
+    menu('Delete plan');
     fireEvent.click(screen.getByRole('button', { name: 'Only this one' }));
     await flush();
     expect(screen.getByText("Couldn't delete. Check your connection and try again.")).toBeTruthy();
@@ -239,7 +239,7 @@ describe('Event detail', () => {
     cleanup();
     const failing = vi.fn(async () => Promise.reject(new Error('offline')));
     const { tracker } = setup(babyMusic(), { onDelete: vi.fn(async () => failing) });
-    menu('Delete event');
+    menu('Delete plan');
     fireEvent.click(screen.getByRole('button', { name: 'Only this one' }));
     await flush();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -266,19 +266,19 @@ describe('Event detail', () => {
   it('the ⋯ menu holds Duplicate, Share and Delete, in that order', () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Duplicate', 'Share a view-only link', 'Delete event']);
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Duplicate', 'Share a view-only link', 'Delete plan']);
   });
 
   it('Edit and Share go to their sheets; Share is not offered for a private event or one that is over', () => {
     const { onEdit, onShare } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit plan' }));
     menu('Share a view-only link');
     expect(onEdit).toHaveBeenCalledOnce();
     expect(onShare).toHaveBeenCalledOnce();
     cleanup();
     setup(babyMusic({ visibility: 'private', creator_member_id: gabriel.id }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Duplicate', 'Delete event']);
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Duplicate', 'Delete plan']);
     cleanup();
     setup(babyMusic(), { today: '2026-11-01' });
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
@@ -296,7 +296,7 @@ describe('Event detail', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Bottle' }));
     expect(noteChecklist.save).not.toHaveBeenCalled();
     expect(screen.getByRole('checkbox', { name: 'Bottle' }).getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Edit event' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Edit plan' }).getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByRole('button', { name: 'More actions' }).getAttribute('aria-disabled')).toBe('true');
   });
 });

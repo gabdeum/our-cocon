@@ -18,7 +18,7 @@ describe('TravelSheet', () => {
     for (const text of [
       'You’re on New York time',
       'Your phone moved to New York time, 6 hours behind Paris. Should your plans keep the times you entered?',
-      'For example, an event you added for 4:00 PM:',
+      'For example, a plan you added for 4:00 PM:',
       'Stays at 4:00 PM, New York time, for you. The rest of the family stays on Paris time.',
       'The family moves to New York time: everyone’s plans stay at 4:00 PM, New York time, and nobody else is asked.',
       'Happens at 4:00 PM Paris time, which is 10:00 AM in New York.',

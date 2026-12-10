@@ -27,7 +27,7 @@ describe('Paywall', () => {
   it("shows the benefits, the App Store's price for the whole family, and Apple's terms", async () => {
     const { props, view } = setup();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Keep your Cocon going');
-    for (const text of ['Everyone in your family, on every device', 'Family plans, reminders, recipes and groceries', 'Your AI assistants keep helping', '$2.99', 'per month for the whole family']) {
+    for (const text of ['Everyone in your family, on every device', 'Family plans, to-dos, recipes and groceries', 'Your AI assistants keep helping', '$2.99', 'per month for the whole family']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(screen.getByText(/Payment is charged to your Apple Account when you confirm/)).toBeTruthy();

@@ -47,3 +47,16 @@ Cooking ⋮ (36 × 44, cream) → card shows title + three equal buttons 44 px: 
 
 ## Long text
 See 096 FR-016 (wrap vs "…" per element).
+
+## Not drawn (written at build, spec 096)
+- **Quick button labels** are singular at 1: "1 plan", "1 to-do".
+- **Day sentence:** someone away on a trip with no place: "Big day: Eva is away." A birthday's person is its plan's one member ("Grandma’s birthday"), else the plan's title. "Busy" from 6 plans + to-dos. "Someone away" is a Travel plan over several days that isn't for Everyone.
+- **Birthdays** show without "{age} today": no birth year is stored yet (032-later).
+- **Recipe card:** "Added by {name} · 1 day ago" (the app's relative time); "Added 2 days ago" when who added it has left. On a phone that isn't running the timer: "{name} · started 5 min ago".
+- **Stop dialog:** title "Stop cooking {title}?", body "It won’t count as cooked.", buttons "Stop" and "Keep cooking". Done doesn't ask (it has the Undo toast).
+- **No recipes yet:** spec 028's "What's for dinner?" card stays in the recipe card's place.
+- **"Invite your family"** (a family of one) stays, last.
+- **Screen-reader names:** quick buttons "{n} {label}"; rows "{title}, {time} · {who}"; recipe card "Open {title}" / "Resume {title}"; ⋮ "More options for {title}", ✕ "Close options for {title}"; Done "Done cooking {title}", Stop "Stop cooking {title}".
+
+## Wide screens (from 600; spec 068's tiers)
+Date, greeting, day sentence and the quick buttons run across the top (from 960 the date, greeting and sentence sit in the pinned row beside the family, as before). Below, two columns (1.1 / 1): left Today's plans then My to-dos; right the cooking card(s) or the recipe card, Latest activity, then the invite card. Gaps 18 (14 from 960). The cooking carousel stays inside its column.

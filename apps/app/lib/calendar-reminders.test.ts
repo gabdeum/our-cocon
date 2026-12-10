@@ -100,7 +100,7 @@ describe('done today (spec 058)', () => {
     expect(placed.find((x) => x.item.title === 'Old date')?.item.locked).toBe(true);
     expect([...reminderCounts(placed)]).toEqual([[today, 1]]);
     expect(layoutDayView(today, [], dayCtx, placed).done.map((x) => x.title)).toEqual(['Old date', 'Water the plants', 'Pay the daycare']);
-    expect(layoutDaySheet(today, [], dayCtx, placed).count).toBe('1 reminder');
+    expect(layoutDaySheet(today, [], dayCtx, placed).count).toBe('1 to-do');
   });
 });
 
@@ -225,10 +225,10 @@ describe('Month, Week and the day sheet (spec 058)', () => {
       ['2026-11-18', 1],
     ]);
     const dayCtx = { today, now: '09:00', look: memberLook(members), slotTimes: DEFAULT_SLOT_TIMES, members };
-    expect(layoutDaySheet(today, [], dayCtx, placed).count).toBe('2 reminders');
+    expect(layoutDaySheet(today, [], dayCtx, placed).count).toBe('2 to-dos');
     const dinner = ev('00000000-0000-4000-8000-000000000009', 'Dinner', { start_time: '19:30', end_time: '21:00' });
     const sheet = layoutDaySheet(today, monthOccurrences([dinner], today, today, gabriel.id, new Set()), dayCtx, placed);
-    expect(sheet.count).toBe('1 event · 2 reminders');
+    expect(sheet.count).toBe('1 plan · 2 to-dos');
     expect(sheet.rows.map((r) => r.title)).toEqual(['Reminder', 'Take the bins out', 'Dinner']);
   });
 });

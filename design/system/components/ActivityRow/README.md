@@ -30,3 +30,7 @@ Reference: `design/screens/OC-Home.dc.html` › Latest activity (inline styles a
 - The badge is decorative (hidden from screen readers): the title names the person, the sub-line says "via {assistant}" for an AI change. The action's label names the change: "Undo: Eva added Pumpkin soup".
 - Not tappable as a whole: the action is its only control.
 - Why it isn't a ListRow with an Avatar: the AI badge is a rounded square with an olive ring, and the trailing link is an Undo, not a chevron. It replaces ActivityCard (one soft card per AI change), which Home and the list no longer use once the family's own changes are logged too.
+
+## Home v2 (spec 096)
+
+`compact`: Latest activity on Home. A 26 circle in the person's colour for every row, an assistant's change too (the sub-line says "via ChatGPT"); min 48, padding 2 0, gap 10; title 15/800 and sub-line 13/600 on one line each; Undo / Restore never shrinks.

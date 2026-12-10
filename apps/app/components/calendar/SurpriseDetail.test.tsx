@@ -56,7 +56,7 @@ describe('SurpriseDetail (OC-CalSurprise)', () => {
 
   it('offers nothing to change: no Edit, Duplicate, Share or Delete', () => {
     setup();
-    for (const name of ['Edit', 'Duplicate', 'Share a view-only link', 'Delete event']) expect(screen.queryByRole('button', { name })).toBeNull();
+    for (const name of ['Edit', 'Duplicate', 'Share a view-only link', 'Delete plan']) expect(screen.queryByRole('button', { name })).toBeNull();
     expect(screen.queryByText('Surprise')).toBeNull();
   });
 
