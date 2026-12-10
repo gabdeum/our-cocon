@@ -1,14 +1,15 @@
-// Spec 028 (OC-Home, CalCard): what's on today (US1), this week or nothing (US2), the latest
-// recipe (US3), the tiles (US4), and the edge cases: no recipes, a new family, Busy. Spec 068: the
-// two columns from 600.
+// Spec 096 (OC-HomeV2): the order (FR-001), the day sentence (FR-003), the quick buttons
+// (FR-004, SC-002 of the old H1), Today's plans (FR-005–FR-007, SC-002), the recipe and cooking
+// cards (FR-010–FR-013), Latest activity (FR-014), long text (FR-016, SC-004) and two columns from 600.
 import { View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ActivityEntry } from '@cocon/schemas';
 import type { HomeHero, StoredEvent } from '@cocon/data';
 import { ToastProvider } from '../../lib/toast';
+import { strings } from '../../strings';
 import { fakeTracker, gabriel, groceryItem, james, mia, storedEvent } from '../../test/fakes';
-import { HomeScreen, type HomeScreenProps } from './HomeScreen';
+import { HomeScreen, type HomeCook, type HomeScreenProps } from './HomeScreen';
 import { expectAccessible } from '../../test/axe';
 
 const dims = vi.hoisted(() => ({ width: 390, height: 844 }));
@@ -22,46 +23,28 @@ afterEach(() => {
 
 const eva = { ...mia, id: 'm-eva', display_name: 'Eva', color: 'rose' as const };
 const TODAY = '2026-10-25';
+const NOW = new Date('2026-10-25T12:30:00Z');
 const ev = (fields: Partial<StoredEvent>) => storedEvent({ starts_on: TODAY, ends_on: TODAY, ...fields });
-const on = (date: string, title: string, fields: Partial<StoredEvent> = {}) => ev({ title, starts_on: date, ends_on: date, ...fields });
-const quiche: HomeHero = {
-  id: 'r-quiche',
-  name: 'Leek & bacon quiche',
-  serves: 6,
-  total_minutes: 70,
-  photo_path: null,
-  ingredients: [
-    { name: 'Leeks', catalog_key: 'leek' },
-    { name: 'Onion', catalog_key: 'onion' },
-    { name: 'Bacon', catalog_key: 'bacon' },
-  ],
-};
+/** A plan with a set time, one hour long. */
+const at = (title: string, start: string, more: Partial<StoredEvent> = {}) =>
+  ev({ title, time_type: 'custom', slots: [], start_time: start, end_time: `${String(Number(start.slice(0, 2)) + 1).padStart(2, '0')}${start.slice(2)}`, ...more });
+const quiche: HomeHero = { id: 'r-quiche', name: 'Leek & bacon quiche', photo_path: null, created_by: eva.user_id, created_at: '2026-10-24T12:00:00Z' };
+const todosCard = <View role="region" aria-label="My to-dos" />;
 
 function setup(over: Partial<HomeScreenProps> = {}) {
-  const navigate = {
-    recipe: vi.fn(),
-    newRecipe: vi.fn(),
-    groceries: vi.fn(),
-    recipes: vi.fn(),
-    family: vi.fn(),
-    activity: vi.fn(),
-    event: vi.fn(),
-    agenda: vi.fn(),
-    calendar: vi.fn(),
-    addEvent: vi.fn(),
-  };
+  const navigate = { recipe: vi.fn(), newRecipe: vi.fn(), groceries: vi.fn(), family: vi.fn(), activity: vi.fn(), event: vi.fn(), agenda: vi.fn(), todos: vi.fn() };
   const props: HomeScreenProps = {
     me: gabriel,
     members: [gabriel, eva, james],
     today: TODAY,
     now: '12:30',
+    nowDate: NOW,
     events: [],
+    todos: todosCard,
+    todoCount: 0,
     hero: quiche,
     groceries: [groceryItem({ name: 'Leek', catalog_key: 'leek' })],
-    recipeCount: 32,
     activity: [],
-    activityShow: 'all' as const,
-    onActivityShow: vi.fn(),
     onUndo: vi.fn(),
     tracker: fakeTracker(),
     navigate,
@@ -70,365 +53,325 @@ function setup(over: Partial<HomeScreenProps> = {}) {
   render(<HomeScreen {...props} />, { wrapper: ToastProvider });
   return { ...props, navigate };
 }
-const card = () => within(screen.getByRole('region', { name: 'Family calendar' }));
+const after = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+const plansCard = (name: string | RegExp = 'Today’s plans') => within(screen.getByRole('region', { name }));
 
-describe('Home', () => {
-  it('FR-001, FR-007: brand row, the family, the date and greeting', () => {
-    const { navigate } = setup();
+const cook = (id: string, step: number): HomeCook['cook'] => ({
+  id,
+  recipe_id: `r-${id}`,
+  started_by: gabriel.user_id,
+  started_at: '2026-10-25T12:25:00Z',
+  last_active_at: '2026-10-25T12:28:00Z',
+  current_step: step,
+  variant_id: null,
+  servings: 6,
+  status: 'in_progress',
+});
+const quicheCook: HomeCook = { cook: cook('quiche', 2), name: 'Leek & bacon quiche', timer: '12:40' };
+const soupCook: HomeCook = { cook: cook('soup', 0), name: 'Pumpkin soup', timer: null };
+
+const entry = (n: number, source = 'app'): ActivityEntry => ({
+  key: `${n}1111111-1111-4111-8111-111111111111`,
+  actor_id: eva.user_id,
+  source,
+  kind: 'recipe_created',
+  created_at: `2026-10-25T1${n}:00:00Z`,
+  count: 1,
+  names: [],
+  recipe_id: null,
+  recipe_name: `Soup ${n}`,
+  from_recipe_name: null,
+  event_id: null,
+  event_name: null,
+  event_when: null,
+  event_secret: false,
+  reminder_id: null,
+  reminder_name: null,
+  undone_by: null,
+  undone_at: null,
+  undo_action: null,
+  can_undo: source !== 'app',
+  can_restore: false,
+});
+
+describe('Home v2', () => {
+  it('FR-001: header, date, greeting, day sentence, quick buttons, Today’s plans, My to-dos, the recipe card, Latest activity', () => {
+    const { navigate } = setup({ events: [at('Surf lesson', '16:00')], todoCount: 1, activity: [entry(1)] });
     expect(screen.getByText('Our Cocon')).toBeTruthy();
     expect(screen.getByText('Sunday, Oct 25')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Hi Gabriel' })).toBeTruthy();
+    const hi = screen.getByRole('heading', { name: 'Hi Gabriel' });
+    const sentence = screen.getByText('A calm day. First up: Surf lesson at 16:00.');
+    const glance = screen.getByRole('navigation', { name: 'Today at a glance' });
+    const plans = screen.getByRole('region', { name: 'Today’s plans' });
+    const todos = screen.getByRole('region', { name: 'My to-dos' });
+    const recipe = screen.getByText('Latest recipe');
+    const activity = screen.getByRole('region', { name: 'Latest activity' });
+    expect([after(hi, sentence), after(sentence, glance), after(glance, plans), after(plans, todos), after(todos, recipe), after(recipe, activity)]).toEqual([true, true, true, true, true, true]);
     fireEvent.click(screen.getByRole('link', { name: 'Family: Gabriel, Eva, James' }));
     expect(navigate.family).toHaveBeenCalled();
   });
 
-  it('Spec 057 FR-001: the Reminders card goes under the greeting, above the calendar card', () => {
-    setup({ reminders: <View role="region" aria-label="Reminders" /> });
-    const greeting = screen.getByRole('heading', { name: 'Hi Gabriel' });
-    const reminders = screen.getByRole('region', { name: 'Reminders' });
-    const calendar = screen.getByRole('region', { name: 'Family calendar' });
-    expect(greeting.compareDocumentPosition(reminders) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(reminders.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  it('FR-002: none of the old Home is left: no toggles, no "+", no count tiles', () => {
+    setup({ events: [at('Surf lesson', '16:00')], activity: [entry(1)] });
+    expect(screen.queryByRole('button', { name: 'Add event' })).toBeNull();
+    expect(screen.queryByText('This week')).toBeNull();
+    expect(screen.queryByText('AI only')).toBeNull();
+    expect(screen.queryByText(/family recipes/)).toBeNull();
   });
 
-  it('US1: today’s events under a Today · This week toggle, the birthday banner, "Now" and Open calendar', async () => {
-    const { navigate, tracker } = setup({
-      events: [
-        ev({ title: 'Movie night', slots: ['evening'], members: ['everyone'] }),
-        ev({ title: 'Brunch at Grandma’s', slots: ['lunch'], location: 'Grandma’s house', members: ['everyone'] }),
-        ev({ title: 'Baby swim class', slots: ['afternoon'], members: [james.id], responsible_member_id: gabriel.id }),
-        on('2026-10-27', 'Eva’s birthday', { category: 'birthday', time_type: 'all_day', slots: [], recurrence: { freq: 'yearly', ends: { type: 'never' } }, members: [eva.id] }),
-      ],
-    });
-    expect(card().getByRole('button', { name: 'Today' }).getAttribute('aria-pressed')).toBe('true');
-    expect(card().getByText('Eva’s birthday is on Tuesday')).toBeTruthy();
-    const rows = card()
-      .getAllByRole('link')
-      .map((l) => l.getAttribute('aria-label'))
-      .filter(Boolean);
-    expect(rows).toEqual(['Brunch at Grandma’s, Lunch · Grandma’s house, Now', 'Baby swim class, Afternoon · Gabriel takes James', 'Movie night, Evening']);
-    fireEvent.click(card().getByRole('link', { name: 'Brunch at Grandma’s, Lunch · Grandma’s house, Now' }));
-    expect(navigate.event).toHaveBeenCalledWith(expect.any(String), TODAY);
-    expect(tracker.track).toHaveBeenCalledWith('homepage_calendar_event_tapped', { section: 'today', card_state: 'today' });
-    fireEvent.click(card().getByText('Open calendar'));
-    expect(navigate.calendar).toHaveBeenCalled();
-    fireEvent.click(card().getByRole('button', { name: 'Add event' }));
-    expect(navigate.addEvent).toHaveBeenCalledWith(TODAY);
-    expect(tracker.track).toHaveBeenCalledWith('homepage_calendar_add_tapped', { card_state: 'today' });
-    // The toggle shows the week, and isn't remembered.
-    fireEvent.click(card().getByRole('button', { name: 'This week' }));
-    expect(tracker.track).toHaveBeenCalledWith('homepage_calendar_toggled', { to: 'week' });
-    expect(card().getByRole('button', { name: /^Today, October 25: \S/ })).toBeTruthy();
-    // Spec 030 SC-001.
-    await expectAccessible();
+  it('FR-003: a quiet day', () => {
+    setup();
+    expect(screen.getByText('Nothing planned today. Enjoy the quiet.')).toBeTruthy();
   });
 
-  it('US2.1: nothing today: "This week", the strip, five rows and See all', () => {
+  it('FR-004: the quick buttons count plans today (not multi-day ones), my to-dos and what’s left to buy, and open their screens', () => {
     const { navigate, tracker } = setup({
-      events: [
-        on('2026-10-26', 'Morning run', { time_type: 'custom', slots: [], start_time: '06:30', end_time: '07:00' }),
-        on('2026-10-27', 'Yoga', { slots: ['evening'], members: [eva.id] }),
-        on('2026-10-28', 'Pediatrician', { time_type: 'custom', slots: [], start_time: '10:00', end_time: '11:00', members: [james.id] }),
-        on('2026-10-29', 'Piano', { members: [james.id] }),
-        on('2026-10-30', 'Market', { members: ['everyone'] }),
-        on('2026-10-31', 'Football', { slots: ['afternoon'] }),
-        on('2026-10-31', 'Dinner out', { slots: ['evening'] }),
-      ],
+      events: [at('Surf lesson', '16:00'), at('Spa', '17:00'), ev({ title: 'School holidays', starts_on: '2026-10-20', ends_on: '2026-11-03', time_type: 'all_day', slots: [] })],
+      todoCount: 4,
+      groceries: [groceryItem({ id: 'a', name: 'Leek', catalog_key: 'leek' }), groceryItem({ id: 'c', name: 'Milk', catalog_key: 'milk' }), groceryItem({ id: 'd', name: 'Eggs', catalog_key: 'egg', checked: true })],
     });
-    expect(card().getByRole('heading', { name: 'This week' })).toBeTruthy();
-    expect(card().queryByRole('button', { name: 'Today' })).toBeNull();
-    expect(card().getByRole('link', { name: 'Tue, Yoga, Evening · Eva' })).toBeTruthy();
-    expect(card().queryByRole('link', { name: /Football/ })).toBeNull();
-    fireEvent.click(card().getByRole('button', { name: 'See all (2 more)' }));
+    fireEvent.click(screen.getByRole('link', { name: '2 plans' }));
     expect(navigate.agenda).toHaveBeenCalled();
-    fireEvent.click(card().getByRole('link', { name: 'Tue, Yoga, Evening · Eva' }));
-    expect(tracker.track).toHaveBeenCalledWith('homepage_calendar_event_tapped', { section: 'week', card_state: 'week' });
-    fireEvent.click(card().getByRole('button', { name: 'Add event' }));
-    // The next free day: today.
-    expect(navigate.addEvent).toHaveBeenCalledWith(TODAY);
+    expect(tracker.track).toHaveBeenCalledWith('home_quick_button_tapped', { target: 'plans', count: 2 });
+    fireEvent.click(screen.getByRole('link', { name: '4 to-dos' }));
+    expect(navigate.todos).toHaveBeenCalled();
+    expect(tracker.track).toHaveBeenCalledWith('home_quick_button_tapped', { target: 'todos', count: 4 });
+    fireEvent.click(screen.getByRole('link', { name: '2 to buy' }));
+    expect(navigate.groceries).toHaveBeenCalled();
+    expect(tracker.track).toHaveBeenCalledWith('home_quick_button_tapped', { target: 'groceries', count: 2 });
   });
 
-  it('US2.3: a strip day shows only that day; tapping it again or "Whole week" goes back', () => {
-    const { navigate, tracker } = setup({
+  it('FR-004: zero shows "0", and one reads "1 plan"', () => {
+    setup({ events: [at('Surf lesson', '16:00')], groceries: [] });
+    expect(screen.getByRole('link', { name: '1 plan' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '0 to-dos' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '0 to buy' })).toBeTruthy();
+  });
+});
+
+describe('Home v2 › Today’s plans (FR-005–FR-007)', () => {
+  it('top 3 by start, then "See all 4 plans today" to the agenda; a row opens its plan', () => {
+    const surf = at('Surf lesson', '16:00');
+    const { navigate, tracker } = setup({ events: [at('Dinner', '20:00'), surf, at('Swim', '10:00', { members: [james.id], responsible_member_id: gabriel.id }), at('Spa', '17:00')] });
+    const card = plansCard();
+    expect(card.getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual([
+      'Swim, 10:00 · Gabriel takes James',
+      'Surf lesson, 16:00 · Gabriel',
+      'Spa, 17:00 · Gabriel',
+      'See all 4 plans today',
+    ]);
+    fireEvent.click(card.getByRole('link', { name: 'Surf lesson, 16:00 · Gabriel' }));
+    expect(navigate.event).toHaveBeenCalledWith(surf.id, TODAY);
+    expect(tracker.track).toHaveBeenCalledWith('homepage_calendar_event_tapped', { section: 'today' });
+    fireEvent.click(card.getByRole('link', { name: 'See all 4 plans today' }));
+    expect(navigate.agenda).toHaveBeenCalled();
+    expect(tracker.track).toHaveBeenCalledWith('home_see_all_tapped', { card: 'plans', count: 4 });
+  });
+
+  it('the multi-day block: a trip line opens its plan; FR-007 empty with "Next up"', () => {
+    const lyon = ev({ title: 'Eva in Lyon', category: 'travel', starts_on: TODAY, ends_on: '2026-10-26', time_type: 'all_day', slots: [], members: [eva.id], location: 'Lyon' });
+    // FR-003: with nothing planned and nothing to do it would be a quiet day, so one to-do.
+    const { navigate } = setup({ events: [lyon, ev({ title: 'Yoga', starts_on: '2026-10-30', ends_on: '2026-10-30', slots: ['evening'] })], todoCount: 1 });
+    expect(screen.getByText('Big day: Eva is in Lyon.')).toBeTruthy();
+    const card = plansCard();
+    expect(card.getByText('Nothing planned today.')).toBeTruthy();
+    expect(card.getByText('Next up: Yoga, Friday evening.')).toBeTruthy();
+    expect(card.getByRole('img', { name: 'Trips' })).toBeTruthy();
+    fireEvent.click(card.getByRole('link', { name: 'Eva in Lyon · day 1 of 2 · Eva' }));
+    expect(navigate.event).toHaveBeenCalledWith(lyon.id, TODAY);
+    expect(card.getByRole('link', { name: 'See all plans' })).toBeTruthy();
+  });
+
+  it('SC-002: a surprise hidden from me shows only its cover; someone else’s private plan opens the Busy sheet', () => {
+    const { navigate } = setup({
       events: [
-        on('2026-10-26', 'Morning run', { time_type: 'custom', slots: [], start_time: '06:30', end_time: '07:00' }),
-        on('2026-10-28', 'Pediatrician', { time_type: 'custom', slots: [], start_time: '10:00', end_time: '11:00', members: [james.id] }),
+        at('Gabriel’s surprise party', '19:00', { members: ['everyone'], visibility: 'surprise', creator_member_id: eva.id, surprise: { hidden_from: [gabriel.id], cover_title: 'Dinner out', cover_note: null } }),
+        ev({ title: 'Therapist', slots: ['afternoon'], members: [eva.id], visibility: 'private', creator_member_id: eva.id }),
       ],
     });
-    const wed = () => card().getByRole('button', { name: 'October 28: Pediatrician' });
-    fireEvent.click(wed());
-    expect(wed().getAttribute('aria-pressed')).toBe('true');
-    expect(tracker.track).toHaveBeenCalledWith('homepage_calendar_day_picked', { day_offset: 3 });
-    expect(card().getByRole('heading', { name: 'Wednesday, Oct. 28' })).toBeTruthy();
-    expect(card().getByRole('link', { name: /^Pediatrician, James, 10:00/ })).toBeTruthy();
-    expect(card().queryByRole('link', { name: /Morning run/ })).toBeNull();
-    // "+" adds on the picked day.
-    fireEvent.click(card().getByRole('button', { name: 'Add event on Wednesday' }));
-    expect(navigate.addEvent).toHaveBeenCalledWith('2026-10-28');
-    // Tapping it again: the whole week.
-    fireEvent.click(wed());
-    expect(card().getByRole('link', { name: 'Mon, Morning run, 06:30 · Gabriel' })).toBeTruthy();
-    // An empty day, then "Whole week".
-    fireEvent.click(card().getByRole('button', { name: 'October 29: nothing planned' }));
-    expect(card().getByText('Nothing planned on Thursday.')).toBeTruthy();
-    fireEvent.click(card().getByRole('button', { name: 'Whole week' }));
-    expect(card().getByRole('link', { name: 'Mon, Morning run, 06:30 · Gabriel' })).toBeTruthy();
-  });
-
-  it('US2.2: nothing in the next 7 days asks to add one, with no footer', () => {
-    const { navigate, tracker } = setup();
-    expect(card().getByRole('heading', { name: 'Calendar' })).toBeTruthy();
-    expect(card().getByText('No events in the next 7 days. Add one?')).toBeTruthy();
-    expect(card().queryByText('Open calendar')).toBeNull();
-    fireEvent.click(card().getByRole('button', { name: '+ Add event' }));
-    expect(navigate.addEvent).toHaveBeenCalledWith(TODAY);
-    expect(tracker.track).toHaveBeenCalledWith('homepage_calendar_add_tapped', { card_state: 'empty' });
-  });
-
-  it('someone else’s private event reads "Busy" in their color and opens the Busy sheet', () => {
-    const { navigate } = setup({ events: [ev({ title: 'Therapy', visibility: 'private', creator_member_id: eva.id, members: [eva.id] })] });
-    expect(screen.queryByText('Therapy')).toBeNull();
-    fireEvent.click(card().getByRole('link', { name: 'Busy, Morning' }));
+    expect(screen.queryByText(/surprise party/)).toBeNull();
+    expect(plansCard().getByText('Dinner out')).toBeTruthy();
+    fireEvent.click(plansCard().getByText('Busy'));
     expect(navigate.event).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
+});
 
-  it('US3: the latest recipe with its time, servings and what’s left to buy; opens the recipe', () => {
+describe('Home v2 › the recipe card (FR-010–FR-013)', () => {
+  it('FR-011: Latest recipe, "Added by Eva · 1 day ago", opens the recipe', () => {
     const { navigate, tracker } = setup();
     expect(screen.getByText('Latest recipe')).toBeTruthy();
-    expect(screen.getByText('Leek & bacon quiche')).toBeTruthy();
-    expect(screen.getByText('1 h 10')).toBeTruthy();
-    expect(screen.getByText('Serves 6')).toBeTruthy();
-    expect(screen.getByText('2 to buy')).toBeTruthy();
-    fireEvent.click(screen.getByText('Leek & bacon quiche'));
+    expect(screen.getByText('Added by Eva · 1 day ago')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Open Leek & bacon quiche' }));
     expect(navigate.recipe).toHaveBeenCalledWith('r-quiche');
-    expect(tracker.track).toHaveBeenCalledWith('home_hero_opened', {});
-  });
-
-  it('US3: no time chip without a total time, no "to buy" when everything is on the list', () => {
-    setup({ hero: { ...quiche, total_minutes: null, ingredients: [{ name: 'Leeks', catalog_key: 'leek' }] } });
-    expect(screen.queryByText('1 h 10')).toBeNull();
-    expect(screen.queryByText(/^\d+ to buy$/)).toBeNull();
-  });
-
-  it('US4: the tiles count the list and the recipes, and open their tabs', () => {
-    const { navigate, tracker } = setup({
-      groceries: [groceryItem({ id: 'a', name: 'Leek', catalog_key: 'leek' }), groceryItem({ id: 'b', name: 'Leek', catalog_key: 'leek' }), groceryItem({ id: 'c', name: 'Milk', catalog_key: 'milk' }), groceryItem({ id: 'd', name: 'Eggs', catalog_key: 'egg', checked: true })],
-    });
-    // As Groceries counts them: one row per thing still to buy.
-    fireEvent.click(screen.getByRole('link', { name: '2 to buy' }));
-    expect(navigate.groceries).toHaveBeenCalled();
-    expect(tracker.track).toHaveBeenCalledWith('home_tile_tapped', { tile: 'groceries' });
-    fireEvent.click(screen.getByRole('link', { name: '32 family recipes' }));
-    expect(navigate.recipes).toHaveBeenCalled();
-    expect(tracker.track).toHaveBeenCalledWith('home_tile_tapped', { tile: 'recipes' });
+    expect(tracker.track).toHaveBeenCalledWith('home_recipe_card_tapped', { state: 'latest' });
   });
 
   it('no recipes yet: "What’s for dinner?" opens the form', () => {
-    const { navigate, tracker } = setup({ hero: null, recipeCount: 0 });
-    expect(screen.getByText("What's for dinner?")).toBeTruthy();
-    expect(screen.getByRole('link', { name: '0 family recipes' })).toBeTruthy();
+    const { navigate, tracker } = setup({ hero: null });
     fireEvent.click(screen.getByRole('button', { name: 'Add your first recipe' }));
     expect(navigate.newRecipe).toHaveBeenCalled();
     expect(tracker.track).toHaveBeenCalledWith('first_recipe_cta_tapped', {});
   });
 
-  it('a new family: Invite your family, and no activity card', () => {
-    const { navigate } = setup({ members: [gabriel], hero: null, groceries: [], recipeCount: 0 });
-    expect(screen.getByText('Invite your family')).toBeTruthy();
-    expect(screen.queryByText('See all')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Invite' }));
-    expect(navigate.family).toHaveBeenCalled();
-  });
-
-  it('offline: Add event is off', () => {
-    setup({ readOnly: true });
-    expect(card().getByRole('button', { name: 'Add event' }).getAttribute('aria-disabled')).toBe('true');
-  });
-});
-
-describe('Home › cooking now (spec 051 on 028)', () => {
-  const cook = (id: string, step: number, servings = 6) => ({
-    id,
-    recipe_id: `r-${id}`,
-    started_by: gabriel.user_id,
-    started_at: '2026-11-12T18:40:00Z',
-    last_active_at: '2026-11-12T18:50:00Z',
-    current_step: step,
-    variant_id: null,
-    servings,
-    status: 'in_progress' as const,
-  });
-  const quicheCook = { cook: cook('quiche', 2, 8), name: 'Leek & bacon quiche', stepCount: 6 };
-  const soupCook = { cook: cook('soup', 0), name: 'Pumpkin soup', stepCount: 4 };
-
-  it('replaces the latest recipe with what is cooking: "Cooking now: step 3/6", no chips', () => {
-    setup({ cooking: [quicheCook] });
-    expect(screen.getByText('Cooking now: step 3/6')).toBeTruthy();
-    expect(screen.queryByText('Latest recipe')).toBeNull();
-    expect(screen.queryByText('Serves 8')).toBeNull();
-    expect(screen.queryByText('1 h 10')).toBeNull();
-    expect(screen.queryByText('2 to buy')).toBeNull();
-    // One cook: no dots.
-    expect(screen.queryByRole('button', { name: 'Show Leek & bacon quiche' })).toBeNull();
-  });
-
-  it('tapping the card resumes; Cancel, Done and Resume name the recipe', () => {
+  it('FR-013: cooking sits under the quick buttons, hides Latest, shows the step and the timer; tap resumes', () => {
     const onCookResume = vi.fn();
-    const onCookDone = vi.fn();
-    const onCookCancel = vi.fn();
-    setup({ cooking: [quicheCook], onCookResume, onCookDone, onCookCancel });
-    fireEvent.click(screen.getByRole('link', { name: 'Resume Leek & bacon quiche, step 3 of 6' }));
+    const { tracker } = setup({ cooking: [quicheCook], onCookResume });
+    expect(screen.queryByText('Latest recipe')).toBeNull();
+    expect(screen.getByText('Cooking · step 3')).toBeTruthy();
+    expect(screen.getByText('Timer: 12:40 left')).toBeTruthy();
+    expect(after(screen.getByRole('navigation', { name: 'Today at a glance' }), screen.getByText('Cooking · step 3'))).toBe(true);
+    expect(after(screen.getByText('Cooking · step 3'), screen.getByRole('region', { name: 'Today’s plans' }))).toBe(true);
+    fireEvent.click(screen.getByRole('link', { name: 'Resume Leek & bacon quiche' }));
     expect(onCookResume).toHaveBeenCalledWith(quicheCook.cook);
-    fireEvent.click(screen.getByRole('button', { name: 'Resume Leek & bacon quiche, step 3 of 6' }));
-    expect(onCookResume).toHaveBeenCalledTimes(2);
+    expect(tracker.track).toHaveBeenCalledWith('home_recipe_card_tapped', { state: 'cooking' });
+  });
+
+  it('FR-013: ⋮ swaps in Resume · Done · Stop; Done ends it at once, Stop asks first; ✕ closes', () => {
+    const onCookDone = vi.fn();
+    const onCookStop = vi.fn();
+    const { tracker } = setup({ cooking: [quicheCook], onCookDone, onCookStop });
+    fireEvent.click(screen.getByRole('button', { name: 'More options for Leek & bacon quiche' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close options for Leek & bacon quiche' }));
+    expect(screen.queryByRole('button', { name: 'Done cooking Leek & bacon quiche' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More options for Leek & bacon quiche' }));
     fireEvent.click(screen.getByRole('button', { name: 'Done cooking Leek & bacon quiche' }));
     expect(onCookDone).toHaveBeenCalledWith(quicheCook.cook, 'Leek & bacon quiche');
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel cooking Leek & bacon quiche' }));
-    expect(onCookCancel).toHaveBeenCalledWith(quicheCook.cook);
+    expect(tracker.track).toHaveBeenCalledWith('home_cooking_action', { action: 'done' });
+    fireEvent.click(screen.getByRole('button', { name: 'More options for Leek & bacon quiche' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop cooking Leek & bacon quiche' }));
+    expect(onCookStop).not.toHaveBeenCalled();
+    expect(screen.getByText('Stop cooking Leek & bacon quiche?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(onCookStop).toHaveBeenCalledWith(quicheCook.cook);
+    expect(tracker.track).toHaveBeenCalledWith('home_cooking_action', { action: 'stop' });
   });
 
-  it('several cooks swipe side by side, with a dot for each', async () => {
+  it('FR-013: on another phone, who started it and when; two or more swipe side by side', async () => {
     setup({ cooking: [quicheCook, soupCook] });
     const region = screen.getByRole('region', { name: '2 recipes cooking' });
-    expect(within(region).getByText('Leek & bacon quiche')).toBeTruthy();
-    expect(within(region).getByText('Pumpkin soup')).toBeTruthy();
-    expect(within(region).getByRole('button', { name: 'Show Leek & bacon quiche' }).getAttribute('aria-current')).toBe('true');
-    fireEvent.click(within(region).getByRole('button', { name: 'Show Pumpkin soup' }));
-    expect(within(region).getByRole('button', { name: 'Show Pumpkin soup' }).getAttribute('aria-current')).toBe('true');
-    expect(within(region).getByRole('button', { name: 'Show Leek & bacon quiche' }).getAttribute('aria-current')).toBeNull();
+    expect(within(region).getByText('Gabriel · started 5 min ago')).toBeTruthy();
+    expect(within(region).getByText('Timer: 12:40 left')).toBeTruthy();
     await expectAccessible();
   });
 
-  it('offline: the card still resumes, the buttons are off', () => {
-    const onCookResume = vi.fn();
-    setup({ cooking: [quicheCook], onCookResume, readOnly: true });
+  it('offline: the card still resumes, the menu’s buttons are off', () => {
+    setup({ cooking: [quicheCook], readOnly: true });
+    fireEvent.click(screen.getByRole('button', { name: 'More options for Leek & bacon quiche' }));
     expect(screen.getByRole('button', { name: 'Done cooking Leek & bacon quiche' }).getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(screen.getByRole('link', { name: 'Resume Leek & bacon quiche, step 3 of 6' }));
-    expect(onCookResume).toHaveBeenCalled();
   });
 });
 
-describe('Home on larger screens (spec 068)', () => {
-  const entry = (n: number): ActivityEntry => ({
-    key: `${n}1111111-1111-4111-8111-111111111111`,
-    actor_id: gabriel.user_id,
-    source: 'app',
-    kind: 'recipe_created',
-    created_at: `2026-10-25T1${n}:00:00Z`,
-    count: 1,
-    names: [],
-    recipe_id: null,
-    recipe_name: `Soup ${n}`,
-    from_recipe_name: null,
-    event_id: null,
-    event_name: null,
-    event_when: null,
-    event_secret: false,
-    reminder_id: null,
-    reminder_name: null,
-    undone_by: null,
-    undone_at: null,
-    undo_action: null,
-    can_undo: false,
-    can_restore: false,
+describe('Home v2 › Latest activity (FR-014)', () => {
+  it('the last 3, an assistant’s change with the same circle and "via ChatGPT", Undo kept; See all activity', () => {
+    const { navigate, tracker } = setup({ activity: [entry(1, 'chatgpt'), entry(2), entry(3), entry(4)] });
+    const card = within(screen.getByRole('region', { name: 'Latest activity' }));
+    expect(card.getAllByText(/added Soup \d/)).toHaveLength(3);
+    expect(card.queryByText('AI')).toBeNull();
+    expect(card.getByText(/via ChatGPT/)).toBeTruthy();
+    expect(card.getByRole('button', { name: /Undo/ })).toBeTruthy();
+    fireEvent.click(card.getByRole('link', { name: 'See all activity' }));
+    expect(navigate.activity).toHaveBeenCalled();
+    expect(tracker.track).toHaveBeenCalledWith('home_see_all_tapped', { card: 'activity', count: 4 });
   });
-  const activity = [1, 2, 3, 4, 5].map(entry);
+
+  it('a new family: Invite your family, and no activity card', () => {
+    const { navigate } = setup({ members: [gabriel], hero: null, groceries: [] });
+    expect(screen.queryByRole('region', { name: 'Latest activity' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Invite' }));
+    expect(navigate.family).toHaveBeenCalled();
+  });
+});
+
+/** SC-004: every string of Home 40 % longer, as a long language would make them. */
+function stretchHome(): () => void {
+  const undo: (() => void)[] = [];
+  const pad = (s: string) => `${s}${'~'.repeat(Math.ceil(s.length * 0.4))}`;
+  const walk = (node: Record<string, unknown>) => {
+    for (const [key, value] of Object.entries(node)) {
+      if (typeof value === 'string') {
+        node[key] = pad(value);
+        undo.push(() => (node[key] = value));
+      } else if (typeof value === 'function') {
+        node[key] = (...args: unknown[]) => {
+          const out = (value as (...a: unknown[]) => unknown)(...args);
+          return typeof out === 'string' ? pad(out) : out;
+        };
+        undo.push(() => (node[key] = value));
+      } else if (value && typeof value === 'object' && !Array.isArray(value)) walk(value as Record<string, unknown>);
+    }
+  };
+  walk(strings.home as unknown as Record<string, unknown>);
+  walk(strings.activity as unknown as Record<string, unknown>);
+  return () => undo.reverse().forEach((f) => f());
+}
+
+describe('Home v2 › long text (FR-016, SC-004)', () => {
+  it('40 % longer: titles, rows, "See all" and the recipe card end with "…" on one line; the sentence and greeting wrap; numbers, badges and Undo never shrink', () => {
+    const restore = stretchHome();
+    try {
+      setup({
+        events: [at('A very long plan title that keeps going and going', '13:00', { members: ['everyone'] }), at('Swim', '12:15'), at('Spa', '17:00'), at('Dinner', '20:00')],
+        todoCount: 12,
+        cooking: [quicheCook],
+        activity: [entry(1, 'chatgpt')],
+      });
+      // React Native Web draws `numberOfLines={1}` as one line with an ellipsis (its nowrap class).
+      const oneLine = (el: HTMLElement) => el.className.includes('r-whiteSpace') && el.className.includes('r-textOverflow');
+      const fixed = (el: HTMLElement) => el.style.flexShrink === '0';
+      const card = plansCard(/^Today’s plans~+$/);
+      expect(oneLine(card.getByRole('heading', { name: /^Today’s plans~+$/ }))).toBe(true);
+      expect(oneLine(card.getByText('A very long plan title that keeps going and going'))).toBe(true);
+      expect(oneLine(card.getByText(/^See all 4 plans today~+$/))).toBe(true);
+      expect(oneLine(screen.getByText(/^Cooking · step 3~+$/))).toBe(true);
+      expect(oneLine(screen.getByText('Leek & bacon quiche'))).toBe(true);
+      expect(oneLine(screen.getByText(/^Timer: 12:40 left~+$/))).toBe(true);
+      expect(oneLine(screen.getByText(/^Busy day ahead/))).toBe(false);
+      expect(oneLine(screen.getByRole('heading', { name: /^Hi Gabriel~+$/ }))).toBe(false);
+      expect(fixed(screen.getByText('12'))).toBe(true);
+      expect(fixed(card.getByText(/^Now/).parentElement as HTMLElement)).toBe(true);
+      const undo = within(screen.getByRole('region', { name: /^Latest activity~+$/ })).getByRole('button', { name: /Undo/ });
+      expect(fixed(undo.parentElement as HTMLElement)).toBe(true);
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe('Home v2 on larger screens (spec 068, 096)', () => {
   const size = (width: number, height: number) => {
     dims.width = width;
     dims.height = height;
   };
   const items = (id: string) => Array.from(screen.getByTestId(id).children);
   const holds = (item: Element | undefined, node: HTMLElement) => item?.contains(node) ?? false;
-  const reminders = <View role="region" aria-label="Reminders" />;
 
-  it('FR-001: on the phone, one column in the same order, with 4 activity rows', () => {
-    setup({ activity, reminders });
+  it('on the phone, one column', () => {
+    setup();
     expect(screen.queryByTestId('home-left')).toBeNull();
-    expect(screen.getAllByText(/Soup \d/)).toHaveLength(4);
-    expect(screen.getByTestId('hero-photo').style.height).toBe('170px');
-    const after = (a: HTMLElement, b: HTMLElement) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
-    expect(after(screen.getByRole('region', { name: 'Reminders' }), screen.getByRole('region', { name: 'Family calendar' }))).toBeTruthy();
-    expect(after(screen.getByText('to buy'), screen.getByText('Latest recipe'))).toBeTruthy();
-    expect(after(screen.getByText('Latest recipe'), screen.getByText('Latest activity'))).toBeTruthy();
   });
 
-  it('FR-002, SC-001: at 820, reminders, calendar and the latest recipe on the left; the tiles, then 5 activity rows, on the right', () => {
+  it('at 820: the quick buttons across, then plans and to-dos on the left; the recipe card, activity and invite on the right', () => {
     size(820, 1180);
-    setup({ activity, reminders });
+    setup({ activity: [entry(1)], members: [gabriel] });
+    const glance = screen.getByRole('navigation', { name: 'Today at a glance' });
+    expect(screen.getByTestId('home-left').contains(glance)).toBe(false);
     const left = items('home-left');
-    expect(left).toHaveLength(3);
-    expect(holds(left[0], screen.getByRole('region', { name: 'Reminders' }))).toBe(true);
-    expect(holds(left[1], screen.getByRole('region', { name: 'Family calendar' }))).toBe(true);
-    expect(holds(left[2], screen.getByText('Latest recipe'))).toBe(true);
-    expect(screen.getByTestId('hero-photo').style.height).toBe('200px');
+    expect(holds(left[0], screen.getByRole('region', { name: 'Today’s plans' }))).toBe(true);
+    expect(holds(left[1], screen.getByRole('region', { name: 'My to-dos' }))).toBe(true);
     const right = items('home-right');
-    expect(holds(right[0], screen.getByText('to buy'))).toBe(true);
-    // Only the tiles sit above Latest activity.
-    expect(holds(right[1], screen.getByText('Latest activity'))).toBe(true);
-    expect(within(right[1] as HTMLElement).getAllByText(/Soup \d/)).toHaveLength(5);
-    // Below 960 the logo row stays, the greeting under it.
-    expect(screen.getByText('Our Cocon')).toBeTruthy();
-    expect(within(screen.getByTestId('tab-pinned')).queryByRole('heading', { name: 'Hi Gabriel' })).toBeNull();
+    expect(holds(right[0], screen.getByText('Latest recipe'))).toBe(true);
+    expect(holds(right[1], screen.getByRole('region', { name: 'Latest activity' }))).toBe(true);
+    expect(holds(right[2], screen.getByText('Invite your family'))).toBe(true);
   });
 
-  it('FR-003: at 1180, no logo row: the date and greeting sit left of the family, photo 160', async () => {
+  it('at 1180: the date, greeting and sentence sit in the pinned row, once', async () => {
     size(1180, 820);
-    setup({ activity });
-    expect(screen.queryByText('Our Cocon')).toBeNull();
+    setup();
     const pinned = within(screen.getByTestId('tab-pinned'));
-    expect(pinned.getByText('Sunday, Oct 25')).toBeTruthy();
     expect(pinned.getByRole('heading', { name: 'Hi Gabriel' })).toBeTruthy();
-    expect(pinned.getByRole('link', { name: 'Family: Gabriel, Eva, James' })).toBeTruthy();
-    expect(screen.getAllByRole('heading', { name: 'Hi Gabriel' })).toHaveLength(1);
-    expect(screen.getByTestId('hero-photo').style.height).toBe('160px');
-    expect(holds(items('home-right')[1], screen.getByText('Latest activity'))).toBe(true);
+    expect(pinned.getByText('Nothing planned today. Enjoy the quiet.')).toBeTruthy();
+    expect(screen.getAllByText('Nothing planned today. Enjoy the quiet.')).toHaveLength(1);
     await expectAccessible();
-  });
-
-  it.each([
-    [599, null, '170px', null],
-    [600, '18px', '200px', 'Our Cocon'],
-    [959, '18px', '200px', 'Our Cocon'],
-    [960, '14px', '160px', null],
-  ])('FR-002: at %i wide, columns 1.1 / 1 %s apart, photo %s', (width, gap, photo, brand) => {
-    size(width, 820);
-    setup({ activity });
-    expect(screen.getByTestId('hero-photo').style.height).toBe(photo);
-    if (width === 599) {
-      expect(screen.queryByTestId('home-left')).toBeNull();
-      expect(screen.getByText('Our Cocon')).toBeTruthy();
-      return;
-    }
-    const left = screen.getByTestId('home-left');
-    const right = screen.getByTestId('home-right');
-    expect(left.style.flexGrow).toBe('1.1');
-    expect(right.style.flexGrow).toBe('1');
-    expect([left.style.gap, right.style.gap, (left.parentElement as HTMLElement).style.gap]).toEqual([gap, gap, gap]);
-    expect(screen.queryByText('Our Cocon')?.textContent ?? null).toBe(brand);
-  });
-
-  it('FR-004: hidden cards leave no gap: no reminders, no recipes yet', () => {
-    size(820, 1180);
-    setup({ hero: null, recipeCount: 0 });
-    const left = items('home-left');
-    expect(left).toHaveLength(2);
-    expect(holds(left[0], screen.getByRole('region', { name: 'Family calendar' }))).toBe(true);
-    expect(holds(left[1], screen.getByText("What's for dinner?"))).toBe(true);
-    // No activity yet: the right column is just the tiles.
-    expect(items('home-right')).toHaveLength(1);
-  });
-
-  it('a cook in progress takes the latest recipe’s place in the left column', () => {
-    size(820, 1180);
-    setup({ cooking: [{ cook: { id: 'c', recipe_id: 'r-quiche', started_by: gabriel.user_id, started_at: '2026-10-25T10:00:00Z', last_active_at: '2026-10-25T10:10:00Z', current_step: 2, variant_id: null, servings: 6, status: 'in_progress' }, name: 'Leek & bacon quiche', stepCount: 6 }] });
-    expect(holds(items('home-left')[1], screen.getByText('Cooking now: step 3/6'))).toBe(true);
-    expect(screen.getByTestId('hero-photo').style.height).toBe('200px');
-  });
-
-  it('a new family’s invite card goes under the activity, on the right', () => {
-    size(820, 1180);
-    setup({ members: [gabriel], activity });
-    expect(holds(items('home-right')[2], screen.getByText('Invite your family'))).toBe(true);
   });
 });

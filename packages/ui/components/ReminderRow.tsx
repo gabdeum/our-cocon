@@ -8,8 +8,11 @@ export interface ReminderRowProps {
   title: string;
   /** "Was due yesterday", "15:00 · nudges hourly", "Done just now". */
   detail: string;
-  /** Who it's for: an initial ("G", "Ev", or "All" for Everyone), their colour, and their name for screen readers. */
-  member: { initial: string; color: AvatarColor; name: string };
+  /**
+   * Who it's for: an initial ("G", "Ev", or "All" for Everyone), their colour, and their name for
+   * screen readers. Left out on Home's "My to-dos" (spec 096 FR-008): they're all yours.
+   */
+  member?: { initial: string; color: AvatarColor; name: string };
   done?: boolean;
   /** The tick box (left out on a snoozed row). `toggleLabel`: "Mark done: {title}". */
   onToggle?: () => void;
@@ -28,8 +31,8 @@ export interface ReminderRowProps {
   disabled?: boolean;
   /** The last row: no divider under it. */
   last?: boolean;
-  /** `sm`: Home's Reminders card, min 50 and padding 2 0; `md`: the Reminders screen. */
-  size?: 'sm' | 'md';
+  /** `home`: Home's "My to-dos" (spec 096), min 48; `sm`: min 50 and padding 2 0; `md`: the Reminders screen. */
+  size?: 'home' | 'sm' | 'md';
 }
 
 /** ReminderRow README: the 28 px member dot, its initial 13/900 ("All" 10/900); half opacity when done. */
@@ -51,7 +54,7 @@ function MemberDot({ initial, color, name, done }: ReminderRowProps['member'] & 
 export function ReminderRow({ title, detail, member, done = false, onToggle, toggleLabel, late, snoozed, repeats, notes, onOpen, openLabel, disabled, last = false, size = 'md' }: ReminderRowProps) {
   const text = (
     <>
-      <Text size={16} weight="800" numberOfLines={1} strike={done} color={done ? 'ink-muted' : 'ink'}>
+      <Text size={16} weight="800" fit="oneLine" strike={done} color={done ? 'ink-muted' : 'ink'}>
         {title}
       </Text>
       <View className="min-w-0 flex-row items-center gap-[5px]">
@@ -65,7 +68,7 @@ export function ReminderRow({ title, detail, member, done = false, onToggle, tog
             <Icon name="note" size={14} color="inkMuted" />
           </View>
         ) : null}
-        <Text size={13} weight="700" color="ink-muted" numberOfLines={1} className="min-w-0 flex-shrink">
+        <Text size={13} weight="700" color="ink-muted" fit="oneLine">
           {detail}
         </Text>
       </View>
@@ -74,7 +77,7 @@ export function ReminderRow({ title, detail, member, done = false, onToggle, tog
   const badge =
     late && !done ? (
       <View className="ml-8 flex-none rounded-full bg-warn-soft px-8 py-[3px]">
-        <Text size={12} weight="900" color="warn">
+        <Text size={12} weight="900" color="warn" fit="fixed">
           {late}
         </Text>
       </View>
@@ -86,7 +89,7 @@ export function ReminderRow({ title, detail, member, done = false, onToggle, tog
       </View>
     ) : null;
   return (
-    <View className={cn(size === 'sm' ? 'min-h-[50px] py-2' : 'min-h-[58px] py-4', 'flex-row items-center', !last && 'border-b-[1.5px] border-line')}>
+    <View className={cn(size === 'home' ? 'min-h-[48px] py-2' : size === 'sm' ? 'min-h-[50px] py-2' : 'min-h-[58px] py-4', 'flex-row items-center', !last && 'border-b-[1.5px] border-line')}>
       {onToggle ? (
         <Pressable
           role="checkbox"
@@ -102,21 +105,21 @@ export function ReminderRow({ title, detail, member, done = false, onToggle, tog
           </View>
         </Pressable>
       ) : null}
-      <MemberDot {...member} done={done} />
+      {member ? <MemberDot {...member} done={done} /> : null}
       {onOpen ? (
         <Pressable
           role="button"
           aria-label={openLabel}
           aria-haspopup="dialog"
           onPress={onOpen}
-          className={cn('-mr-8 ml-10 min-h-control-md min-w-0 flex-1 flex-row items-center rounded-[8px] py-2 pr-8 active:bg-surface-soft', focusRing)}
+          className={cn('-mr-8 min-h-control-md min-w-0', member ? 'ml-10' : 'ml-6', ' flex-1 flex-row items-center rounded-[8px] py-2 pr-8 active:bg-surface-soft', focusRing)}
         >
           <View className="min-w-0 flex-1 gap-[1px]">{text}</View>
           {badge}
         </Pressable>
       ) : (
         <>
-          <View className="ml-10 min-w-0 flex-1 gap-[1px]">{text}</View>
+          <View className={cn('min-w-0 flex-1 gap-[1px]', member ? 'ml-10' : 'ml-6')}>{text}</View>
           {badge}
         </>
       )}

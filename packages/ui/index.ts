@@ -22,7 +22,7 @@ export {
   type SheetPresentation,
 } from './layout';
 
-export { DetailText, Text, type TextProps, type TextVariant, type TextColor, type Weight } from './components/Text';
+export { DetailText, Text, type TextProps, type TextVariant, type TextColor, type TextFit, type Weight } from './components/Text';
 export { InviteQr, type InviteQrProps } from './components/InviteQr';
 export { BrandMark, Icon, Logo, type BrandName, type IconName, type IconProps } from './components/Icon';
 export { AppFrame, TabScreen, PushedScreen, PhotoScreen, PublicScreen, FormScreen, SplitView, ColumnScreen, type PhotoScreenProps, type PublicScreenProps, type SplitViewProps } from './components/Layout';
@@ -51,6 +51,10 @@ export { CookSessionCard, type CookSessionCardProps } from './components/CookSes
 export { GroceryRecipeCard, RecipeItem, RecipeItemSkeleton, RecipeSummary, type GroceryRecipeCardProps, type RecipeItemProps, type RecipeSummaryProps } from './components/RecipeItem';
 export { LinkField, type LinkFieldProps } from './components/LinkField';
 export { StatTile, type StatTileProps } from './components/StatTile';
+export { HomeCard, HomeCardEmpty, HomeCardFooter, type HomeCardProps } from './components/HomeCard';
+export { QuickButton, type QuickButtonProps } from './components/QuickButton';
+export { MultiDayBlock, type MultiDayGroup, type MultiDayItem } from './components/MultiDayBlock';
+export { HOME_CAROUSEL_CARD, HomeCarousel, HomeRecipeCard, type HomeRecipeAction, type HomeRecipeCardProps, type HomeRecipeState } from './components/HomeRecipeCard';
 export { ActivityRow, LatestActivityCard, type ActivityRowProps, type LatestActivityCardProps } from './components/ActivityRow';
 export { Callout, type CalloutProps, type CalloutVariant } from './components/Callout';
 export { Avatar, AvatarStack, type AvatarColor, type MemberColor } from './components/Avatar';

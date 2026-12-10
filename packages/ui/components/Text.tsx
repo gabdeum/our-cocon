@@ -5,7 +5,14 @@ import { cn } from '../cn';
 export type TextVariant = keyof typeof theme.text;
 export type Weight = keyof typeof theme.font;
 /** Text colours allowed by Extending.md's pairing table (plus danger and ink-faint for their one use). */
-export type TextColor = 'ink' | 'ink-muted' | 'ink-soft' | 'ink-faint' | 'olive' | 'olive-deep' | 'warn' | 'on-olive' | 'on-ink' | 'peach-ink' | 'danger' | 'surface-page';
+export type TextColor = 'ink' | 'ink-muted' | 'ink-soft' | 'ink-faint' | 'olive' | 'olive-deep' | 'warn' | 'on-olive' | 'on-ink' | 'peach-ink' | 'danger' | 'surface-page' | 'honey' | 'danger-on-ink';
+/**
+ * Spec 096 FR-016, the long-text rules (French runs ~20–30 % longer than English):
+ * - `wrap`: onto more lines (greetings, sentences, empty states, labels that can drop a line);
+ * - `oneLine`: one line ending with "…" (titles, row lines, "See all…", buttons in a row);
+ * - `fixed`: never shrinks or cuts (numbers, badges, "Now", Undo).
+ */
+export type TextFit = 'wrap' | 'oneLine' | 'fixed';
 
 const colorClass: Record<TextColor, string> = {
   ink: 'text-ink',
@@ -21,7 +28,16 @@ const colorClass: Record<TextColor, string> = {
   danger: 'text-danger',
   // bundle.css uses it for text on the dark timer card.
   'surface-page': 'text-surface-page',
+  // Spec 096: on Home's dark cooking card, the running timer (on ink) and "Stop" (on ink-lift).
+  honey: 'text-honey',
+  'danger-on-ink': 'text-danger-on-ink',
 };
+
+const fits = {
+  wrap: { flexShrink: 1, minWidth: 0 },
+  oneLine: { flexShrink: 1, minWidth: 0 },
+  fixed: { flexShrink: 0 },
+} as const;
 
 export interface TextProps extends RNTextProps {
   /** A text style from tokens.json. */
@@ -35,6 +51,8 @@ export interface TextProps extends RNTextProps {
   align?: 'left' | 'center' | 'right';
   strike?: boolean;
   underline?: boolean;
+  /** How it copes with long text (spec 096 FR-016). */
+  fit?: TextFit;
   className?: string;
 }
 
@@ -61,6 +79,7 @@ export function Text({
   align,
   strike,
   underline,
+  fit,
   className,
   style,
   ...props
@@ -80,8 +99,10 @@ export function Text({
           textAlign: align,
           fontVariant: tabular ? ['tabular-nums'] : undefined,
         },
+        fit ? fits[fit] : undefined,
         style,
       ]}
+      {...(fit === 'oneLine' ? { numberOfLines: 1, ellipsizeMode: 'tail' as const } : null)}
       {...props}
     />
   );

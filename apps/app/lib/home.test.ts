@@ -1,30 +1,32 @@
-// Spec 028: what Home's calendar card shows (US1, US2, FR-002–FR-004), the greeting (FR-007)
-// and the hero's "N to buy" (US3).
+// Spec 096 (Home v2): the greeting (028 FR-007), Today's plans (FR-005–FR-007), the Plans count
+// (FR-004), the day sentence (FR-003, SC-001), the recipe card's state (FR-010–FR-013) and the
+// cooking card's timer.
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SLOT_TIMES } from '@cocon/calendar';
 import type { StoredEvent } from '@cocon/data';
-import { gabriel, groceryItem, james, mia, storedEvent } from '../test/fakes';
+import { gabriel, james, mia, storedEvent } from '../test/fakes';
 import { memberLook } from './calendar-month';
-import { cardWindow, firstName, greeting, homeDate, layoutCalendarCard, recipeToBuy, type CardContext } from './home';
+import { cardWindow, cookTimerFor, daySentence, firstName, greeting, homeDate, homeRecipeState, layoutTodaysPlans, plansCount, type PlansContext } from './home';
+import type { Timer } from './timers';
 
 const eva = { ...mia, id: 'm-eva', display_name: 'Eva', color: 'rose' as const };
 const members = [gabriel, eva, james];
 /** A Sunday. */
 const TODAY = '2026-10-25';
-const ctx: CardContext = { today: TODAY, now: '12:30', look: memberLook(members), slotTimes: DEFAULT_SLOT_TIMES, members, me: gabriel };
+const ctx: PlansContext = { today: TODAY, now: '12:30', look: memberLook(members), slotTimes: DEFAULT_SLOT_TIMES, members, me: gabriel };
 
 const ev = (fields: Partial<StoredEvent>) => storedEvent({ starts_on: TODAY, ends_on: TODAY, ...fields });
-
+const at = (title: string, start: string, end: string, more: Partial<StoredEvent> = {}) => ev({ title, time_type: 'custom', slots: [], start_time: start, end_time: end, ...more });
+const allDay = { time_type: 'all_day' as const, slots: [] };
 const birthday = (title: string, date: string, member = eva.id) =>
-  ev({ title, category: 'birthday', starts_on: date, ends_on: date, time_type: 'all_day', slots: [], recurrence: { freq: 'yearly', ends: { type: 'never' } }, members: [member] });
+  ev({ title, category: 'birthday', starts_on: date, ends_on: date, ...allDay, recurrence: { freq: 'yearly', ends: { type: 'never' } }, members: [member] });
+const trip = (title: string, from: string, to: string, more: Partial<StoredEvent> = {}) => ev({ title, category: 'travel', starts_on: from, ends_on: to, ...allDay, ...more });
 
-describe('greeting (FR-007)', () => {
+describe('greeting (spec 028 FR-007, kept by 096)', () => {
   it.each([
     ['04:59', 'Good evening Gabriel'],
     ['05:00', 'Good morning Gabriel'],
-    ['11:59', 'Good morning Gabriel'],
     ['12:00', 'Hi Gabriel'],
-    ['17:59', 'Hi Gabriel'],
     ['18:00', 'Good evening Gabriel'],
   ])('at %s says "%s"', (now, text) => expect(greeting(now, 'Gabriel')).toBe(text));
 
@@ -32,142 +34,120 @@ describe('greeting (FR-007)', () => {
     expect(firstName('Gabriel Demange')).toBe('Gabriel');
     expect(homeDate(TODAY)).toBe('Sunday, Oct 25');
   });
+
+  it('loads two weeks, for "Next up"', () => expect(cardWindow(TODAY)).toEqual({ from: TODAY, to: '2026-11-07' }));
 });
 
-describe('layoutCalendarCard', () => {
-  it('US1: today’s events in time order, "Now" on the current one, a birthday within 3 days in the banner', () => {
-    const events = [
-      ev({ title: 'Movie night', slots: ['evening'], members: ['everyone'] }),
-      ev({ title: 'Brunch at Grandma’s', slots: ['lunch'], location: 'Grandma’s house', members: ['everyone'] }),
-      ev({ title: 'Baby swim class', slots: ['afternoon'], members: [james.id], responsible_member_id: gabriel.id }),
-      birthday('Eva’s birthday', '2026-10-27'),
-    ];
-    const card = layoutCalendarCard(events, ctx);
-    expect(card.state).toBe('today');
-    expect(card.birthdays.map((b) => b.text)).toEqual(['Eva’s birthday is on Tuesday']);
-    expect(card.today.map((e) => [e.title, e.sub, e.tag?.label ?? null])).toEqual([
-      ['Brunch at Grandma’s', 'Lunch · Grandma’s house', 'Now'],
-      ['Baby swim class', 'Afternoon · Gabriel takes James', null],
-      ['Movie night', 'Evening', null],
+describe('layoutTodaysPlans (FR-005–FR-007)', () => {
+  it('FR-006: everyone’s plans today by start, "{time or slot} · {who}", the driver first, "Now" on the current one', () => {
+    const plans = layoutTodaysPlans(
+      [
+        at('Dinner by the port', '20:00', '22:00', { members: ['everyone'] }),
+        at('Baby swim class', '12:15', '13:00', { members: [james.id], responsible_member_id: gabriel.id }),
+        at('Surf lesson', '16:00', '17:30', { members: [gabriel.id] }),
+      ],
+      ctx,
+    );
+    expect(plans.rows.map((r) => [r.title, r.sub, r.tag?.label ?? null])).toEqual([
+      ['Baby swim class', '12:15 · Gabriel takes James', 'Now'],
+      ['Surf lesson', '16:00 · Gabriel', null],
+      ['Dinner by the port', '20:00 · Everyone', null],
     ]);
-    expect(card.addDate.today).toBe(TODAY);
+    expect(plansCount(plans)).toBe(3);
   });
 
-  it('FR-004: birthdays from 3 days ahead only, and say today or tomorrow', () => {
-    const card = layoutCalendarCard([ev({ title: 'Run' }), birthday('Eva’s birthday', TODAY), birthday('James’s birthday', '2026-10-26', james.id), birthday('Mum’s birthday', '2026-10-29')], ctx);
-    expect(card.birthdays.map((b) => b.text)).toEqual(['Eva’s birthday is today', 'James’s birthday is tomorrow']);
-    // In the banner, not the rows.
-    expect(card.today.map((e) => e.title)).toEqual(['Run']);
-  });
-
-  it('FR-003: reminders due today come first with a bell, only for whom they show', () => {
-    const events = [
-      ev({ title: 'Run', slots: ['early_morning'] }),
-      ev({ title: 'Dentist', slots: ['afternoon'], reminder: 'hour_before' }),
-      ev({ title: 'Pediatrician', starts_on: '2026-10-26', ends_on: '2026-10-26', time_type: 'custom', slots: [], start_time: '10:00', end_time: '11:00', reminder: 'day_before' }),
-      // Eva's alone: her reminder, not Gabriel's.
-      ev({ title: 'Yoga', slots: ['evening'], members: [eva.id], reminder: 'morning_of' }),
-    ];
-    const card = layoutCalendarCard(events, ctx);
-    expect(card.today.map((e) => [e.title, e.sub, e.bell ?? false])).toEqual([
-      ['Dentist', 'Afternoon', true],
-      ['Pediatrician', 'Tomorrow · 10:00', true],
-      ['Run', 'Early morning', false],
-      ['Yoga', 'Evening', false],
+  it('SC-002 (FR-005, busy variant): two trips, a birthday and school holidays make 3 lines with 4 items, trips first; none counts as a plan', () => {
+    const plans = layoutTodaysPlans(
+      [
+        trip('Biarritz trip', '2026-10-24', '2026-10-26', { members: ['everyone'] }),
+        trip('Eva in Lyon', TODAY, '2026-10-26', { members: [eva.id], location: 'Lyon' }),
+        birthday('Grandma’s birthday', TODAY, james.id),
+        ev({ title: 'School holidays', starts_on: '2026-10-20', ends_on: '2026-11-03', ...allDay, members: [james.id] }),
+        at('Lunch by the beach', '13:00', '14:00', { members: ['everyone'] }),
+      ],
+      ctx,
+    );
+    const lines = plans.multiDay.filter((g) => g.items.length > 0);
+    expect(lines.map((g) => [g.type, g.items.map((i) => i.name + i.detail)])).toEqual([
+      ['trip', ['Biarritz trip · day 2 of 3 · Everyone', 'Eva in Lyon · day 1 of 2 · Eva']],
+      ['birthday', ['Grandma’s birthday']],
+      ['other', ['School holidays · until Nov 3 · James']],
     ]);
-    expect(card.today[0]?.label).toBe('Reminder, Dentist, Afternoon');
+    expect(plans.rows.map((r) => r.title)).toEqual(['Lunch by the beach']);
+    expect(plansCount(plans)).toBe(1);
+    // For the day sentence: the birthday's person, and the trip someone (not everyone) is on.
+    expect(plans.birthdays).toEqual(['James’s birthday']);
+    expect(plans.away).toEqual({ who: 'Eva', place: 'Lyon' });
   });
 
-  it('US2.1: nothing today gives This week: a 7-day strip, five rows and how many more', () => {
-    const on = (date: string, title: string, fields: Partial<StoredEvent> = {}) => ev({ title, starts_on: date, ends_on: date, ...fields });
-    const events = [
-      on('2026-10-26', 'Morning run', { time_type: 'custom', slots: [], start_time: '06:30', end_time: '07:00' }),
-      birthday('Eva’s birthday', '2026-10-27'),
-      on('2026-10-27', 'Yoga', { slots: ['evening'], members: [eva.id] }),
-      ev({ title: 'Lyon trip', starts_on: '2026-10-28', ends_on: '2026-10-30', time_type: 'all_day', slots: [], members: [eva.id] }),
-      on('2026-10-28', 'Pediatrician', { time_type: 'custom', slots: [], start_time: '10:00', end_time: '11:00', members: [james.id] }),
-      on('2026-10-31', 'Market', { members: ['everyone'] }),
-      on('2026-10-31', 'Football', { slots: ['afternoon'] }),
-    ];
-    const card = layoutCalendarCard(events, ctx);
-    expect(card.state).toBe('week');
-    // Grouped by day, the day once; "title · when · person"; Lyon trip once, on its first day.
-    expect(card.week.map((g) => [g.day, g.events.map((e) => `${e.title} · ${e.detail}`)])).toEqual([
-      ['Mon', ['Morning run · 06:30 · Gabriel']],
-      ['Tue', ['Eva’s birthday · All day · Eva', 'Yoga · Evening · Eva']],
-      ['Wed', ['Lyon trip · Wed–Fri · Eva', 'Pediatrician · 10:00 · James']],
-    ]);
-    expect(card.week[1]?.events[1]?.label).toBe('Tue, Yoga, Evening · Eva');
-    expect(card.more).toBe(2);
-    expect(card.strip.map((d) => d.letter).join('')).toBe('SMTWTFS');
-    expect(card.strip[0]).toMatchObject({ today: true, dots: [], label: 'Today, October 25: nothing planned' });
-    expect(card.strip[3]).toMatchObject({ dots: ['rose', 'mint'], label: 'October 28: Lyon trip, Pediatrician' });
-    // FR-002: "+" opens the next free day: today has nothing.
-    expect(card.addDate.week).toBe(TODAY);
+  it('"Show birthdays" off leaves them out', () => {
+    const plans = layoutTodaysPlans([birthday('Eva’s birthday', TODAY)], { ...ctx, showBirthdays: false });
+    expect(plans.multiDay.flatMap((g) => g.items)).toEqual([]);
+    expect(plans.birthdays).toEqual([]);
   });
 
-  it('FR-008: each strip day in the Today layout, with its header, empty text and "+" label', () => {
-    const events = [
-      ev({ title: 'Lyon trip', starts_on: '2026-10-28', ends_on: '2026-10-30', time_type: 'all_day', slots: [], members: [eva.id] }),
-      ev({ title: 'Pediatrician', starts_on: '2026-10-28', ends_on: '2026-10-28', time_type: 'custom', slots: [], start_time: '10:00', end_time: '11:00', members: [james.id] }),
-    ];
-    const card = layoutCalendarCard(events, ctx);
-    expect(card.days.map((d) => d.date)).toEqual(card.strip.map((d) => d.date));
-    expect(card.days[0]).toMatchObject({ title: 'Today, Sunday, Oct. 25', items: [], empty: 'Nothing planned on Sunday.' });
-    const wed = card.days[3];
-    expect(wed).toMatchObject({ title: 'Wednesday, Oct. 28', addLabel: 'Add event on Wednesday' });
-    expect(wed?.items.map((e) => e.title)).toEqual(['Lyon trip', 'Pediatrician']);
-    // A multi-day event is on each of its days.
-    expect(card.days[4]?.items.map((e) => [e.title, e.tag?.label])).toEqual([['Lyon trip', 'Day 2 of 3']]);
+  it('FR-007: nothing today gives "Next up" for the first plan within 14 days, with its day and time or slot', () => {
+    expect(layoutTodaysPlans([ev({ title: 'Yoga', starts_on: '2026-10-30', ends_on: '2026-10-30', slots: ['evening'] })], ctx).next).toBe('Next up: Yoga, Friday evening.');
+    expect(layoutTodaysPlans([at('Dentist', '09:30', '10:00', { starts_on: '2026-10-27', ends_on: '2026-10-27' })], ctx).next).toBe('Next up: Dentist, Tuesday 09:30.');
+    expect(layoutTodaysPlans([], ctx).next).toBeNull();
+    // Something today: no "Next up".
+    expect(layoutTodaysPlans([at('Surf', '16:00', '17:00'), ev({ title: 'Yoga', starts_on: '2026-10-30', ends_on: '2026-10-30' })], ctx).next).toBeNull();
   });
 
-  it('FR-002: the next free day when today is taken', () => {
-    const card = layoutCalendarCard([ev({}), ev({ starts_on: '2026-10-26', ends_on: '2026-10-26' })], ctx);
-    expect(card.addDate.week).toBe('2026-10-27');
-  });
-
-  it('US2.2: nothing in the next 7 days is the empty state', () => {
-    expect(layoutCalendarCard([ev({ starts_on: '2026-11-01', ends_on: '2026-11-01' })], ctx).state).toBe('empty');
-    expect(cardWindow(TODAY)).toEqual({ from: TODAY, to: '2026-10-31' });
-  });
-
-  it('someone else’s private event is "Busy" in their color, with no reminder', () => {
-    const card = layoutCalendarCard([ev({ title: 'Therapy', visibility: 'private', creator_member_id: eva.id, members: [eva.id, gabriel.id], reminder: 'morning_of' })], ctx);
-    expect(card.today.map((e) => [e.title, e.colors[0], e.bell ?? false])).toEqual([['Busy', 'rose', false]]);
-  });
-});
-
-describe('layoutCalendarCard › surprises', () => {
-  it('the person a surprise is hidden from sees only its cover: no banner, bell or tag, and never the real title', () => {
-    const surprise = ev({
-      title: 'Gabriel’s surprise party',
-      category: 'birthday',
-      time_type: 'all_day',
-      slots: [],
-      recurrence: { freq: 'yearly', ends: { type: 'never' } },
-      reminder: 'morning_of',
-      members: [eva.id, gabriel.id],
+  it('SC-002: a surprise hidden from me shows its cover, never its title; someone else’s private plan is Busy', () => {
+    const surprise = at('Gabriel’s surprise party', '19:00', '23:00', {
+      members: ['everyone'],
       visibility: 'surprise',
       creator_member_id: eva.id,
-      surprise: { hidden_from: [gabriel.id], cover_title: 'Dinner with Eva', cover_note: null },
+      surprise: { hidden_from: [gabriel.id], cover_title: 'Dinner out', cover_note: null },
     });
-    const card = layoutCalendarCard([surprise], ctx);
-    expect(card.birthdays).toEqual([]);
-    expect(card.today.map((e) => [e.title, e.bell ?? false, e.tag])).toEqual([['Dinner with Eva', false, null]]);
-    expect(card.week.flatMap((g) => g.events.map((e) => e.title))).toEqual(['Dinner with Eva']);
-    expect(JSON.stringify(card)).not.toContain('surprise party');
+    const therapist = ev({ title: 'Therapist', slots: ['morning'], members: [eva.id], visibility: 'private', creator_member_id: eva.id });
+    const titles = layoutTodaysPlans([surprise, therapist], ctx).rows.map((r) => `${r.title} ${r.sub} ${r.label}`);
+    expect(titles.join(' ')).not.toContain('surprise');
+    expect(titles.join(' ')).toContain('Dinner out');
+    expect(titles.join(' ')).toContain('Busy');
+  });
+
+  it('FR-003: "First up" is the next plan with a set time not started yet', () => {
+    const plans = layoutTodaysPlans([at('Swim class', '10:30', '11:00'), at('Spa', '17:00', '18:00'), ev({ title: 'Movie night', slots: ['evening'] })], ctx);
+    expect(plans.firstUp).toEqual({ title: 'Spa', time: '17:00' });
+    expect(layoutTodaysPlans([at('Swim class', '10:30', '11:00')], ctx).firstUp).toBeNull();
   });
 });
 
-describe('recipeToBuy (US3)', () => {
-  it('counts the ingredients not on the list, matched by catalog key or name', () => {
-    const ingredients = [
-      { name: 'Leeks', catalog_key: 'leek' },
-      { name: 'Onion', catalog_key: 'onion' },
-      { name: 'Gruyère', catalog_key: null },
-      { name: 'Smoked salt', catalog_key: null },
-    ];
-    const list = [groceryItem({ name: 'Leek', catalog_key: 'leek' }), groceryItem({ id: 'i2', name: 'gruyère', catalog_key: null, checked: true })];
-    expect(recipeToBuy(ingredients, list)).toBe(2);
+describe('daySentence (FR-003, SC-001)', () => {
+  const none = { plans: 0, todos: 0, birthdays: [], away: null, firstUp: null, topTodo: null };
+  it('an empty day', () => expect(daySentence(none)).toBe('Nothing planned today. Enjoy the quiet.'));
+  it('a calm day', () => expect(daySentence({ ...none, plans: 2, todos: 1, firstUp: { title: 'swim class', time: '10:30' } })).toBe('A calm day. First up: swim class at 10:30.'));
+  it('a busy day, from 6 plans + to-dos', () =>
+    expect(daySentence({ ...none, plans: 5, todos: 1, firstUp: { title: 'swim class', time: '10:30' } })).toBe('Busy day ahead. First up: swim class at 10:30.'));
+  it('a birthday', () => expect(daySentence({ ...none, plans: 1, birthdays: ['Grandma’s birthday'] })).toBe('Big day: it’s Grandma’s birthday.'));
+  it('a trip', () => expect(daySentence({ ...none, plans: 1, away: { who: 'Eva', place: 'Lyon' } })).toBe('Big day: Eva is in Lyon.'));
+  it('a trip without a place', () => expect(daySentence({ ...none, plans: 1, away: { who: 'Eva', place: null } })).toBe('Big day: Eva is away.'));
+  it('a birthday and a trip', () =>
+    expect(daySentence({ ...none, plans: 5, todos: 4, birthdays: ['Grandma’s birthday'], away: { who: 'Eva', place: 'Lyon' }, firstUp: { title: 'swim class', time: '10:30' } })).toBe(
+      'Big day: it’s Grandma’s birthday and Eva is in Lyon. First up: swim class at 10:30.',
+    ));
+  it('no timed plan left: the top to-do, else nothing', () => {
+    expect(daySentence({ ...none, plans: 1, todos: 2, topTodo: 'Water the plants' })).toBe('A calm day. First up: Water the plants.');
+    expect(daySentence({ ...none, plans: 1 })).toBe('A calm day.');
+  });
+});
+
+describe('the recipe card (FR-010–FR-013)', () => {
+  it('cooking wins, Tonight only behind its flag, else the latest recipe', () => {
+    expect(homeRecipeState(true, 1)).toBe('cooking');
+    expect(homeRecipeState(true, 0)).toBe('latest');
+    expect(homeRecipeState(true, 0, true)).toBe('tonight');
+    expect(homeRecipeState(false, 0)).toBe('none');
+  });
+
+  it('SC-003: the timer on the card is the cooking screen’s, to the second (the one ending first)', () => {
+    const now = Date.parse('2026-10-25T12:00:00Z');
+    const timer = (id: string, recipeId: string, leftMs: number, state: Timer['state'] = 'running') =>
+      ({ id, recipeId, state, endsAt: now + leftMs, durationSeconds: 900 }) as unknown as Timer;
+    const timers = [timer('a', 'r1', 760_400), timer('b', 'r1', 1_200_000), timer('c', 'r2', 5_000), timer('d', 'r1', 1_000, 'paused')];
+    expect(cookTimerFor('r1', timers, now)).toBe('12:41');
+    expect(cookTimerFor('r3', timers, now)).toBeNull();
   });
 });

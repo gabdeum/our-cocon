@@ -16,35 +16,49 @@ export interface ActivityRowProps {
   action?: { label: string; accessibilityLabel: string; onPress: () => void; disabled?: boolean };
   /** No divider under the last row. */
   last?: boolean;
+  /**
+   * Home v2's Latest activity (spec 096 FR-014): a 26 circle, min 48, title and sub-line on one line
+   * each. Home passes the person's badge for an assistant's change too (the sub-line says "via …").
+   */
+  compact?: boolean;
 }
 
 /**
  * One change in the activity log (ActivityRow README, OC-Home › Latest activity, OC-Activity): a
  * 36 badge, what changed and when, and Undo for an AI change (spec 026, spec 028 FR-006).
  */
-export function ActivityRow({ badge, title, sub, action, last }: ActivityRowProps) {
+export function ActivityRow({ badge, title, sub, action, last, compact }: ActivityRowProps) {
   const ai = badge.kind === 'ai';
+  const initial = ai ? badge.label : badge.initial;
   return (
-    <View role="listitem" className={cn('min-h-[56px] flex-row items-center gap-12 py-4', !last && 'border-b-[1.5px] border-line')}>
+    <View role="listitem" className={cn(compact ? 'min-h-[48px] gap-10 py-2' : 'min-h-[56px] gap-12 py-4', 'flex-row items-center', !last && 'border-b-[1.5px] border-line')}>
       <View
         aria-hidden
-        className={cn('h-[36px] w-[36px] shrink-0 items-center justify-center', ai ? 'rounded-[12px] border-2 border-olive' : 'rounded-full', avatarFills[badge.color])}
+        className={cn(
+          compact ? 'h-[26px] w-[26px]' : 'h-[36px] w-[36px]',
+          'shrink-0 items-center justify-center',
+          ai ? 'rounded-[12px] border-2 border-olive' : 'rounded-full',
+          avatarFills[badge.color],
+        )}
       >
-        <Text size={ai ? 12 : 14} weight="900">
-          {ai ? badge.label : badge.initial}
+        <Text size={compact ? (initial.length > 2 ? 10 : 13) : ai ? 12 : 14} weight="900" fit="fixed">
+          {initial}
         </Text>
         {ai ? null : <EdgeRing color={badge.color} />}
       </View>
       <View className="min-w-0 flex-1">
-        <Text size={15} weight="800">
+        <Text size={15} weight="800" fit={compact ? 'oneLine' : undefined}>
           {title}
         </Text>
-        <Text size={13} weight="600" color="ink-muted">
+        <Text size={13} weight="600" color="ink-muted" fit={compact ? 'oneLine' : undefined}>
           {sub}
         </Text>
       </View>
       {action ? (
-        <Link label={action.label} accessibilityLabel={action.accessibilityLabel} onPress={action.onPress} disabled={action.disabled} className="px-4" />
+        // Undo never shrinks or cuts (spec 096 FR-016).
+        <View style={{ flexShrink: 0 }}>
+          <Link label={action.label} accessibilityLabel={action.accessibilityLabel} onPress={action.onPress} disabled={action.disabled} className="px-4" />
+        </View>
       ) : null}
     </View>
   );

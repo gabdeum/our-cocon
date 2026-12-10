@@ -1865,7 +1865,7 @@ isOneToOne: false
 { Args: { "p_due_at": string,"p_from_due_at": string,"p_id": string,"p_next_due_at"?: string,"p_reopen": (string)[],"p_snoozed_until"?: string }; Returns: boolean
                            },
 "reminders_home":
-{ Args: { "p_tz"?: string }; Returns: Json
+{ Args: { "p_mine"?: boolean,"p_tz"?: string }; Returns: Json
                            },
 "reminders_in_range":
 { Args: { "p_from": string,"p_to": string,"p_tz"?: string }; Returns: Json[]

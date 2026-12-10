@@ -353,15 +353,87 @@ export const strings = {
     greeting: { morning: (name: string) => `Good morning ${name}`, day: (name: string) => `Hi ${name}`, evening: (name: string) => `Good evening ${name}` },
     family: (names: string[]) => `Family: ${names.join(', ')}`,
     moreMembers: (n: number) => `+${n}`,
-    latestRecipe: 'Latest recipe',
-    // In place of the latest recipe while something is cooking (spec 051), one card per cook.
-    cookingNow: (step: number, total: number) => `Cooking now: step ${step}/${total}`,
-    cookingRegion: (n: number) => `${n} recipes cooking`,
-    showCook: (recipe: string) => `Show ${recipe}`,
-    serves: (n: number) => `Serves ${n}`,
-    toBuyChip: (n: number) => `${n} to buy`,
-    toBuy: 'to buy',
-    familyRecipes: 'family recipes',
+    // Spec 096 (design/ui/OC-HomeV2.md): the day sentence under the greeting (FR-003).
+    day: {
+      quiet: 'Nothing planned today. Enjoy the quiet.',
+      busy: 'Busy day ahead.',
+      calm: 'A calm day.',
+      /** "Big day: it's Grandma's birthday and Eva is in Lyon." (the parts that exist). */
+      big: (birthdays: readonly string[], away: string | null) => {
+        const bday = birthdays.length ? `it’s ${birthdays.join(' and ')}` : '';
+        return `Big day: ${[bday, away].filter(Boolean).join(' and ')}.`;
+      },
+      /** A birthday's person in the sentence: "Grandma’s birthday". */
+      birthdayOf: (name: string) => `${name}’s birthday`,
+      isIn: (who: string, place: string) => `${who} is in ${place}`,
+      isAway: (who: string) => `${who} is away`,
+      /** "Eva", "Eva and James". */
+      people: (names: readonly string[]) => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`),
+      firstUpAt: (title: string, time: string) => `First up: ${title} at ${time}.`,
+      firstUp: (title: string) => `First up: ${title}.`,
+    },
+    /** FR-004: the three quick buttons (number, then this label). */
+    glance: {
+      region: 'Today at a glance',
+      plans: (n: number) => (n === 1 ? 'plan' : 'plans'),
+      todos: (n: number) => (n === 1 ? 'to-do' : 'to-dos'),
+      toBuy: 'to buy',
+    },
+    /** FR-005–FR-007: Today's plans. */
+    plans: {
+      title: 'Today’s plans',
+      trips: 'Trips',
+      birthdays: 'Birthdays',
+      severalDays: 'Several days',
+      /** After the trip's name: " · day 2 of 3 · Everyone". */
+      tripDetail: (day: number, days: number, who: string) => ` · day ${day} of ${days}${who ? ` · ${who}` : ''}`,
+      /** After the plan's name: " · until Jan 4 · James". */
+      untilDetail: (date: string, who: string) => ` · until ${date}${who ? ` · ${who}` : ''}`,
+      /** A row's second line: "10:30 · Gabriel takes James". */
+      sub: (when: string, who: string) => `${when} · ${who}`,
+      rowLabel: (parts: readonly string[]) => parts.filter(Boolean).join(', '),
+      seeAllCount: (n: number) => `See all ${n} plans today`,
+      seeAll: 'See all plans',
+      empty: 'Nothing planned today.',
+      /** "Next up: Yoga, Friday evening." */
+      nextUp: (title: string, day: string, when: string) => `Next up: ${title}, ${when ? `${day} ${when}` : day}.`,
+    },
+    /** FR-008, FR-009: My to-dos. */
+    todos: {
+      title: 'My to-dos',
+      seeAllCount: (n: number) => `See all ${n} to-dos`,
+      seeAll: 'See all to-dos',
+      empty: 'Nothing to do today.',
+      /** "Next one: Pay the daycare, Thursday." */
+      nextOne: (title: string, day: string) => `Next one: ${title}, ${day}.`,
+    },
+    /** FR-010–FR-013: the recipe card. */
+    recipe: {
+      latest: 'Latest recipe',
+      tonight: 'Tonight',
+      cooking: (step: number) => `Cooking · step ${step}`,
+      /** "Added by Eva · yesterday" ("Added 2 days ago" when who added it has left). */
+      addedBy: (name: string | null, ago: string) => (name ? `Added by ${name} · ${ago}` : `Added ${ago}`),
+      tonightInfo: (start: string, ready: string) => `Start at ${start} · ready by ${ready}`,
+      timer: (left: string) => `Timer: ${left} left`,
+      /** "Gabriel · started 5 min ago". */
+      started: (name: string | null, ago: string) => (name ? `${name} · started ${ago}` : `Started ${ago}`),
+      open: (title: string) => `Open ${title}`,
+      resumeLabel: (title: string) => `Resume ${title}`,
+      more: (title: string) => `More options for ${title}`,
+      close: (title: string) => `Close options for ${title}`,
+      resume: 'Resume',
+      done: 'Done',
+      stop: 'Stop',
+      doneLabel: (title: string) => `Done cooking ${title}`,
+      stopLabel: (title: string) => `Stop cooking ${title}`,
+      /** The Stop confirmation (FR-013): Done doesn't ask. */
+      stopTitle: (title: string) => `Stop cooking ${title}?`,
+      stopBody: 'It won’t count as cooked.',
+      stopConfirm: 'Stop',
+      stopCancel: 'Keep cooking',
+      carousel: (n: number) => `${n} recipes cooking`,
+    },
     noRecipes: {
       title: "What's for dinner?",
       body: 'Save your first family recipe and it will show up here.',
@@ -373,35 +445,6 @@ export const strings = {
       body: 'Share Our Cocon so everyone sees the same recipes, list and calendar.',
       action: 'Invite',
     },
-  },
-  // design/ui/CalCard.md (spec 028): Home's calendar card.
-  calCard: {
-    label: 'Family calendar',
-    show: 'Show',
-    today: 'Today',
-    thisWeek: 'This week',
-    calendar: 'Calendar',
-    addEvent: 'Add event',
-    /** A strip day picked (FR-008): "+" adds on it. */
-    addEventOn: (weekday: string) => `Add event on ${weekday}`,
-    /** "Wednesday, Oct. 28", "Today, Sunday, Oct. 25". */
-    dayTitle: (today: boolean, date: string) => (today ? `Today, ${date}` : date),
-    dayEmpty: (weekday: string) => `Nothing planned on ${weekday}.`,
-    wholeWeek: 'Whole week',
-    /** "Eva’s birthday is on Tuesday", "… is tomorrow", "… is today". */
-    birthday: (title: string, when: 'today' | 'tomorrow' | string) => (when === 'today' ? `${title} is today` : when === 'tomorrow' ? `${title} is tomorrow` : `${title} is on ${when}`),
-    /** A reminder due today for tomorrow's event: "Tomorrow · 10:00". */
-    tomorrow: (sub: string) => `Tomorrow · ${sub}`,
-    reminder: 'Reminder',
-    seeAll: (n: number) => `See all (${n} more)`,
-    empty: 'No events in the next 7 days. Add one?',
-    emptyAdd: '+ Add event',
-    openCalendar: 'Open calendar',
-    /** The week row after the title: "06:30 · Gabriel". */
-    detail: (who: string, when: string) => (who ? `${when} · ${who}` : when),
-    rowLabel: (parts: string[]) => parts.filter(Boolean).join(', '),
-    /** A strip day for screen readers, like a month day (spec 030 FR-006): "Today, October 25: Brunch, Baby swim". */
-    dayLabel: (today: boolean, date: string, titles: string[]) => `${today ? 'Today, ' : ''}${date}: ${titles.length ? titles.join(', ') : 'nothing planned'}`,
   },
   // design/ui/OC-Home.md › Latest activity and design/ui/OC-Activity.md (specs 026, 028): what the
   // family and their AI assistants changed, and Undo for an AI change.

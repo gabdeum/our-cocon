@@ -58,11 +58,13 @@ const Placed = Stored.extend({
  */
 export type PlacedReminder = z.infer<typeof Placed>;
 
-const Home = z.object({ rows: z.array(Placed), more_today: z.int().min(0), snoozed: z.int().min(0) });
+const Home = z.object({ rows: z.array(Placed), more_today: z.int().min(0), snoozed: z.int().min(0), total: z.int().min(0) });
 export interface RemindersHome {
   rows: PlacedReminder[];
   moreToday: number;
   snoozed: number;
+  /** Spec 096: every open one on Home (overdue or due today, not snoozed). */
+  total: number;
 }
 
 export interface ReminderPage {
@@ -141,13 +143,28 @@ export async function catchUpReminders(client: Pick<Db, 'from' | 'rpc'>, tz: str
   return missed;
 }
 
-/** FR-012 Home: the first three, how many more are on Home today, and how many are snoozed. */
-export async function loadRemindersHome(client: Pick<Db, 'from' | 'rpc'>, tz: string): Promise<RemindersHome> {
+/**
+ * FR-012 Home: the first three, how many more are on Home today, how many are snoozed and how many
+ * in all. Spec 096: `mine` keeps the caller's and Everyone's (Home's "My to-dos").
+ */
+export async function loadRemindersHome(client: Pick<Db, 'from' | 'rpc'>, tz: string, options: { mine?: boolean } = {}): Promise<RemindersHome> {
   await catchUpReminders(client, tz);
-  const { data, error } = await client.rpc('reminders_home', { p_tz: TimeZone.parse(tz) });
+  const { data, error } = await client.rpc('reminders_home', { p_tz: TimeZone.parse(tz), p_mine: options.mine ?? false });
   if (error) throw error;
   const home = Home.parse(data);
-  return { rows: home.rows, moreToday: home.more_today, snoozed: home.snoozed };
+  return { rows: home.rows, moreToday: home.more_today, snoozed: home.snoozed, total: home.total };
+}
+
+/**
+ * Spec 096 FR-009: the caller's next to-do after today (theirs or Everyone's), for Home's empty
+ * "My to-dos" card ("Next one: …"); null when there's none.
+ */
+export async function loadNextReminder(client: Pick<Db, 'from' | 'rpc'>, tz: string): Promise<PlacedReminder | null> {
+  for (const section of ['tomorrow', 'later'] as const) {
+    const page = await loadReminderSection(client, { section, mine: true, tz, caughtUp: true, limit: 1 });
+    if (page.rows[0]) return page.rows[0];
+  }
+  return null;
 }
 
 /**

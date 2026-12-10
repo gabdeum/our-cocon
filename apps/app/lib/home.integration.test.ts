@@ -1,18 +1,19 @@
 // @vitest-environment node
-// Spec 028 SC-001 against local Supabase: Home's numbers and events are the ones the Groceries,
-// Recipes and Calendar screens show. The tiles count what those screens count, the hero skips a
-// deleted recipe (032 L42), and Eva's private event reaches Gabriel's card only as "Busy".
+// Spec 096 (Home v2, was 028 SC-001) against local Supabase: Home's numbers and plans are the ones
+// the Groceries and Calendar screens show. The recipe card skips a deleted recipe (032 L42) and
+// says who added it, Eva's private plan reaches Gabriel's Today's plans only as "Busy", and a cook
+// Eva starts is one Gabriel's Home reads (SC-003; live sync is spec 051's).
 // Skipped with a notice when local Supabase isn't running (CI starts it).
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@cocon/schemas';
 import { DEFAULT_SLOT_TIMES } from '@cocon/calendar';
-import { loadEvents, loadHomeHero, saveEvent } from '@cocon/data';
+import { loadEvents, loadHomeHero, loadOpenCooks, saveEvent, startCook } from '@cocon/data';
 import { clientOptions as options, localSupabase, signInPerson, type Client } from '../test/local-supabase';
 import { memberLook } from './calendar-month';
 import { addItem, combineRows, loadGroceryList, toBuyCount } from './groceries';
-import { cardWindow, layoutCalendarCard, recipeToBuy } from './home';
+import { cardWindow, layoutTodaysPlans } from './home';
 import { loadRecipeList } from './recipes';
 import type { Member } from './session';
 
@@ -51,20 +52,15 @@ describe.skipIf(!local)('Home against local Supabase', () => {
     for (const id of userIds) await admin.auth.admin.deleteUser(id);
   });
 
-  it('SC-001: the tiles and the hero match the Recipes and Groceries screens', async () => {
+  it('the recipe card and To buy match the Recipes and Groceries screens', async () => {
     const g = member('Gabriel');
-    const insert = async (name: string, created_at: string) => {
-      const r = await gabriel.from('recipes').insert({ family_id: familyId, name, serves: 6, total_minutes: 70, created_at }).select('id').single();
+    const insert = async (client: Client, name: string, created_at: string) => {
+      const r = await client.from('recipes').insert({ family_id: familyId, name, serves: 6, total_minutes: 70, created_at }).select('id').single();
       if (r.error) throw r.error;
       return r.data.id;
     };
-    const quiche = await insert('Leek quiche', '2026-10-20T10:00:00Z');
-    const ing = await gabriel.from('recipe_ingredients').insert([
-      { family_id: familyId, recipe_id: quiche, position: 0, name: 'Leeks', catalog_key: 'leek' },
-      { family_id: familyId, recipe_id: quiche, position: 1, name: 'Onion', catalog_key: 'onion' },
-    ]);
-    expect(ing.error).toBeNull();
-    const newest = await insert('Old soup', '2026-10-24T10:00:00Z');
+    const quiche = await insert(eva, 'Leek quiche', '2026-10-20T10:00:00Z');
+    const newest = await insert(gabriel, 'Old soup', '2026-10-24T10:00:00Z');
     // As Delete does (spec 018): into Recently deleted.
     const gone = await gabriel.from('recipes').update({ deleted_at: new Date().toISOString() }).eq('id', newest);
     expect(gone.error).toBeNull();
@@ -72,26 +68,33 @@ describe.skipIf(!local)('Home against local Supabase', () => {
     expect(await addItem(gabriel, familyId, g.user_id ?? '', [], '2 leeks')).toMatchObject({ status: 'added' });
     expect(await addItem(gabriel, familyId, g.user_id ?? '', await loadGroceryList(gabriel), 'milk')).toMatchObject({ status: 'added' });
 
-    const hero = await loadHomeHero(eva);
-    const recipes = await loadRecipeList(eva);
-    const list = await loadGroceryList(eva);
-    // The deleted soup is newer, but neither the hero nor the count sees it.
-    expect(hero).toMatchObject({ id: quiche, name: 'Leek quiche', serves: 6, total_minutes: 70 });
+    const hero = await loadHomeHero(gabriel);
+    const recipes = await loadRecipeList(gabriel);
+    // The deleted soup is newer, but neither the card nor the list sees it; who added it is Eva (FR-011).
+    expect(hero).toMatchObject({ id: quiche, name: 'Leek quiche', created_by: member('Eva').user_id });
     expect(recipes.map((r) => r.id)).toEqual([quiche]);
-    expect(recipeToBuy(hero?.ingredients ?? [], list)).toBe(1);
-    expect(toBuyCount(combineRows(list))).toBe(2);
+    expect(toBuyCount(combineRows(await loadGroceryList(eva)))).toBe(2);
   });
 
-  it('SC-001: Eva’s private event reaches Gabriel’s card as "Busy" in her color', async () => {
+  it('SC-002: Eva’s private plan reaches Gabriel’s Today’s plans as "Busy", with nothing of it; "Next up" sees the next one', async () => {
     const e = member('Eva');
     const today = '2026-10-25';
     await saveEvent(eva, { starts_on: today, ends_on: today, title: 'Therapist', time_type: 'slot', slots: ['morning'], location: 'Dr. Kay', members: [e.id], visibility: 'private' });
     await saveEvent(gabriel, { starts_on: '2026-10-27', ends_on: '2026-10-27', title: 'Yoga', time_type: 'slot', slots: ['evening'], members: [e.id] });
     const { from, to } = cardWindow(today);
-    const card = layoutCalendarCard(await loadEvents(gabriel, from, to), { today, now: '08:00', look: memberLook(members), slotTimes: DEFAULT_SLOT_TIMES, members, me: member('Gabriel') });
-    expect(card.state).toBe('today');
-    expect(card.today.map((r) => [r.title, r.sub, r.colors[0]])).toEqual([['Busy', 'Morning', e.color]]);
-    expect(card.week.flatMap((g) => g.events.map((r) => r.title))).toEqual(['Busy', 'Yoga']);
-    expect(JSON.stringify(card)).not.toContain('Dr. Kay');
+    const ctx = { today, now: '08:00', look: memberLook(members), slotTimes: DEFAULT_SLOT_TIMES, members, me: member('Gabriel') };
+    const plans = layoutTodaysPlans(await loadEvents(gabriel, from, to), ctx);
+    expect(plans.rows.map((r) => [r.title, r.colors[0]])).toEqual([['Busy', e.color]]);
+    expect(JSON.stringify(plans)).not.toContain('Dr. Kay');
+    expect(JSON.stringify(plans)).not.toContain('Therapist');
+    expect(layoutTodaysPlans(await loadEvents(gabriel, from, to), { ...ctx, today: '2026-10-26' }).next).toBe('Next up: Yoga, Tuesday evening.');
+  });
+
+  it('SC-003: a cook Eva starts is one Gabriel’s Home reads, with who started it', async () => {
+    const soup = await eva.from('recipes').insert({ family_id: familyId, name: 'Pumpkin soup', serves: 4 }).select('id').single();
+    if (soup.error) throw soup.error;
+    const session = await startCook(eva, familyId, soup.data.id, { current_step: 0, variant_id: null, servings: 4 });
+    const open = await loadOpenCooks(gabriel);
+    expect(open.map((c) => [c.id, c.recipe_id, c.started_by])).toContainEqual([session.id, soup.data.id, member('Eva').user_id]);
   });
 });
