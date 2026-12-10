@@ -132,6 +132,12 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 91 | 093 Reviewer demo families | 003, 023, 033, 035, 056, 079–083, 088 | OC-Welcome (password field, described in the spec) |
 | 92 | 095 Free period and family subscription (before the App Store submission) | 004, 046, 080–083, 088, 090, 092, 093 | Settings › Plan, Paywall, banners (described in the spec) |
 | 93 | 094 App Store and AI directory listings | 090, 091, 092, 093, 095 | — |
+| 94 | 101 "Plans" and "To-dos" naming, and long-text rules (first: every Home v2 card uses its text styles and wording) | 076, 077 | — (UI doc: OC-HomeV2.md § Long text) |
+| 95 | 096 Home v2: layout, day sentence and quick buttons | 028, 020, 040, 056, 057, 068, 101 | OC-HomeV2, OC-HomeV2Busy, OC-HomeV2Empty (UI doc: OC-HomeV2.md) |
+| 96 | 097 Home: Today's plans card | 096, 033–035, 040, 041, 043 | OC-HomePlansCard |
+| 97 | 098 Home: My to-dos card | 096, 056, 057 | OC-HomeTodosCard |
+| 98 | 099 Home: recipe card (latest, tonight, cooking) | 096, 012, 028, 051, 010, 011, 062 | OC-HomeRecipeCard, OC-HomeRecipeStates |
+| 99 | 100 Home: Latest activity, simplified | 096, 026 | OC-HomeV2 (Latest activity) |
 | — | 032 Later: deferred tasks, by priority | — | — |
 
 Specs 001–027 finish recipes and groceries. The calendar (033–044) comes next; Home (028), the Menu (029) and the accessibility pass (030) are built last because they span every module. Phone notifications (046–049) follow, in that order, then the top bar (050) across every pushed screen.
@@ -222,3 +228,4 @@ These have no drawn screen; their UI spec is the source of truth: sign-in, set u
 - 2026-11-29: Build order rows 77–81: feedback check-ins for the Founders' circle, specs 079–083 (usage tracking, the circle, question modules and selector, the form and its reminder, email and admin), from the feedback surveys handoff. Build plan: `specs/BUILD-PLAN-feedback-surveys.md`.
 - 2026-11-30: Build order rows 82–87: onboarding, specs 084–089 (flow, device defaults, 24-hour invites, assistant step, plan explainer, larger screens), from the onboarding design handoff. Build plan: `specs/BUILD-PLAN-onboarding.md`.
 - 2026-12-03: Build order rows 88–93: launch, specs 090–095 (website, MCP server for the directories, App Store readiness, reviewer demo families, subscription, listings), from the launch handoff, cut to what the repo lacked. Audit and decisions: `specs/LAUNCH-GAPS.md`.
+- 2026-12-10: Build order rows 94–99: Home v2, specs 101 then 096–100 (naming and long text, layout and quick buttons, Today's plans, My to-dos, recipe card, activity), from the Home v2 design handoff. Build plan: `specs/BUILD-PLAN-home-v2.md`.

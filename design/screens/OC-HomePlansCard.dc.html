@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home · Today’s plans card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<section aria-label="Today’s plans" style="box-sizing: border-box; width: 350px; font-family: 'Nunito', sans-serif; color: #2A2414; background: #FFFFFF; border-radius: 26px; padding: 14px 16px 2px; display: flex; flex-direction: column; gap: 0">
+  <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 8px">
+    <span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 12px; background: #FFCF5C; color: #2A2414; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+    </span>
+    <h2 style="margin: 0; flex: 1; min-width: 0; font-size: 20px; line-height: 1.2; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Today’s plans</h2>
+  </div>
+
+  <sc-if value="{{hasGroups}}" hint-placeholder-val="{{true}}">
+    <div style="display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin-bottom: 6px; border-radius: 12px; background: #FFF0C9">
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="1">
+        <a href="#plan" style="display: flex; align-items: flex-start; gap: 8px; color: #2A2414; text-decoration: none">
+          <span style="width: 18px; height: 20px; flex: none; display: flex; align-items: center; justify-content: center; color: #6B4E1E">
+            <sc-if value="{{g.isTrip}}" hint-placeholder-val="{{true}}">
+              <svg role="img" aria-label="Trips" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>
+            </sc-if>
+            <sc-if value="{{g.isBirthday}}" hint-placeholder-val="{{false}}">
+              <svg role="img" aria-label="Birthdays" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c1.3 1.5 1.3 3 0 4-1.3-1-1.3-2.5 0-4z"></path><rect x="10" y="9" width="4" height="10" rx="1"></rect><path d="M5 21h14"></path></svg>
+            </sc-if>
+            <sc-if value="{{g.isOther}}" hint-placeholder-val="{{false}}">
+              <svg role="img" aria-label="Several days" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+            </sc-if>
+          </span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <sc-for list="{{g.items}}" as="it" hint-placeholder-count="1">
+              <span style="font-size: 14px; line-height: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.name}} <span style="font-weight: 700; color: #5A503A">{{it.detail}}</span></span>
+            </sc-for>
+          </span>
+        </a>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isEmpty}}" hint-placeholder-val="{{false}}">
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 6px 0 12px">
+      <span style="font-size: 16px; font-weight: 800">Nothing planned today.</span>
+      <span style="font-size: 14px; font-weight: 700; color: #5A503A">Next up: Yoga, Friday evening.</span>
+    </div>
+  </sc-if>
+
+  <sc-for list="{{rows}}" as="e" hint-placeholder-count="3">
+    <a href="#plan" style="{{e.row}}">
+      <span role="img" aria-label="{{e.whoName}}" style="{{e.dot}}">{{e.who}}</span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; margin-left: 10px">
+        <span style="font-size: 16px; line-height: 1.25; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.title}}</span>
+        <span style="font-size: 13px; line-height: 1.3; font-weight: 700; color: #5A503A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.sub}}</span>
+      </span>
+      <sc-if value="{{e.isNow}}" hint-placeholder-val="{{false}}">
+        <span style="flex: none; margin-left: 8px; white-space: nowrap; font-size: 12px; font-weight: 900; padding: 3px 8px; border-radius: 999px; background: #FFCF5C">Now</span>
+      </sc-if>
+    </a>
+  </sc-for>
+
+  <a href="#calendar" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; border-top: 1.5px solid #F2E6C4; text-decoration: none; margin-top: 2px">
+    <span style="min-width: 0; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{seeAll}}</span>
+    <span style="flex: none; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: #5A503A">{{moreHint}}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></span>
+  </a>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["default","busy","empty"],"default":"default"},"$preview":{"width":350,"height":330}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = {}; }
+  renderVals() {
+    var self = this, week = false;
+    var C = { G: '#FFCF5C', E: '#F4B6C2', J: '#A8D4F0', All: '#FF9478' };
+    var N = { G: 'Gabriel', E: 'Eva', J: 'James', All: 'Everyone' };
+    var TOP = 3;
+    // Multi-day plans get one narrow line each, above the day's plans. Everyone's plans are shown.
+    // Multi-day plans and birthdays sit in one beige block, one line per type: trips, birthdays, other multi-day plans.
+    var variant = this.props.variant || 'default';
+    var GROUPS = {
+      default: [{ type: 'trip', items: ['Biarritz trip · day 2 of 3 · Everyone'] }],
+      busy: [
+        { type: 'trip', items: ['Biarritz trip · day 2 of 3 · Everyone', 'Eva in Lyon · day 1 of 2'] },
+        { type: 'birthday', items: ['Grandma’s birthday · 80 today'] },
+        { type: 'other', items: ['School holidays · until Jan 4 · James'] }
+      ],
+      empty: []
+    }[variant] || [];
+    var TODAY = [
+      { who: 'J', title: 'Baby swim class', sub: '10:30 · Gabriel takes James', now: true },
+      { who: 'All', title: 'Lunch by the beach', sub: '13:00 · Everyone' },
+      { who: 'G', title: 'Surf lesson', sub: '16:00–17:30 · Gabriel' },
+      { who: 'E', title: 'Spa afternoon', sub: '17:00 · Eva' },
+      { who: 'All', title: 'Dinner by the port', sub: '20:00 · Everyone' }
+    ];
+    var WEEK = [
+      { who: 'J', title: 'Baby swim class', sub: 'Today · 10:30 · Gabriel takes James', now: true },
+      { who: 'All', title: 'Lunch by the beach', sub: 'Today · 13:00 · Everyone' },
+      { who: 'G', title: 'Surf lesson', sub: 'Today · 16:00 · Gabriel' },
+      { who: 'E', title: 'Spa afternoon', sub: 'Today · 17:00' },
+      { who: 'All', title: 'Dinner by the port', sub: 'Today · 20:00' },
+      { who: 'All', title: 'Drive back home', sub: 'Wed · Morning' },
+      { who: 'E', title: 'Yoga', sub: 'Fri · Evening' },
+      { who: 'G', title: 'Poker night', sub: 'Fri · Evening' },
+      { who: 'All', title: 'Christmas market', sub: 'Sat · Afternoon' },
+      { who: 'J', title: 'Pediatrician', sub: 'Mon · 10:00 · Eva takes James' }
+    ];
+    var list = variant === 'empty' ? [] : (week ? WEEK : TODAY);
+    var shown = list.slice(0, TOP);
+    var more = list.length - shown.length;
+    var seg = function (on) {
+      return 'height: 36px; border-radius: 10px; border: none; font-family: inherit; font-size: 15px; cursor: pointer; color: #2A2414; ' +
+        (on ? 'background: #FFFFFF; font-weight: 900; box-shadow: 0 1px 3px rgba(42,36,20,0.15)' : 'background: transparent; font-weight: 700; color: #5A503A');
+    };
+    return {
+      todayOn: week ? 'false' : 'true', weekOn: week ? 'true' : 'false',
+      todayStyle: seg(!week), weekStyle: seg(week),
+      showToday: function () { self.setState({ week: false }); },
+      showWeek: function () { self.setState({ week: true }); },
+      hasGroups: GROUPS.length > 0, isEmpty: list.length === 0,
+      groups: GROUPS.map(function (g) {
+        return { isTrip: g.type === 'trip', isBirthday: g.type === 'birthday', isOther: g.type === 'other', items: g.items.map(function (t) { var i = t.indexOf(' · '); return { name: t.slice(0, i), detail: t.slice(i) }; }) };
+      }),
+      moreHint: '', seeAll: more ? 'See all ' + list.length + ' plans today' : 'See all plans',
+      rows: shown.map(function (e, i) {
+        return {
+          title: e.title, sub: e.sub, who: e.who, whoName: N[e.who], isNow: !!e.now && !week,
+          row: 'display: flex; align-items: center; min-height: 48px; padding: 2px 0; text-decoration: none; color: #2A2414' + (i < shown.length - 1 ? '; border-bottom: 1.5px solid #F2E6C4' : ''),
+          stripe: 'width: 4px; align-self: stretch; margin: 8px 8px 8px 0; border-radius: 2px; flex: none; background: ' + C[e.who],
+          dot: 'width: 26px; height: 26px; flex: none; border-radius: 50%; background: ' + C[e.who] + '; display: flex; align-items: center; justify-content: center; font-size: ' + (e.who === 'All' ? '10px' : '13px') + '; font-weight: 900'
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Our Cocon · Home v2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="width: 390px; height: 1700px; box-sizing: border-box; background: #FFF8E3; color: #2A2414; font-family: 'Nunito', sans-serif; position: relative; overflow: hidden">
+  <div style="padding: 54px 20px 170px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <div style="width: 34px; height: 34px; border-radius: 11px; background: #FFCF5C; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"></path><path d="M12 17.5s-3-1.8-3-3.6a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.8-3 3.6-3 3.6Z"></path></svg>
+        </div>
+        <span style="font-size: 18px; font-weight: 900; letter-spacing: -0.3px">Our Cocon</span>
+      </div>
+      <div style="display: flex">
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: #FFCF5C; border: 2px solid #FFF8E3; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px">G</div>
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: #F4B6C2; border: 2px solid #FFF8E3; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; margin-left: -10px">E</div>
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: #A8D4F0; border: 2px solid #FFF8E3; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; margin-left: -10px">J</div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 15px; font-weight: 700; color: #5A6820">Tuesday, Dec 8</div>
+      <h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 900; letter-spacing: -0.6px; overflow-wrap: anywhere">Hi Gabriel</h1>
+      <p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 700; color: #5A503A">{{line}}</p>
+    </div>
+
+    <nav aria-label="Today at a glance" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <a href="OC-CalAgenda.dc.html" style="text-decoration: none; color: #2A2414; background: #FFCF5C; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 82px; box-sizing: border-box">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+        <span style="display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; row-gap: 2px; min-width: 0"><span style="font-size: 26px; line-height: 1; font-weight: 900">{{nPlans}}</span><span style="font-size: 14px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere">plans</span></span>
+      </a>
+      <a href="OC-Reminders.dc.html" style="text-decoration: none; color: #2A2414; background: #D9E3A8; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 82px; box-sizing: border-box">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M8.5 12.5l2.5 2.5 4.5-5"></path></svg>
+        <span style="display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; row-gap: 2px; min-width: 0"><span style="font-size: 26px; line-height: 1; font-weight: 900">{{nTodos}}</span><span style="font-size: 14px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere">to-dos</span></span>
+      </a>
+      <a href="#groceries" style="text-decoration: none; color: #2A2414; background: #F5D9A8; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 82px; box-sizing: border-box">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+        <span style="display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; row-gap: 2px; min-width: 0"><span style="font-size: 26px; line-height: 1; font-weight: 900">{{nBuy}}</span><span style="font-size: 14px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere">to buy</span></span>
+      </a>
+    </nav>
+
+    <sc-if value="{{recipeTop}}" hint-placeholder-val="{{false}}">
+      <div role="region" aria-label="Recipes cooking" style="display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 0 20px; scrollbar-width: none">
+      <div style="scroll-snap-align: start; flex: none"><dc-import name="OC-HomeRecipeCard" variant="cooking" card-width="{{ 300 }}" hint-size="300px,96px"></dc-import></div>
+      <div style="scroll-snap-align: start; flex: none"><dc-import name="OC-HomeRecipeCard" variant="cooking2" card-width="{{ 300 }}" hint-size="300px,96px"></dc-import></div>
+    </div>
+    </sc-if>
+    <dc-import name="OC-HomePlansCard" variant="{{variant}}" hint-size="350px,330px"></dc-import>
+    <dc-import name="OC-HomeTodosCard" variant="{{todoVariant}}" hint-size="350px,290px"></dc-import>
+
+    <sc-if value="{{recipeBelow}}" hint-placeholder-val="{{true}}">
+      <dc-import name="OC-HomeRecipeCard" variant="{{recipeVariant}}" hint-size="350px,96px"></dc-import>
+    </sc-if>
+
+    <section aria-label="Latest activity" style="background: #FFFFFF; border-radius: 26px; padding: 14px 16px 2px; display: flex; flex-direction: column; gap: 0">
+      <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 8px">
+        <span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 12px; background: #EFE8D8; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>
+        </span>
+        <h2 style="margin: 0; flex: 1; min-width: 0; font-size: 20px; line-height: 1.2; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Latest activity</h2>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 0; border-bottom: 1.5px solid #F2E6C4">
+        <span style="width: 26px; height: 26px; flex: none; border-radius: 50%; background: #F4B6C2; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900">E</span>
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Eva added Spa afternoon</span><span style="display: block; font-size: 13px; font-weight: 600; color: #5A503A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Plans · via ChatGPT · 1 h ago</span></span>
+        <a href="#undo" style="flex: none; white-space: nowrap; font-size: 15px; font-weight: 800; padding: 6px 4px">Undo</a>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 0; border-bottom: 1.5px solid #F2E6C4">
+        <span style="width: 26px; height: 26px; flex: none; border-radius: 50%; background: #FFCF5C; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900">G</span>
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Gabriel ticked 2 to-dos</span><span style="display: block; font-size: 13px; font-weight: 600; color: #5A503A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">To do · 2 h ago</span></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 0">
+        <span style="width: 26px; height: 26px; flex: none; border-radius: 50%; background: #F4B6C2; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900">E</span>
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Eva added 6 items</span><span style="display: block; font-size: 13px; font-weight: 600; color: #5A503A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Groceries · yesterday</span></span>
+      </div>
+      <a href="#activity" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; border-top: 1.5px solid #F2E6C4; text-decoration: none; margin-top: 2px">
+        <span style="min-width: 0; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">See all activity</span>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A503A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg>
+      </a>
+    </section>
+  </div>
+
+  <nav aria-label="Main" style="position: absolute; left: 16px; right: 16px; bottom: 26px; height: 68px; border-radius: 999px; background: #2A2414; box-shadow: 0 8px 24px rgba(42, 36, 20, 0.25); display: flex; align-items: center; justify-content: space-between; padding: 0 12px">
+    <a href="#" aria-current="page" style="height: 48px; padding: 0 18px; border-radius: 999px; background: #FFCF5C; color: #2A2414; display: flex; align-items: center; gap: 8px; text-decoration: none; font-size: 15px; font-weight: 900">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v8a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"></path></svg>
+      Home
+    </a>
+    <a href="#" aria-label="Plans" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #E6DFC9"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></a>
+    <a href="#" aria-label="Recipes" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #E6DFC9"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"></path><path d="M8 7h7"></path></svg></a>
+    <a href="#" aria-label="Lists" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #E6DFC9"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5"></path><path d="M4 12l1.5 1.5L8 11"></path><path d="M4 18l1.5 1.5L8 17"></path><path d="M12 6h8M12 12h8M12 18h8"></path></svg></a>
+    <a href="#" aria-label="Menu" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #E6DFC9"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["default","busy","empty"],"default":"default"},"$preview":{"width":390,"height":1700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var v = this.props.variant || 'default';
+    var V = {
+      default: { line: 'Busy day ahead. First up: swim class at 10:30.', p: 5, t: 4, b: 7 },
+      busy: { line: 'Big day: it’s Grandma’s birthday and Eva is in Lyon. First up: swim class at 10:30.', p: 5, t: 4, b: 12 },
+      empty: { line: 'Nothing planned today. Enjoy the quiet.', p: 0, t: 0, b: 7 }
+    }[v] || {};
+    var rv = { default: 'latest', busy: 'cooking', empty: 'tonight' }[v] || 'latest';
+    return { recipeVariant: rv, recipeTop: rv === 'cooking', recipeBelow: rv !== 'cooking', variant: v, todoVariant: v === 'empty' ? 'empty' : 'default', line: V.line, nPlans: V.p, nTodos: V.t, nBuy: V.b };
+  }
+}
+</script>
+</body>
+</html>
