@@ -1,0 +1,64 @@
+# 096 — Home v2
+
+**Status**: Ready · **Depends on**: 026 (AI activity + undo), 028 (Home, incl. its calendar card: `design/ui/CalCard.md`; birthdays: FR-004), 033–035 + 043 (members, calendar engine, events, privacy; birthdays: 035 FR-006), 040 (agenda), 041 (event Type: Travel, Birthday), 051 (cooking sessions, `cook_sessions`), 056–057 (Reminders data and screens: `reminders_home`, drawer), 012 (cooking mode), 010–011 + 062 (timers), 020 (grocery list), 068 (Home on larger screens), 076–077 (languages)
+
+Screens: `design/screens/OC-HomeV2.dc.html` (+ `OC-HomeV2Busy`, `OC-HomeV2Empty`), the cards on their own (`OC-HomePlansCard`, `OC-HomeTodosCard`, `OC-HomeRecipeCard`, `OC-HomeRecipeStates`). UI spec: `design/ui/OC-HomeV2.md` (binding sizes, colours, copy). Header and tab bar in the sources are placeholders: keep the app's.
+
+## Functional requirements
+
+### Layout
+- **FR-001 Order**: header (unchanged) · date · "Hi {first name}" · day sentence · quick buttons · cooking card(s) when something is cooking · Today's plans · My to-dos · recipe card when nothing is cooking · Latest activity.
+- **FR-002 Card header** on every card: 36 px icon tile + title, nothing else. Removed from Home: the calendar card's Today/This week toggle and "+", the old Reminders card (its "+", Mine/Everyone's toggle, snoozed count, person dots, ⋮), the two count tiles (to buy, family recipes), the activity All/AI toggle.
+
+### Day sentence and quick buttons
+- **FR-003 Day sentence**: no plans and no to-dos → "Nothing planned today. Enjoy the quiet." Else start with "Big day: it's {name}'s birthday and {member} is in {place}." (parts that exist) when there's a birthday or someone away, otherwise "Busy day ahead." (plans + to-dos ≥ 6) or "A calm day.". Then "First up: {next timed plan} at {time}." if one is still ahead, else "First up: {top to-do}.", else nothing.
+- **FR-004 Quick buttons** (3 tiles, number + label on one line): **Plans** = everyone's plans today, not counting multi-day plans or birthdays → agenda at today. **To-dos** = my open to-dos due today or overdue, not snoozed → Reminders screen on "Mine". **To buy** = unticked grocery items → grocery list. Live counts; zero shows "0".
+
+### Today's plans
+- **FR-005 Multi-day block** (beige, only when not empty): one line per type with its icon, items stacked: trips (plane) "{title} · day {n} of {m} · {who}"; birthdays today (candle) "{name}'s birthday · {age} today" (age only if known); other multi-day (calendar) "{title} · until {date} · {who}". Order: trips, birthdays, other.
+- **FR-006 Rows**: everyone's plans today (private/surprise rules apply), minus FR-005 items, by start. Member circle (initial) · title · "{time or slot} · {who}" · "Now" while happening. Top 3, then "See all {n} plans today" (more than 3) or "See all plans" → agenda.
+- **FR-007 Empty**: "Nothing planned today." + "Next up: {title}, {day} {time or slot}." (next plan within 14 days, else omit).
+
+### My to-dos
+- **FR-008** To-dos assigned to me or Everyone, open, not snoozed, overdue first then today by time. Row: tick box · title · detail · late badge. No person circle, no ⋮. Tick = done (struck through until Home is left); tap row = reminder drawer. Top 3, then "See all {n} to-dos" or "See all to-dos" → Reminders on "Mine".
+- **FR-009 Empty**: "Nothing to do today." + "Next one: {title}, {day}." (omit if none).
+
+### Recipe card
+- **FR-010 Shape**: compact (≥ 96 px), 80 px square photo left, chip, title, one info line. Peach `#F5D9A8`, same as the To buy tile. No servings, no items to buy.
+- **FR-011 Latest** (default): chip "Latest recipe", info "Added by {name} · {relative date}".
+- **FR-012 Tonight**: replaces Latest when a recipe is scheduled for tonight. Chip "Tonight", info "Start at {time} · ready by {time}". Recipe scheduling doesn't exist yet: build behind a flag, off.
+- **FR-013 Cooking**: one card per active cooking session, ink `#2A2414`, chip "Cooking · step {n}", info = running timer "Timer: {mm:ss} left" or "{name} · started {relative}". Tap = resume. ⋮ swaps the content for Resume · Done · Stop (Stop asks "Stop cooking {title}?"); ✕ closes. Placed under the quick buttons; Latest/Tonight hidden. Two or more: horizontal carousel, 300 px cards, snap, next one peeking.
+
+### Latest activity
+- **FR-014** Pulse icon (neutral tile `#EFE8D8`) + "Latest activity". Assistant actions look like any other row (member circle); "via ChatGPT" in the detail and Undo/Restore stay. Rows spaced like plans/to-dos, last 3, "See all activity".
+
+### Naming and long text
+- **FR-015 Naming** (user-facing text only, app-wide): "Events" → "Plans", "Reminders" (to-dos) → "To-dos", "Event reminders" → "Plan reminders". Code, tables, routes and analytics names unchanged.
+- **FR-016 Long text** (the app will be translated; French runs longer), two shared text styles in `packages/ui`:
+  - wraps: greeting, day sentence, empty-state lines, quick-button labels (drop under the number);
+  - one line with "…": card titles, row titles and details, multi-day lines (detail cut before the name), "See all…", recipe chip/title/info, activity rows, Resume/Done/Stop;
+  - never shrink or cut: numbers, badges, "Now", Undo, icons, chevrons.
+  All new strings go through the translation layer.
+
+## Success criteria
+- **SC-001** Unit tests for the day sentence: empty, calm, busy, birthday, trip, birthday + trip, no timed plan left.
+- **SC-002** A surprise plan never shows to the person it's hidden from; a to-do for Eva never shows in Gabriel's card, one for Everyone does.
+- **SC-003** Starting cooking on one phone shows the cooking card on the others within seconds, timer matching to the second.
+- **SC-004** Home renders with a pseudo-locale 40 % longer with no overlap or clipped icon (screenshot test).
+
+## Tracking (PostHog)
+| Event | Properties |
+| --- | --- |
+| `home_quick_button_tapped` | target (plans, todos, groceries), count |
+| `home_see_all_tapped` | card (plans, todos, activity), count |
+| `home_recipe_card_tapped` | state (latest, tonight, cooking) |
+| `home_cooking_action` | action (resume, done, stop) |
+| `reminder_completed` | source = home (existing) |
+
+## Needs your attention
+- "Busy day" from 6 plans + to-dos; counts my to-dos but everyone's plans.
+- "Tonight" ships behind a flag until recipe scheduling exists.
+- Earlier decision was English only; FR-016 only prepares for translation.
+
+## Changelog
+- 2026-12-10: Ready. One spec for all of Home v2 (replaces the six-part draft).

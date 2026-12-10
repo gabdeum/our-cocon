@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home · Recipe card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="{{cardStyle}}">
+  <sc-if value="{{showMain}}" hint-placeholder-val="{{true}}">
+  <a href="#recipe" aria-label="{{openLabel}}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit">
+    <span style="{{imgStyle}}">[Photo]</span>
+    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+      <span style="{{chipStyle}}">
+        <sc-if value="{{isLatest}}" hint-placeholder-val="{{true}}">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2Z"></path><path d="M8 7h6M8 11h6"></path></svg>
+        </sc-if>
+        <sc-if value="{{isTonight}}" hint-placeholder-val="{{false}}">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg>
+        </sc-if>
+        <sc-if value="{{isCooking}}" hint-placeholder-val="{{false}}">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3-1 4 0 7M8 5c1.5 2-.5 3 0 5M16 5c1.5 2-.5 3 0 5"></path><path d="M3 13h18v2a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z"></path></svg>
+        </sc-if>
+        <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis">{{chip}}</span>
+      </span>
+      <span style="{{titleStyle}}">{{title}}</span>
+      <span style="{{metaStyle}}">{{meta}}</span>
+    </span>
+  </a>
+  </sc-if>
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+    <div role="group" aria-label="{{menuLabel}}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 2px 0 2px 6px">
+      <span style="font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{title}}</span>
+      <span style="display: flex; gap: 6px; min-width: 0">
+        <a href="#cook" style="flex: 1 1 0; min-width: 0; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 44px; padding: 0 8px; border-radius: 14px; background: #FFCF5C; color: #2A2414; font-size: 14px; font-weight: 900; display: flex; align-items: center; text-decoration: none">Resume</a>
+        <button onClick="{{closeMenu}}" style="flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 44px; padding: 0 8px; border-radius: 14px; border: none; background: #4A4030; color: #FFF8E3; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer">Done</button>
+        <button onClick="{{closeMenu}}" style="flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 44px; padding: 0 8px; border-radius: 14px; border: none; background: #4A4030; color: #FFB79E; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer">Stop</button>
+      </span>
+    </div>
+  </sc-if>
+  <sc-if value="{{isCooking}}" hint-placeholder-val="{{false}}">
+    <button aria-label="{{menuLabel}}" aria-haspopup="menu" aria-expanded="{{menuOpenStr}}" onClick="{{toggleMenu}}" style="{{dotsStyle}}">
+      <sc-if value="{{showMain}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg></sc-if><sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+    </button>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["latest","tonight","cooking","cooking2"],"default":"latest"},"cardWidth":{"editor":"int","default":350},"$preview":{"width":350,"height":100}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { menu: false }; }
+  renderVals() {
+    var self = this, v = this.props.variant || 'latest';
+    var cooking = v === 'cooking' || v === 'cooking2';
+    // latest: newest recipe in the family book · tonight: the recipe scheduled for dinner (coming later) · cooking: a recipe in progress
+    var D = {
+      latest: { chip: 'Latest recipe', title: 'Leek & bacon quiche', meta: 'Added by Eva · yesterday' },
+      tonight: { chip: 'Tonight', title: 'Pumpkin soup', meta: 'Start at 18:45 · ready by 19:30' },
+      cooking: { chip: 'Cooking · step 3', title: 'Leek & bacon quiche', meta: 'Timer: 12:40 left' },
+      cooking2: { chip: 'Cooking · step 1', title: 'Pumpkin soup', meta: 'Gabriel · started 5 min ago' }
+    }[v];
+    var dark = cooking;
+    return {
+      isLatest: v === 'latest', isTonight: v === 'tonight', isCooking: cooking,
+      chip: D.chip, title: D.title, meta: D.meta,
+      openLabel: (cooking ? 'Resume ' : 'Open ') + D.title,
+      menuLabel: 'More options for ' + D.title,
+      menuOpen: cooking && this.state.menu, showMain: !(cooking && this.state.menu), menuOpenStr: this.state.menu ? 'true' : 'false',
+      toggleMenu: function () { self.setState({ menu: !self.state.menu }); },
+      closeMenu: function () { self.setState({ menu: false }); },
+      cardStyle: 'position: relative; box-sizing: border-box; flex: none; width: ' + (this.props.cardWidth || 350) + 'px; min-height: 96px; padding: 8px; border-radius: 24px; display: flex; align-items: center; gap: 4px; font-family: \'Nunito\', sans-serif; ' + (dark ? 'background: #2A2414; color: #FFF8E3' : 'background: #F5D9A8; color: #2A2414'),
+      imgStyle: 'width: 80px; height: 80px; flex: none; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; ' + (dark ? 'background: #4A4030; color: #E6DFC9' : 'background: #EBC98F; color: #6B4E1E'),
+      chipStyle: 'align-self: flex-start; max-width: 100%; box-sizing: border-box; overflow: hidden; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 900; ' + (dark ? 'background: #FFCF5C; color: #2A2414' : (v === 'tonight' ? 'background: #2A2414; color: #FFF8E3' : 'background: #FFFFFF; color: #2A2414')),
+      titleStyle: 'font-size: 17px; line-height: 1.25; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis',
+      metaStyle: 'font-size: 13px; line-height: 1.3; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; ' + (dark ? (v === 'cooking' ? 'color: #FFCF5C' : 'color: #E6DFC9') : 'color: #6B4E1E'),
+      dotsStyle: 'width: 36px; height: 44px; flex: none; border-radius: 12px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #FFF8E3; ' + (this.state.menu ? 'background: #4A4030' : 'background: transparent')
+    };
+  }
+}
+</script>
+</body>
+</html>
