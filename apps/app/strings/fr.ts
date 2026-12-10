@@ -576,7 +576,7 @@ export const fr: Strings = {
       lead: 'Rien que pour vous, sur cet iPhone.',
       web: 'Les notifications fonctionnent dans l’app iPhone.',
       offTitle: 'Les notifications sont désactivées pour Our Cocon',
-      offBody: 'Les minuteurs ne peuvent pas sonner et les rappels n’arrivent pas quand l’app est fermée.',
+      offBody: 'Les minuteurs ne peuvent pas sonner, et les tâches à faire et les rappels d’activité n’arrivent pas quand l’app est fermée.',
       openSettings: 'Ouvrir les Réglages de l’iPhone',
       // Not asked yet (not drawn; written for spec 046).
       askBody: 'Entendez la sonnerie et voyez votre minuteur sur l’écran verrouillé, et recevez des rappels avant les activités familiales, même quand Our Cocon est fermé.',
@@ -2054,7 +2054,7 @@ export const fr: Strings = {
     askTitle: { timer: 'Savoir quand c’est prêt', reminder: 'Être prévenu avant les activités', todo: 'Recevoir vos rappels à l’heure' },
     askBody: {
       timer: 'Activez les notifications pour entendre la sonnerie et voir votre minuteur sur l’écran verrouillé, même quand votre téléphone est verrouillé. Vous recevrez aussi des rappels avant les activités de la famille.',
-      reminder: 'Activez les notifications pour recevoir les rappels sur votre téléphone, même quand Our Cocon est fermé.',
+      reminder: 'Activez les notifications pour recevoir les rappels d’activité sur votre téléphone, même quand Our Cocon est fermé.',
       todo: 'Activez les notifications pour recevoir vos tâches à faire sur votre téléphone à l’heure prévue, même quand Our Cocon est fermé.',
     },
     turnOn: 'Activer les notifications',

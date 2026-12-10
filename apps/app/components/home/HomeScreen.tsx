@@ -110,7 +110,7 @@ export function HomeScreen({
   slotTimes = DEFAULT_SLOT_TIMES,
   events,
   todos,
-  todoCount = 0,
+  todoCount,
   topTodo = null,
   hero,
   heroPhotoUri,
@@ -165,9 +165,12 @@ export function HomeScreen({
       onPress={navigate.family}
     />
   );
-  const sentence = events
-    ? daySentence({ plans: planCount, todos: todoCount, birthdays: plans.birthdays, away: plans.away, firstUp: plans.firstUp, topTodo })
-    : undefined;
+  // Only once plans and to-dos have both loaded, so it never flashes "Nothing planned today."
+  const sentence =
+    events && todoCount !== undefined
+      ? daySentence({ plans: planCount, todos: todoCount, birthdays: plans.birthdays, away: plans.away, firstUp: plans.firstUp, topTodo })
+      : undefined;
+  const todoTotal = todoCount ?? 0;
   const header = <BrandHeader date={homeDate(today)} greeting={greeting(now, firstName(me.display_name))} sentence={sentence} />;
 
   const g = s.glance;
@@ -187,11 +190,11 @@ export function HomeScreen({
       <QuickButton
         icon="todo"
         tone="sage"
-        value={todoCount}
-        label={g.todos(todoCount)}
+        value={todoTotal}
+        label={g.todos(todoTotal)}
         className="min-w-0 flex-1"
         onPress={() => {
-          tracker.track('home_quick_button_tapped', { target: 'todos', count: todoCount });
+          tracker.track('home_quick_button_tapped', { target: 'todos', count: todoTotal });
           navigate.todos();
         }}
       />

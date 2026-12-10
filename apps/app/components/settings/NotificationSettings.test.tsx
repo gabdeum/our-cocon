@@ -121,7 +121,7 @@ describe('Notifications (OC-SettingsNotif)', () => {
   it('US3: off in iPhone Settings, the warning and a way there, everything else dimmed', () => {
     const { onOpenSettings, onPref } = setup({ status: 'denied' });
     expect(screen.getByRole('status').textContent).toBe(
-      'Notifications are off for Our CoconTimers can’t chime and reminders won’t arrive while the app is closed.Open iPhone Settings',
+      'Notifications are off for Our CoconTimers can’t chime, and to-dos and plan reminders won’t arrive while the app is closed.Open iPhone Settings',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Open iPhone Settings' }));
     expect(onOpenSettings).toHaveBeenCalledOnce();

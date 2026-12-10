@@ -1,4 +1,5 @@
--- Spec 096 dev scripts (Home v2). Run one block at a time in Studio (http://127.0.0.1:54323) › SQL Editor.
+-- Spec 096 dev scripts (Home v2). LOCAL ONLY: never run them in Studio against staging or prod.
+-- Run one block at a time in Studio (http://127.0.0.1:54323) › SQL Editor.
 -- Replace YOUR_EMAIL with the email you sign in with. Everything added here has the note
 -- 'dev-096', so block D removes exactly that and nothing else.
 
@@ -51,10 +52,10 @@ from me, (values
 where t.assignee is not null or t.title = 'Reply to Léa’s party invite';
 
 -- C. A recipe being cooked (the dark card under the quick buttons): your family's newest recipe,
---    started 5 minutes ago at step 3. Needs a recipe; on the phone that has no timer for it, the
---    card reads "{name} · started 5 min ago".
+--    at step 3. Needs a recipe; on a phone with no timer for it, the card reads "{name} · started just
+--    now" (the database stamps the start time). Marked by servings = 49 (Home doesn't show servings) so D stops only this one.
 insert into public.cook_sessions (family_id, recipe_id, started_by, started_at, last_active_at, current_step, servings)
-select r.family_id, r.id, u.id, now() - interval '5 minutes', now(), 2, r.serves
+select r.family_id, r.id, u.id, now(), now(), 2, 49
 from public.recipes r join public.members m on m.family_id = r.family_id join auth.users u on u.id = m.user_id
 where u.email = 'YOUR_EMAIL' and r.deleted_at is null
 order by r.created_at desc limit 1
@@ -67,5 +68,5 @@ delete from public.events where notes = 'dev-096'
 delete from public.reminders where notes = 'dev-096'
   and family_id = (select m.family_id from public.members m join auth.users u on u.id = m.user_id where u.email = 'YOUR_EMAIL');
 update public.cook_sessions set status = 'cancelled', cancel_reason = 'user', finished_at = null
-where status = 'in_progress' and started_at > now() - interval '1 day'
+where status = 'in_progress' and servings = 49
   and family_id = (select m.family_id from public.members m join auth.users u on u.id = m.user_id where u.email = 'YOUR_EMAIL');

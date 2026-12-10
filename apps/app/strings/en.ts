@@ -597,7 +597,7 @@ export const strings = {
       lead: 'Just for you, on this iPhone.',
       web: 'Notifications work in the iPhone app.',
       offTitle: 'Notifications are off for Our Cocon',
-      offBody: 'Timers can’t chime and reminders won’t arrive while the app is closed.',
+      offBody: 'Timers can’t chime, and to-dos and plan reminders won’t arrive while the app is closed.',
       openSettings: 'Open iPhone Settings',
       // Not asked yet (not drawn; written for spec 046).
       askBody: 'Hear the chime and see your timer on the Lock Screen, and get reminders before family plans, even when Our Cocon is closed.',
@@ -2086,7 +2086,7 @@ export const strings = {
     askTitle: { timer: 'Know when it’s done', reminder: 'Get a heads-up before plans', todo: 'Get reminded on time' },
     askBody: {
       timer: 'Turn on notifications to hear the chime and see your timer on the Lock Screen, even with your phone locked. You’ll also get reminders before family plans.',
-      reminder: 'Turn on notifications so reminders reach your phone, even when Our Cocon is closed.',
+      reminder: 'Turn on notifications so plan reminders reach your phone, even when Our Cocon is closed.',
       todo: 'Turn on notifications so your to-dos reach your phone at their time, even when Our Cocon is closed.',
     },
     turnOn: 'Turn on notifications',

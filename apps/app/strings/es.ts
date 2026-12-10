@@ -576,7 +576,7 @@ export const es: Strings = {
       lead: 'Solo para ti, en este iPhone.',
       web: 'Las notificaciones funcionan en la app del iPhone.',
       offTitle: 'Las notificaciones de Our Cocon están desactivadas',
-      offBody: 'Los temporizadores no pueden sonar y los recordatorios no llegarán mientras la app esté cerrada.',
+      offBody: 'Los temporizadores no pueden sonar, y los pendientes y los avisos de planes no llegarán mientras la app esté cerrada.',
       openSettings: 'Abrir Ajustes del iPhone',
       // Not asked yet (not drawn; written for spec 046).
       askBody: 'Oye el aviso y ve tu temporizador en la pantalla bloqueada, y recibe avisos antes de los planes familiares, incluso con Our Cocon cerrado.',
@@ -2054,7 +2054,7 @@ export const es: Strings = {
     askTitle: { timer: 'Saber cuándo está listo', reminder: 'Recibir un aviso antes de los planes', todo: 'Recibir los recordatorios a tiempo' },
     askBody: {
       timer: 'Activa las notificaciones para oír el aviso y ver tu temporizador en la pantalla de bloqueo, incluso con el teléfono bloqueado. También recibirás avisos antes de los planes familiares.',
-      reminder: 'Activa las notificaciones para que los avisos lleguen a tu teléfono, incluso con Our Cocon cerrado.',
+      reminder: 'Activa las notificaciones para que los avisos de tus planes lleguen a tu teléfono, incluso con Our Cocon cerrado.',
       todo: 'Activa las notificaciones para que tus pendientes lleguen a tu teléfono a su hora, incluso con Our Cocon cerrado.',
     },
     turnOn: 'Activar notificaciones',

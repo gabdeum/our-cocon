@@ -112,6 +112,8 @@ export function HomeRecipeCard({ state, chip, title, info, infoIsTimer, photoUri
           role="button"
           aria-label={open ? menu.closeLabel : menu.label}
           aria-expanded={open}
+          // 36 wide as drawn; the target still reaches 44.
+          hitSlop={{ left: 4, right: 4 }}
           onPress={() => setOpen((o) => !o)}
           className={cn('h-control-md w-[36px] flex-none items-center justify-center rounded-[12px]', open ? 'bg-ink-lift' : 'active:bg-ink-lift', focusRing)}
         >

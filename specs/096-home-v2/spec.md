@@ -54,11 +54,15 @@ Screens: `design/screens/OC-HomeV2.dc.html` (+ `OC-HomeV2Busy`, `OC-HomeV2Empty`
 | `home_recipe_card_tapped` | state (latest, tonight, cooking) |
 | `home_cooking_action` | action (resume, done, stop) |
 | `reminder_completed` | source = home (existing) |
+| `homepage_calendar_event_tapped` | section (today, multi_day): a plan opened from Today's plans (028's event, its `card_state` dropped) |
+
+Retired with the old Home (nothing fires them): `home_hero_opened`, `home_tile_tapped`, `homepage_calendar_toggled`, `homepage_calendar_add_tapped`, `homepage_calendar_day_picked`, `homepage_activity_filter_changed`.
 
 ## Needs your attention
 - "Busy day" from 6 plans + to-dos; counts my to-dos but everyone's plans.
 - "Tonight" ships behind a flag until recipe scheduling exists.
-- Earlier decision was English only; FR-016 only prepares for translation.
+- French and Spanish already ship (spec 076), so FR-015 and FR-016 apply to all three languages. French words chosen at build: « Au programme aujourd’hui » and « Mes choses à faire » on Home, « activité » for one plan and « tâche à faire » for one to-do elsewhere; Spanish « Planes » and « Pendientes ». Say if you want other words.
 
 ## Changelog
 - 2026-12-10: Ready. One spec for all of Home v2 (replaces the six-part draft).
+- 2026-12-10: Built. Home is OC-HomeV2's order: brand row, date, greeting and day sentence (`daySentence`), three `QuickButton`s (Plans → agenda at today, To-dos → `/reminders?mine=1`, To buy → Groceries), the cooking card(s), Today's plans (`layoutTodaysPlans`: `MultiDayBlock` for trips, birthdays and other multi-day plans, then the top 3 rows through `viewFor`, "Next up" within 14 days), My to-dos (`reminders_home` gains `p_mine` and `total`, migration `home_v2_reminders_mine`), the compact `HomeRecipeCard` (latest, tonight behind `HOME_TONIGHT` off, cooking with ⋮ → Resume · Done · Stop, Stop asks) and Latest activity (`ActivityRow compact`, 3 rows, no toggle). From 600: the top block across, then plans and to-dos | recipe, activity, invite. FR-015: "Plans" and "To-dos" across the app's strings in en, fr and es (not the website, legal pages or MCP text: 032-later L220, L221). FR-016: `Text` `fit` (`wrap`, `oneLine`, `fixed`); SC-004 is a render test with every Home string 40 % longer (L222). New in the design system: `HomeCard`, `QuickButton`, `MultiDayBlock`, `HomeRecipeCard`/`HomeCarousel`, `size="home"` rows, `ActivityRow compact`, `BrandHeader sentence`, tokens `ink-lift`, `danger-on-ink`, `stone`, icons candle, moon, pulse, todo. Removed from Home: the calendar card, the Reminders card, the two tiles, the hero and its chips, the All / AI only toggle (and their events). Deviations: the greeting stays time-of-day (028 FR-007); no birthday age (no birth year, L217); "Timer: … left" only on the phone running the timer (L219); a trip without a place reads "{member} is away"; the activity module reads "To-dos" (the screen's sample says "To do").
