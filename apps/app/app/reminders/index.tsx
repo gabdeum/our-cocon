@@ -24,11 +24,18 @@ const r = strings.reminders;
  * "Show more" loads the next 20 (SC-001).
  */
 export default function RemindersRoute() {
-  const params = useLocalSearchParams<{ open?: string }>();
+  const params = useLocalSearchParams<{ open?: string; mine?: string }>();
   const ctx = useReminderContext();
   const online = useOnline();
   const { client, familyId, tz } = ctx;
   const [mine, setMine] = useReminderMine(ctx.userId);
+  // Spec 096: Home's To-dos opens on Mine (`?mine=1`), as if tapped, once the saved choice is read
+  // (so that read doesn't undo it). Only then: switching to Everyone afterwards stays.
+  const mineLoaded = mine !== null;
+  useEffect(() => {
+    if (params.mine === '1' && mineLoaded) setMine(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on arrival only, not on every switch
+  }, [params.mine, mineLoaded]);
   const actions = useReminderActions(ctx);
   const [drawer, setDrawer] = useState<OpenDrawer | null>(null);
   const rail = navFor(useLayoutTier().tier) === 'rail';

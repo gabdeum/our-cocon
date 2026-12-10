@@ -20,13 +20,15 @@ export interface ActivityEntriesProps {
   now?: Date;
   /** The member's Time format (spec 029), for an event's "Wed, 10:00". */
   use24h?: boolean;
+  /** Home v2's rows (spec 096 FR-014): 48 tall, the person's circle for an assistant's change too. */
+  compact?: boolean;
 }
 
 /**
  * Entries as ActivityRows, AI ones with Undo (spec 026 US2): "Undone" when done; when someone changed
  * part of it since, a Dialog says who and what, then undoes only the rest.
  */
-export function ActivityEntries({ entries, members, tracker, onUndo, readOnly, now = new Date(), use24h }: ActivityEntriesProps) {
+export function ActivityEntries({ entries, members, tracker, onUndo, readOnly, now = new Date(), use24h, compact }: ActivityEntriesProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const toast = useToast();
   const [asking, setAsking] = useState<{ entry: ActivityEntry; conflicts: UndoConflict[] } | null>(null);
@@ -68,7 +70,8 @@ export function ActivityEntries({ entries, members, tracker, onUndo, readOnly, n
             <ActivityRow
               key={entry.key}
               last={i === entries.length - 1}
-              badge={view.badge}
+              badge={compact ? view.person : view.badge}
+              compact={compact}
               title={view.title}
               sub={view.sub}
               action={

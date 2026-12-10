@@ -65,7 +65,7 @@ export const es: Strings = {
     replaceBody: (own: string) => `Tu familia “${own}” y todo lo que contiene se eliminarán. No se puede deshacer.`,
     keepMine: 'Quedarme en la mía',
     // Spec 033: a link made from a member's row ("Invite James") joins as that member.
-    asMemberLead: (name: string) => `Te unirás como ${name}, con el mismo color y los mismos eventos.`,
+    asMemberLead: (name: string) => `Te unirás como ${name}, con el mismo color y los mismos planes.`,
     joinAs: (name: string) => `Unirme como ${name}`,
   },
   // design/ui/OC-Onboarding.md (spec 084): first run, create or join a Cocon.
@@ -95,7 +95,7 @@ export const es: Strings = {
       brand: 'Our Cocon',
       language: (language: string) => `Idioma: ${language}. Cambiar idioma`,
       title: 'Todo lo que comparte tu familia, en un solo lugar acogedor.',
-      lead: 'Planes, recordatorios, la compra, recetas y mucho más: un Cocon es el espacio compartido de tu familia. Crea uno o únete al que ya tiene tu familia.',
+      lead: 'Planes, pendientes, la compra, recetas y mucho más: un Cocon es el espacio compartido de tu familia. Crea uno o únete al que ya tiene tu familia.',
       create: 'Crear nuestro Cocon',
       join: 'Unirme al Cocon de mi familia',
       haveAccount: '¿Ya tienes una cuenta?',
@@ -112,7 +112,7 @@ export const es: Strings = {
       nameMissing: 'Añade tu nombre para que tu familia sepa que eres tú.',
       nameTooLong: 'Que tenga menos de 30 letras.',
       colourLabel: 'Tu color',
-      colourHint: 'Para tu avatar y tus eventos en el calendario.',
+      colourHint: 'Para tu avatar y tus planes en el calendario.',
       joinColourHint: 'Los colores con una letra están ocupados, para que todos se distingan fácilmente en el calendario.',
       allTaken: 'Todos los colores están ocupados, elige cualquiera. Tu inicial te distingue.',
       free: (n: number) => `${n} de 8 libres`,
@@ -201,8 +201,8 @@ export const es: Strings = {
       title: 'Trae tu asistente de IA',
       joinTitle: 'Pide a tu asistente de IA que ayude a la familia',
       later: 'Lo haré más tarde en Ajustes',
-      lead: 'Tu asistente ya te conoce mejor que nadie: lo que te gusta, cómo cocinas, cómo va tu semana. Por eso es la mejor ayuda para añadir eventos, crear recordatorios y recetas en tu Cocon.',
-      joinLead: (family: string) => `Tu asistente ya te conoce mejor que nadie, así que es la mejor ayuda para añadir eventos, crear recordatorios y recetas en ${family}, a tu manera.`,
+      lead: 'Tu asistente ya te conoce mejor que nadie: lo que te gusta, cómo cocinas, cómo va tu semana. Por eso es la mejor ayuda para añadir planes y pendientes, y crear recetas en tu Cocon.',
+      joinLead: (family: string) => `Tu asistente ya te conoce mejor que nadie, así que es la mejor ayuda para añadir planes y pendientes, y crear recetas en ${family}, a tu manera.`,
       example: '«Añade natación el sábado a las 10:00 y recuérdame preparar la bolsa la noche antes.»',
       choices: 'Tu asistente de IA',
       takesAMinute: 'Lleva un minuto',
@@ -278,7 +278,7 @@ export const es: Strings = {
   aiConnections: {
     back: 'Volver al menú',
     title: 'Asistentes de IA',
-    lead: 'Deja que tu IA guarde recetas, complete la lista de la compra y añada eventos por ti. Cada persona conecta el suyo.',
+    lead: 'Deja que tu IA guarde recetas, complete la lista de la compra y añada planes por ti. Cada persona conecta el suyo.',
     connected: (timeAgo: string) => `Conectado · usado ${timeAgo}`,
     notConnected: 'No conectado',
     notAvailable: 'Aún no disponible',
@@ -290,7 +290,7 @@ export const es: Strings = {
     /** An app that connected but isn't one of the three (named by itself, so in quotes). */
     otherName: (name: string | null) => (name ? `“${name}”` : 'Otra app de IA'),
     permissionsHeading: 'Qué puede hacer la IA',
-    permissions: { recipes_edit: 'Crear y editar recetas', groceries: 'Cambiar la lista de la compra', events: 'Añadir y cambiar eventos', reminders: 'Añadir y cambiar recordatorios', recipes_delete: 'Eliminar recetas' },
+    permissions: { recipes_edit: 'Crear y editar recetas', groceries: 'Cambiar la lista de la compra', events: 'Añadir y cambiar planes', reminders: 'Añadir y cambiar pendientes', recipes_delete: 'Eliminar recetas' },
     allowed: 'Permitido',
     notAllowed: 'No permitido',
     permissionLead: 'Para los asistentes de IA que conectes. Cada persona de tu familia elige para los suyos.',
@@ -349,15 +349,72 @@ export const es: Strings = {
     greeting: { morning: (name: string) => `Buenos días, ${name}`, day: (name: string) => `Hola, ${name}`, evening: (name: string) => `Buenas tardes, ${name}` },
     family: (names: string[]) => `Familia: ${names.join(', ')}`,
     moreMembers: (n: number) => `+${n}`,
-    latestRecipe: 'Última receta',
-    // In place of the latest recipe while something is cooking (spec 051), one card per cook.
-    cookingNow: (step: number, total: number) => `Cocinando: paso ${step}/${total}`,
-    cookingRegion: (n: number) => `${n} recetas en preparación`,
-    showCook: (recipe: string) => `Ver ${recipe}`,
-    serves: (n: number) => `Para ${n} ${n === 1 ? 'persona' : 'personas'}`,
-    toBuyChip: (n: number) => `${n} por comprar`,
-    toBuy: 'por comprar',
-    familyRecipes: 'recetas familiares',
+    // Spec 096 (design/ui/OC-HomeV2.md): the day sentence under the greeting (FR-003).
+    day: {
+      quiet: 'Nada planeado hoy. Disfruta la calma.',
+      busy: 'Día ajetreado por delante.',
+      calm: 'Un día tranquilo.',
+      big: (birthdays: readonly string[], away: string | null) => {
+        const bday = birthdays.length ? `es ${birthdays.join(' y ')}` : '';
+        return `Gran día: ${[bday, away].filter(Boolean).join(' y ')}.`;
+      },
+      birthdayOf: (name: string) => `el cumpleaños de ${name}`,
+      isIn: (who: string, place: string) => `${who} está en ${place}`,
+      isAway: (who: string) => `${who} está fuera`,
+      people: (names: readonly string[]) => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`),
+      firstUpAt: (title: string, time: string) => `Primero: ${title} a las ${time}.`,
+      firstUp: (title: string) => `Primero: ${title}.`,
+    },
+    glance: {
+      region: 'El día de un vistazo',
+      plans: (n: number) => (n === 1 ? 'plan' : 'planes'),
+      todos: (n: number) => (n === 1 ? 'pendiente' : 'pendientes'),
+      toBuy: 'por comprar',
+    },
+    plans: {
+      title: 'Planes de hoy',
+      trips: 'Viajes',
+      birthdays: 'Cumpleaños',
+      severalDays: 'Varios días',
+      tripDetail: (day: number, days: number, who: string) => ` · día ${day} de ${days}${who ? ` · ${who}` : ''}`,
+      untilDetail: (date: string, who: string) => ` · hasta el ${date}${who ? ` · ${who}` : ''}`,
+      sub: (when: string, who: string) => `${when} · ${who}`,
+      rowLabel: (parts: readonly string[]) => parts.filter(Boolean).join(', '),
+      seeAllCount: (n: number) => `Ver los ${n} planes de hoy`,
+      seeAll: 'Ver todos los planes',
+      empty: 'Nada planeado hoy.',
+      nextUp: (title: string, day: string, when: string) => `Lo próximo: ${title}, ${when ? `${day} ${when}` : day}.`,
+    },
+    todos: {
+      title: 'Mis pendientes',
+      seeAllCount: (n: number) => `Ver los ${n} pendientes`,
+      seeAll: 'Ver todos los pendientes',
+      empty: 'Nada pendiente hoy.',
+      nextOne: (title: string, day: string) => `El siguiente: ${title}, ${day}.`,
+    },
+    recipe: {
+      latest: 'Última receta',
+      tonight: 'Esta noche',
+      cooking: (step: number) => `Cocinando · paso ${step}`,
+      addedBy: (name: string | null, ago: string) => (name ? `Añadida por ${name} · ${ago}` : `Añadida ${ago}`),
+      tonightInfo: (start: string, ready: string) => `Empieza a las ${start} · lista a las ${ready}`,
+      timer: (left: string) => `Temporizador: quedan ${left}`,
+      started: (name: string | null, ago: string) => (name ? `${name} · empezó ${ago}` : `Empezó ${ago}`),
+      open: (title: string) => `Abrir ${title}`,
+      resumeLabel: (title: string) => `Seguir con ${title}`,
+      more: (title: string) => `Más opciones para ${title}`,
+      close: (title: string) => `Cerrar opciones de ${title}`,
+      resume: 'Seguir',
+      done: 'Hecho',
+      stop: 'Parar',
+      doneLabel: (title: string) => `Terminar ${title}`,
+      stopLabel: (title: string) => `Dejar de cocinar ${title}`,
+      stopTitle: (title: string) => `¿Dejar de cocinar ${title}?`,
+      stopBody: 'No contará como cocinada.',
+      stopConfirm: 'Parar',
+      stopCancel: 'Seguir cocinando',
+      carousel: (n: number) => (n === 1 ? `${n} receta en preparación` : `${n} recetas en preparación`),
+    },
     noRecipes: {
       title: '¿Qué hay de cena?',
       body: 'Guarda tu primera receta familiar y aparecerá aquí.',
@@ -369,35 +426,6 @@ export const es: Strings = {
       body: 'Comparte Our Cocon para que todos vean las mismas recetas, la misma lista y el mismo calendario.',
       action: 'Invitar',
     },
-  },
-  // design/ui/CalCard.md (spec 028): Home's calendar card.
-  calCard: {
-    label: 'Calendario familiar',
-    show: 'Mostrar',
-    today: 'Hoy',
-    thisWeek: 'Esta semana',
-    calendar: 'Calendario',
-    addEvent: 'Añadir evento',
-    /** A strip day picked (FR-008): "+" adds on it. */
-    addEventOn: (weekday: string) => `Añadir evento el ${weekday}`,
-    /** "Wednesday, Oct. 28", "Today, Sunday, Oct. 25". */
-    dayTitle: (today: boolean, date: string) => (today ? `Hoy, ${date}` : date),
-    dayEmpty: (weekday: string) => `No hay nada previsto el ${weekday}.`,
-    wholeWeek: 'Toda la semana',
-    /** "Eva’s birthday is on Tuesday", "… is tomorrow", "… is today". */
-    birthday: (title: string, when: 'today' | 'tomorrow' | string) => (when === 'today' ? `${title} es hoy` : when === 'tomorrow' ? `${title} es mañana` : `${title} es el ${when}`),
-    /** A reminder due today for tomorrow's event: "Tomorrow · 10:00". */
-    tomorrow: (sub: string) => `Mañana · ${sub}`,
-    reminder: 'Recordatorio',
-    seeAll: (n: number) => `Ver todo (${n} más)`,
-    empty: 'No hay eventos en los próximos 7 días. ¿Añadir uno?',
-    emptyAdd: '+ Añadir evento',
-    openCalendar: 'Abrir calendario',
-    /** The week row after the title: "06:30 · Gabriel". */
-    detail: (who: string, when: string) => (who ? `${when} · ${who}` : when),
-    rowLabel: (parts: string[]) => parts.filter(Boolean).join(', '),
-    /** A strip day for screen readers, like a month day (spec 030 FR-006): "Today, October 25: Brunch, Baby swim". */
-    dayLabel: (today: boolean, date: string, titles: string[]) => `${today ? 'Hoy, ' : ''}${date}: ${titles.length ? titles.join(', ') : 'nada previsto'}`,
   },
   // design/ui/OC-Home.md › Latest activity and design/ui/OC-Activity.md (specs 026, 028): what the
   // family and their AI assistants changed, and Undo for an AI change.
@@ -429,11 +457,11 @@ export const es: Strings = {
       other: (who: string, n: number) => (n === 1 ? `${who} hizo 1 cambio` : `${who} hizo ${n} cambios`),
     },
     /** In a title when the reader may not see the event, or it's gone for good. */
-    privateEvent: 'un evento privado',
-    anEvent: 'un evento',
+    privateEvent: 'un plan privado',
+    anEvent: 'un plan',
     aRecipe: 'una receta',
-    aReminder: 'un recordatorio',
-    module: { recipes: 'Recetas', groceries: 'Compra', calendar: 'Calendario', reminders: 'Recordatorios' },
+    aReminder: 'un pendiente',
+    module: { recipes: 'Recetas', groceries: 'Compra', calendar: 'Planes', reminders: 'Pendientes' },
     /** "from Leek & bacon quiche", in the sub-line of grocery items added from a recipe. */
     fromRecipe: (recipe: string) => `de ${recipe}`,
     via: (assistant: string) => `vía ${assistant}`,
@@ -504,7 +532,7 @@ export const es: Strings = {
     recipes: 'Recetas',
     groceries: 'Compra',
     timers: 'Temporizadores',
-    reminders: 'Recordatorios',
+    reminders: 'Pendientes',
     today: (n: number) => (n === 0 ? 'Nada hoy' : `${n} hoy`),
     recipeCount: (n: number) => (n === 0 ? 'Aún no hay recetas' : `${n} ${n === 1 ? 'receta' : 'recetas'}`),
     toBuy: (n: number) => (n === 0 ? 'Todo listo' : `${n} por comprar`),
@@ -518,7 +546,7 @@ export const es: Strings = {
     notConnected: 'No conectado',
     // Spec 046 (OC-SettingsNotif.md › Menu row).
     notifications: 'Notificaciones',
-    notificationsDetail: 'Temporizadores, avisos de eventos',
+    notificationsDetail: 'Temporizadores, avisos de planes',
     notificationsOff: 'Desactivadas',
     // Spec 076: Menu › Language.
     language: 'Idioma',
@@ -548,30 +576,30 @@ export const es: Strings = {
       lead: 'Solo para ti, en este iPhone.',
       web: 'Las notificaciones funcionan en la app del iPhone.',
       offTitle: 'Las notificaciones de Our Cocon están desactivadas',
-      offBody: 'Los temporizadores no pueden sonar y los recordatorios no llegarán mientras la app esté cerrada.',
+      offBody: 'Los temporizadores no pueden sonar, y los pendientes y los avisos de planes no llegarán mientras la app esté cerrada.',
       openSettings: 'Abrir Ajustes del iPhone',
       // Not asked yet (not drawn; written for spec 046).
-      askBody: 'Oye el aviso y ve tu temporizador en la pantalla bloqueada, y recibe avisos antes de los eventos familiares, incluso con Our Cocon cerrado.',
+      askBody: 'Oye el aviso y ve tu temporizador en la pantalla bloqueada, y recibe avisos antes de los planes familiares, incluso con Our Cocon cerrado.',
       turnOn: 'Activar notificaciones',
       timers: 'Temporizadores',
       timersLive: 'Temporizador en la pantalla bloqueada',
       timersLiveHint: 'Cuenta atrás en la pantalla bloqueada y en la Dynamic Island',
       timersAlert: 'Avisar cuando termine un temporizador',
       timersAlertHint: 'Sonido y notificación, incluso con la app cerrada',
-      reminders: 'Avisos de eventos',
-      remindersOn: 'Avisos de eventos',
-      remindersOnHint: 'Antes de los eventos que tienen aviso',
+      reminders: 'Avisos de planes',
+      remindersOn: 'Avisos de planes',
+      remindersOnHint: 'Antes de los planes que tienen aviso',
       remindMe: 'Avisarme de',
-      scopes: { mine: 'Eventos en los que estoy', all: 'Todos los eventos de la familia' },
-      defaultReminder: 'Por defecto para eventos nuevos',
-      defaultReminderHint: 'Al añadir un evento',
+      scopes: { mine: 'Planes en los que estoy', all: 'Todos los planes de la familia' },
+      defaultReminder: 'Por defecto para planes nuevos',
+      defaultReminderHint: 'Al añadir un plan',
       reminderChoices: { none: 'Ninguno', minutes_15: '15 minutos antes', hour_before: '1 hora antes', morning_of: 'Esa misma mañana', day_before: '1 día antes' },
       // The family's members without the app (spec 033). No pronouns are stored, so "them".
       managedHint: (names: readonly string[]) =>
-        `Los eventos de ${andList(names)} avisan a la persona que los acompaña, o a todos los que tienen la app si aún no se ha elegido a nadie.`,
+        `Los planes de ${andList(names)} avisan a la persona que los acompaña, o a todos los que tienen la app si aún no se ha elegido a nadie.`,
       // Spec 059 FR-007: reminders (things to do) and each person's quiet hours.
-      todo: 'Recordatorios',
-      todoOn: 'Recordatorios',
+      todo: 'Pendientes',
+      todoOn: 'Pendientes',
       todoOnHint: 'Cosas por hacer, y avisos hasta que estén hechas',
       quietHours: 'Horas de silencio',
       quietValue: (from: string, to: string) => `${from}–${to}`,
@@ -648,7 +676,7 @@ export const es: Strings = {
       // Spec 071: only while the member keeps their own times on another zone.
       myTimeZone: 'Mi zona horaria',
       aiAssistants: 'Asistentes de IA',
-      aiAssistantsSub: 'Deja que Claude, ChatGPT o Gemini añadan eventos',
+      aiAssistantsSub: 'Deja que Claude, ChatGPT o Gemini añadan planes',
       // The slot sheet (not drawn): Starts and Ends like Add event's custom times.
       starts: 'Empieza',
       ends: 'Termina',
@@ -661,7 +689,7 @@ export const es: Strings = {
       save: 'Guardar',
       saving: 'Guardando…',
       // The time zone sheet (not drawn). Spec 071: any member moves the family; times stay as entered.
-      timeZoneLead: 'Todas las fechas del calendario familiar usan esta zona horaria. Si la cambias, cada evento y recordatorio se queda a la hora en que se introdujo.',
+      timeZoneLead: 'Todas las fechas del calendario familiar usan esta zona horaria. Si la cambias, cada plan y pendiente se queda a la hora en que se introdujo.',
       usePhoneZone: (zone: string) => `Usar la zona horaria de este teléfono (${zone})`,
       sameZone: 'Ya es la zona horaria de la familia.',
       // Spec 071: the My time zone sheet (not drawn).
@@ -716,12 +744,12 @@ export const es: Strings = {
       removeManagedTitle: (name: string) => `¿Quitar a ${name}?`,
       removeManagedBody: 'Su nombre y su color desaparecen de la lista de la familia.',
       // Spec 035 (032-later L78): when they have upcoming events.
-      removeManagedMoveTitle: (name: string, n: number) => `¿Pasar ${n === 1 ? 'el próximo evento' : `los ${n} próximos eventos`} de ${name} a Todos?`,
-      removeManagedMoveBody: 'Sus eventos pasados se quedan en el calendario. Su nombre y su color desaparecen de la lista de la familia.',
+      removeManagedMoveTitle: (name: string, n: number) => `¿Pasar ${n === 1 ? 'el próximo plan' : `los ${n} próximos planes`} de ${name} a Todos?`,
+      removeManagedMoveBody: 'Sus planes pasados se quedan en el calendario. Su nombre y su color desaparecen de la lista de la familia.',
       colorTaken: 'Alguien acaba de elegir ese color. Elige otro.',
       // My color (moved here from OC-CalSettings, spec 033 US3).
       myColor: 'Mi color',
-      myColorLead: 'Tus eventos se ven en este color para todos. Los colores ocupados muestran quién los tiene.',
+      myColorLead: 'Tus planes se ven en este color para todos. Los colores ocupados muestran quién los tiene.',
       colorNames: {
         honey: 'Miel',
         rose: 'Rosa',
@@ -772,10 +800,10 @@ export const es: Strings = {
       deleteFamilyConfirm: 'Eliminar familia',
       deleteAccount: 'Eliminar mi cuenta',
       deleteAccountTitle: '¿Eliminar tu cuenta?',
-      deleteAccountBody: 'Tus recetas y eventos se quedan en la familia. Se cerrará tu sesión en todos los dispositivos.',
+      deleteAccountBody: 'Tus recetas y planes se quedan en la familia. Se cerrará tu sesión en todos los dispositivos.',
       deleteAccountOwnerBody: (name: string) => `${name} pasa a ser el propietario. Tu familia conserva el Cocon y todo lo que contiene. Se cerrará tu sesión en todos los dispositivos.`,
       deleteAccountLastTitle: '¿Eliminar tu cuenta y tu Cocon?',
-      deleteAccountLastBody: 'Se eliminarán tu cuenta y todo tu Cocon, con sus recetas, planes, recordatorios y listas. No se puede deshacer.',
+      deleteAccountLastBody: 'Se eliminarán tu cuenta y todo tu Cocon, con sus recetas, planes, pendientes y listas. No se puede deshacer.',
       deleteAccountConfirm: 'Eliminar mi cuenta',
       deleteAccountSubscription: 'Tu suscripción del App Store no se cancela sola. Cancélala en Ajustes › Cuenta de Apple › Suscripciones.',
       manageSubscription: 'Gestionar suscripción',
@@ -1392,9 +1420,9 @@ export const es: Strings = {
     eventRestored: (title: string) => `“${title}” vuelve a estar en tu calendario.`,
     eventDeleteNowBody: 'No se puede deshacer.',
     // Spec 057: deleted reminders are listed too.
-    reminderRestored: (title: string) => `“${title}” vuelve a estar en tus recordatorios.`,
+    reminderRestored: (title: string) => `“${title}” vuelve a estar en tus pendientes.`,
     emptyTitle: 'No hay nada aquí.',
-    emptyBody: 'Las recetas, los eventos y los recordatorios que eliminas se quedan aquí 30 días.',
+    emptyBody: 'Las recetas, los planes y los pendientes que eliminas se quedan aquí 30 días.',
     loading: 'Cargando los elementos eliminados recientemente',
     loadFailed: 'No se pudo cargar. Inténtalo de nuevo.',
     retry: 'Reintentar',
@@ -1818,7 +1846,7 @@ export const es: Strings = {
       const amount = [h ? `${h} ${h === 1 ? 'hora' : 'horas'}` : '', m ? `${m} minutos` : ''].filter(Boolean).join(' y ');
       return `${amount} ${minutes < 0 ? 'por detrás de' : 'por delante de'}`;
     },
-    exampleAt: (time: string) => `Por ejemplo, un evento que añadiste para las ${time}:`,
+    exampleAt: (time: string) => `Por ejemplo, un plan que añadiste para las ${time}:`,
     keep: 'Mantener mis horas',
     keepTitle: 'Mantener mis horas (solo viajo yo)',
     keepSub: (time: string, city: string, home: string) => `Sigue a las ${time}, hora de ${city}, para ti. El resto de la familia sigue en la hora de ${home}.`,
@@ -1953,7 +1981,7 @@ export const es: Strings = {
   paywall: {
     close: 'Cerrar',
     title: 'Mantén vivo tu Cocon',
-    benefits: ['Toda tu familia, en todos los dispositivos', 'Planes familiares, recordatorios, recetas y compras', 'Tus asistentes de IA siguen ayudando'],
+    benefits: ['Toda tu familia, en todos los dispositivos', 'Planes familiares, pendientes, recetas y compras', 'Tus asistentes de IA siguen ayudando'],
     perMonth: 'al mes para toda la familia',
     priceLoading: 'Cargando el precio…',
     subscribe: 'Suscribirse',
@@ -2023,11 +2051,11 @@ export const es: Strings = {
     loadFailed: 'No se pudieron cargar los planes gratis. Revisa tu conexión e inténtalo de nuevo.',
   },
   notifications: {
-    askTitle: { timer: 'Saber cuándo está listo', reminder: 'Recibir un aviso antes de los eventos', todo: 'Recibir los recordatorios a tiempo' },
+    askTitle: { timer: 'Saber cuándo está listo', reminder: 'Recibir un aviso antes de los planes', todo: 'Recibir los recordatorios a tiempo' },
     askBody: {
-      timer: 'Activa las notificaciones para oír el aviso y ver tu temporizador en la pantalla de bloqueo, incluso con el teléfono bloqueado. También recibirás avisos antes de los eventos familiares.',
-      reminder: 'Activa las notificaciones para que los avisos lleguen a tu teléfono, incluso con Our Cocon cerrado.',
-      todo: 'Activa las notificaciones para que tus recordatorios lleguen a tu teléfono a su hora, incluso con Our Cocon cerrado.',
+      timer: 'Activa las notificaciones para oír el aviso y ver tu temporizador en la pantalla de bloqueo, incluso con el teléfono bloqueado. También recibirás avisos antes de los planes familiares.',
+      reminder: 'Activa las notificaciones para que los avisos de tus planes lleguen a tu teléfono, incluso con Our Cocon cerrado.',
+      todo: 'Activa las notificaciones para que tus pendientes lleguen a tu teléfono a su hora, incluso con Our Cocon cerrado.',
     },
     turnOn: 'Activar notificaciones',
     notNow: 'Ahora no',
@@ -2086,21 +2114,21 @@ export const es: Strings = {
       agendaTitle: 'Próximamente',
       previous: { month: 'Mes anterior', week: 'Semana anterior', day: 'Día anterior' },
       next: { month: 'Mes siguiente', week: 'Semana siguiente', day: 'Día siguiente' },
-      filterLabel: 'Mostrar eventos de',
+      filterLabel: 'Mostrar planes de',
       everyone: 'Todos',
       everyoneInitial: 'Todos',
       others: 'Otros',
       peopleAll: 'Todos',
       peopleCount: (shown: number, total: number) => `${shown} de ${total}`,
       /** The people button's name: who is shown, or everyone. */
-      peopleButton: (shownNames: string[] | null) => `Mostrar eventos de: ${shownNames ? shownNames.join(', ') : 'todos'}`,
+      peopleButton: (shownNames: string[] | null) => `Mostrar planes de: ${shownNames ? shownNames.join(', ') : 'todos'}`,
       showAll: 'Mostrar todos',
       /** The menu's button while everyone shows (Show all once someone is hidden). */
       showNone: 'Ocultar todos',
       close: 'Cerrar',
       /** From 600 (spec 070, OC-LargeScreens › Copy "+ New", as Recipes): a plus icon, then "New"; read "Add event". */
       addEvent: 'Nuevo',
-      addEventLabel: 'Añadir evento',
+      addEventLabel: 'Añadir plan',
     },
     // design/ui/OC-CalMonth.md (spec 037).
     month: {
@@ -2108,7 +2136,7 @@ export const es: Strings = {
       weekdays: ['D', 'L', 'M', 'X', 'J', 'V', 'S'],
       hint: 'Toca un día para ver los detalles. Cada color es un miembro de la familia.',
       gotIt: 'Entendido',
-      addEvent: 'Añadir evento',
+      addEvent: 'Añadir plan',
       more: (n: number) => `+${n}`,
       cont: (title: string) => `${title} (cont.)`,
       /** The 1st of a month: "Nov 1". */
@@ -2121,9 +2149,9 @@ export const es: Strings = {
       // OC-CalMonth.md › Day sheet (spec 037 FR-009).
       sheet: {
         title: (weekday: string, date: string) => `${weekday}, ${date}`,
-        count: (n: number) => (n === 0 ? 'Nada planeado' : n === 1 ? '1 evento' : `${n} eventos`),
+        count: (n: number) => (n === 0 ? 'Nada planeado' : n === 1 ? '1 plan' : `${n} planes`),
         empty: 'Todavía no hay nada planeado.',
-        addLabel: (day: string) => `Añadir evento el ${day}`,
+        addLabel: (day: string) => `Añadir plan el ${day}`,
         close: 'Cerrar',
       },
       /** From 600 (spec 070): the selected day's panel; its title, count and rows are the sheet's. "+ Add on Sun 25". */
@@ -2139,7 +2167,7 @@ export const es: Strings = {
       blockLabel: (title: string, who: string, day: string, when: string) => [title, who, day, when].filter(Boolean).join(', '),
       timeRange: (start: string, end: string) => `de ${start} a ${end}`,
       /** An empty day column, for screen readers: "Add event, Sunday October 25". */
-      addAt: (day: string) => `Añadir evento, ${day}`,
+      addAt: (day: string) => `Añadir plan, ${day}`,
     },
     // design/ui/OC-CalDay.md (spec 039).
     day: {
@@ -2157,7 +2185,7 @@ export const es: Strings = {
       addIn: (band: string) => `+ Añadir ${band}`,
       bands: { early_morning: 'a primera hora', morning: 'por la mañana', lunch: 'a mediodía', afternoon: 'por la tarde', evening: 'por la noche' },
       /** For screen readers: "Add event in the morning, Sunday October 25". */
-      addInLabel: (band: string, day: string) => `Añadir evento ${band}, ${day}`,
+      addInLabel: (band: string, day: string) => `Añadir plan ${band}, ${day}`,
       /** "Baby swim class, 14:30 · Aquatic Center, Gabriel takes James, happening now". */
       rowLabel: (parts: string[], now: boolean) => [...parts.filter(Boolean), ...(now ? ['en curso'] : [])].join(', '),
       /** "Lyon trip, Everyone, all day, Day 2 of 3". */
@@ -2167,7 +2195,7 @@ export const es: Strings = {
         comingUp: 'Próximamente',
         nothingPlanned: 'Nada planeado',
         /** A mini month day, for screen readers: "October 25", "October 26, has events". */
-        dayLabel: (date: string, hasEvents: boolean) => (hasEvents ? `${date}, tiene eventos` : date),
+        dayLabel: (date: string, hasEvents: boolean) => (hasEvents ? `${date}, tiene planes` : date),
         /** A "Coming up" row, for screen readers: "Monday October 26: Run · Baby yoga". */
         rowLabel: (day: string, text: string) => `${day}: ${text}`,
       },
@@ -2185,7 +2213,7 @@ export const es: Strings = {
     },
     /** design/ui/OC-Reminders.md › Agenda rows (spec 058): reminders among the events in Agenda and Day. */
     reminders: {
-      toggle: 'Recordatorios',
+      toggle: 'Pendientes',
       /** "15:00 · Gabriel", "Any time · Eva". */
       sub: (when: string, name: string) => `${when} · ${name}`,
       /** A late one, on today: "Gabriel · was due Mon". */
@@ -2198,33 +2226,33 @@ export const es: Strings = {
       /** A later repeat's box, for screen readers (it can't be ticked before its day). */
       notYetLabel: (title: string) => `Todavía no: ${title}`,
       /** "Water the plants, reminder, Gabriel · was due Mon, 2d late". */
-      rowLabel: (title: string, sub: string, late: string | null) => [title, 'recordatorio', sub, ...(late ? [late] : [])].join(', '),
+      rowLabel: (title: string, sub: string, late: string | null) => [title, 'pendiente', sub, ...(late ? [late] : [])].join(', '),
       /** "1 reminder", "3 reminders": Month and Week's day labels, and the day sheet's count. */
-      count: (n: number) => (n === 1 ? '1 recordatorio' : `${n} recordatorios`),
+      count: (n: number) => (n === 1 ? '1 pendiente' : `${n} pendientes`),
       /** A day's screen-reader label, then its reminders: "Sunday October 25, 2 reminders". */
-      withCount: (label: string, n: number) => (n ? `${label}, ${n === 1 ? '1 recordatorio' : `${n} recordatorios`}` : label),
+      withCount: (label: string, n: number) => (n ? `${label}, ${n === 1 ? '1 pendiente' : `${n} pendientes`}` : label),
       /** The day sheet's lead: "2 events · 1 reminder", "1 reminder". */
       sheetCount: (events: string | null, reminders: string) => (events ? `${events} · ${reminders}` : reminders),
     },
     /** design/ui/OC-CalAdd.md (spec 041): the add and edit sheet. */
     add: {
-      titleNew: 'Nuevo evento',
-      titleEdit: 'Editar evento',
+      titleNew: 'Nuevo plan',
+      titleEdit: 'Editar plan',
       /** The new-event sheet's switch to a new reminder (its segments are the two sheets' titles). */
       newKind: 'Qué añadir',
       /** The edit sheet's switch: an event can become a reminder and back (Gabriel, 2026-11-25). */
-      editKind: 'Evento o recordatorio',
+      editKind: 'Plan o pendiente',
       /** What an event has that a reminder can't hold, said before it's saved as one. */
-      losesAsReminder: (parts: string[]) => `Como recordatorio, no conservará ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ni ${parts.at(-1)}` : parts[0]}.`,
+      losesAsReminder: (parts: string[]) => `Como pendiente, no conservará ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ni ${parts.at(-1)}` : parts[0]}.`,
       lostParts: { people: 'varias personas', place: 'el lugar', type: 'el tipo', who_takes: 'quién los lleva' },
       /** A reminder's "If it's not done", which an event doesn't have. */
-      losesAsEvent: 'Como evento, no conservará “Si no se hace”.',
-      movedToReminders: 'Movido a Recordatorios.',
+      losesAsEvent: 'Como plan, no conservará “Si no se hace”.',
+      movedToReminders: 'Movido a Pendientes.',
       movedToCalendar: 'Movido al calendario.',
       cancel: 'Cancelar',
       what: '¿Qué hay planeado?',
       whatPlaceholder: 'p. ej., Noche de póker',
-      noTitle: 'Ponle un nombre a tu evento.',
+      noTitle: 'Ponle un nombre a tu plan.',
       when: 'Cuándo',
       today: 'Hoy',
       tomorrow: 'Mañana',
@@ -2308,13 +2336,13 @@ export const es: Strings = {
       tomorrowWord: 'mañana',
       undo: 'Deshacer',
       /** The edit's scope question (OC-CalEvent.md › Edit a repeating event). */
-      scopeTitle: 'Este evento se repite',
+      scopeTitle: 'Este plan se repite',
       scopeBody: (date: string, every: string) => `¿Cambiar solo el del ${date} o ${every} a partir de ahora?`,
       /** "every Saturday", "every day", "every other Saturday", "every month", "every year". */
       every: { daily: () => 'cada día', weekly: (day: string) => `cada ${day}`, biweekly: (day: string) => `cada dos semanas, el ${day}`, monthly: () => 'cada mes', yearly: () => 'cada año' },
-      thisOnly: 'Solo este evento',
-      allFuture: 'Todos los eventos futuros',
-      loadFailedTitle: 'No pudimos abrir este evento.',
+      thisOnly: 'Solo este plan',
+      allFuture: 'Todos los planes futuros',
+      loadFailedTitle: 'No pudimos abrir este plan.',
       loadFailedBody: 'Puede que se haya eliminado o que no tengas conexión.',
       // Not drawn (032-later L99, added to OC-CalAdd.md): when a toast's Undo fails.
       undoFailed: 'No se pudo deshacer. Comprueba tu conexión e inténtalo de nuevo.',
@@ -2336,17 +2364,17 @@ export const es: Strings = {
       // Not drawn (spec 043, added to OC-CalSurprise.md). The surprise is kept from the people in Who.
       noSecretFrom: 'Elige en Quién para quién es la sorpresa: alguien con la app que no seas tú.',
       /** Adding someone to a surprise's Who where it can't be kept from them: one date, or not its creator. */
-      surpriseRevealed: (names: string[]) => `${andList(names)} ${names.length > 1 ? 'verían' : 'vería'} esta sorpresa. Solo quien la creó puede ${names.length > 1 ? 'añadirlos' : 'añadir a alguien'}, y en todo el evento.`,
+      surpriseRevealed: (names: string[]) => `${andList(names)} ${names.length > 1 ? 'verían' : 'vería'} esta sorpresa. Solo quien la creó puede ${names.length > 1 ? 'añadirlos' : 'añadir a alguien'}, y en todo el plan.`,
     },
     /** OC-CalBusy (spec 043): someone else's private event, as a sheet over the calendar. */
     busy: {
       title: (name: string) => `${name} no está disponible`,
       /** "Thursday, Oct 22 · Afternoon". */
       when: (date: string, time: string) => `${date} · ${time}`,
-      body: (name: string) => `${name} mantiene en privado los detalles de este evento.`,
+      body: (name: string) => `${name} mantiene en privado los detalles de este plan.`,
       // Not drawn (spec 043): the creator has left the family.
       someone: 'Alguien',
-      bodySomeone: 'Los detalles de este evento son privados.',
+      bodySomeone: 'Los detalles de este plan son privados.',
       ok: 'OK',
     },
     /** design/ui/OC-CalEvent.md (spec 042): the event page, its dialogs, the share sheet and the shared page. */
@@ -2381,11 +2409,11 @@ export const es: Strings = {
       addedBy: (name: string, ago: string) => `Añadido por ${name} · ${ago}`,
       addedVia: (assistant: string, ago: string) => `Añadido con ${assistant} · ${ago}`,
       // The top bar (spec 050 FR-006): ✎ and ⋯, whose menu holds Duplicate, Share and Delete.
-      edit: 'Editar evento',
+      edit: 'Editar plan',
       more: 'Más acciones',
       duplicate: 'Duplicar',
       share: 'Compartir un enlace de solo lectura',
-      delete: 'Eliminar evento',
+      delete: 'Eliminar plan',
       deleteTitle: (title: string) => `¿Eliminar “${title}”?`,
       /** Put before the body for someone else's event. */
       addedThis: (name: string) => `Lo añadió ${name}.`,
@@ -2393,21 +2421,21 @@ export const es: Strings = {
       onlyThis: 'Solo este',
       thisAndFuture: 'Este y todos los siguientes',
       keep: 'Conservarlo',
-      deleted: 'Evento eliminado',
+      deleted: 'Plan eliminado',
       /** "Copied to Sat, Nov 7". */
       copied: (day: string) => `Copiado al ${day}`,
       // Not drawn (written for spec 042, added to OC-CalEvent.md).
       deleteFailed: 'No se pudo eliminar. Comprueba tu conexión e inténtalo de nuevo.',
       duplicateFailed: 'No se pudo copiar. Comprueba tu conexión e inténtalo de nuevo.',
-      shareTitle: 'Compartir este evento',
+      shareTitle: 'Compartir este plan',
       shareLead: 'Quien tenga el enlace verá el título, el día, la hora y el lugar. Sin notas.',
       /** The shared page (`/e/[token]`): who it's for, first names only. */
       with: (names: string[]) => `Con ${andList(names)}`,
       withEveryone: 'toda la familia',
       withOthers: 'otros',
-      noLongerTitle: 'Este evento ya no se comparte.',
+      noLongerTitle: 'Este plan ya no se comparte.',
       noLongerBody: 'Pide un enlace nuevo a la persona que te lo envió.',
-      sharedLoadFailedTitle: 'No pudimos abrir este evento.',
+      sharedLoadFailedTitle: 'No pudimos abrir este plan.',
       sharedLoadFailedBody: 'Comprueba tu conexión e inténtalo de nuevo.',
       retry: 'Intentar de nuevo',
       /** OC-CalSurprise (spec 043): the cover's note, as the hidden person sees it. */
@@ -2415,19 +2443,19 @@ export const es: Strings = {
       /** For those in on it: the sage tag, and "hidden from Eva" in agenda and day rows. */
       surprise: 'Sorpresa',
       hiddenFrom: (names: string[]) => `oculto para ${andList(names)}`,
-      loading: 'Cargando el evento',
+      loading: 'Cargando el plan',
     },
   },
   // design/ui/OC-Reminders.md (spec 057): Home's card, the Reminders screen, the drawer and the sheet.
   reminders: {
-    title: 'Recordatorios',
+    title: 'Pendientes',
     back: 'Atrás',
-    newReminder: 'Nuevo recordatorio',
+    newReminder: 'Nuevo pendiente',
     /** Beside the rail, the title's olive "+ New" (as Recipes'), read "New reminder". */
     new: 'Nuevo',
-    seeAll: 'Ver todos los recordatorios',
+    seeAll: 'Ver todos los pendientes',
     /** Home's card: "Recordatorios (5)", the open ones (as Menu counts them). */
-    titleCount: (n: number) => `Recordatorios (${n})`,
+    titleCount: (n: number) => `Pendientes (${n})`,
     // Rows
     markDone: (title: string) => `Marcar como hecho: ${title}`,
     markNotDone: (title: string) => `Marcar como no hecho: ${title}`,
@@ -2462,7 +2490,7 @@ export const es: Strings = {
     snoozeUntil: 'Posponer hasta',
     snooze: { hour: 'En 1 hora', tomorrow: 'Mañana', week: 'La próxima semana', month: 'El próximo mes', date: 'Elegir una fecha' },
     edit: 'Editar',
-    delete: 'Eliminar recordatorio',
+    delete: 'Eliminar pendiente',
     close: 'Cerrar',
     // The Reminders screen
     show: 'Mostrar',
@@ -2478,8 +2506,8 @@ export const es: Strings = {
     hiddenUntilLater: (n: number, more: boolean) => `${n}${more ? '+' : ''} ${n === 1 && !more ? 'oculto' : 'ocultos'} hasta más tarde`,
     hide: 'Ocultar',
     emptyTitle: 'Nada que recordar. Genial.',
-    loading: 'Cargando recordatorios',
-    loadFailed: 'No se pudieron cargar tus recordatorios. Inténtalo de nuevo.',
+    loading: 'Cargando pendientes',
+    loadFailed: 'No se pudieron cargar tus pendientes. Inténtalo de nuevo.',
     // The drawer
     /** The when line: "Every Monday · was due Mon, Nov 9", "Today at 15:00 · nudges every hour until done". */
     whenParts: (parts: string[]) => parts.join(' · '),
@@ -2506,22 +2534,22 @@ export const es: Strings = {
     snoozedUntil: (date: string) => `Pospuesto hasta el ${date}`,
     snoozedBody: 'Queda oculto hasta entonces y vuelve sin la marca de retraso.',
     undo: 'Deshacer',
-    deleteAllTitle: '¿Eliminar todos los recordatorios futuros?',
+    deleteAllTitle: '¿Eliminar todos los pendientes futuros?',
     deleteAllBody: (title: string) => `Se eliminan todas las fechas de “${title}”. Puedes recuperarlo desde Eliminado recientemente durante 30 días.`,
-    deleteConfirm: 'Eliminar recordatorio',
+    deleteConfirm: 'Eliminar pendiente',
     keep: 'Conservarlo',
-    deleted: 'Recordatorio eliminado',
+    deleted: 'Pendiente eliminado',
     saveFailed: 'No se pudo guardar. Inténtalo de nuevo.',
-    gone: 'Este recordatorio se eliminó.',
+    gone: 'Este pendiente se eliminó.',
     // The sheet (OC-ReminderEdit)
     /** Saved from the add sheet (with Undo, as a new event). */
-    createdToast: (title: string) => `Se añadió ${title} a Recordatorios.`,
-    sheetNew: 'Nuevo recordatorio',
-    sheetEdit: 'Editar recordatorio',
+    createdToast: (title: string) => `Se añadió ${title} a Pendientes.`,
+    sheetNew: 'Nuevo pendiente',
+    sheetEdit: 'Editar pendiente',
     cancel: 'Cancelar',
     what: 'Recuérdanos…',
     whatPlaceholder: 'p. ej., Pagar la guardería',
-    noTitle: 'Ponle un nombre a tu recordatorio.',
+    noTitle: 'Ponle un nombre a tu pendiente.',
     due: 'Fecha',
     otherDay: 'Otro día',
     pickDate: 'Elegir una fecha',

@@ -13,6 +13,8 @@
   --ink-soft: #7A6F55;
   --ink-faint: #8F866C;
   --ink-raised: #3E3622;
+  --ink-lift: #4A4030;
+  --danger-on-ink: #FFB79E;
   --on-ink: #E6DFC9;
   --on-olive: #FFFFFF;
   --island-sub: #CFC6B0;
@@ -39,6 +41,7 @@
   --member-clay: #E3B9A0;
   --member-everyone: #FF9478;
   --member-others: #EFE8D8;
+  --stone: #EFE8D8;
   --member-removed: #D8D2C4;
   --member-honey-edge: #BA8300;
   --member-rose-edge: #E7627C;

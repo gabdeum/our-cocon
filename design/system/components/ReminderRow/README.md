@@ -34,3 +34,7 @@ Reference: `design/screens/OC-HomeReminders.dc.html` and `OC-Reminders.dc.html` 
 
 - One row per reminder, never per repeat: a repeating reminder shows only its open date.
 - The tick is optimistic; a failed save puts it back and shows "Couldn't save. Try again."
+
+## Home v2 (spec 096)
+
+`size="home"` without `member`: My to-dos. No member dot (they are all yours), no ⋮, min 48; the tick box (24, in a 40 target) then 6 to the title; title and detail on one line each ("…"); the late badge never cut.

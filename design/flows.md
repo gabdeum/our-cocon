@@ -4,7 +4,7 @@
 
 | Screen | Route | Presentation | Spec |
 | --- | --- | --- | --- |
-| OC-Home | `/` | tab | 028 (activity card: 026) |
+| OC-Home (OC-HomeV2 since spec 096) | `/` | tab | 028, 096 (activity card: 026) |
 | OC-Recipes | `/recipes` | tab | 006 |
 | OC-Filters | `/recipes/filters` | sheet | 007 |
 | OC-Recipe | `/recipes/[id]` (`?tab=ingredients`) | stack | 008 |
@@ -28,8 +28,8 @@
 | OC-Menu | `/menu` (`/settings` redirects) | tab | 029 |
 | OC-Connect | `/settings/ai` | stack | 025 |
 | OC-Timers | `/timers` | stack (reachable from anywhere) | 011 |
-| AI activity | `/activity` (Home › "See all") | stack, not designed: OC-Activity.md | 026 |
-| OC-Reminders | `/reminders` (Home › Reminders card, the calendar; `?open={id}` opens that reminder's drawer, OC-ReminderDrawer) | stack | 057, 059 |
+| AI activity | `/activity` (Home › "See all activity") | stack, not designed: OC-Activity.md | 026 |
+| OC-Reminders | `/reminders` (Home › To-dos button and "See all … to-dos", the calendar; `?open={id}` opens that reminder's drawer, OC-ReminderDrawer; `?mine=1` opens it on Mine, spec 096) | stack | 057, 059, 096 |
 | OC-ReminderEdit | `/reminders/new` (Home › Reminders card "+", the Reminders screen's "+" and empty state) · `/reminders/{id}/edit` (the drawer's "Edit"; `?focus=notes` from "+ Add a note") | sheet | 057 |
 | "Add a link" (OC-NoteEditor) | over OC-CalAdd and OC-ReminderEdit, from the notes toolbar's Link button; no route of its own | sheet | 074 |
 | Recently deleted | `/settings/deleted` | stack, not designed: list per spec 018 | 018 |
@@ -99,7 +99,7 @@ No new routes: every screen keeps its route and gets new layouts from 600 px and
 
 ## Flows
 
-1. **Check today.** Home → calendar card (Today, or This week, or empty) → tap a row → OC-CalEvent; "+" → OC-CalAdd; "Open calendar" → Calendar tab.
+1. **Check today.** Home (spec 096) → Today's plans → tap a row or a multi-day line → OC-CalEvent (someone else's private plan: OC-CalBusy); "See all … plans" or the Plans button → the agenda at today (`/calendar?view=agenda&from=home`); the To-dos button or "See all … to-dos" → `/reminders?mine=1`; To buy → Groceries.
 2. **Scan and drill in.** Calendar tab → Month (scroll through months) → tap a day (Month, or Week since 058) → day sheet → tap an event → OC-CalEvent, or "+" → OC-CalAdd for that day. From 600 (spec 070): Month pages a month at a time and a tapped day opens in the panel under (or, from 960, beside) the grid; Day view's mini month and "Coming up" (from 960) open another day in Day view.
 3. **Quick add.** "+" anywhere → type title → Today → Evening → Save → toast with Undo.
 4. **Add with details.** OC-CalAdd → More options → Who, Repeat, Where, "Who takes James?" → Save.

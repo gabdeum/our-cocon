@@ -24,14 +24,14 @@ describe('Shared event page', () => {
 
   it('says when the link no longer works', () => {
     render(<SharedEvent load={{ kind: 'not_shared' }} onRetry={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'This event is no longer shared.' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'This plan is no longer shared.' })).toBeTruthy();
     expect(screen.getByText('Ask the person who sent it for a new link.')).toBeTruthy();
   });
 
   it('offers Try again when it could not load', () => {
     const onRetry = vi.fn();
     render(<SharedEvent load="failed" onRetry={onRetry} />);
-    expect(screen.getByRole('heading', { name: "We couldn't open this event." })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: "We couldn't open this plan." })).toBeTruthy();
     expect(screen.getByText('Check your connection and try again.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledOnce();
@@ -39,6 +39,6 @@ describe('Shared event page', () => {
 
   it('shows a placeholder while loading', () => {
     render(<SharedEvent load={undefined} onRetry={vi.fn()} />);
-    expect(screen.getByRole('progressbar', { name: 'Loading the event' })).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Loading the plan' })).toBeTruthy();
   });
 });

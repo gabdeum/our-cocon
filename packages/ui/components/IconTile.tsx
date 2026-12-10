@@ -4,9 +4,9 @@ import { Icon, type IconName } from './Icon';
 import type { ColorName } from '../theme';
 import { Text } from './Text';
 
-export type IconTileTone = 'sage' | 'honey' | 'peach' | 'soft';
+export type IconTileTone = 'sage' | 'honey' | 'peach' | 'soft' | 'stone';
 
-const fills: Record<IconTileTone, string> = { sage: 'bg-sage', honey: 'bg-honey', peach: 'bg-peach', soft: 'bg-surface-soft' };
+const fills: Record<IconTileTone, string> = { sage: 'bg-sage', honey: 'bg-honey', peach: 'bg-peach', soft: 'bg-surface-soft', stone: 'bg-stone' };
 
 /**
  * sm 36 (Menu's settings rows), md 40, lg 44 with a 24 px icon (AppTile), spec 029; xl a 72 circle

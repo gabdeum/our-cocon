@@ -132,6 +132,7 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 91 | 093 Reviewer demo families | 003, 023, 033, 035, 056, 079–083, 088 | OC-Welcome (password field, described in the spec) |
 | 92 | 095 Free period and family subscription (before the App Store submission) | 004, 046, 080–083, 088, 090, 092, 093 | Settings › Plan, Paywall, banners (described in the spec) |
 | 93 | 094 App Store and AI directory listings | 090, 091, 092, 093, 095 | — |
+| 94 | 096 Home v2 (day sentence, quick buttons, Today's plans, My to-dos, recipe card, activity, "Plans"/"To-dos" naming, long-text styles) | 012, 020, 026, 028, 033–035, 040, 041, 043, 051, 056, 057, 062, 068, 076 | OC-HomeV2, OC-HomeV2Busy, OC-HomeV2Empty, OC-HomePlansCard, OC-HomeTodosCard, OC-HomeRecipeCard, OC-HomeRecipeStates (UI doc: OC-HomeV2.md) |
 | — | 032 Later: deferred tasks, by priority | — | — |
 
 Specs 001–027 finish recipes and groceries. The calendar (033–044) comes next; Home (028), the Menu (029) and the accessibility pass (030) are built last because they span every module. Phone notifications (046–049) follow, in that order, then the top bar (050) across every pushed screen.
@@ -222,3 +223,4 @@ These have no drawn screen; their UI spec is the source of truth: sign-in, set u
 - 2026-11-29: Build order rows 77–81: feedback check-ins for the Founders' circle, specs 079–083 (usage tracking, the circle, question modules and selector, the form and its reminder, email and admin), from the feedback surveys handoff. Build plan: `specs/BUILD-PLAN-feedback-surveys.md`.
 - 2026-11-30: Build order rows 82–87: onboarding, specs 084–089 (flow, device defaults, 24-hour invites, assistant step, plan explainer, larger screens), from the onboarding design handoff. Build plan: `specs/BUILD-PLAN-onboarding.md`.
 - 2026-12-03: Build order rows 88–93: launch, specs 090–095 (website, MCP server for the directories, App Store readiness, reviewer demo families, subscription, listings), from the launch handoff, cut to what the repo lacked. Audit and decisions: `specs/LAUNCH-GAPS.md`.
+- 2026-12-10: Build order row 94: Home v2, spec 096, from the Home v2 design handoff (cocon-home-v2-handoff-20261210, one spec replacing the six-part draft).

@@ -39,7 +39,7 @@ const save = () => act(async () => fireEvent.click(screen.getByRole('button', { 
 describe('ReminderSheet', () => {
   it('starts today, any time, Next day, never repeating, for me', async () => {
     setup();
-    const sheet = screen.getByRole('dialog', { name: 'New reminder' });
+    const sheet = screen.getByRole('dialog', { name: 'New to-do' });
     expect(within(sheet).getByRole('textbox', { name: 'Remind us to…' }).getAttribute('placeholder')).toBe('e.g. Pay the daycare');
     expect(pressed('Today, Wed 11')).toBe('true');
     expect(screen.getByRole('switch', { name: 'Set a time' }).getAttribute('aria-checked')).toBe('false');
@@ -55,7 +55,7 @@ describe('ReminderSheet', () => {
   it('asks for a name before saving', async () => {
     const p = setup();
     await save();
-    expect(screen.getByText('Give your reminder a name.')).toBeTruthy();
+    expect(screen.getByText('Give your to-do a name.')).toBeTruthy();
     expect(p.onSave).not.toHaveBeenCalled();
   });
 
@@ -116,8 +116,8 @@ describe('ReminderSheet', () => {
 
   it('edits with Delete reminder at the bottom', () => {
     const p = setup({ mode: 'edit', initial: { ...newReminderForm(gabriel.id, today), title: 'Bins' }, onDelete: vi.fn() });
-    expect(screen.getByRole('dialog', { name: 'Edit reminder' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete reminder' }));
+    expect(screen.getByRole('dialog', { name: 'Edit to-do' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete to-do' }));
     expect(p.onDelete).toHaveBeenCalledOnce();
   });
 

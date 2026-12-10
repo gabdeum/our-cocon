@@ -99,7 +99,7 @@ it('joins as James from his own link, keeping his member (spec 033 US1.2)', asyn
   });
   const { tracker, onJoined } = setup({ kind: 'signedIn', name: 'Jim', ownFamily: null }, api);
   await flush();
-  expect(screen.getByText("You'll join as James, with the same color and events.")).toBeTruthy();
+  expect(screen.getByText("You'll join as James, with the same color and plans.")).toBeTruthy();
   expect(screen.queryByLabelText('Your name')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Join as James' }));
   await flush();

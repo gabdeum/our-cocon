@@ -138,6 +138,8 @@ export interface EntryView {
   sub: string;
   /** The person's initial in their color, or "AI" in it when their assistant made the change. */
   badge: { kind: 'person'; initial: string; color: AvatarColor } | { kind: 'ai'; label: string; color: AvatarColor };
+  /** Home v2 (spec 096 FR-014): the person's circle for every row, the assistant's too ("via …" says the rest). */
+  person: { kind: 'person'; initial: string; color: AvatarColor };
   action: 'undo' | 'restore' | null;
 }
 
@@ -149,16 +151,18 @@ export function describeEntry(entry: ActivityEntry, members: Members, now: Date,
   const title = entryTitle(entry, who);
   const color: AvatarColor = (member?.color as AvatarColor | undefined) ?? 'removed';
   const ai = entry.source !== 'app';
-  const badge: EntryView['badge'] = ai ? { kind: 'ai', label: a.badge, color } : { kind: 'person', initial: (member && memberInitials(members).get(member.id)) ?? who.slice(0, 1), color };
+  const person: EntryView['person'] = { kind: 'person', initial: (member && memberInitials(members).get(member.id)) ?? who.slice(0, 1), color };
+  const badge: EntryView['badge'] = ai ? { kind: 'ai', label: a.badge, color } : person;
   if (entry.undone_by || entry.undo_action) {
     const by = nameOf(entry.undone_by, members);
-    return { title, badge, sub: entry.undo_action === 'restore' ? a.restoredBy(by) : a.undoneBy(by), action: null };
+    return { title, badge, person, sub: entry.undo_action === 'restore' ? a.restoredBy(by) : a.undoneBy(by), action: null };
   }
   const module = moduleOf(entry.kind);
   const detail = entry.event_when ? eventWhen(entry.event_when, use24h) : entry.from_recipe_name ? a.fromRecipe(entry.from_recipe_name) : '';
   return {
     title,
     badge,
+    person,
     sub: a.sub([module ? a.module[module] : '', detail, ai ? a.via(assistantName(entry.source) ?? strings.assistants.other) : '', strings.time.ago(minutesSince(new Date(entry.created_at), now))]),
     action: !ai ? null : entry.can_restore ? 'restore' : entry.can_undo ? 'undo' : null,
   };

@@ -27,6 +27,9 @@ export const iconShapes = {
   "camera": ({ size, color }) => (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><Path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><Circle cx="12" cy="13" r="3.5" /></Svg>
   ),
+  "candle": ({ size, color }) => (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><Path d="M12 2.5c1.3 1.5 1.3 3 0 4-1.3-1-1.3-2.5 0-4z" /><Rect x="10" y="9" width="4" height="10" rx="1" /><Path d="M5 21h14" /></Svg>
+  ),
   "car": ({ size, color }) => (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><Path d="M5 17h14v-5l-2-5H7l-2 5Z" /><Circle cx="8" cy="17" r="2" /><Circle cx="16" cy="17" r="2" /></Svg>
   ),
@@ -99,6 +102,9 @@ export const iconShapes = {
   "message": ({ size, color }) => (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><Path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></Svg>
   ),
+  "moon": ({ size, color }) => (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><Path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></Svg>
+  ),
   "more": ({ size, color }) => (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}><Circle cx="5" cy="12" r="2" /><Circle cx="12" cy="12" r="2" /><Circle cx="19" cy="12" r="2" /></Svg>
   ),
@@ -128,6 +134,9 @@ export const iconShapes = {
   ),
   "pot": ({ size, color }) => (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><Path d="M4 11h16v2a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7Z" /><Path d="M8 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4" /></Svg>
+  ),
+  "pulse": ({ size, color }) => (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><Path d="M3 12h4l3-7 4 14 3-7h4" /></Svg>
   ),
   "recipes": ({ size, color }) => (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><Path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2Z" /><Path d="M8 7h6M8 11h6" /></Svg>
@@ -164,6 +173,9 @@ export const iconShapes = {
   ),
   "timer": ({ size, color }) => (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><Circle cx="12" cy="13" r="8" /><Path d="M12 9v4l2.5 2M9 2h6" /></Svg>
+  ),
+  "todo": ({ size, color }) => (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><Rect x="4" y="4" width="16" height="16" rx="4" /><Path d="M8.5 12.5l2.5 2.5 4.5-5" /></Svg>
   ),
   "trash": ({ size, color }) => (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><Path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></Svg>

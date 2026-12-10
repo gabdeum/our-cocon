@@ -22,7 +22,8 @@ export function Tag({ label, tone = 'sage', size = 'sm', className }: { label: s
   const t = tags[tone];
   const md = size === 'md';
   return (
-    <View className={cn('self-start flex-row items-center rounded-pill px-10', md ? 'py-[5px]' : 'py-4', t.fill, className)}>
+    // A badge never shrinks or cuts (spec 096 FR-016).
+    <View className={cn('self-start flex-row items-center rounded-pill px-10', md ? 'py-[5px]' : 'py-4', t.fill, className)} style={{ flexShrink: 0 }}>
       <Text {...(md ? { size: 13, weight: '900' as const } : { variant: 'tag' as const, weight: t.weight })} color={t.text} numberOfLines={1}>
         {label}
       </Text>

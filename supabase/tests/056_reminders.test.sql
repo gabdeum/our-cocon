@@ -223,7 +223,7 @@ select pg_temp.add('t2', ((now() at time zone 'UTC')::date)::timestamp at time z
 select pg_temp.add('s1', now() - interval '1 day', true, 'day', now() + interval '1 day');
 select is((select array(select pg_temp.name((r ->> 'id')::uuid) from jsonb_array_elements(public.reminders_home('UTC') -> 'rows') r)),
   array['o1', 'o2', (select pg_temp.name(id) from ids where name in ('t1', 't2') order by id limit 1)], 'Home: overdue oldest first, then today');
-select is(public.reminders_home('UTC') - 'rows', '{"more_today": 1, "snoozed": 1}'::jsonb, 'with how many more today and how many are snoozed');
+select is(public.reminders_home('UTC') - 'rows', '{"more_today": 1, "snoozed": 1, "total": 4}'::jsonb, 'with how many more today, how many are snoozed and how many in all (spec 096)');
 select is((select array_agg(pg_temp.name((r ->> 'id')::uuid)) from public.reminders_section('today', false, 1, null, null, 'UTC') r)
   || (select array_agg(pg_temp.name((r ->> 'id')::uuid)) from public.reminders_section('today', false, 1,
     (select (r ->> 'sort_at')::timestamptz from public.reminders_section('today', false, 1, null, null, 'UTC') r),

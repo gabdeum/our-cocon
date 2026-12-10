@@ -58,10 +58,10 @@ function captureSwipes() {
   };
 }
 
-const people = () => screen.getByRole('button', { name: /^Show events for:/ });
+const people = () => screen.getByRole('button', { name: /^Show plans for:/ });
 const filter = () => {
   if (people().getAttribute('aria-expanded') !== 'true') fireEvent.click(people());
-  return screen.getByRole('group', { name: 'Show events for' });
+  return screen.getByRole('group', { name: 'Show plans for' });
 };
 const chip = (name: string) => within(filter()).getByRole('button', { name: new RegExp(name) });
 const viewMenu = () => {
@@ -73,7 +73,7 @@ describe('Calendar header (spec 036)', () => {
   it('US2: unticking Eva hides her events, and the choice is kept for Gabriel on this device', async () => {
     const storage = memoryStorage();
     const first = await setup({ storage });
-    expect(people().getAttribute('aria-label')).toBe('Show events for: everyone');
+    expect(people().getAttribute('aria-label')).toBe('Show plans for: everyone');
     expect(people().textContent).toContain('All');
     const chips = within(filter()).getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed'));
     expect(chips.map((c) => c.textContent)).toEqual(['GGabriel', 'EEva', 'AllEveryone', 'Others']);
@@ -82,7 +82,7 @@ describe('Calendar header (spec 036)', () => {
     fireEvent.click(chip('Eva'));
     expect(chip('Eva').getAttribute('aria-pressed')).toBe('false');
     expect(people().textContent).toContain('3 of 4');
-    expect(people().getAttribute('aria-label')).toBe('Show events for: Gabriel, Everyone, Others');
+    expect(people().getAttribute('aria-label')).toBe('Show plans for: Gabriel, Everyone, Others');
     expect(first.tracker.track).toHaveBeenCalledWith('calendar_member_filter_changed', { members_visible: 3, source: 'menu' });
     await act(async () => undefined);
     expect(JSON.parse(storage.data.get('cocon.calendar.filter.u-gabriel') ?? '')).toEqual({ hidden: ['u-eva'] });
@@ -106,7 +106,7 @@ describe('Calendar header (spec 036)', () => {
     expect(tracker.track).toHaveBeenLastCalledWith('calendar_member_filter_changed', { members_visible: 0, source: 'menu' });
     expect(chip('Eva').getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(chip('Eva'));
-    expect(people().getAttribute('aria-label')).toBe('Show events for: Eva');
+    expect(people().getAttribute('aria-label')).toBe('Show plans for: Eva');
     expect(within(filter()).getByRole('button', { name: 'Show all' })).toBeTruthy();
     await act(async () => undefined);
     expect(JSON.parse(storage.data.get('cocon.calendar.filter.u-gabriel') ?? '')).toEqual({ hidden: ['m-u-gabriel', 'everyone', 'others'] });
@@ -280,7 +280,7 @@ describe('Month view (spec 037)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^October 28: / }));
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByRole('heading').textContent).toBe('Wednesday, October 28');
-    expect(sheet.textContent).toContain('2 events');
+    expect(sheet.textContent).toContain('2 plans');
     expect(within(sheet).getAllByRole('link').map((r) => r.getAttribute('aria-label'))).toEqual(['Grandma visits, Everyone, All day · day 2 of 4', 'Baby swim, Gabriel, 14:30']);
     expect(tracker.track).toHaveBeenCalledWith('calendar_day_sheet_opened', { events: 2, presentation: 'sheet' });
     expect(onNavigate).not.toHaveBeenCalled();
@@ -290,7 +290,7 @@ describe('Month view (spec 037)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /^October 28: / }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add event on Wednesday, October 28' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add plan on Wednesday, October 28' }));
     expect(onAddEvent).toHaveBeenCalledWith('2026-10-28');
     expect(screen.queryByRole('dialog')).toBeNull();
     // Spec 030 SC-001.
@@ -320,7 +320,7 @@ describe('Month view (spec 037)', () => {
       expect(onAddEvent).toHaveBeenCalledWith('2026-10-29');
       expect(screen.queryByRole('dialog')).toBeNull();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add plan' }));
       expect(onAddEvent).toHaveBeenLastCalledWith('2026-10-27');
     } finally {
       vi.useRealTimers();
@@ -427,7 +427,7 @@ describe('Week view (spec 038)', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Coffee, Gabriel, Sunday October 25, 16:00 to 17:00' }));
     expect(onOpenEvent).toHaveBeenCalledWith(events[1]?.id, '2026-10-25');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add plan' }));
     expect(onAddEvent).toHaveBeenLastCalledWith('2026-10-27');
     expect(onAddEvent).toHaveBeenCalledTimes(1);
   });
@@ -435,7 +435,7 @@ describe('Week view (spec 038)', () => {
   it('the add button opens on the week’s first day when today is another week', async () => {
     const onAddEvent = vi.fn();
     await setup({ view: 'week', anchor: '2026-11-04', today: '2026-10-27', onAddEvent });
-    fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add plan' }));
     expect(onAddEvent).toHaveBeenCalledWith('2026-11-01');
   });
 });
@@ -481,7 +481,7 @@ describe('Day view (spec 039)', () => {
       'Evening18:00–22:00',
     ]);
     expect(screen.getByRole('link', { name: /^Brunch, Everyone, Lunch · Grandma’s house/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Add event in the lunch slot, Sunday October 25' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add plan in the lunch slot, Sunday October 25' })).toBeNull();
     expect(screen.getByText('+ Add in the early morning')).toBeTruthy();
     // Spec 030 SC-001.
     await expectAccessible();
@@ -513,13 +513,13 @@ describe('Day view (spec 039)', () => {
     const onAddEvent = vi.fn();
     const onOpenEvent = vi.fn();
     const { tracker } = await setup({ view: 'day', anchor: '2026-10-25', today: '2026-10-27', events, onAddEvent, onOpenEvent });
-    fireEvent.click(screen.getByRole('button', { name: 'Add event in the morning, Sunday October 25' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add plan in the morning, Sunday October 25' }));
     expect(onAddEvent).toHaveBeenLastCalledWith('2026-10-25', { slot: 'morning' });
     expect(tracker.track).toHaveBeenCalledWith('calendar_slot_add_tapped', { slot: 'morning' });
     expect(screen.getByText('+ Add in the morning')).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'Coffee, Gabriel, 16:00' }));
     expect(onOpenEvent).toHaveBeenCalledWith(events[1]?.id, '2026-10-25');
-    fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add plan' }));
     expect(onAddEvent).toHaveBeenLastCalledWith('2026-10-25');
   });
 });
@@ -603,7 +603,7 @@ describe('Agenda view (spec 040)', () => {
     expect(onNavigate).toHaveBeenLastCalledWith({ date: '2026-11-01' });
     fireEvent.click(screen.getByRole('link', { name: /^Dentist/ }));
     expect(onOpenEvent).toHaveBeenCalledWith(events[3]?.id, '2026-10-29');
-    fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add plan' }));
     expect(onAddEvent).toHaveBeenLastCalledWith('2026-10-25');
   });
 
@@ -707,15 +707,15 @@ describe('Reminders in the calendar (spec 058)', () => {
     onOpen: vi.fn(),
   });
   const box = (name: string) => screen.getAllByRole('checkbox', { name: `Mark done: ${name}` });
-  const toggle = () => screen.getByRole('button', { name: 'Reminders' });
+  const toggle = () => screen.getByRole('button', { name: 'To-dos' });
 
   it('FR-001–FR-003: Agenda mixes them in, late ones first on Today; a later repeat says "Not yet"; a title opens the drawer', async () => {
     const reminders = handlers();
     await setup({ view: 'agenda', anchor: today, today, events: [], reminders });
     const todayCard = screen.getByText('Today · Sun, Oct 25').nextElementSibling as HTMLElement;
-    expect(within(todayCard).getAllByRole('button', { name: /reminder/ }).map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Water the plants, reminder, Gabriel · was due Fri, 2d late',
-      'Take the bins out, reminder, 19:00 · Gabriel',
+    expect(within(todayCard).getAllByRole('button', { name: /to-do/ }).map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Water the plants, to-do, Gabriel · was due Fri, 2d late',
+      'Take the bins out, to-do, 19:00 · Gabriel',
     ]);
     const [open] = box('Take the bins out');
     fireEvent.click(open as HTMLElement);
@@ -724,7 +724,7 @@ describe('Reminders in the calendar (spec 058)', () => {
     fireEvent.click(later as HTMLElement);
     expect(reminders.onNotYet).toHaveBeenCalledWith('2026-11-01');
     expect(reminders.onTick).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: /^Water the plants, reminder/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Water the plants, to-do/ }));
     expect(reminders.onOpen).toHaveBeenCalledWith(plants);
     await expectAccessible(document.body);
   });
@@ -757,12 +757,12 @@ describe('Reminders in the calendar (spec 058)', () => {
   it('Month and Week: no toggle up top, a mark on days with reminders, and the day sheet lists them with its own toggle', async () => {
     const reminders = handlers();
     const { tracker } = await setup({ view: 'month', anchor: today, today, events: [], reminders });
-    expect(screen.queryByRole('button', { name: 'Reminders' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^October 25: nothing planned, 2 reminders$/ }));
+    expect(screen.queryByRole('button', { name: 'To-dos' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^October 25: nothing planned, 2 to-dos$/ }));
     const sheet = screen.getByRole('dialog');
-    expect(sheet.textContent).toContain('2 reminders');
+    expect(sheet.textContent).toContain('2 to-dos');
     expect(within(sheet).getAllByRole('checkbox').map((b) => b.getAttribute('aria-label'))).toEqual(['Mark done: Water the plants', 'Mark done: Take the bins out']);
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Reminders' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'To-dos' }));
     expect(within(screen.getByRole('dialog')).queryAllByRole('checkbox')).toEqual([]);
     expect(tracker.track).toHaveBeenCalledWith('calendar_reminders_toggled', { on: false });
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
@@ -770,8 +770,8 @@ describe('Reminders in the calendar (spec 058)', () => {
     cleanup();
 
     await setup({ view: 'week', anchor: today, today, events: [], reminders: handlers() });
-    expect(screen.queryByRole('button', { name: 'Reminders' })).toBeNull();
-    expect(screen.getAllByRole('link', { name: 'Sunday October 25, 2 reminders' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'To-dos' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Sunday October 25, 2 to-dos' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Saturday October 31' }).length).toBeGreaterThan(0);
   });
 });

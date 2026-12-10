@@ -110,8 +110,8 @@ const saved = (props: EventSheetProps) => (props.onSave as ReturnType<typeof vi.
 describe('EventSheet (spec 041)', () => {
   it('shows the quick sheet in the designed order', async () => {
     await setup();
-    expect(screen.getByRole('heading', { name: 'New event' })).toBeTruthy();
-    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['New event', 'When', 'Time of day', 'Who']);
+    expect(screen.getByRole('heading', { name: 'New plan' })).toBeTruthy();
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['New plan', 'When', 'Time of day', 'Who']);
     expect(screen.getByText('Pick a time of day — no need for exact hours.')).toBeTruthy();
     expect(button('Today, Wed 28').getAttribute('aria-pressed')).toBe('true');
     expect(button('Other day, Pick a date')).toBeTruthy();
@@ -203,7 +203,7 @@ describe('EventSheet (spec 041)', () => {
     fireEvent.click(button('Lunch, 12–14'));
     fireEvent.click(button('Save'));
     await flush();
-    expect(screen.getByRole('alert').textContent).toBe('Give your event a name.');
+    expect(screen.getByRole('alert').textContent).toBe('Give your plan a name.');
     expect(title().getAttribute('aria-invalid')).toBe('true');
     expect(props.onSave).not.toHaveBeenCalled();
     expect(button('Lunch, 12–14').getAttribute('aria-pressed')).toBe('true');
@@ -299,7 +299,7 @@ describe('EventSheet (spec 041)', () => {
 
   it('editing one occurrence: no repeat or reminder to change', async () => {
     await setup({ mode: 'edit', occurrenceOnly: true, initial: { ...newDraft({ slot: 'morning' }, TODAY), title: 'Swim', repeat: 'weekly' } });
-    expect(screen.getByRole('heading', { name: 'Edit event' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Edit plan' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Repeat' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Reminder' })).toBeNull();
     expect(screen.getByLabelText('Notes')).toBeTruthy();

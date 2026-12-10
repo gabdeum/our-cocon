@@ -34,3 +34,7 @@ Rows on their way (Patterns.md › Loading): a surface-card group, radius xl, of
 - The whole row is the tap target (label wraps the checkbox).
 - Ticking a grocery row updates it for everyone at once; it stays in place, struck through, until the list is cleared.
 - A grocery row's menu (Edit, Move to…, Remove) opens from its vertical "…" button, and also on long-press, a swipe to the left (the row follows the finger, then springs back), right-click, or the keyboard's menu key (Shift+F10). Its choices are also the row's screen-reader actions.
+
+## Home v2 (spec 096)
+
+`EventListRow size="home"`: Today's plans. No stripe, a 26 member circle (initial 13/900, "All" 10/900), min 48, padding 2 0, title 16/800 and detail 13/700 `ink-muted` on one line each ("…"), the "Now" tag never cut.

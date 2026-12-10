@@ -1,30 +1,29 @@
-import { useCallback, useState } from 'react';
-import { router, useFocusEffect, type Href } from 'expo-router';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, type Href } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { todayIn } from '@cocon/calendar';
 import { loadCalendarSettings, loadEvents, loadHomeHero } from '@cocon/data';
 import { useCookActions } from '../../components/cooking/use-cook-actions';
 import { DebugFooter } from '../../components/DebugFooter';
-import type { ActivityShow } from '../../components/activity/ActivitySection';
 import { HomeScreen, type HomeCook } from '../../components/home/HomeScreen';
-import { HomeReminders } from '../../components/reminders/HomeReminders';
-import { activityKey, HOME_ENTRIES_WIDE, loadActivity, undoActivity } from '../../lib/activity';
+import { MyTodosCard, useMyTodos } from '../../components/home/MyTodosCard';
+import { activityKey, loadActivity, undoActivity } from '../../lib/activity';
 import { calendarSettingsKey, eventsKey } from '../../lib/calendar-header';
 import { useOpenCooks } from '../../lib/cook-sessions';
 import { groceryListKey, loadGroceryList } from '../../lib/groceries';
-import { cardWindow, homeHeroKey } from '../../lib/home';
+import { cardWindow, cookTimerFor, HOME_ROWS, homeHeroKey } from '../../lib/home';
 import { useOnline } from '../../lib/online';
 import { useRecipePhotoUrls } from '../../lib/recipe-photo';
 import { loadRecipeList, recipeListKey } from '../../lib/recipes';
 import { useSession } from '../../lib/session';
+import { useTimers } from '../../lib/timer-store';
 import { config } from '../../lib/tracker';
 import { useNow } from '../../lib/use-now';
 import { MAX_TRACKED_STEPS } from '@cocon/schemas';
 import { useTimeZone } from '../../lib/travel';
 
 /**
- * Home (OC-Home, spec 028). Each block reads the same query as the screen it opens (Calendar,
- * Recipes, Groceries), so its numbers always match them and update live (SC-001).
+ * Home (OC-HomeV2, spec 096). Each block reads the same query as the screen it opens (the agenda,
+ * Reminders on Mine, Groceries), so its numbers match them and update live.
  */
 export default function HomeTab() {
   const { state, client, tracker } = useSession();
@@ -41,20 +40,12 @@ export default function HomeTab() {
   const recipes = useQuery({ queryKey: recipeListKey(familyId ?? ''), queryFn: () => loadRecipeList(client), enabled });
   const hero = useQuery({ queryKey: homeHeroKey(familyId ?? ''), queryFn: () => loadHomeHero(client), enabled });
   const groceries = useQuery({ queryKey: groceryListKey(familyId ?? ''), queryFn: () => loadGroceryList(client), enabled });
-  // "All · AI only" isn't remembered: All each time Home comes back into view (FR-006).
-  const [show, setShow] = useState<ActivityShow>('all');
-  useFocusEffect(useCallback(() => setShow('all'), []));
-  const filter = { ai: show === 'ai' };
-  // The other filter's rows stay until these load, so AI only doesn't flash "No AI changes yet."
-  const activity = useQuery({
-    queryKey: [...activityKey(familyId ?? '', filter), 'home'],
-    queryFn: () => loadActivity(client, HOME_ENTRIES_WIDE, filter),
-    enabled,
-    placeholderData: keepPreviousData,
-  });
-  // Spec 051's cooks in progress, live: while there are any, they take the latest recipe's place.
+  const todos = useMyTodos();
+  const activity = useQuery({ queryKey: [...activityKey(familyId ?? '', { ai: false }), 'home'], queryFn: () => loadActivity(client, HOME_ROWS, { ai: false }), enabled });
+  // Spec 051's cooks in progress, live: while there are any, they take the recipe card's place.
   const cooks = useOpenCooks();
   const actions = useCookActions();
+  const { timers, now: clock } = useTimers();
   const cooking = (cooks.data ?? []).flatMap((cook) => {
     const recipe = recipes.data?.find((x) => x.id === cook.recipe_id);
     return recipe ? [{ cook, recipe }] : [];
@@ -63,8 +54,8 @@ export default function HomeTab() {
   const cookCards: HomeCook[] = cooking.map(({ cook, recipe }) => ({
     cook,
     name: recipe.name,
-    stepCount: recipe.stepCount,
     photoUri: recipe.photo_path ? photos[recipe.photo_path] : undefined,
+    timer: cookTimerFor(cook.recipe_id, timers, clock),
   }));
 
   if (state.status !== 'ready') return null;
@@ -72,13 +63,23 @@ export default function HomeTab() {
   const go = (href: string) => router.push(href as Href);
   return (
     <HomeScreen
-      reminders={<HomeReminders />}
       me={state.me}
       members={state.members}
       today={today}
       now={now}
+      nowDate={new Date(clock)}
       slotTimes={settings.data?.slotTimes}
       events={events.data}
+      todos={
+        <MyTodosCard
+          onSeeAll={(count) => {
+            tracker.track('home_see_all_tapped', { card: 'todos', count });
+            go('/reminders?mine=1');
+          }}
+        />
+      }
+      todoCount={todos?.total}
+      topTodo={todos?.rows.find((r) => r.kind !== 'checkin')?.title ?? null}
       hero={hero.data}
       heroPhotoUri={hero.data?.photo_path ? photos[hero.data.photo_path] : undefined}
       cooking={cookCards}
@@ -87,12 +88,9 @@ export default function HomeTab() {
         go(`/recipes/${cook.recipe_id}/cook`);
       }}
       onCookDone={(cook, name) => void actions.finish(cook, name)}
-      onCookCancel={(cook) => void actions.cancel(cook)}
+      onCookStop={(cook) => void actions.cancel(cook)}
       groceries={groceries.data}
-      recipeCount={recipes.data?.length}
       activity={activity.data ?? []}
-      activityShow={show}
-      onActivityShow={setShow}
       readOnly={!online}
       tracker={tracker}
       onUndo={async (entry, skipChanged) => {
@@ -106,13 +104,11 @@ export default function HomeTab() {
         recipe: (id) => go(`/recipes/${id}`),
         newRecipe: () => go('/recipes/new'),
         groceries: () => router.navigate('/groceries'),
-        recipes: () => router.navigate('/recipes'),
         family: () => go('/settings/family'),
-        activity: (to) => go(`/activity?show=${to}`),
+        activity: () => go('/activity'),
         event: (id, date) => go(`/calendar/${id}?date=${date}`),
         agenda: () => router.navigate('/calendar?view=agenda&from=home' as Href),
-        calendar: () => router.navigate('/calendar?from=home' as Href),
-        addEvent: (date) => go(`/calendar/new?date=${date}`),
+        todos: () => go('/reminders?mine=1'),
       }}
     />
   );

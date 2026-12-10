@@ -67,18 +67,25 @@ export interface BrandHeaderProps {
   date: string;
   /** "Good evening, Gabriel". */
   greeting: string;
+  /** Spec 096 FR-003: the day sentence under the greeting (16/700 ink-muted, wraps). */
+  sentence?: string;
 }
 
 /** Home's date and greeting, under the BrandRow (ScreenHeader README › Brand row). */
-export function BrandHeader({ date, greeting }: BrandHeaderProps) {
+export function BrandHeader({ date, greeting, sentence }: BrandHeaderProps) {
   return (
     <View>
-      <Text size={15} weight="700" color="olive">
+      <Text size={15} weight="700" color="olive" fit="wrap">
         {date}
       </Text>
-      <Text variant="displayXl" role="heading" aria-level={1}>
+      <Text variant="displayXl" role="heading" aria-level={1} fit="wrap">
         {greeting}
       </Text>
+      {sentence ? (
+        <Text size={16} weight="700" color="ink-muted" fit="wrap" className="mt-4">
+          {sentence}
+        </Text>
+      ) : null}
     </View>
   );
 }

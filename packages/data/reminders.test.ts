@@ -65,7 +65,7 @@ function fakeClient(rows: unknown[][], rpc: (name: string, args: Record<string, 
 describe('reminders data (spec 056)', () => {
   it('closes what was missed before reading Home (FR-005)', async () => {
     vi.useFakeTimers({ now: new Date('2026-11-16T09:00:00Z') });
-    const { client, rpc } = fakeClient([[bins]], (name) => (name === 'reminder_apply' ? true : { rows: [placed(1)], more_today: 2, snoozed: 1 }));
+    const { client, rpc } = fakeClient([[bins]], (name) => (name === 'reminder_apply' ? true : { rows: [placed(1)], more_today: 2, snoozed: 1, total: 3 }));
     const home = await loadRemindersHome(client, tz);
     expect(rpc.mock.calls[0]).toEqual([
       'reminder_apply',

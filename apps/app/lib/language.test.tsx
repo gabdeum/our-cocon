@@ -76,14 +76,14 @@ describe('LanguageProvider', () => {
     me = { ...gabriel, language: 'es' };
     await show();
     expect(getLanguage()).toBe('es');
-    expect(screen.getByText('es|Recordatorios')).toBeTruthy();
+    expect(screen.getByText('es|Pendientes')).toBeTruthy();
   });
 
   it('SC-002: a choice applies at once, then is saved to the account and tracked', async () => {
     await show();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'pick' })));
     await flush();
-    expect(screen.getByText('fr|Rappels')).toBeTruthy();
+    expect(screen.getByText('fr|À faire')).toBeTruthy();
     expect(api.setLanguage).toHaveBeenCalledWith('fr');
     expect(track).toHaveBeenCalledWith('language_changed', { language: 'fr' });
     expect(store.has('cocon.language.pending')).toBe(false);
@@ -94,7 +94,7 @@ describe('LanguageProvider', () => {
     await show();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'pick' })));
     await flush();
-    expect(screen.getByText('fr|Rappels')).toBeTruthy();
+    expect(screen.getByText('fr|À faire')).toBeTruthy();
     expect(screen.getByText(strings.settings.language.saveFailed)).toBeTruthy();
     expect(track).not.toHaveBeenCalled();
     expect(store.get('cocon.language.pending')).toBe('fr');
@@ -103,7 +103,7 @@ describe('LanguageProvider', () => {
     cleanup();
     api = savingApi();
     await show();
-    expect(screen.getByText('fr|Rappels')).toBeTruthy();
+    expect(screen.getByText('fr|À faire')).toBeTruthy();
     expect(api.setLanguage).toHaveBeenCalledWith('fr');
   });
 });

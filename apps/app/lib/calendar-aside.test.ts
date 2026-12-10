@@ -22,7 +22,7 @@ describe('mini month (spec 070 FR-007)', () => {
     const day = (d: string) => mini.days.find((x) => x.date === d);
     expect(day('2026-10-27')).toMatchObject({ selected: true, today: false, hasEvents: false, label: 'October 27' });
     expect(day(TODAY)).toMatchObject({ selected: false, today: true });
-    expect(day('2026-10-26')).toMatchObject({ hasEvents: true, label: 'October 26, has events' });
+    expect(day('2026-10-26')).toMatchObject({ hasEvents: true, label: 'October 26, has plans' });
     // Every day of a multi-day event.
     expect(['2026-10-28', '2026-10-29', '2026-10-30'].map((d) => day(d)?.hasEvents)).toEqual([true, true, true]);
   });

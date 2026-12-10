@@ -14,3 +14,5 @@ The top of a screen, in three forms: tab title, brand row and form bar. Pushed s
 ## Rules
 
 Top padding is 50–54 below the status bar (safe area). Titles are nouns ("Groceries"); greetings use the member's first name.
+
+`BrandHeader` `sentence` (spec 096 FR-003): the day sentence under the greeting, 16/700 `ink-muted`, 4 below it; the date, greeting and sentence all wrap.

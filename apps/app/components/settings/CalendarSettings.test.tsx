@@ -53,7 +53,7 @@ describe('Calendar settings (OC-CalSettings)', () => {
       'Also on Home, 3 days ahead',
       "So today and what's next stand out",
       'Used by the whole family when you pick a time of day. Only Gabriel, the family owner, can change them.',
-      'Let Claude, ChatGPT or Gemini add events',
+      'Let Claude, ChatGPT or Gemini add plans',
     ])
       expect(screen.getByText(hint)).toBeTruthy();
     expect(screen.getByText('New York (Eastern Time)')).toBeTruthy();

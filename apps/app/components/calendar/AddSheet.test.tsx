@@ -69,9 +69,9 @@ const pressed = (name: string | RegExp) => screen.getByRole('button', { name }).
 describe('AddSheet', () => {
   it('"New event · New reminder" in place of the title, the event first', async () => {
     await setup();
-    expect(screen.getByRole('dialog', { name: 'New event' })).toBeTruthy();
-    expect(within(kind()).getByRole('button', { name: 'New event' }).getAttribute('aria-pressed')).toBe('true');
-    expect(within(kind()).getByRole('button', { name: 'New reminder' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('dialog', { name: 'New plan' })).toBeTruthy();
+    expect(within(kind()).getByRole('button', { name: 'New plan' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(kind()).getByRole('button', { name: 'New to-do' }).getAttribute('aria-pressed')).toBe('false');
     await expectAccessible();
   });
 
@@ -81,8 +81,8 @@ describe('AddSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Evening, 18–22' }));
     fireEvent.click(screen.getByRole('button', { name: /^Eva/ }));
 
-    switchTo('New reminder');
-    expect(screen.getByRole('dialog', { name: 'New reminder' })).toBeTruthy();
+    switchTo('New to-do');
+    expect(screen.getByRole('dialog', { name: 'New to-do' })).toBeTruthy();
     expect((screen.getByLabelText('Remind us to…') as HTMLInputElement).value).toBe('Pay the daycare');
     expect(pressed('Other day, Fri, Oct 30')).toBe('true');
     expect(screen.getByRole('switch', { name: 'Set a time' }).getAttribute('aria-checked')).toBe('true');
@@ -90,7 +90,7 @@ describe('AddSheet', () => {
     expect(props.tracker.track).toHaveBeenLastCalledWith('add_sheet_switched', { to: 'reminder', mode: 'new' });
 
     fireEvent.change(screen.getByLabelText('Remind us to…'), { target: { value: 'Pay the nanny' } });
-    switchTo('New event');
+    switchTo('New plan');
     expect((screen.getByLabelText("What's happening?") as HTMLInputElement).value).toBe('Pay the nanny');
     // The time wasn't changed in the reminder: still the Evening slot, not 18:00–19:00.
     expect(pressed('Evening, 18–22')).toBe('true');
@@ -99,7 +99,7 @@ describe('AddSheet', () => {
 
   it('saves a reminder from the calendar', async () => {
     const props = await setup();
-    switchTo('New reminder');
+    switchTo('New to-do');
     fireEvent.change(screen.getByLabelText('Remind us to…'), { target: { value: 'Pay the daycare' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
     expect(props.reminder.onSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'Pay the daycare', due_date: '2026-10-30', time: null, assignee: 'everyone' }));
@@ -108,13 +108,13 @@ describe('AddSheet', () => {
 
   it('opens on a new reminder from the Reminders "+" (Gabriel: the same sheet, the reminder picked)', async () => {
     await setup((p) => ({ ...p, initialKind: 'reminder' }));
-    expect(screen.getByRole('dialog', { name: 'New reminder' })).toBeTruthy();
-    expect(within(kind()).getByRole('button', { name: 'New reminder' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('dialog', { name: 'New to-do' })).toBeTruthy();
+    expect(within(kind()).getByRole('button', { name: 'New to-do' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('the repeat and the notes go across', async () => {
     await setup((p) => ({ ...p, event: { ...p.event, initial: { ...p.event.initial, repeat: 'weekly', weekdays: [5], notes: 'Bring towels' } } }));
-    switchTo('New reminder');
+    switchTo('New to-do');
     expect(pressed('Every week')).toBe('true');
     expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).value).toBe('Bring towels');
   });
@@ -126,9 +126,9 @@ describe('AddSheet', () => {
       event: { ...p.event, mode: 'edit', initial: { ...p.event.initial, title: 'Swim', location: 'Pool', category: 'sport' } },
       reminder: { ...p.reminder, mode: 'edit' },
     }));
-    const group = screen.getByRole('group', { name: 'Event or reminder' });
-    fireEvent.click(within(group).getByRole('button', { name: 'Edit reminder' }));
-    expect(screen.getByText("As a reminder, it won't keep the place and the type.")).toBeTruthy();
+    const group = screen.getByRole('group', { name: 'Plan or to-do' });
+    fireEvent.click(within(group).getByRole('button', { name: 'Edit to-do' }));
+    expect(screen.getByText("As a to-do, it won't keep the place and the type.")).toBeTruthy();
     expect(props.tracker.track).toHaveBeenLastCalledWith('add_sheet_switched', { to: 'reminder', mode: 'edit' });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
     expect(props.reminder.onSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'Swim' }));
@@ -137,7 +137,7 @@ describe('AddSheet', () => {
 
   it('no switch for what can\'t move (a surprise)', async () => {
     await setup((p) => ({ ...p, mode: 'edit', switchable: false, event: { ...p.event, mode: 'edit' } }));
-    expect(screen.queryByRole('group', { name: 'Event or reminder' })).toBeNull();
-    expect(screen.getByRole('dialog', { name: 'Edit event' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Plan or to-do' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Edit plan' })).toBeTruthy();
   });
 });

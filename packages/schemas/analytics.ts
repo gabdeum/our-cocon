@@ -33,10 +33,6 @@ export type NotificationAskTrigger = z.infer<typeof NotificationAskTrigger>;
 // Spec 065: how the sheet an event comes from showed: the bottom sheet (below 600), a popover or a centred card.
 export const SheetPresentation = z.enum(['sheet', 'popover', 'card']);
 
-/** Spec 028: the state Home's calendar card is in. */
-export const HomeCardState = z.enum(['today', 'week', 'empty']);
-export type HomeCardState = z.infer<typeof HomeCardState>;
-
 export const MAX_TRACKED_STEPS = 200;
 
 // Spec 082: a check-in question's stable id and type (packages/feedback), never its text.
@@ -317,18 +313,15 @@ export const events = {
   event_shared: z.strictObject({}),
   // Spec 043: who can see an event, sent when a save changes it (a new event: Private or Surprise).
   event_visibility_set: z.strictObject({ visibility: Visibility }),
-  // Spec 028: Home. The latest-recipe hero opened, a stat tile tapped, "Add your first recipe";
-  // the calendar card's rows (which part, and which state the card was in), toggle and "+".
-  home_hero_opened: z.strictObject({}),
-  home_tile_tapped: z.strictObject({ tile: z.enum(['groceries', 'recipes']) }),
+  // Spec 096: Home v2. A quick button (with the number it showed), a card's "See all …", the recipe
+  // card (by state) and the cooking card's menu. "Add your first recipe" (spec 028).
+  home_quick_button_tapped: z.strictObject({ target: z.enum(['plans', 'todos', 'groceries']), count: z.int().min(0) }),
+  home_see_all_tapped: z.strictObject({ card: z.enum(['plans', 'todos', 'activity']), count: z.int().min(0) }),
+  home_recipe_card_tapped: z.strictObject({ state: z.enum(['latest', 'tonight', 'cooking']) }),
+  home_cooking_action: z.strictObject({ action: z.enum(['resume', 'done', 'stop']) }),
   first_recipe_cta_tapped: z.strictObject({}),
-  homepage_calendar_event_tapped: z.strictObject({ section: z.enum(['today', 'week']), card_state: HomeCardState }),
-  homepage_calendar_toggled: z.strictObject({ to: z.enum(['today', 'week']) }),
-  homepage_calendar_add_tapped: z.strictObject({ card_state: HomeCardState }),
-  // Spec 028 FR-008: a strip day picked in This week (0 today … 6).
-  homepage_calendar_day_picked: z.strictObject({ day_offset: z.int().min(0).max(6) }),
-  // Spec 028 FR-006: Latest activity's "All · AI only".
-  homepage_activity_filter_changed: z.strictObject({ to: z.enum(['all', 'ai']) }),
+  // Spec 028, changed by 096: a plan opened from Today's plans (a row, or the multi-day block).
+  homepage_calendar_event_tapped: z.strictObject({ section: z.enum(['today', 'multi_day']) }),
   // Spec 053 FR-018: Activity's "Show more" loaded another page (2 is the first one it adds).
   activity_show_more: z.strictObject({ page: z.int().min(2) }),
   // Spec 053 FR-013: a toast closed with its ✕, by tone (sage confirmation, warn failure).

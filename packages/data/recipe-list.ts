@@ -52,14 +52,14 @@ export function visibleRecipes<T extends RecipeListItem>(recipes: readonly T[], 
   return filterRecipes(searchRecipes(recipes, query), filters);
 }
 
-/** The recipe Home's hero shows (spec 028 FR-005), with what its ingredients are, for "N to buy". */
+/** The recipe Home's recipe card shows (spec 028 FR-005; spec 096 FR-011: "Added by {name} · {when}"). */
 export interface HomeHero {
   id: string;
   name: string;
-  serves: number;
-  total_minutes: number | null;
   photo_path: string | null;
-  ingredients: { name: string; catalog_key: string | null }[];
+  /** Who added it (an account's user id), matched to a member for their name; null once they've left. */
+  created_by: string | null;
+  created_at: string;
 }
 
 /**
@@ -69,13 +69,11 @@ export interface HomeHero {
 export async function loadHomeHero(client: Pick<Db, 'from'>): Promise<HomeHero | null> {
   const { data, error } = await client
     .from('recipes')
-    .select('id, name, serves, total_minutes, photo_path, recipe_ingredients(name, catalog_key)')
+    .select('id, name, photo_path, created_by, created_at')
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw error;
-  if (!data) return null;
-  const { recipe_ingredients, ...recipe } = data;
-  return { ...recipe, ingredients: recipe_ingredients };
+  return data;
 }

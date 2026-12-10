@@ -36,15 +36,15 @@ const flush = () => act(async () => undefined);
 describe('Notifications (OC-SettingsNotif)', () => {
   it('US2: back to the Menu, then Timers, Event reminders and Reminders, as drawn', async () => {
     const { onBack } = setup();
-    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Notifications', 'Timers', 'Event reminders', 'Reminders']);
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Notifications', 'Timers', 'Plan reminders', 'To-dos']);
     expect(screen.getByText('Just for you, on this iPhone.')).toBeTruthy();
-    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual(['Timer on Lock Screen', 'Alert when a timer ends', 'Event reminders', 'Reminders']);
+    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual(['Timer on Lock Screen', 'Alert when a timer ends', 'Plan reminders', 'To-dos']);
     expect(screen.getByRole('link', { name: /Quiet hours/ }).textContent).toContain('22:00–07:00');
-    for (const hint of ['Countdown on the Lock Screen and in the Dynamic Island', 'Chime and notification, even when the app is closed', 'Before events that have a reminder', 'When you add an event', 'Things to do, and nudges until they’re done'])
+    for (const hint of ['Countdown on the Lock Screen and in the Dynamic Island', 'Chime and notification, even when the app is closed', 'Before plans that have a reminder', 'When you add a plan', 'Things to do, and nudges until they’re done'])
       expect(screen.getByText(hint)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Events I’m on' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('link', { name: /Default for new events/ }).textContent).toContain('1 hour before');
-    expect(screen.getByText('Events for James remind the person who takes them, or everyone with the app if nobody’s chosen yet.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Plans I’m on' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('link', { name: /Default for new plans/ }).textContent).toContain('1 hour before');
+    expect(screen.getByText('Plans for James remind the person who takes them, or everyone with the app if nobody’s chosen yet.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back to Menu' }));
     expect(onBack).toHaveBeenCalledOnce();
     // Spec 030 SC-001.
@@ -57,11 +57,11 @@ describe('Notifications (OC-SettingsNotif)', () => {
     expect(onPref).toHaveBeenLastCalledWith('timers_live', false);
     fireEvent.click(screen.getByRole('switch', { name: 'Alert when a timer ends' }));
     expect(onPref).toHaveBeenLastCalledWith('timers_alert', false);
-    fireEvent.click(screen.getByRole('button', { name: 'All family events' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All family plans' }));
     expect(onPref).toHaveBeenLastCalledWith('reminders_scope', 'all');
-    fireEvent.click(screen.getByRole('switch', { name: 'Event reminders' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Plan reminders' }));
     expect(onPref).toHaveBeenLastCalledWith('reminders_on', false);
-    fireEvent.click(screen.getByRole('switch', { name: 'Reminders' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'To-dos' }));
     expect(onPref).toHaveBeenLastCalledWith('todo_on', false);
   });
 
@@ -90,7 +90,7 @@ describe('Notifications (OC-SettingsNotif)', () => {
 
   it('US2: the default for new events, from five choices', async () => {
     const { onDefaultReminder } = setup();
-    fireEvent.click(screen.getByRole('link', { name: /Default for new events/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Default for new plans/ }));
     const choices = screen.getAllByRole('radio');
     expect(choices.map((c) => c.textContent)).toEqual(['None', '15 minutes before', '1 hour before', 'Morning of', '1 day before']);
     expect(screen.getByRole('radio', { name: '1 hour before' }).getAttribute('aria-checked')).toBe('true');
@@ -101,7 +101,7 @@ describe('Notifications (OC-SettingsNotif)', () => {
 
   it('a failed save says so', async () => {
     setup({ onDefaultReminder: vi.fn().mockResolvedValue('failed') });
-    fireEvent.click(screen.getByRole('link', { name: /Default for new events/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Default for new plans/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'None' }));
     await flush();
     expect(screen.getByText("Couldn't save. Try again.")).toBeTruthy();
@@ -110,7 +110,7 @@ describe('Notifications (OC-SettingsNotif)', () => {
   it('reminders off: the two rows below the switch are hidden', () => {
     setup({ prefs: { ...DEFAULT_NOTIFICATION_PREFS, reminders_on: false } });
     expect(screen.queryByText('Remind me about')).toBeNull();
-    expect(screen.queryByText('Default for new events')).toBeNull();
+    expect(screen.queryByText('Default for new plans')).toBeNull();
   });
 
   it('no members without the app: no hint under Event reminders', () => {
@@ -121,7 +121,7 @@ describe('Notifications (OC-SettingsNotif)', () => {
   it('US3: off in iPhone Settings, the warning and a way there, everything else dimmed', () => {
     const { onOpenSettings, onPref } = setup({ status: 'denied' });
     expect(screen.getByRole('status').textContent).toBe(
-      'Notifications are off for Our CoconTimers can’t chime and reminders won’t arrive while the app is closed.Open iPhone Settings',
+      'Notifications are off for Our CoconTimers can’t chime, and to-dos and plan reminders won’t arrive while the app is closed.Open iPhone Settings',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Open iPhone Settings' }));
     expect(onOpenSettings).toHaveBeenCalledOnce();

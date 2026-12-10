@@ -41,27 +41,33 @@ export function EventListGroup({ heading, children }: { heading: string; childre
 /**
  * ListRow README › Event row: stripe, 36 avatar, title, sub-line and an optional tag; min 64 tall.
  * `sm` is Home's calendar card (CalCard): min 50, 5 stripe, 32 avatar, title 16, sub-line 13.
+ * `home` is Home v2's Today's plans (spec 096 FR-006): no stripe, a 26 member circle (initial
+ * 13/900, "All" 10/900), min 48, title 16/800 and detail 13/700 on one line each, the tag never cut.
  */
-export function EventListRow({ event, onPress, last, size = 'md' }: { event: EventListItem; onPress: () => void; last?: boolean; size?: 'sm' | 'md' }) {
+export function EventListRow({ event, onPress, last, size = 'md' }: { event: EventListItem; onPress: () => void; last?: boolean; size?: 'home' | 'sm' | 'md' }) {
   const two = event.initials.length > 1;
   const sm = size === 'sm';
+  const home = size === 'home';
+  const initialSize = home ? (two ? 10 : 13) : two ? (sm ? 11 : 12) : sm ? 14 : 15;
   return (
     <View role="listitem" className={cn(!last && 'border-b-[1.5px] border-line')}>
       <Pressable
         role="link"
         aria-label={event.label}
         onPress={onPress}
-        className={cn(sm ? 'min-h-[50px] gap-10 py-4' : 'min-h-[64px] gap-12 py-8', 'flex-row items-center active:bg-surface-card-pressed', focusRing)}
+        className={cn(home ? 'min-h-[48px] gap-10 py-2' : sm ? 'min-h-[50px] gap-10 py-4' : 'min-h-[64px] gap-12 py-8', 'flex-row items-center active:bg-surface-card-pressed', focusRing)}
       >
-        <View aria-hidden className={cn(sm ? 'w-[5px]' : 'w-[6px]', 'self-stretch flex-none')}>
-          <Fill colors={event.colors} rounded="rounded-[3px]" />
-        </View>
-        <View aria-hidden className={cn(sm ? 'h-[32px] w-[32px]' : 'h-[36px] w-[36px]', 'flex-none items-center justify-center')}>
+        {home ? null : (
+          <View aria-hidden className={cn(sm ? 'w-[5px]' : 'w-[6px]', 'self-stretch flex-none')}>
+            <Fill colors={event.colors} rounded="rounded-[3px]" />
+          </View>
+        )}
+        <View aria-hidden className={cn(home ? 'h-[26px] w-[26px]' : sm ? 'h-[32px] w-[32px]' : 'h-[36px] w-[36px]', 'flex-none items-center justify-center')}>
           <Fill colors={event.colors} rounded="rounded-full" />
           {event.colors[0] === 'others' && !event.initials ? (
-            <Icon name="person" size={sm ? 16 : 18} color="inkMuted" />
+            <Icon name="person" size={home ? 14 : sm ? 16 : 18} color="inkMuted" />
           ) : (
-            <Text size={two ? (sm ? 11 : 12) : sm ? 14 : 15} weight="900">
+            <Text size={initialSize} weight="900" fit="fixed">
               {event.initials}
             </Text>
           )}
@@ -69,12 +75,12 @@ export function EventListRow({ event, onPress, last, size = 'md' }: { event: Eve
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center gap-6">
             {event.bell ? <Icon name="bell" size={16} color="olive" /> : null}
-            {isTravelLook(event.colors) ? <TravelMark size={sm ? 14 : 16} /> : null}
-            <Text size={sm ? 16 : 17} weight="800" className="min-w-0 shrink">
+            {isTravelLook(event.colors) ? <TravelMark size={sm || home ? 14 : 16} /> : null}
+            <Text size={sm || home ? 16 : 17} weight="800" className="min-w-0 shrink" fit={home ? 'oneLine' : undefined}>
               {event.title}
             </Text>
           </View>
-          <Text size={sm ? 13 : 14} weight="700" color="ink-muted">
+          <Text size={sm || home ? 13 : 14} weight="700" color="ink-muted" fit={home ? 'oneLine' : undefined}>
             {event.sub}
           </Text>
         </View>
