@@ -1,0 +1,106 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "our-cocon",
+  "version": "1.0.0",
+  "description": "One shared place for your family's plans, reminders, recipes and grocery list, that you can use from the app or from your AI assistant.",
+  "author": {
+    "name": "Gabriel Demange",
+    "email": "hello@ourcocon.com",
+    "url": "https://ourcocon.com"
+  },
+  "homepage": "https://ourcocon.com",
+  "keywords": [
+    "family",
+    "calendar",
+    "reminders",
+    "recipes",
+    "groceries",
+    "household"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Our Cocon",
+        "shortDescription": "Your family's plans and meals",
+        "longDescription": "Our Cocon is a household app for families. Everyone in your family sees the same plans, reminders, recipes and grocery list, on their iPhone or on the web, and you can link your AI assistant to check and change them for you.\n\nAsk your assistant things like:\n- \"What's on our calendar this week?\" It reads your family plans, with who's going and where.\n- \"Remind Alex to call Grandma on Tuesday at 6 pm.\" The reminder appears in the app, for Alex.\n- \"Find a quick dinner and add what we need to the grocery list.\" It searches your family's own recipes and adds the ingredients, each in its aisle, topping up what's already there.\n- \"When is everyone free next week for a movie night?\" It finds the free evenings and saves the plan.\n\nEverything your assistant does shows in the app as done through it (\"Added by Camille via Claude\"), so the whole family can see it, and undo it from the app for a week. Plans marked private show to the assistant as \"Busy\" only.\n\nYou decide what each assistant may do. In the app, Menu › AI assistants lists every assistant you've linked, what it can do for each person, and a Disconnect button that stops it at once.\n\nSign-in uses OAuth: you sign in to Our Cocon and tap Allow. The assistant only ever reaches your own family's Cocon. Our Cocon never receives your conversations, only the requests the assistant sends, and never uses your family's things to train AI models.",
+        "developerName": "Gabriel Demange",
+        "category": "Productivity",
+        "capabilities": [
+          "Read and add family plans, find when everyone is free, and move or cancel a plan",
+          "Add, check off and remove items on the shared grocery list, each in its aisle",
+          "Search the family's recipes, save new ones, and add a recipe's ingredients to the grocery list",
+          "Create reminders for anyone in the family, snooze them and mark them done",
+          "Say who's in the family, so plans and reminders go to the right person"
+        ],
+        "websiteURL": "https://ourcocon.com",
+        "supportURL": "https://ourcocon.com/support",
+        "privacyPolicyURL": "https://ourcocon.com/privacy",
+        "termsOfServiceURL": "https://ourcocon.com/terms",
+        "defaultPrompt": [
+          "What's on our family calendar this week?",
+          "Add milk and eggs to our grocery list",
+          "Find a quick dinner from our recipes"
+        ],
+        "brandColor": "#5A6820",
+        "brandColorDark": "#A9B46A",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "This week's family plans",
+              "prompt": "What's on our family calendar this week?",
+              "tools_triggered": "list_members, list_events",
+              "expected_behavior": "The family's plans for the current week, each with its day, time, who's going and where (the demo family's plans start the day after the reset, so earlier days are empty). Alex's dentist appointment is private, so it reads \"Alex is busy\" with its time and nothing else."
+            },
+            {
+              "description": "Add to the grocery list",
+              "prompt": "Add 1 litre of milk, 2 lemons and 500 g of carrots to our grocery list.",
+              "tools_triggered": "add_groceries",
+              "expected_behavior": "The three items are on the list, each in its aisle. Items already on the list are topped up rather than added twice, and the reply says what they now come to."
+            },
+            {
+              "description": "A quick dinner to the grocery list",
+              "prompt": "Find a dinner recipe from our recipes that takes under 30 minutes, and add all its ingredients to our grocery list. We have none of them at home.",
+              "tools_triggered": "search_recipes, get_recipe, add_recipe_to_groceries",
+              "expected_behavior": "It finds the family's recipes under 30 minutes, picks one (or asks which), and adds its ingredients for the recipe's servings. The reply lists what was added and links to the recipe and the list."
+            },
+            {
+              "description": "Overdue reminders",
+              "prompt": "Which of our reminders are overdue? Mark the car insurance one as done.",
+              "tools_triggered": "list_reminders, complete_reminder",
+              "expected_behavior": "One overdue reminder, \"Renew the car insurance\" (Alex, due two days ago). It's then marked done, and the reply links to it."
+            },
+            {
+              "description": "A movie night when everyone is free",
+              "prompt": "Find an evening next week when the whole family is free and add a family movie night.",
+              "tools_triggered": "list_members, find_free_slots, create_event",
+              "expected_behavior": "It finds the evenings next week when nobody has anything on, picks the first (or asks which), and saves \"Family movie night\" for everyone that evening. The reply gives the day and the plan's link."
+            }
+          ],
+          "negative": [
+            {
+              "description": "The weather",
+              "prompt": "What's the weather going to be like in Paris tomorrow?"
+            },
+            {
+              "description": "A poem",
+              "prompt": "Write a short poem about autumn leaves."
+            },
+            {
+              "description": "Ordering food",
+              "prompt": "Order a large pizza to be delivered to my place tonight."
+            }
+          ]
+        },
+        "demo_recording_url": "",
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First release: family plans, reminders, recipes and the grocery list, shared with the whole family."
+      }
+    }
+  }
+}
