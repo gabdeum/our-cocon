@@ -168,7 +168,7 @@ export function HomeScreen({
   // Only once plans and to-dos have both loaded, so it never flashes "Nothing planned today."
   const sentence =
     events && todoCount !== undefined
-      ? daySentence({ plans: planCount, todos: todoCount, birthdays: plans.birthdays, away: plans.away, firstUp: plans.firstUp, topTodo })
+      ? daySentence({ plans: plans.mine, todos: todoCount, birthdays: plans.birthdays, away: plans.away, firstUp: plans.firstUp, topTodo })
       : undefined;
   const todoTotal = todoCount ?? 0;
   const header = <BrandHeader date={homeDate(today)} greeting={greeting(now, firstName(me.display_name))} sentence={sentence} />;
@@ -345,7 +345,8 @@ export function HomeScreen({
   return (
     // Beside the rail (from 960), which shows the mark, the greeting takes the brand's place (spec 068 FR-003).
     <TabScreen pinned={<BrandRow brand={s.brand} avatars={avatars} lead={tier === 'expanded' ? header : undefined} />}>
-      {tier === 'expanded' ? null : header}
+      {/* Close under the brand row: the pinned row's own padding is enough (no gap above the date). */}
+      {tier === 'expanded' ? null : <View style={{ marginTop: -18 }}>{header}</View>}
       <OfflineBanner screen="home" tracker={tracker} />
       {quick}
       {wide ? (
