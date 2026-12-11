@@ -346,7 +346,7 @@ export function HomeScreen({
     // Beside the rail (from 960), which shows the mark, the greeting takes the brand's place (spec 068 FR-003).
     <TabScreen pinned={<BrandRow brand={s.brand} avatars={avatars} lead={tier === 'expanded' ? header : undefined} />}>
       {/* Close under the brand row: the pinned row's own padding is enough (no gap above the date). */}
-      {tier === 'expanded' ? null : <View style={{ marginTop: -18 }}>{header}</View>}
+      {tier === 'expanded' ? null : <View className="-mt-18">{header}</View>}
       <OfflineBanner screen="home" tracker={tracker} />
       {quick}
       {wide ? (
