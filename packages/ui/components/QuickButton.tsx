@@ -30,7 +30,7 @@ export function QuickButton({ icon, value, label, tone, onPress, className }: Qu
     <Pressable role="link" aria-label={`${value} ${label}`} onPress={onPress} className={cn('min-h-[82px] gap-8 rounded-[22px] p-12', fills[tone], focusRing, className)}>
       <Icon name={icon} size={22} />
       <View aria-hidden className="min-w-0 flex-row flex-wrap items-baseline gap-x-[5px] gap-y-2">
-        <Text size={26} weight="900" tabular fit="fixed" style={{ lineHeight: 26 }}>
+        <Text size={26} weight="900" tabular fit="fixed" style={{ lineHeight: 32 }}>
           {String(value)}
         </Text>
         <Text size={14} weight="800" fit="wrap">

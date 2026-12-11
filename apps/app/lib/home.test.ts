@@ -69,7 +69,7 @@ describe('layoutTodaysPlans (FR-005–FR-007)', () => {
     );
     const lines = plans.multiDay.filter((g) => g.items.length > 0);
     expect(lines.map((g) => [g.type, g.items.map((i) => i.name + i.detail)])).toEqual([
-      ['trip', ['Biarritz trip · day 2 of 3 · Everyone', 'Eva in Lyon · day 1 of 2 · Eva']],
+      ['trip', ['Biarritz trip · day 2 of 3', 'Eva in Lyon · day 1 of 2 · Eva']],
       ['birthday', ['Grandma’s birthday']],
       ['other', ['School holidays · until Nov 3 · James']],
     ]);
@@ -112,6 +112,39 @@ describe('layoutTodaysPlans (FR-005–FR-007)', () => {
     const plans = layoutTodaysPlans([at('Swim class', '10:30', '11:00'), at('Spa', '17:00', '18:00'), ev({ title: 'Movie night', slots: ['evening'] })], ctx);
     expect(plans.firstUp).toEqual({ title: 'Spa', time: '17:00' });
     expect(layoutTodaysPlans([at('Swim class', '10:30', '11:00')], ctx).firstUp).toBeNull();
+  });
+
+  it('FR-003: the day sentence counts and starts with my plans and Everyone’s, not someone else’s or multi-day ones', () => {
+    const plans = layoutTodaysPlans(
+      [
+        at('Eva’s yoga', '14:00', '15:00', { members: [eva.id] }),
+        at('James’s swim', '15:00', '16:00', { members: [james.id] }),
+        at('Dentist', '16:00', '17:00'),
+        at('Dinner', '19:00', '21:00', { members: ['everyone'] }),
+        trip('Eva in Lyon', TODAY, '2026-10-26', { members: [eva.id] }),
+        ev({ title: 'School holidays', starts_on: '2026-10-20', ends_on: '2026-11-03', ...allDay, members: ['everyone'] }),
+      ],
+      ctx,
+    );
+    expect(plans.mine).toBe(2);
+    expect(plans.rows).toHaveLength(4);
+    expect(plans.firstUp?.title).toBe('Dentist');
+  });
+
+  it('FR-005: the block names a member, never Everyone or Others', () => {
+    const plans = layoutTodaysPlans(
+      [
+        ev({ title: 'School holidays', starts_on: '2026-10-20', ends_on: '2026-11-03', ...allDay, members: ['everyone'] }),
+        ev({ title: 'Grandparents visit', starts_on: '2026-10-24', ends_on: '2026-10-27', ...allDay, members: ['others'] }),
+        ev({ title: 'Camp', starts_on: '2026-10-24', ends_on: '2026-10-27', ...allDay, members: [james.id, 'others'] }),
+      ],
+      ctx,
+    );
+    expect(plans.multiDay.find((g) => g.type === 'other')?.items.map((i) => i.label)).toEqual([
+      'School holidays · until Nov 3',
+      'Grandparents visit · until Oct 27',
+      'Camp · until Oct 27 · James',
+    ]);
   });
 });
 

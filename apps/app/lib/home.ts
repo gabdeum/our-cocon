@@ -67,8 +67,10 @@ export interface TodaysPlans {
   /** FR-003: today's birthdays (who) and who's away (where), for the day sentence. */
   birthdays: string[];
   away: { who: string; place: string | null } | null;
-  /** FR-003: the next plan with a set time still ahead today. */
+  /** FR-003: the next plan of mine (mine or Everyone's) with a set time still ahead today. */
   firstUp: { title: string; time: string } | null;
+  /** FR-003: today's one-day plans that are mine or Everyone's, for "Busy day ahead." */
+  mine: number;
 }
 
 const covers = (o: MonthOccurrence, date: string) => o.starts_on <= date && o.ends_on >= date;
@@ -78,6 +80,8 @@ const monthDay = (date: string) => {
   return words.monthDay((words.monthsShort[month - 1] ?? '').replace(/\.$/, ''), day);
 };
 const multiDay = (o: MonthOccurrence) => o.ends_on > o.starts_on;
+/** A plan that touches me: mine, or Everyone's. */
+const isMine = (o: MonthOccurrence, me: string) => o.members.includes('everyone') || o.members.includes(me);
 
 /** A member id's first name; Everyone and Others by their words. */
 function nameOf(id: string, members: readonly Member[]): string | null {
@@ -115,7 +119,11 @@ export function layoutTodaysPlans(events: readonly StoredEvent[], ctx: PlansCont
   const inBlock = new Set([...birthdaysToday, ...trips, ...others].map(occurrenceKey));
 
   const p = h.plans;
-  const who = (o: MonthOccurrence) => whoText(o.members, ctx.look);
+  // Only a named member: Everyone and Others go without saying here.
+  const who = (o: MonthOccurrence) => {
+    const named = o.members.filter((id) => id !== 'everyone' && id !== 'others');
+    return named.length > 0 ? whoText(named, ctx.look) : '';
+  };
   const item = (o: MonthOccurrence, detail: string) => ({ key: occurrenceKey(o), name: o.title, detail, label: `${o.title}${detail}` });
   const groups: MultiDayGroup[] = [
     {
@@ -150,7 +158,7 @@ export function layoutTodaysPlans(events: readonly StoredEvent[], ctx: PlansCont
   // FR-003 "First up": the next plan with a set time that hasn't started yet.
   const nowMin = toMinutes(ctx.now);
   const timed = todays
-    .filter((o) => o.time_type === 'custom' && !multiDay(o) && !inBlock.has(occurrenceKey(o)))
+    .filter((o) => o.time_type === 'custom' && !multiDay(o) && !inBlock.has(occurrenceKey(o)) && isMine(o, ctx.me.id))
     .map((o) => ({ o, range: timeRange(o, ctx.slotTimes) }))
     .filter((x): x is { o: MonthOccurrence; range: { start: string; end: string } } => x.range !== null && toMinutes(x.range.start) > nowMin)
     .sort((x, y) => toMinutes(x.range.start) - toMinutes(y.range.start));
@@ -181,6 +189,7 @@ export function layoutTodaysPlans(events: readonly StoredEvent[], ctx: PlansCont
     birthdays,
     away,
     firstUp: first ? { title: first.o.title, time: timeLabel(first.o, { use24h: ctx.use24h ?? true, slotTimes: ctx.slotTimes }) } : null,
+    mine: todays.filter((o) => !multiDay(o) && !isBirthday(o) && !inBlock.has(occurrenceKey(o)) && isMine(o, ctx.me.id)).length,
   };
 }
 
@@ -188,8 +197,9 @@ export function layoutTodaysPlans(events: readonly StoredEvent[], ctx: PlansCont
 export const plansCount = (plans: Pick<TodaysPlans, 'rows'>) => plans.rows.length;
 
 export interface DaySentenceInput {
+  /** Today's one-day plans that are mine or Everyone's (`TodaysPlans.mine`). */
   plans: number;
-  /** My open to-dos due today or overdue (FR-003 counts mine, but everyone's plans). */
+  /** My open to-dos due today or overdue. */
   todos: number;
   birthdays: readonly string[];
   away: TodaysPlans['away'];

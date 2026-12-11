@@ -50,7 +50,7 @@ See 096 FR-016 (wrap vs "…" per element).
 
 ## Not drawn (written at build, spec 096)
 - **Quick button labels** are singular at 1: "1 plan", "1 to-do".
-- **Day sentence:** someone away on a trip with no place: "Big day: Eva is away." A birthday's person is its plan's one member ("Grandma’s birthday"), else the plan's title. "Busy" from 6 plans + to-dos. "Someone away" is a Travel plan over several days that isn't for Everyone.
+- **Day sentence:** someone away on a trip with no place: "Big day: Eva is away." A birthday's person is its plan's one member ("Grandma’s birthday"), else the plan's title. "Busy" from 6 plans + to-dos, counting only one-day plans that are mine or Everyone's, and my to-dos; "First up" is the next of those. "Someone away" is a Travel plan over several days that isn't for Everyone.
 - **Birthdays** show without "{age} today": no birth year is stored yet (032-later).
 - **Recipe card:** "Added by {name} · 1 day ago" (the app's relative time); "Added 2 days ago" when who added it has left. On a phone that isn't running the timer: "{name} · started 5 min ago".
 - **Stop dialog:** title "Stop cooking {title}?", body "It won’t count as cooked.", buttons "Stop" and "Keep cooking". Done doesn't ask (it has the Undo toast).
