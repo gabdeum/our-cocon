@@ -152,6 +152,7 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 | L221 | P3 | **"Plans" and "To-dos" in the MCP tool text.** Tool descriptions and replies still say "event" and "reminder" (tool names and fields stay). Changing them means regenerating `apps/mcp/contract.json` (CI checks it). | 096 | none |
 | L222 | P3 | **A real screenshot test with a long pseudo-locale.** 096 SC-004 is a render test (every Home string 40 % longer, each text's rule checked); a picture-level test needs Playwright or a native snapshot tool (deferred by the constitution). | 096 | none |
 | L223 | P3 | **UI docs and screen sources still say "event" and "reminder".** The app's copy now says "plan" and "to-do" (096 FR-015); `design/ui/*.md` for the calendar, the Reminders screen and settings still quote the old words. Update them when those screens are next touched. | 096 | none |
+| L224 | P3 | **Imported Plans in outgoing calendars.** `outgoing_calendars.include_sources` knows `app` and `assistant`. When Plans can be imported from another calendar (a future integration), add their source and decide whether outgoing calendars send them back out (probably not, to avoid loops). | 097 | none |
 
 ## Changelog
 - 2026-10-19: Created. Seeded with the open items from the Needs your attention sections of 003, 004 and 006.
@@ -255,3 +256,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-12-04 (095): did L175 (the free period, founders' months and the reminder), L202 (Purchases in the privacy manifest, App Privacy and the deletion dialog) and L203 (review families on a free plan for good). Added L208 (App Store Connect setup and test), L209 (the web's App Store link, 094), L210 (OCSP), L211 (buying on Android or the web), L212 (dates with a year) and L213 (other Apple notifications).
 - 2026-12-10 (094): no task done (L209, Do with 094, needs the app live: now Do with none, noted in the listings). Added L214 (the ChatGPT video and package), L215 (the test prompts in ChatGPT and Gemini) and L216 (the App Store screenshots).
 - 2026-12-10: 096 built (Home v2). Added L217 (birth year), L218 (Tonight), L219 (shared timers), L220 (website wording), L221 (MCP wording), L222 (screenshot test), L223 (UI docs wording).
+- 2026-12-13: 097 built (outgoing calendars). No task done. Added L224 (imported Plans in outgoing calendars).
