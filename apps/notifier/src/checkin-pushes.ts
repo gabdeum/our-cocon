@@ -1,7 +1,7 @@
 import { CheckinSnapshot, checkinWordsByLanguage, featureList } from '@cocon/feedback';
 import type { Device, Notifier, ServiceDb } from '@cocon/notify';
 import { quietEnd } from '@cocon/reminders';
-import { DEFAULT_QUIET_HOURS, LanguageSetting, PushPayload, QuietHours, resolveLanguage } from '@cocon/schemas';
+import { LanguageSetting, PushPayload, quietHoursOf, type QuietHours, resolveLanguage } from '@cocon/schemas';
 import { z } from 'zod';
 
 /**
@@ -29,14 +29,15 @@ export function createCheckinPushJob(db: ServiceDb, notifier: Pick<Notifier, 'se
     const members = await db.from('members').select('id, user_id, language').in('id', memberIds);
     if (members.error) throw members.error;
     const userIds = members.data.flatMap((m) => (m.user_id ? [m.user_id] : []));
-    const settings = await db.from('member_calendar_settings').select('user_id, quiet_from, quiet_to').in('user_id', userIds);
+    const settings = await db.from('member_calendar_settings').select('user_id, quiet_enabled, quiet_from, quiet_to').in('user_id', userIds);
     if (settings.error) throw settings.error;
     const byUser = new Map(settings.data.map((s) => [s.user_id, s]));
     const byId = new Map(members.data.map((m) => [m.id, m]));
     return {
       quietOf: (memberId: string): QuietHours => {
         const s = byUser.get(byId.get(memberId)?.user_id ?? '');
-        return QuietHours.catch(DEFAULT_QUIET_HOURS).parse(s && { from: s.quiet_from, to: s.quiet_to });
+        // Spec 100 FR-010: "Pause at night" off holds nothing.
+        return quietHoursOf(s);
       },
       languageOf: (device: Device) => resolveLanguage(LanguageSetting.catch('automatic').parse(byId.get(device.member_id)?.language), device.prefs.lang),
     };

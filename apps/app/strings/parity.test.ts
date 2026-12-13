@@ -30,7 +30,7 @@ function call(fn: (...a: unknown[]) => unknown): [unknown, unknown[]] {
 
 /** Words spelled the same in French or Spanish. */
 const SAME_EVERYWHERE = new Set([
-  'Our Cocon', 'English', 'Français', 'Español', 'Claude', 'ChatGPT', 'Gemini', 'Google', 'Outlook', 'Apple', 'Menu', 'Notes', 'Pause', 'Agenda', 'Apps', 'Assistants', 'Color', 'Cuisine', 'Europe', 'Imperial', 'Imperial · oz, °F', 'Instructions', 'Message',
+  'Our Cocon', 'English', 'Français', 'Español', 'Claude', 'ChatGPT', 'Gemini', 'Google', 'Outlook', 'Apple', 'Menu', 'Notes', 'Pause', 'Agenda', 'Apps', 'Assistants', 'Color', 'Cuisine', 'Europe', 'Imperial', 'imperial', 'Imperial · oz, °F', 'Instructions', 'Message',
   'Notifications', 'Photo', 'Plan', 'Rose', 'Social', 'Source', 'Sport', 'Suggestions', 'Surprise', 'Surprises', 'Type', 'Version', 'Volume',
 ]);
 /** No word to translate: symbols, joins, "8 min". */

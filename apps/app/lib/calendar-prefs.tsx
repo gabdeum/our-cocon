@@ -31,8 +31,8 @@ export function calendarPrefs(settings: MemberCalendarSettings, region: string |
   return { ...settings, weekStartsOn: weekStartFor(settings.week_start, region), use24h: uses24h(settings.time_format, device) };
 }
 
-// The default reminder and quiet hours are Menu › Notifications' (specs 046, 059): they send `notification_settings_changed`.
-type Tracked = Exclude<keyof MemberCalendarSettings, 'month_hint_seen' | 'default_reminder' | 'quiet_from' | 'quiet_to'>;
+// The default reminder, quiet hours and "Pause at night" are Menu › Notifications' (specs 046, 059, 100): they send `notification_settings_changed`.
+type Tracked = Exclude<keyof MemberCalendarSettings, 'month_hint_seen' | 'default_reminder' | 'quiet_from' | 'quiet_to' | 'quiet_enabled'>;
 
 /** Shown at once and saved; reverts on failure. Each "For you" change is tracked with its new value. */
 export async function changeCalendarPrefs(
@@ -53,6 +53,10 @@ export async function changeCalendarPrefs(
     if (setting === 'month_hint_seen' || setting === 'quiet_from' || setting === 'quiet_to') continue;
     if (setting === 'default_reminder') {
       tracker.track('notification_settings_changed', { setting, value: value as MemberCalendarSettings['default_reminder'] });
+      continue;
+    }
+    if (setting === 'quiet_enabled') {
+      tracker.track('notification_settings_changed', { setting, value: value ? 'on' : 'off' });
       continue;
     }
     tracker.track('calendar_settings_changed', { setting: setting satisfies Tracked, value: typeof value === 'boolean' ? (value ? 'on' : 'off') : (value as MemberCalendarSettings['opens_on' | 'week_start' | 'time_format']) });

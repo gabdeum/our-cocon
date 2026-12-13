@@ -1,6 +1,6 @@
 import { todayIn, zonedInstant } from '@cocon/calendar';
 import { catchUp, complete, draftToFields, nextDueAfter, snoozeUntil, type ReminderRevert, type ReminderTiming } from '@cocon/reminders';
-import { DEFAULT_QUIET_HOURS, NOTES_MAX, QuietHours, Recurrence, ReminderAssignee, ReminderDraft, ReminderOccurrenceStatus, ReminderRollover, ReminderSection, ReminderSnoozeOption, TimeFormatSetting, TimeZone } from '@cocon/schemas';
+import { NOTES_MAX, quietHoursOf, type QuietHours, Recurrence, ReminderAssignee, ReminderDraft, ReminderOccurrenceStatus, ReminderRollover, ReminderSection, ReminderSnoozeOption, TimeFormatSetting, TimeZone } from '@cocon/schemas';
 import { z } from 'zod';
 import type { Db } from './client';
 
@@ -243,14 +243,15 @@ export async function loadPlacedReminder(client: Pick<Db, 'rpc'>, id: string, tz
   return data ? Placed.parse(data) : null;
 }
 
-const MemberQuiet = z.object({ member_id: z.uuid(), quiet_from: z.string(), quiet_to: z.string(), time_format: TimeFormatSetting.catch('automatic') });
+// Null hours: the member turned "Pause at night" off (spec 100 FR-010).
+const MemberQuiet = z.object({ member_id: z.uuid(), quiet_from: z.string().nullable(), quiet_to: z.string().nullable(), time_format: TimeFormatSetting.catch('automatic') });
 
 /** Spec 059 (L149): each account member's quiet hours and time format, for "Notifies {name} at …". */
 export async function loadFamilyQuietHours(client: Pick<Db, 'rpc'>): Promise<Map<string, { quiet: QuietHours; timeFormat: TimeFormatSetting }>> {
   const { data, error } = await client.rpc('family_quiet_hours');
   if (error) throw error;
   return new Map(
-    z.array(MemberQuiet).parse(data ?? []).map((m) => [m.member_id, { quiet: QuietHours.catch(DEFAULT_QUIET_HOURS).parse({ from: m.quiet_from, to: m.quiet_to }), timeFormat: m.time_format }]),
+    z.array(MemberQuiet).parse(data ?? []).map((m) => [m.member_id, { quiet: quietHoursOf({ quiet_enabled: m.quiet_from !== null && m.quiet_to !== null, quiet_from: m.quiet_from, quiet_to: m.quiet_to }), timeFormat: m.time_format }]),
   );
 }
 

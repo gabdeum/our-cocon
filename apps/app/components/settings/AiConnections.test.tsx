@@ -2,6 +2,7 @@
 // Copy and a check, then the row reads "Connected · used just now". US2: Manage shows the last use
 // and permissions, and Disconnect asks first. FR-003: "What AI can do" changes a permission (L67).
 // Edge: an assistant that can't connect yet reads "Not available yet".
+import { Linking } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { render } from '../../test/render';
@@ -55,7 +56,7 @@ function setup(over: Partial<Props> = {}) {
 describe('AI assistants', () => {
   it('lists Claude, ChatGPT and Gemini with their status, then permissions and phrases to try', async () => {
     setup();
-    expect(screen.getByRole('heading', { name: 'AI assistants' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'AI assistants, just for you' })).toBeTruthy();
     expect(screen.getByText('Let your AI save recipes, fill the grocery list and add plans for you. Each person connects their own.')).toBeTruthy();
     expect(screen.getByText('Connected · used 2 h ago')).toBeTruthy();
     expect(screen.getByText('Connected · used 1 h ago')).toBeTruthy();
@@ -108,10 +109,31 @@ describe('AI assistants', () => {
     expect(screen.getByText('Connected · used just now')).toBeTruthy();
   });
 
+  it('spec 100 SC-005: Claude connects from its directory, with no address to copy', async () => {
+    const openURL = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const onCheck = vi.fn(async () => ({ known: { claude: { clientIds: ['c9'], lastUsed: now } }, others: [] }));
+    const { tracker } = setup({ assistants: { known: {}, others: [] }, onCheck });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Claude' }));
+    expect(screen.getAllByRole('listitem').slice(-3).map((li) => li.textContent)).toEqual([
+      '1.Open Our Cocon in Claude’s directory.Open Claude’s directory',
+      '2.Sign in to Claude if asked, then tap Connect.',
+      '3.When Claude asks, sign in to Our Cocon and tap Allow.',
+    ]);
+    expect(screen.queryByLabelText('Our Cocon address')).toBeNull();
+    expect(screen.getByText('It opens claude.ai in your browser. Once added there, Our Cocon works in the Claude app too.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Claude’s directory' }));
+    expect(openURL).toHaveBeenCalledWith('https://claude.ai/directory/our-cocon');
+    fireEvent.click(screen.getByRole('button', { name: "I've done this — check connection" }));
+    await flush();
+    expect(screen.getByText('Connected!')).toBeTruthy();
+    expect(tracker.track).toHaveBeenCalledWith('ai_connected', { assistant: 'claude' });
+    openURL.mockRestore();
+  });
+
   it('says which step to check when the assistant isn’t connected yet', async () => {
     const { tracker } = setup({ assistants: { known: {}, others: [] }, onCheck: vi.fn(async () => ({ known: {}, others: [] })) });
     fireEvent.click(screen.getByRole('button', { name: 'Connect Claude' }));
-    expect(screen.getByText(/Customize › Connectors/)).toBeTruthy();
+    expect(screen.getByText(/Sign in to Claude if asked/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: "I've done this — check connection" }));
     await flush();
     expect(screen.getByText('Not connected yet. Check step 2 and try again.')).toBeTruthy();

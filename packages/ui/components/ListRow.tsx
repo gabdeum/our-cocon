@@ -116,6 +116,8 @@ export interface ListRowProps {
   done?: boolean;
   /** Left out (an unticked row in Add to groceries): the title in ink-muted, still readable. */
   dim?: boolean;
+  /** Spec 100: an action row in danger red ("Delete my account", OC-MenuSettings › Your account). */
+  danger?: boolean;
   leading?: ListRowLeading;
   trailing?: ListRowTrailing;
   onPress?: () => void;
@@ -171,6 +173,7 @@ export function ListRow({
   subTone = 'muted',
   done,
   dim,
+  danger,
   leading,
   trailing,
   onPress,
@@ -197,7 +200,7 @@ export function ListRow({
       {leading?.kind === 'icon' ? <IconTile icon={leading.icon} tone="soft" size="sm" /> : null}
       {isCheck ? <Mark kind={leading.kind} checked={leading.checked} /> : null}
       <View className="min-w-0 flex-1">
-        <Text size={16} weight="800" color={done ? 'ink-faint' : dim ? 'ink-muted' : 'ink'} strike={done}>
+        <Text size={16} weight="800" color={done ? 'ink-faint' : dim ? 'ink-muted' : danger ? 'danger' : 'ink'} strike={done}>
           {title}
           {titleDetail ? `: ${titleDetail.text}` : null}
           {titleDetail?.note ? (

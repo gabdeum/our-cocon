@@ -316,11 +316,14 @@ export const strings = {
     notYet: (step: number) => `Not connected yet. Check step ${step} and try again.`,
     /** The step the "Not connected yet" message points to: where the address is added. */
     checkStep: 2,
+    // Spec 100 FR-011: Claude connects from its directory, without the address.
+    openDirectory: 'Open Claude’s directory',
+    directoryNote: 'It opens claude.ai in your browser. Once added there, Our Cocon works in the Claude app too.',
     // Menu and button names in **…** are highlighted, like amounts in recipe steps.
     steps: {
       claude: [
-        'Copy the Our Cocon address below.',
-        'In Claude, open **Customize › Connectors**, tap **+ Add**, then **Add custom connector**. Name it **Our Cocon**, paste the address, then tap **Continue** and **Add**.',
+        'Open Our Cocon in Claude’s directory.',
+        'Sign in to Claude if asked, then tap **Connect**.',
         'When Claude asks, sign in to Our Cocon and tap **Allow**.',
       ],
       chatgpt: [
@@ -534,13 +537,13 @@ export const strings = {
     noMatches: 'Nothing matches these filters.',
   },
   // design/ui/OC-Settings.md (spec 003 sections; the rest come with 021, 025, 027, 018 and 029)
-  // design/ui/OC-Menu.md (spec 029): the last tab. Apps, then the settings pages.
+  // The last tab: Apps (spec 029), then the settings grouped by who they change (spec 100, design/ui/OC-MenuSettings.md).
   menu: {
     title: 'Menu',
     // Spec 083: app admins only (not drawn).
     adminCheckins: 'Family check-ins',
     adminDetail: 'Admin',
-    // Spec 095: Settings › Plan (not drawn), and app admins' Free plans.
+    // Spec 095: Menu › Plan, and app admins' Free plans.
     plan: 'Plan',
     planFree: (date: string) => `Free until ${date}`,
     planSubscribed: 'Subscribed',
@@ -548,7 +551,6 @@ export const strings = {
     planReadOnly: 'Free period ended',
     adminFreePlans: 'Free plans',
     apps: 'Apps',
-    settings: 'Settings',
     calendar: 'Calendar',
     recipes: 'Recipes',
     groceries: 'Groceries',
@@ -560,24 +562,45 @@ export const strings = {
     timersDetail: (running: number, paused: number) => (running > 0 ? `${running} running` : paused > 0 ? `${paused} paused` : 'None running'),
     /** What Home lists: late and due today. */
     toDo: (n: number) => (n === 0 ? 'Nothing to do' : `${n} to do`),
-    family: 'Family',
-    familyDetail: (names: readonly string[]) => `${names.join(', ')} · your account`,
+    // Spec 100 FR-001 (design/ui/OC-MenuSettings.md › Menu): settings grouped by who they change.
+    yourAccount: 'Your account',
+    justForYou: 'Just for you',
+    wholeFamily: 'Whole family',
+    ourCocon: 'Our Cocon',
+    admin: 'Admin',
+    notifications: 'Notifications',
+    notificationsDetail: (quiet: boolean) => (quiet ? 'Timers, plans, to-dos · quiet at night' : 'Timers, plans, to-dos'),
+    notificationsOff: 'Off',
+    display: 'Language & display',
+    displayDetail: (language: string, units: string, city: string) => `${language} · ${units} · ${city} time`,
+    unitWords: { metric: 'metric', imperial: 'imperial' },
     aiAssistants: 'AI assistants',
     connected: (n: number) => `${n} connected`,
     notConnected: 'Not connected',
-    // Spec 046 (OC-SettingsNotif.md › Menu row).
-    notifications: 'Notifications',
-    notificationsDetail: 'Timers, plan reminders',
-    notificationsOff: 'Off',
-    // Spec 076: Menu › Language.
-    language: 'Language',
-    calendarDetail: 'Your view, times of day',
     connectedCalendars: 'Connected calendars',
-    recipesDetail: 'Cooking defaults, units',
-    groceriesDetail: 'Where you shop, store sizes',
+    calendarCount: (n: number) => (n === 0 ? 'None yet' : `${n} ${n === 1 ? 'calendar' : 'calendars'}`),
+    /** Under Just for you: the family's other members with the app. */
+    youHint: (others: readonly string[]) =>
+      others.length === 0 ? 'Only changes the app for you.' : `Only changes the app for you. ${andList(others)} ${others.length === 1 ? 'keeps' : 'keep'} their own.`,
+    family: 'Family',
+    familyDetail: (family: string, names: readonly string[]) => `${family} · ${names.join(', ')}`,
+    times: 'Times of day',
+    timesDetail: 'Morning, lunch, evening…',
+    kitchen: 'Kitchen & shopping',
+    /** "Europe stores · scale · screen on": each part only when on. */
+    kitchenStores: { us: 'US stores', eu: 'Europe stores' },
+    kitchenScale: 'scale',
+    kitchenScreenOn: 'screen on',
+    familyHint: 'Changes things for everyone in your Cocon.',
+    help: 'Help & feedback',
+    helpDetail: 'Questions, problems, ideas',
     recentlyDeleted: 'Recently deleted',
     /** Recipes and events (spec 042). */
     items: (n: number) => (n === 0 ? 'Empty' : `${n} ${n === 1 ? 'item' : 'items'}`),
+    adminHint: 'Only app admins see this group.',
+    privacy: 'Privacy',
+    terms: 'Terms',
+    version: (version: string) => `Our Cocon ${version}`,
   },
   // Spec 099 (design/ui/connected-calendars-ui.md): Menu › Connected calendars, outgoing calendars (097–098).
   connectedCalendars: {
@@ -670,9 +693,89 @@ export const strings = {
     notFound: "This calendar isn't here any more.",
   },
   settings: {
+    // Spec 100 (design/ui/OC-MenuSettings.md): every settings page goes back to the Menu, under a tag for who it changes.
+    back: 'Back to Menu',
+    scope: {
+      you: 'Just for you',
+      family: 'Whole family',
+      /** What screen readers hear for the page title (FR-002). */
+      youTitle: (title: string) => `${title}, just for you`,
+      familyTitle: (title: string) => `${title}, whole family`,
+    },
+    // Spec 100 FR-007: Language & display.
+    display: {
+      title: 'Language & display',
+      lead: 'How Our Cocon looks and reads for you.',
+      languageUnits: 'Language & units',
+      language: 'Language',
+      languageHint: 'For menus and buttons',
+      units: 'Units',
+      metric: 'Metric · g, ml, °C',
+      imperial: 'Imperial · oz, °F',
+      unitsHint: 'A recipe’s ⋯ can switch them for one visit',
+      time: 'Time',
+      timeZone: 'Time zone',
+      timeZoneHint: 'Your plans and to-dos show in this time',
+      timeFormat: 'Time format',
+      timeFormatHint: 'Automatic follows this phone',
+      timeFormats: { automatic: 'Automatic', '24h': '24-hour', '12h': '12-hour' },
+      weekStart: 'Week starts on',
+      weekStarts: { automatic: 'Automatic', sunday: 'Sunday', monday: 'Monday' },
+      calendar: 'Calendar',
+      opensOn: 'Opens on',
+      views: { month: 'Month', week: 'Week', day: 'Day', agenda: 'Agenda' },
+      birthdays: 'Show birthdays',
+      birthdaysHint: 'Also on Home, 3 days ahead',
+      fadePast: 'Fade past days',
+      fadePastHint: 'So today and what’s next stand out',
+      // The time zone sheet (FR-008, not drawn).
+      timeZoneLead: 'Your plans and to-dos show in this time. The rest of the family keeps theirs.',
+      phoneZone: (city: string) => `This phone’s time zone (${city})`,
+      familyZone: (city: string) => `The family’s time zone (${city})`,
+      close: 'Close',
+      saveFailed: "Couldn't save. Try again.",
+    },
+    // Spec 100 FR-005: Times of day (the slot sheet is spec 029's).
+    times: {
+      title: 'Times of day',
+      hint: 'Used when anyone picks “Morning” or “Evening” instead of an exact time.',
+      ownerOnly: (owner: string) => `Only ${owner}, the owner, can change these.`,
+      hours: (start: string, end: string) => `${start}–${end}`,
+      slotLabel: (slot: string, hours: string) => `${slot}, ${hours}`,
+      starts: 'Starts',
+      ends: 'Ends',
+      badTime: 'Use a time like 18:30.',
+      endBeforeStart: 'Pick an end time after the start.',
+      /** The neighbour that moves with an edge: "Afternoon will end at 18:30." */
+      movesWith: (slot: string, edge: 'start' | 'end', time: string) => `${slot} will ${edge === 'start' ? 'start' : 'end'} at ${time}.`,
+      overlap: (slot: string, previous: string) => `Times can't overlap. ${slot} has to start when ${previous} ends.`,
+      cancel: 'Cancel',
+      save: 'Save',
+      saving: 'Saving…',
+      saveFailed: "Couldn't save. Try again.",
+    },
+    // Spec 100 FR-006: Kitchen & shopping (the shopping controls are also the Groceries tab's sheet).
+    kitchen: {
+      title: 'Kitchen & shopping',
+      shopping: 'Shopping',
+      whereYouShop: 'Where you shop',
+      us: 'US',
+      europe: 'Europe',
+      roundLabel: 'Round up to store sizes',
+      roundHint: 'Off: shows only what recipes need',
+      cookingDefaults: 'Cooking defaults',
+      kitchenScale: 'We have a kitchen scale',
+      kitchenScaleHint: 'Off: cups and spoons instead of grams',
+      thermometer: 'We have a thermometer',
+      thermometerHint: 'Off: hides temperature checks in steps',
+      keepAwake: 'Keep screen on while cooking',
+      keepAwakeHint: 'So it doesn’t lock with floury hands',
+      defaultsHint: 'Each recipe can still change these for itself.',
+      saveFailed: "Couldn't save. Try again.",
+    },
     // Spec 076: Menu › Language (not drawn). Each language is named in its own words.
     language: {
-      back: 'Back to Menu',
+      back: 'Back to Language & display',
       title: 'Language',
       lead: 'Just for you, on all your devices.',
       automatic: (name: string) => `Automatic (${name})`,
@@ -685,7 +788,7 @@ export const strings = {
     notifications: {
       back: 'Back to Menu',
       title: 'Notifications',
-      lead: 'Just for you, on this iPhone.',
+      lead: 'On this iPhone. Your phone’s settings can still turn them all off.',
       web: 'Notifications work in the iPhone app.',
       offTitle: 'Notifications are off for Our Cocon',
       offBody: 'Timers can’t chime, and to-dos and plan reminders won’t arrive while the app is closed.',
@@ -695,26 +798,29 @@ export const strings = {
       turnOn: 'Turn on notifications',
       timers: 'Timers',
       timersLive: 'Timer on Lock Screen',
-      timersLiveHint: 'Countdown on the Lock Screen and in the Dynamic Island',
-      timersAlert: 'Alert when a timer ends',
-      timersAlertHint: 'Chime and notification, even when the app is closed',
-      reminders: 'Plan reminders',
-      remindersOn: 'Plan reminders',
-      remindersOnHint: 'Before plans that have a reminder',
+      timersLiveHint: 'Countdown on the Lock Screen and Dynamic Island',
+      timersAlert: 'Ring when a timer ends',
+      timersAlertHint: 'Even when the app is closed',
+      reminders: 'Plans',
+      remindersOn: 'Remind me before plans',
+      remindersOnHint: 'For plans that have a reminder',
       remindMe: 'Remind me about',
-      scopes: { mine: 'Plans I’m on', all: 'All family plans' },
-      defaultReminder: 'Default for new plans',
-      defaultReminderHint: 'When you add a plan',
+      scopes: { mine: 'Plans I’m in', all: 'All family plans' },
+      defaultReminder: 'Default reminder',
+      defaultReminderHint: 'For new plans',
       reminderChoices: { none: 'None', minutes_15: '15 minutes before', hour_before: '1 hour before', morning_of: 'Morning of', day_before: '1 day before' },
       // The family's members without the app (spec 033). No pronouns are stored, so "them".
       managedHint: (names: readonly string[]) =>
         `Plans for ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '')} remind the person who takes them, or everyone with the app if nobody’s chosen yet.`,
       // Spec 059 FR-007: reminders (things to do) and each person's quiet hours.
       todo: 'To-dos',
-      todoOn: 'To-dos',
-      todoOnHint: 'Things to do, and nudges until they’re done',
+      todoOn: 'When a to-do is due',
+      todoOnHint: 'Only to-dos given to you. A nudge every hour until it’s done.',
       quietHours: 'Quiet hours',
-      quietValue: (from: string, to: string) => `${from}–${to}`,
+      // Spec 100 FR-010: off, nothing waits for the quiet hours.
+      quietEnabled: 'Pause at night',
+      quietEnabledHint: 'To-dos wait until morning. Timers and plan reminders still ring.',
+      quietValue: (from: string, to: string) => `${from} – ${to}`,
       quietTitle: 'Quiet hours',
       quietHint: 'No nudges in these hours. What’s due then comes when they end.',
       quietFrom: 'From',
@@ -726,9 +832,6 @@ export const strings = {
     // Spec 021: where the family shops (the Groceries tab's "Grocery settings" sheet, and the
     // Groceries page, OC-SettingsGroceries, spec 029).
     groceries: {
-      back: 'Back to Menu',
-      title: 'Groceries',
-      lead: 'For the whole family. You can also change these from the Groceries tab.',
       shopLabel: 'Where do you shop?',
       shopHint: 'So the list shows packs you can actually buy',
       usStores: 'US stores',
@@ -741,83 +844,13 @@ export const strings = {
       roundHint: 'Off: the list shows only what recipes need',
       saveFailed: "Couldn't save. Try again.",
     },
-    // Spec 027: the family's cooking defaults (design/ui/OC-SettingsRecipes.md).
-    recipes: {
-      back: 'Back to Menu',
-      title: 'Recipes',
-      lead: 'Your units, and the cooking defaults for the whole family. Each recipe can change those in Edit › This recipe.',
-      // Spec 051: units are each person's.
-      forYou: 'For you',
-      unitsHint: 'Only for you. A recipe’s “…” can switch them for one visit.',
-      cookingDefaults: 'Cooking defaults',
-      keepAwake: 'Keep screen on while cooking',
-      keepAwakeHint: "So it doesn't lock with floury hands",
-      kitchenScale: 'I have a kitchen scale',
-      kitchenScaleHint: 'Off: shows cups and spoons instead of grams',
-      thermometer: 'I have a thermometer',
-      thermometerHint: 'Off: hides temperature checks in steps',
-      units: 'Units',
-      metric: 'Metric · g, ml, °C',
-      imperial: 'Imperial · oz, °F',
-      saveFailed: "Couldn't save. Try again.",
-    },
-    // design/ui/OC-CalSettings.md (spec 029). The slot and time zone sheets aren't drawn.
-    calendar: {
-      back: 'Back to Menu',
-      title: 'Calendar',
-      lead: "How the family calendar looks for you, and the family's times of day.",
-      forYou: 'For you',
-      opensOn: 'Opens on',
-      views: { month: 'Month', week: 'Week', day: 'Day', agenda: 'Agenda' },
-      weekStart: 'Week starts on',
-      weekStartHint: "Automatic follows this phone's region",
-      weekStarts: { automatic: 'Automatic', sunday: 'Sunday', monday: 'Monday' },
-      timeFormat: 'Time format',
-      timeFormatHint: "Automatic follows this phone's settings",
-      timeFormats: { automatic: 'Automatic', '24h': '24-hour', '12h': '12-hour' },
-      birthdays: 'Show birthdays',
-      birthdaysHint: 'Also on Home, 3 days ahead',
-      fadePast: 'Fade past days',
-      fadePastHint: "So today and what's next stand out",
-      timesOfDay: 'Times of day',
-      timesOfDayLead: (owner: string) => `Used by the whole family when you pick a time of day. Only ${owner}, the family owner, can change them.`,
-      hours: (start: string, end: string) => `${start}–${end}`,
-      slotLabel: (slot: string, hours: string) => `${slot}, ${hours}`,
-      family: 'Family',
-      homeTimeZone: 'Family time zone',
-      // Spec 071: only while the member keeps their own times on another zone.
-      myTimeZone: 'My time zone',
-      aiAssistants: 'AI assistants',
-      aiAssistantsSub: 'Let Claude, ChatGPT or Gemini add plans',
-      // The slot sheet (not drawn): Starts and Ends like Add event's custom times.
-      starts: 'Starts',
-      ends: 'Ends',
-      badTime: 'Use a time like 18:30.',
-      endBeforeStart: 'Pick an end time after the start.',
-      /** The neighbour that moves with an edge: "Afternoon will end at 18:30." */
-      movesWith: (slot: string, edge: 'start' | 'end', time: string) => `${slot} will ${edge === 'start' ? 'start' : 'end'} at ${time}.`,
-      overlap: (slot: string, previous: string) => `Times can't overlap. ${slot} has to start when ${previous} ends.`,
-      cancel: 'Cancel',
-      save: 'Save',
-      saving: 'Saving…',
-      // The time zone sheet (not drawn). Spec 071: any member moves the family; times stay as entered.
-      timeZoneLead: 'All dates in the family calendar use this time zone. Moving it keeps every plan and to-do at the time it was entered.',
-      usePhoneZone: (zone: string) => `Use this phone's time zone (${zone})`,
-      sameZone: "That's the family's time zone already.",
-      // Spec 071: the My time zone sheet (not drawn).
-      myTimeZoneLead: (family: string) => `You keep your times on this time zone; the rest of the family is on ${family} time. They go back by themselves when your phone is on ${family} time again.`,
-      useFamilyZone: (family: string) => `Use the family’s time zone (${family})`,
-      notSet: 'Not set yet',
-      close: 'Close',
-      saveFailed: "Couldn't save. Try again.",
-    },
     family: {
       back: 'Back to Menu',
       title: 'Family',
-      lead: "Who's in the family, and your own account.",
       // 032-later L187: the owner renames the family.
       familyName: 'Family name',
-      familyNameHint: 'Everyone in the family sees it, and it shows on invites.',
+      familyNameHint: 'Everyone sees it, and it shows on invites',
+      ownerOnly: (owner: string) => `Only ${owner}, the owner, can change it.`,
       familyNameMissing: 'Give your family a name.',
       heading: 'Members',
       owner: 'Owner',
@@ -860,8 +893,6 @@ export const strings = {
       removeManagedMoveBody: 'Their past plans stay on the calendar. Their name and color come off the family list.',
       colorTaken: 'Someone else just took that color. Pick another.',
       // My color (moved here from OC-CalSettings, spec 033 US3).
-      myColor: 'My color',
-      myColorLead: 'Your plans show in this color for everyone. Taken colors show who has them.',
       colorNames: {
         honey: 'Honey',
         rose: 'Rose',
@@ -900,6 +931,14 @@ export const strings = {
     },
     account: {
       heading: 'Your account',
+      // Spec 100 FR-003 (OC-SettingsAccount).
+      ownerRole: 'Owner of your Cocon',
+      editorRole: 'Can edit',
+      aboutYou: 'About you',
+      yourNameHint: 'How the family sees you',
+      yourColor: 'Your color',
+      yourColorHint: 'Your plans and to-dos show in this color for everyone.',
+      deleteFamilyHint: 'Only the owner sees Delete family. It removes the family and everything in it for everyone.',
       yourName: 'Your name',
       nameSave: 'Save',
       nameSaving: 'Saving…',

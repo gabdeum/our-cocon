@@ -157,6 +157,7 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 | L226 | P2 | **"Add to calendar" on an iPhone fetches the file once?** The ticket behind `/p/{ticket}.ics` works once (build plan Q5). If Safari fetches it twice (a preview, then the Add sheet), the second gets 404: then let a ticket be read again until it expires (5 minutes), in `redeem_event_ics_ticket`. Check on a real iPhone when 099 adds the action. | 098 | none (once 099 is on staging) |
 | L227 | P3 | **The "Kids" chip in Whose plans?** 099 FR-004 hides it: the app doesn't know which members are children. If members get an age or a "child" flag, show the chip (it ticks those members) in `apps/app/components/connected-calendars/CalendarChoices.tsx`. | 099 | none |
 | L228 | P3 | **"Add to calendar" on a surprise's cover.** 099 adds the action to the Plan page only (the UI doc names it); someone a surprise is kept from sees its cover (OC-CalSurprise) without it. The ticket already exports the cover (098), so it's one menu item on `SurpriseDetail` if members ask for it. | 099 | none |
+| L229 | P2 | **The build number in the Menu footer.** Menu › footer reads "Our Cocon {version}"; the UI doc also shows the build ("1.4 (212)"). Add `expo-application` (native: needs a build) and show `nativeBuildVersion`, also in Help & feedback's "Copy app details". | 100 | none (next iOS build) |
 
 ## Changelog
 - 2026-10-19: Created. Seeded with the open items from the Needs your attention sections of 003, 004 and 006.
@@ -263,3 +264,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-12-13: 097 built (outgoing calendars). No task done. Added L224 (imported Plans in outgoing calendars).
 - 2026-12-13: 098 built (calendar feed endpoint). No task done. Added L225 (real subscriptions in Google, Outlook and Apple Calendar) and L226 ("Add to calendar" fetching once on an iPhone), both Do with 099.
 - 2026-12-13: 099 built (connected calendars screens). No task done: L225 and L226 need staging and a real iPhone, so their Do with is now none (L225 also times SC-001). Added L227 (the Kids chip) and L228 (Add to calendar on a surprise's cover).
+- 2026-12-13: 100 built (Menu and settings by scope). No task done. Added L229 (the build number in the Menu footer).

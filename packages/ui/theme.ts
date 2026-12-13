@@ -258,7 +258,8 @@ export const theme = {
     "onboardingButton": 240,
     "onboardingEdge": 40,
     "onboardingPanelPad": 36,
-    "onboardingStepPad": 56
+    "onboardingStepPad": 56,
+    "settings": 600
   }
 } as const;
 

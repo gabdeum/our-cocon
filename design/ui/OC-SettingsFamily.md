@@ -1,5 +1,7 @@
 # OC-SettingsFamily — Family and your account
 
+> **Account part replaced by spec 100** (2026-12-13): Your account and the Family page follow `OC-MenuSettings.md`; the member rows, invite and sheets here still apply.
+
 Source `screens/OC-SettingsFamily.dc.html` · Route `/settings/family` · Specs 003, 033, 029, 080 · Sign-in pages: OC-Welcome.md
 
 ## Layout

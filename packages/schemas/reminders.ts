@@ -34,6 +34,17 @@ export type ReminderNotificationKind = z.infer<typeof ReminderNotificationKind>;
 export const QuietHours = z.object({ from: QuietTime, to: QuietTime });
 export type QuietHours = z.infer<typeof QuietHours>;
 export const DEFAULT_QUIET_HOURS: QuietHours = { from: '22:00', to: '07:00' };
+/** Spec 100 FR-010: "Pause at night" off. The same two times: nothing waits. */
+export const NO_QUIET_HOURS: QuietHours = { from: '00:00', to: '00:00' };
+
+/**
+ * A member's quiet hours from their settings row (none: the defaults): none at all when they turned
+ * "Pause at night" off (spec 100 FR-010), the defaults when the hours are missing or malformed.
+ */
+export function quietHoursOf(s: { quiet_enabled?: boolean | null; quiet_from?: string | null; quiet_to?: string | null } | null | undefined): QuietHours {
+  if (s?.quiet_enabled === false) return NO_QUIET_HOURS;
+  return QuietHours.catch(DEFAULT_QUIET_HOURS).parse(s ? { from: s.quiet_from, to: s.quiet_to } : undefined);
+}
 
 /** Who a reminder is for: a member, or the whole family. */
 export const ReminderAssignee = z.union([z.uuid(), z.literal('everyone')]);

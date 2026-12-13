@@ -5,7 +5,7 @@ import { useNotifications } from '../../lib/notifications-context';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 
-/** /settings/notifications (spec 046, OC-SettingsNotif): this phone's switches and the member's default reminder. */
+/** /settings/notifications (specs 046 and 100, OC-SettingsNotifV2): this phone's switches, the member's default reminder and quiet hours. */
 export default function NotificationSettingsRoute() {
   const { state, tracker } = useSession();
   const online = useOnline();
@@ -22,6 +22,8 @@ export default function NotificationSettingsRoute() {
       onDefaultReminder={(default_reminder) => change({ default_reminder })}
       quietHours={{ from: prefs.quiet_from, to: prefs.quiet_to }}
       onQuietHours={({ from, to }) => change({ quiet_from: from, quiet_to: to })}
+      quietEnabled={prefs.quiet_enabled}
+      onQuietEnabled={(quiet_enabled) => change({ quiet_enabled })}
       use24h={prefs.use24h}
       managedNames={state.members.filter((m) => m.user_id === null).map((m) => m.display_name)}
       onTurnOn={() => void notifications.turnOn('settings')}

@@ -1,5 +1,7 @@
 # OC-Menu — Menu (the last tab)
 
+> **Layout replaced by spec 100** (2026-12-13): `OC-MenuSettings.md` is binding for the Menu. The Recently deleted copy here still applies.
+
 Source `screens/OC-Menu.dc.html` · Route `/menu` (`/settings` redirects here) · Spec 029
 
 ## Layout

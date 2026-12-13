@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 import type { OutgoingCalendar, Tracker } from '@cocon/schemas';
-import { Button, Card, IconTile, Lead, Link, ListGroup, ListRow, PushedScreen, Text } from '@cocon/ui';
+import { Button, Card, IconTile, Link, ListGroup, ListRow, Text } from '@cocon/ui';
 import { whoNames } from '../../lib/calendar-feed';
 import { strings } from '../../strings';
-import { OfflineBanner } from '../sync/OfflineBanner';
+import { SettingsPage } from '../settings/SettingsPage';
 import { useCopyLink } from './AddToCalendarTabs';
 
 const c = strings.connectedCalendars;
@@ -77,10 +77,9 @@ export function ConnectedCalendars(p: ConnectedCalendarsProps) {
   }
 
   return (
-    <PushedScreen className="gap-18" topBar={{ back: { label: c.back, onPress: p.onBack }, title: c.title }}>
-      <Lead>{c.intro}</Lead>
-      <OfflineBanner screen="settings" tracker={p.tracker} />
+    // Spec 100 FR-002: the "Just for you" tag under the title.
+    <SettingsPage title={c.title} scope="you" backLabel={c.back} onBack={p.onBack} lead={c.intro} tracker={p.tracker}>
       {body}
-    </PushedScreen>
+    </SettingsPage>
   );
 }

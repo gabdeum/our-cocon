@@ -207,6 +207,8 @@ export const MemberCalendarSettings = z.strictObject({
   month_hint_seen: z.boolean(),
   /** Menu › Notifications › Default for new events (spec 046 FR-003). */
   default_reminder: DefaultReminder,
+  /** Menu › Notifications › Pause at night (spec 100 FR-010): off, nothing waits for the quiet hours. */
+  quiet_enabled: z.boolean(),
   /** Menu › Notifications › Quiet hours (spec 059 FR-002), in the home time zone. */
   quiet_from: QuietTime,
   quiet_to: QuietTime,
@@ -222,6 +224,7 @@ export const DEFAULT_MEMBER_CALENDAR_SETTINGS: MemberCalendarSettings = {
   fade_past: true,
   month_hint_seen: false,
   default_reminder: 'none',
+  quiet_enabled: true,
   quiet_from: '22:00',
   quiet_to: '07:00',
 };

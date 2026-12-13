@@ -25,11 +25,11 @@ describe('Language settings', () => {
     await expectAccessible();
   });
 
-  it('picks a language, and goes back to the Menu', () => {
+  it('picks a language, and goes back to Language & display', () => {
     const { onChoose, onBack } = setup('en');
     fireEvent.click(screen.getByRole('radio', { name: 'Español' }));
     expect(onChoose).toHaveBeenCalledWith('es');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Language & display' }));
     expect(onBack).toHaveBeenCalled();
   });
 });

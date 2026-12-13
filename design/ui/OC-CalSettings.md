@@ -1,5 +1,7 @@
 # OC-CalSettings — Calendar settings
 
+> **Retired by spec 100** (2026-12-13): the page is gone. Its settings are on Language & display and Times of day (`OC-MenuSettings.md`). Kept for the slot sheet's history.
+
 Source `screens/OC-CalSettings.dc.html` · Route `/settings/calendar` · Spec 029. My color moved to the Family page (spec 033, 2026-10-27); the canvas still shows it here.
 
 ## Layout

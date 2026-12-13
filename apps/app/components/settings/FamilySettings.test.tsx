@@ -1,4 +1,5 @@
-// Spec 003 User Stories 2 and 3, FR-006, spec 033, spec 029 US3 and spec 092 (Delete my account for the owner): Menu › Family (members, my color, your account).
+// Spec 003 User Stories 2 and 3, spec 033, spec 029 US3 and spec 100 FR-004: Menu › Family (family name,
+// members, the Founders' circle until spec 102). Your account and my color: AccountSettings.test.tsx.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ToastProvider } from '../../lib/toast';
@@ -13,32 +14,33 @@ afterEach(cleanup);
 function setup(props: Partial<FamilySettingsProps> = {}, api = fakeApi()) {
   const tracker = fakeTracker();
   const onChanged = vi.fn();
-  const onSignOut = vi.fn();
   const shareDeps = { share: vi.fn().mockResolvedValue(undefined), copy: vi.fn() };
-  render(
-    <FamilySettings me={gabriel} family={family} members={[gabriel, alex, mia]} api={api} tracker={tracker} onChanged={onChanged} onSignOut={onSignOut} shareDeps={shareDeps} {...props} />,
-    { wrapper: ToastProvider },
-  );
-  return { api, tracker, onChanged, onSignOut, shareDeps };
+  render(<FamilySettings me={gabriel} family={family} members={[gabriel, alex, mia]} api={api} tracker={tracker} onChanged={onChanged} shareDeps={shareDeps} {...props} />, {
+    wrapper: ToastProvider,
+  });
+  return { api, tracker, onChanged, shareDeps };
 }
 
-it('spec 029 US3: the Family page, back to the Menu', () => {
+it('spec 100 FR-004: the Family page, "Whole family", the family name first, then Members', async () => {
   const onBack = vi.fn();
   render(
     <ToastProvider>
-      <FamilyPage me={gabriel} family={family} members={[gabriel, alex, james]} api={fakeApi()} tracker={fakeTracker()} onChanged={vi.fn()} onSignOut={vi.fn()} onBack={onBack} />
+      <FamilyPage me={gabriel} family={family} members={[gabriel, alex, james]} api={fakeApi()} tracker={fakeTracker()} onChanged={vi.fn()} onBack={onBack} />
     </ToastProvider>,
   );
-  expect(screen.getByRole('heading', { name: 'Family' })).toBeTruthy();
-  expect(screen.getByText("Who's in the family, and your own account.")).toBeTruthy();
-  const headings = screen.getAllByRole('heading').map((h) => h.textContent);
-  expect(headings).toEqual(['Family', 'Members', 'My color', 'Your account']);
+  expect(screen.getByRole('heading', { name: 'Family, whole family' })).toBeTruthy();
+  expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Family', 'Members']);
+  expect(screen.getByRole('link', { name: /Family name/ }).textContent).toContain('The Demanges');
+  expect(screen.getByText('Only Gabriel, the owner, can change it.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Invite someone' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Add without app' })).toBeTruthy();
-  expect(screen.getByRole('link', { name: /Your name/ }).textContent).toContain('Gabriel');
-  expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+  // Spec 100 FR-003: your account and color moved to Your account.
+  expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+  expect(screen.queryByRole('link', { name: /Your name/ })).toBeNull();
+  expect(screen.queryByRole('radiogroup')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Back to Menu' }));
   expect(onBack).toHaveBeenCalledOnce();
+  await expectAccessible();
 });
 
 it('lists members in join order with their role', () => {
@@ -46,7 +48,6 @@ it('lists members in join order with their role', () => {
   expect(screen.getByRole('heading', { name: 'Members' })).toBeTruthy();
   expect(screen.getByText('Owner')).toBeTruthy();
   expect(screen.getAllByText('Can edit')).toHaveLength(2);
-  // Gabriel also shows in Account › Your name, after the list.
   const [first, , third] = ['Gabriel', 'Alex', 'Mia'].map((n) => screen.getAllByText(n)[0]);
   expect(first && third && first.compareDocumentPosition(third) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getAllByText('G').length).toBeGreaterThan(0);
@@ -158,104 +159,6 @@ describe('managing members (US3)', () => {
   });
 });
 
-describe('Account (FR-006)', () => {
-  it('lets the owner delete the family after confirming', async () => {
-    const { api, tracker, onChanged } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete family' }));
-    expect(screen.getByText('Delete “The Demanges”?')).toBeTruthy();
-    expect(screen.getByText("This removes the family and everything in it for all 3 members. This can't be undone.")).toBeTruthy();
-    const buttons = screen.getAllByRole('button', { name: 'Delete family' });
-    fireEvent.click(last(buttons));
-    await flush();
-    expect(api.deleteFamily).toHaveBeenCalled();
-    expect(tracker.track).toHaveBeenCalledWith('family_deleted', { member_count: 3 });
-    expect(onChanged).toHaveBeenCalled();
-  });
-
-  it('lets a member delete their account, then signs them out', async () => {
-    const { api, tracker, onSignOut } = setup({ me: alex });
-    expect(screen.queryByRole('button', { name: 'Delete family' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
-    expect(screen.getByText('Delete your account?')).toBeTruthy();
-    const buttons = screen.getAllByRole('button', { name: 'Delete my account' });
-    fireEvent.click(last(buttons));
-    await flush();
-    expect(api.deleteMyAccount).toHaveBeenCalled();
-    expect(tracker.track).toHaveBeenCalledWith('account_deleted', { was_owner: false, family_deleted: false });
-    expect(onSignOut).toHaveBeenCalled();
-  });
-
-  it('spec 092 US1: the owner deletes their account; the member who joined first becomes the owner', async () => {
-    const { api, tracker, onSignOut } = setup({ members: [gabriel, mia, alex, james] });
-    // Delete family stays, above Delete my account.
-    const links = screen.getAllByRole('button', { name: /^Delete (family|my account)$/ }).map((b) => b.textContent);
-    expect(links).toEqual(['Delete family', 'Delete my account']);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
-    expect(screen.getByText('Delete your account?')).toBeTruthy();
-    expect(screen.getByText("Alex becomes the owner. Your family keeps the Cocon and everything in it. You'll be signed out on every device.")).toBeTruthy();
-    fireEvent.click(last(screen.getAllByRole('button', { name: 'Delete my account' })));
-    await flush();
-    expect(api.deleteMyAccount).toHaveBeenCalled();
-    expect(tracker.track).toHaveBeenCalledWith('account_deleted', { was_owner: true, family_deleted: false });
-    expect(onSignOut).toHaveBeenCalled();
-  });
-
-  it('spec 092 US2: the last member with the app deletes their account and the Cocon', async () => {
-    const { tracker } = setup({ members: [gabriel, james] });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
-    expect(screen.getByText('Delete your account and your Cocon?')).toBeTruthy();
-    expect(screen.getByText("Your account and your whole Cocon, with all its recipes, plans, to-dos and lists, are deleted. This can't be undone.")).toBeTruthy();
-    fireEvent.click(last(screen.getAllByRole('button', { name: 'Delete my account' })));
-    await flush();
-    expect(tracker.track).toHaveBeenCalledWith('account_deleted', { was_owner: true, family_deleted: true });
-  });
-
-  it('spec 095 FR-017: a subscriber hears the App Store subscription goes on, with Manage subscription', () => {
-    const onManageSubscription = vi.fn();
-    setup({ me: alex, onManageSubscription });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
-    expect(screen.getByText(/Your App Store subscription doesn't stop by itself\. Cancel it in Settings › Apple Account › Subscriptions\./)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Manage subscription' }));
-    expect(onManageSubscription).toHaveBeenCalled();
-  });
-
-  it('spec 092: a failed deletion keeps them signed in and says so', async () => {
-    const api = fakeApi();
-    api.deleteMyAccount = vi.fn().mockResolvedValue({ ok: false, error: 'failed' });
-    const { onSignOut, tracker } = setup({}, api);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
-    fireEvent.click(last(screen.getAllByRole('button', { name: 'Delete my account' })));
-    await flush();
-    expect(screen.getByText("Couldn't save. Try again.")).toBeTruthy();
-    expect(onSignOut).not.toHaveBeenCalled();
-    expect(tracker.track).not.toHaveBeenCalledWith('account_deleted', expect.anything());
-  });
-
-  it('keeps everything when the dialog is cancelled', () => {
-    const { api } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete family' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
-    expect(api.deleteFamily).not.toHaveBeenCalled();
-  });
-
-  it('signs out, and says so (signed_out)', () => {
-    const { onSignOut, tracker } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-    expect(onSignOut).toHaveBeenCalled();
-    expect(tracker.track).toHaveBeenCalledWith('signed_out', {});
-  });
-
-  it('changes my name', async () => {
-    const { api, onChanged } = setup();
-    fireEvent.click(screen.getByRole('link', { name: /Your name/ }));
-    fireEvent.change(last(screen.getAllByLabelText('Your name')), { target: { value: 'Gabe' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await flush();
-    expect(api.setDisplayName).toHaveBeenCalledWith('Gabe');
-    expect(onChanged).toHaveBeenCalled();
-  });
-});
-
 describe('Family name (032-later L187)', () => {
   it('lets the owner rename the family', async () => {
     const { api, onChanged } = setup();
@@ -314,32 +217,19 @@ describe('when something fails', () => {
     expect(tracker.track).not.toHaveBeenCalled();
   });
 
-  it('asks for a name before saving it', async () => {
-    const { api } = setup();
-    fireEvent.click(screen.getByRole('link', { name: /Your name/ }));
-    fireEvent.change(last(screen.getAllByLabelText('Your name')), { target: { value: '  ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await flush();
-    expect(screen.getByText('Add your name so your family knows who you are.')).toBeTruthy();
-    expect(api.setDisplayName).not.toHaveBeenCalled();
-  });
 });
 
 describe('Offline (spec 004)', () => {
-  it('stays readable but disables every change; sign out still works', () => {
-    const { api, onSignOut } = setup({ readOnly: true });
+  it('stays readable but disables every change', () => {
+    const { api } = setup({ readOnly: true });
     expect(screen.getByText('Alex')).toBeTruthy();
     const invite = screen.getByRole('button', { name: 'Invite someone' });
     expect(invite.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(invite);
     expect(api.currentInvite).not.toHaveBeenCalled();
-    // Member rows and "Your name" can't be opened.
+    // Member rows and the family name can't be opened.
     expect(screen.queryByRole('button', { name: 'Alex, Has the app, Can edit' })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Your name/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Delete family' }).getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Delete my account' }).getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-    expect(onSignOut).toHaveBeenCalled();
+    expect(screen.queryByRole('link', { name: /Family name/ })).toBeNull();
   });
 });
 
@@ -433,30 +323,6 @@ describe('members without the app (spec 033)', () => {
   });
 });
 
-describe('My color (spec 033 US3)', () => {
-  it('picks a free color; taken ones show who has them and can’t be picked', async () => {
-    const { api, tracker, onChanged } = setup({ me: alex, members: [gabriel, alex, mia, james] });
-    const group = screen.getByRole('radiogroup', { name: 'My color' });
-    expect(group).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Rose, your color' }).getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(screen.getByRole('radio', { name: 'Honey, taken' }));
-    expect(api.setMemberColor).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('radio', { name: 'Lilac, free' }));
-    await flush();
-    expect(api.setMemberColor).toHaveBeenCalledWith(alex.id, 'lilac');
-    expect(tracker.track).toHaveBeenCalledWith('member_color_changed', { color: 'lilac' });
-    expect(onChanged).toHaveBeenCalled();
-  });
-
-  it('says when someone else just took it', async () => {
-    const api = fakeApi({ setMemberColor: vi.fn().mockResolvedValue({ ok: false, error: 'color_taken' }) });
-    setup({}, api);
-    fireEvent.click(screen.getByRole('radio', { name: 'Lilac, free' }));
-    await flush();
-    expect(screen.getByText('Someone else just took that color. Pick another.')).toBeTruthy();
-  });
-});
-
 // Spec 080 FR-008: the Founders' circle row, for founders only, and leaving it.
 describe("Founders' circle", () => {
   const founder = { ...family, founders_joined_at: '2026-11-01T10:00:00Z' };
@@ -472,10 +338,10 @@ describe("Founders' circle", () => {
     expect(screen.queryByRole('heading', { name: "Founders' circle" })).toBeNull();
   });
 
-  it('shows between My color and Your account for a founder, for any member', () => {
+  it('shows after Members for a founder, for any member (until the Plan page, spec 102)', () => {
     setup({ me: alex, family: founder });
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
-    expect(headings).toEqual(['Members', 'My color', "Founders' circle", 'Your account']);
+    expect(headings).toEqual(['Members', "Founders' circle"]);
     expect(screen.getByText('Your family is a founder')).toBeTruthy();
     expect(screen.getByText('A 2-minute check-in every 2 weeks')).toBeTruthy();
   });

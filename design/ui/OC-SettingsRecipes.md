@@ -1,5 +1,7 @@
 # OC-SettingsRecipes — Recipes settings (your units, family cooking defaults)
 
+> **Retired by spec 100** (2026-12-13): units are on Language & display, the cooking defaults on Kitchen & shopping (`OC-MenuSettings.md`).
+
 Source `screens/OC-SettingsRecipes.dc.html` · Route `/settings/recipes` · Specs 027, 029, 051
 
 ## Layout

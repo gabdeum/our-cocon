@@ -316,16 +316,17 @@ export default function RootLayout() {
                   <Stack.Screen name="activity" options={presentation.stack} />
                   <Stack.Screen name="settings/index" />
                   <Stack.Screen name="settings/family" options={presentation.stack} />
-                  <Stack.Screen name="settings/calendar" options={presentation.stack} />
+                  <Stack.Screen name="settings/account" options={presentation.stack} />
+                  <Stack.Screen name="settings/display" options={presentation.stack} />
+                  <Stack.Screen name="settings/times" options={presentation.stack} />
+                  <Stack.Screen name="settings/kitchen" options={presentation.stack} />
                   <Stack.Screen name="settings/connected-calendars/index" options={presentation.stack} />
                   <Stack.Screen name="settings/connected-calendars/new" options={card(presentation.fullScreen)} />
                   <Stack.Screen name="settings/connected-calendars/[id]" options={presentation.stack} />
-                  <Stack.Screen name="settings/groceries" options={presentation.stack} />
                   <Stack.Screen name="settings/deleted" options={presentation.stack} />
                   <Stack.Screen name="settings/ai" options={presentation.stack} />
                   <Stack.Screen name="settings/notifications" options={presentation.stack} />
                   <Stack.Screen name="settings/language" options={presentation.stack} />
-                  <Stack.Screen name="settings/recipes" options={presentation.stack} />
                   <Stack.Screen name="settings/admin-checkins" options={presentation.stack} />
                   <Stack.Screen name="settings/plan" options={presentation.stack} />
                   <Stack.Screen name="settings/admin-free-plans" options={presentation.stack} />

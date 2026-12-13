@@ -2,7 +2,7 @@ import { calendarWordsByLanguage, uses24h } from '@cocon/calendar';
 import { catchUpReminders } from '@cocon/data';
 import { prefsOf, type Device, type Notifier, type ServiceDb } from '@cocon/notify';
 import { reminderNotificationText, reminderSendDue, reminderWordsByLanguage, todoRecipients, type NotifiedReminder, type ReminderSend, type TodoMember } from '@cocon/reminders';
-import { DEFAULT_QUIET_HOURS, LanguageSetting, PushPayload, QuietHours, ReminderRollover, TODO_CATEGORY, TimeFormatSetting, resolveLanguage, type Tracker } from '@cocon/schemas';
+import { LanguageSetting, PushPayload, quietHoursOf, type QuietHours, ReminderRollover, TODO_CATEGORY, TimeFormatSetting, resolveLanguage, type Tracker } from '@cocon/schemas';
 import { z } from 'zod';
 
 /**
@@ -59,7 +59,7 @@ export function createTodoJob(db: ServiceDb, notifier: Pick<Notifier, 'send'>, a
     if (members.error) throw members.error;
     if (devices.error) throw devices.error;
     const userIds = members.data.flatMap((m) => (m.user_id ? [m.user_id] : []));
-    const settings = await db.from('member_calendar_settings').select('user_id, quiet_from, quiet_to, time_format').in('user_id', userIds);
+    const settings = await db.from('member_calendar_settings').select('user_id, quiet_enabled, quiet_from, quiet_to, time_format').in('user_id', userIds);
     if (settings.error) throw settings.error;
     const byUser = new Map(settings.data.map((s) => [s.user_id, s]));
     const userOf = new Map(members.data.map((m) => [m.id, m.user_id]));
@@ -69,7 +69,8 @@ export function createTodoJob(db: ServiceDb, notifier: Pick<Notifier, 'send'>, a
       reached: (memberId: string) => reached.has(memberId),
       quietOf: (memberId: string): QuietHours => {
         const s = byUser.get(userOf.get(memberId) ?? '');
-        return QuietHours.catch(DEFAULT_QUIET_HOURS).parse(s && { from: s.quiet_from, to: s.quiet_to });
+        // Spec 100 FR-010: "Pause at night" off holds nothing.
+        return quietHoursOf(s);
       },
       timeFormatOf: (memberId: string) => TimeFormatSetting.catch('automatic').parse(byUser.get(userOf.get(memberId) ?? '')?.time_format),
       /** Spec 076 FR-012: their setting, or on Automatic the phone's language. */
