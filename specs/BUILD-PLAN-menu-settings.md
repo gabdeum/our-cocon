@@ -38,7 +38,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
 | Family rename, Delete family, my colour, sign out, delete account | All in `FamilySettings.tsx` (546 lines), with their dialogs | Split into `AccountSettings` and `FamilySettings`. The dialogs and API calls are moved, not rewritten (FR-003) |
 | Founders' circle row | On `FamilySettings` | Stays there in 100, moves to Plan in 102 |
 | Times of day | In `CalendarSettings` (slot sheet, `slotProblem`) | Moves to a `TimesOfDaySettings` component, logic unchanged |
-| Family time zone row | In `CalendarSettings`: `set_home_time_zone` (owner, first time) or `set_away_time_zone(…, 'family')` | Row removed. The per-person sheet replaces it (FR-008, Q1) |
+| Family time zone row | In `CalendarSettings`: `set_home_time_zone` (owner, first time) or `set_away_time_zone(…, 'family')` | Moves to Language & display as the per-person Time zone row; same behaviour as today (FR-008, Q1) |
 | `ScopeTag` | Missing | New `packages/ui` component (`add-component` skill) |
 | `RadioCard` (time zone sheet) | Exists in `packages/ui` | Reuse |
 | `AppGrid` 3 columns from compact | Columns come from width (2 on a phone) | Add an optional `columns` prop (Q6) |
@@ -59,10 +59,14 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
 
 ## Open questions (recommendation first)
 
-**Q1. [NEEDS CLARIFICATION] A family with no time zone yet (100 FR-008).** `home_time_zone` can be null: only the Calendar settings row sets it the first time (owner only), and onboarding doesn't. `set_away_time_zone` refuses while it is null (`no_family_time_zone`). With that row gone, nobody could set it.
-- **Recommend:** while the family has no zone, "This phone's time zone" sets the family's zone (`set_home_time_zone`).
-- A small migration lets any member do this, but only while the zone is still null; once set, only 071's rules move it.
-- The sheet then shows one option, ticked. The quiet hours, the MCP server's "today" and the .ics feed start working for that family.
+**Q1. A family with no time zone yet (100 FR-008). Answered by Gabriel (2026-12-13): "it should work the same as today, but in a different place in the settings".**
+- What members see is one time zone each: the row on Language & display shows the zone *your* times follow.
+- Underneath, the code keeps the family's zone (`home_time_zone`, spec 071): what everyone's times follow unless they keep their own while travelling.
+- **Plan, same as today:**
+  - The first time (`home_time_zone` null), the owner's "This phone's time zone" sets it (`set_home_time_zone`, owner only, unchanged).
+  - A non-owner sees the zone their times follow (the phone's), without a chevron, as today.
+  - Once set: "This phone's time zone" → `set_away_time_zone` (071 "Keep my times"), and "The family's time zone" → clears your own.
+- **No migration.**
 
 **Q2. [NEEDS CLARIFICATION] What "Pause at night" off covers (100 FR-010).** The notifier holds two kinds of push for quiet hours: to-do nudges (`todo.ts`) and founders' check-in pushes (`checkin-pushes.ts`).
 - **Recommend:** off releases both, since the switch's hint says "To-dos wait until morning" and check-ins are reminders too.
@@ -132,7 +136,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
 
 - [ ] **PR 1: 100 Menu and settings grouped by who they affect.** Branch `claude/inspiring-pascal-pe07hv` from `main` (Q5).
   - **Adds:**
-    - **Migration:** `member_calendar_settings.quiet_enabled boolean not null default true` (add-table: types, schema, tests); `family_quiet_hours()` returns null hours when off; `set_home_time_zone` open to any member while the zone is null (Q1); `pnpm db:types`.
+    - **Migration:** `member_calendar_settings.quiet_enabled boolean not null default true` (add-table: types, schema, tests); `family_quiet_hours()` returns null hours when off; `pnpm db:types`.
     - **Notifier:** `todo.ts`, `checkin-pushes.ts` and `@cocon/reminders` treat no quiet hours as "send at the time" (Q2); scheduler unit test (SC-004).
     - **UI package:** the `ScopeTag` component (add-component; heading reads "Notifications, just for you"), and `AppGrid` `columns`.
     - **Menu:** `MenuScreen` regrouped (profile card, Apps 3 across, Just for you, Whole family, Our Cocon, Admin, footer); Help & feedback points to the support page until 103.
