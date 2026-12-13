@@ -131,7 +131,8 @@ Placeholders: R1 → 097, R2 → 098, R3 → 099. Hand-off PR: #176 "Calendar ou
     - Weekly series with one moved and one cancelled date (SC-002); all-day and slot Plans across a DST change (SC-003); link back (SC-004); 404 after reset or delete (SC-006).
     - Nothing private leaks.
   - **Depends on:** PR 1, 034, 054, 073, 079, 091.
-- [ ] **PR 3 — 099 Connected calendars screens and "Add to calendar".** Branch `099-connected-calendars-screens`, base PR 2's branch.
+- [x] **PR 3 — 099 Connected calendars screens and "Add to calendar".** Branch `claude/dreamy-newton-nu2qfq` from `main` (after #178 merged).
+  - **Decisions made:** Q8, Q11, Q12 built as recommended. FR-007 needs nothing new (Q4). The feed host comes from the app's environment (no new setting). Only existing `@cocon/ui` components. 032-later L225/L226 can't be done in CI: Do with none, for after staging.
   - **Adds:**
     - Routes `apps/app/app/settings/connected-calendars/{index,new,[id]}.tsx`.
     - Self-contained components in `apps/app/components/connected-calendars/`.
