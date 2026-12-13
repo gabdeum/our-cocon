@@ -2,7 +2,7 @@
 
 The single source of truth for building the menu & settings hand-off. Read this first after a `/compact`, then carry on with the first unticked PR.
 
-**Status: waiting for Gabriel's answers and approval.** No code until then.
+Approved by Gabriel on 2026-12-13: Q1 as he answered it, every other recommendation (Q2–Q12) accepted as written, and the 4-PR grouping. Nothing still open.
 
 ## Context
 The Menu stops having one settings page per app. Settings are grouped by who a change affects: **Just for you** (Notifications, Language & display, AI assistants, Connected calendars, Your account) and **Whole family** (Family, Times of day, Kitchen & shopping). Plan gets the subscription on it, Help & feedback is new, and larger screens get a split view.
@@ -68,7 +68,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
   - Once set: "This phone's time zone" → `set_away_time_zone` (071 "Keep my times"), and "The family's time zone" → clears your own.
 - **No migration.**
 
-**Q2. [NEEDS CLARIFICATION] What "Pause at night" off covers (100 FR-010).** The notifier holds two kinds of push for quiet hours: to-do nudges (`todo.ts`) and founders' check-in pushes (`checkin-pushes.ts`).
+**Q2. What "Pause at night" off covers (100 FR-010).** The notifier holds two kinds of push for quiet hours: to-do nudges (`todo.ts`) and founders' check-in pushes (`checkin-pushes.ts`).
 - **Recommend:** off releases both, since the switch's hint says "To-dos wait until morning" and check-ins are reminders too.
 - Implementation: `quietOf()` returns null and `reminderSendDue` / `quietEnd` treat null as "no quiet hours". `family_quiet_hours()` returns null hours for that member, so "Notifies {name} at …" shows the due time.
 - Plan reminders and timers never waited, as today.
@@ -80,7 +80,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
 - `calendar_settings_changed`: drop `home_time_zone` (replaced by `time_zone_set`).
 - Units and language keep the events they already send.
 
-**Q5. [NEEDS CLARIFICATION] Branches.** This session must push to `claude/inspiring-pascal-pe07hv`.
+**Q5. Branches.** This session must push to `claude/inspiring-pascal-pe07hv`.
 - **Recommend:** PR 1 (100) on that branch.
 - 101–103 on `101-menu-split-view`, `102-plan-page` and `103-help-and-feedback`, as the earlier build plans did. Your OK here counts as permission to push to them.
 
@@ -88,7 +88,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
 - **Recommend:** the UI doc's order, 3 columns on a phone through a new `AppGrid` `columns` prop. It's layout, which the doc binds.
 - The rail order is unchanged.
 
-**Q7. [NEEDS CLARIFICATION] The Plan page as a sheet (102 FR-005).** One route can't be both a pushed page (`/settings/plan`, from the Menu) and a sheet (from a blocked write).
+**Q7. The Plan page as a sheet (102 FR-005).** One route can't be both a pushed page (`/settings/plan`, from the Menu) and a sheet (from a blocked write).
 - **Recommend:** both routes render one `PlanPage` component:
   - `/settings/plan` is pushed.
   - A modal route `/plan` (sheet from 600, full screen on a phone) is opened by blocked writes, with `?source=` kept for `paywall_viewed`.
@@ -98,7 +98,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
 
 **Q8. Manage subscription (102 FR-004).** The code already calls expo-iap's `deepLinkToSubscriptions`. **Recommend:** keep the existing call if it opens Apple's in-app sheet on iOS (I'll check expo-iap's source). Otherwise switch to expo-iap's `showManageSubscriptionsIOS`. Either way there's no new native package.
 
-**Q9. [NEEDS CLARIFICATION] The `contact` function from the app (103 FR-003).**
+**Q9. The `contact` function from the app (103 FR-003).**
 - The problem: the function refuses any request whose Origin isn't the website. The iPhone app sends no Origin, and the web app sends `app.ourcocon.com`.
 - **Recommend:** a request carrying `Authorization: Bearer <user JWT>` takes the app path, whatever its Origin:
   - The function checks the token with Supabase Auth (`getUser`), and the account email comes from there.
@@ -107,13 +107,13 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
 - **Why:** no new server setting, no `infra/` change and no bootstrap.
 - **Rate limit:** the same `contact_attempt` (5 an hour), keyed on the account email's hash.
 
-**Q10. [NEEDS CLARIFICATION] "Next check-in in {n} days" (103 FR-005).** The app can't read the cadence, pauses or overrides (admin-only).
+**Q10. "Next check-in in {n} days" (103 FR-005).** The app can't read the cadence, pauses or overrides (admin-only).
 - **Recommend:** a new `security definer` RPC `my_checkin_status()`. It is for founder families only (anyone else gets null) and returns `{ next_on, open_instance_id }`.
 - `next_on` uses the same rule as `checkin_due_families`: the last instance's date + cadence, or joined + 3 days.
 - When check-ins are paused (admin override), `next_on` is null and the row's title reads "Your family is a founder" (Plan's existing string) instead of a date.
 - "Answer now" shows when `open_instance_id` is set (the member's own recipient row still pending or in progress) and opens `/checkin/{id}`.
 
-**Q11. [NEEDS CLARIFICATION] Build number in the footers and app details (100 FR-001, 103 FR-004).** The build number needs `expo-application`, a native package (a new App Store build). EAS raises the build number remotely, so it isn't in the app config.
+**Q11. Build number in the footers and app details (100 FR-001, 103 FR-004).** The build number needs `expo-application`, a native package (a new App Store build). EAS raises the build number remotely, so it isn't in the app config.
 - **Recommend:** show "Our Cocon {version}" now (the build number is left out) and add a P2 to `032-later`: add `expo-application` with the next App Store build.
 - OS version and device model come from `expo-device` and `Platform`, already installed.
 
