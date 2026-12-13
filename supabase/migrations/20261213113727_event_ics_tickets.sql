@@ -105,7 +105,8 @@ begin
   if not found or r.expires_at <= now() then
     return null;
   end if;
-  return r.payload || jsonb_build_object('user_id', r.user_id, 'source', r.source);
+  -- review: spec 093 FR-007, nothing about a review account goes to PostHog.
+  return r.payload || jsonb_build_object('user_id', r.user_id, 'source', r.source, 'review', public._is_review_user(r.user_id));
 end;
 $$;
 
@@ -114,3 +115,129 @@ revoke all on function public.create_event_ics_ticket(uuid, date, text) from pub
 grant execute on function public.create_event_ics_ticket(uuid, date, text) to authenticated;
 revoke all on function public.redeem_event_ics_ticket(text) from public, authenticated;
 grant execute on function public.redeem_event_ics_ticket(text) to anon, service_role;
+
+-- Spec 093 FR-007 for the feed: as spec 097 wrote it, plus whether the calendar's owner is a
+-- review account, so the feed server sends nothing about it to PostHog.
+create or replace function public.get_outgoing_calendar_plans(p_token text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  cal public.outgoing_calendars;
+  owner_user uuid;
+  lang text;
+  tz text;
+  slot_times jsonb;
+  today date;
+  win_start date;
+  win_end date;
+  plans jsonb;
+  total integer;
+begin
+  if p_token is null or p_token !~ '^[A-Za-z0-9_-]{43}$' then
+    return null;
+  end if;
+  select * into cal from public.outgoing_calendars o where o.token = p_token;
+  if not found then
+    return null;
+  end if;
+  select m.user_id, m.language into owner_user, lang from public.members m where m.id = cal.owner_member_id;
+  if owner_user is null then
+    return null;
+  end if;
+  select s.home_time_zone, s.slot_times into tz, slot_times
+  from public.family_calendar_settings s where s.family_id = cal.family_id;
+  tz := coalesce(tz, 'UTC');
+  today := (now() at time zone tz)::date;
+  win_start := (today - interval '3 months')::date;
+  win_end := (today + interval '12 months')::date;
+
+  with ev as (
+    select e.*,
+      array(
+        select case em.who when 'member' then em.member_id::text else em.who end
+        from public.event_members em where em.event_id = e.id and em.who <> 'removed'
+      ) as who
+    from public.events e
+    where e.family_id = cal.family_id
+      and e.deleted_at is null
+      and ((e.source = 'app' and 'app' = any (cal.include_sources))
+        or (e.source <> 'app' and 'assistant' = any (cal.include_sources)))
+      and case e.visibility
+        when 'family' then true
+        -- Only the owner's own private Plans, and only when asked; never anyone else's.
+        when 'private' then e.created_by = owner_user and cal.include_own_private
+        -- Surprises only when asked, and never one kept from the owner (as _sees_event decides:
+        -- without its cover, or once its creator has left, only the creator sees it).
+        else cal.include_secret and (e.created_by = owner_user or (
+          exists (select 1 from public.members m where m.user_id = e.created_by and m.family_id = e.family_id)
+          and exists (select 1 from public.event_surprise s where s.event_id = e.id and not (cal.owner_member_id = any (s.hidden_from)))
+        ))
+      end
+      and e.starts_on <= win_end
+      and case
+        when e.recurrence is null then e.ends_on >= win_start
+        else coalesce(public._series_last_bound(e.recurrence, e.starts_on) + (e.ends_on - e.starts_on) >= win_start, true)
+      end
+  ),
+  shaped as (
+    select ev.*, public._outgoing_people_match(ev.who, cal.people_member_ids, cal.include_everyone, cal.include_others) as series_match
+    from ev
+  ),
+  -- Each changed or cancelled date: whether its people are ticked (Q7), and only the fields a date
+  -- shows (as _events_visible does: never `members` or `responsible_member_id`; notes only when asked).
+  xs as (
+    select x.event_id, x.occurrence_date, x.cancelled, x.updated_at,
+      case when x.override ? 'members' then public._outgoing_people_match(
+          array(select jsonb_array_elements_text(x.override -> 'members')),
+          cal.people_member_ids, cal.include_everyone, cal.include_others)
+        else s.series_match end as matches,
+      case when x.override is not null then (
+        select coalesce(jsonb_object_agg(o.key, o.value), '{}'::jsonb) from jsonb_each(x.override) o
+        where o.key = any (array['title', 'location', 'starts_on', 'ends_on', 'time_type', 'slots', 'start_time', 'end_time']
+          || case when cal.include_notes then array['notes'] else array[]::text[] end)
+      ) end as shown
+    from public.event_exceptions x join shaped s on s.id = x.event_id
+  ),
+  chosen as (
+    select s.*,
+      -- Only what the owner chose: a ticked series with its dates (a date for people who aren't
+      -- ticked is just a cancelled date), or, for a series that isn't ticked, only its ticked dates.
+      coalesce((
+        select jsonb_agg(case when x.matches
+            then jsonb_build_object('occurrence_date', x.occurrence_date, 'cancelled', x.cancelled, 'override', x.shown, 'matches', true, 'updated_at', x.updated_at)
+            else jsonb_build_object('occurrence_date', x.occurrence_date, 'cancelled', true, 'override', null, 'matches', false, 'updated_at', x.updated_at)
+          end order by x.occurrence_date)
+        from xs x where x.event_id = s.id and (s.series_match or (x.matches and not x.cancelled))
+      ), '[]'::jsonb) as exceptions
+    from shaped s
+    where s.series_match or exists (select 1 from xs x where x.event_id = s.id and x.matches and not x.cancelled)
+  ),
+  counted as (
+    select c.*, count(*) over () as n,
+      row_number() over (order by case when c.recurrence is not null then 0 else abs(c.starts_on - today) end, c.starts_on, c.id) as rank
+    from chosen c
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'id', c.id, 'title', c.title, 'location', c.location,
+      'notes', case when cal.include_notes then c.notes end,
+      'starts_on', c.starts_on, 'ends_on', c.ends_on, 'time_type', c.time_type, 'slots', to_jsonb(c.slots),
+      'start_time', c.start_time, 'end_time', c.end_time, 'recurrence', case when c.series_match then c.recurrence end,
+      'created_at', c.created_at, 'updated_at', c.updated_at,
+      'matches', c.series_match, 'exceptions', c.exceptions
+    ) order by c.starts_on, c.id) filter (where c.rank <= 2000), '[]'::jsonb),
+    coalesce(max(c.n), 0)
+  into plans, total
+  from counted c;
+
+  return jsonb_build_object(
+    'calendar', jsonb_build_object(
+      'id', cal.id, 'name', cal.name, 'include_notes', cal.include_notes,
+      'language', case when lang in ('en', 'fr', 'es') then lang else 'en' end,
+      'time_zone', tz, 'slot_times', slot_times
+    ),
+    'plans', plans,
+    'truncated', total > 2000,
+    -- Spec 093 FR-007: nothing about a review account goes to PostHog (098's feed reads this).
+    'review', public._is_review_user(owner_user)
+  );
+end;
+$$;

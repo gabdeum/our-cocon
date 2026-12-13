@@ -131,6 +131,8 @@ export const OutgoingCalendarFeed = z.object({
   }),
   plans: z.array(OutgoingPlan),
   truncated: z.boolean(),
+  /** The owner is a review account (spec 093): the feed sends nothing to PostHog. */
+  review: z.boolean(),
 });
 export type OutgoingCalendarFeed = z.infer<typeof OutgoingCalendarFeed>;
 
@@ -151,5 +153,7 @@ export const EventIcsTicket = z.object({
   plan: OutgoingPlan,
   user_id: z.uuid(),
   source: EventIcsSource,
+  /** A review account asked (spec 093): nothing goes to PostHog. */
+  review: z.boolean(),
 });
 export type EventIcsTicket = z.infer<typeof EventIcsTicket>;

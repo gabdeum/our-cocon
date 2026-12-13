@@ -174,7 +174,8 @@ export function createCalendarFeed(deps: FeedDeps) {
     res.writeHead(200, { ...headers, 'content-type': 'text/calendar; charset=utf-8', 'content-length': String(Buffer.byteLength(body)) });
     res.end(req.method === 'HEAD' ? undefined : body);
     done(200, { calendar, plans: data.plans.length });
-    if (fetchedNotice.take(calendar)) {
+    // Spec 093 FR-007: nothing about a review account.
+    if (!data.review && fetchedNotice.take(calendar)) {
       try {
         analytics.forFeed(calendar).track('outgoing_feed_fetched', {
           calendar_id: calendar,
@@ -229,6 +230,8 @@ export function createCalendarFeed(deps: FeedDeps) {
     });
     res.end(body);
     done(200, { plans: 1 });
+    // Spec 093 FR-007: nothing about a review account.
+    if (data.review) return;
     try {
       analytics.forCaller(data.user_id, null).track('event_ics_downloaded', { event_id: data.plan.id, source: data.source });
     } catch {

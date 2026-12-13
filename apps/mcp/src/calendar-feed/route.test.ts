@@ -21,6 +21,8 @@ const TOKEN = 'a'.repeat(43);
 const OTHER = 'b'.repeat(43);
 const BROKEN = 'c'.repeat(43);
 const TICKET = 'd'.repeat(43);
+const REVIEW = 'e'.repeat(43);
+const REVIEW_CALENDAR = '0c0c0c0c-0000-4000-8000-000000000002';
 const CALENDAR = '0c0c0c0c-0000-4000-8000-000000000001';
 const PLAN_ID = '0c0c0c0c-0000-4000-8000-0000000000aa';
 const USER = '0c0c0c0c-0000-4000-8000-0000000000ff';
@@ -46,17 +48,18 @@ const plan: OutgoingPlan = {
 let truncated = false;
 const loadFeed = vi.fn(async (token: string): Promise<OutgoingCalendarFeed | null> => {
   if (token === BROKEN) throw Object.assign(new Error('boom: Léa’s swim'), { code: 'PGRST000' });
-  if (token !== TOKEN) return null;
+  if (token !== TOKEN && token !== REVIEW) return null;
   return {
-    calendar: { id: CALENDAR, name: 'Family plans', include_notes: true, language: 'en', time_zone: 'Europe/Paris', slot_times: null },
+    calendar: { id: token === REVIEW ? REVIEW_CALENDAR : CALENDAR, name: 'Family plans', include_notes: true, language: 'en', time_zone: 'Europe/Paris', slot_times: null },
     plans: [plan],
     truncated,
+    review: token === REVIEW,
   };
 });
 let tickets = new Set<string>();
 const redeemTicket = vi.fn(async (ticket: string): Promise<EventIcsTicket | null> => {
   if (!tickets.delete(ticket)) return null;
-  return { date: '2027-03-06', calendar: { language: 'en', time_zone: 'Europe/Paris', slot_times: null }, plan, user_id: USER, source: 'event_page' };
+  return { date: '2027-03-06', calendar: { language: 'en', time_zone: 'Europe/Paris', slot_times: null }, plan, user_id: USER, source: 'event_page', review: ticket === REVIEW };
 });
 
 const tracked: { id: string; event: string; props: unknown }[] = [];
@@ -240,6 +243,16 @@ describe('one Plan (FR-013)', () => {
     tickets.add(TICKET);
     expect((await get(`/p/${TICKET}.ics`, {}, 'HEAD')).status).toBe(405);
     expect(tickets.has(TICKET)).toBe(true);
+  });
+});
+
+describe('review accounts (spec 093 FR-007)', () => {
+  it('send nothing to PostHog, from a feed or a download', async () => {
+    const before = tracked.length;
+    expect((await get(`/${REVIEW}.ics`)).status).toBe(200);
+    tickets.add(REVIEW);
+    expect((await get(`/p/${REVIEW}.ics`)).status).toBe(200);
+    expect(tracked.length).toBe(before);
   });
 });
 
