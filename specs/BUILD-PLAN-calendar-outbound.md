@@ -2,7 +2,7 @@
 
 The single source of truth for building the calendar outbound hand-off. Read this first after a `/compact`, then carry on with the first unticked PR.
 
-**Status: waiting for Gabriel's answers (Q1–Q12) and approval.** Nothing is built yet.
+Approved by Gabriel on 2026-12-13, with every recommendation below accepted as written (Q1–Q12) and the 3-PR grouping. Nothing still open.
 
 ## Context
 A member picks whose Plans to include and gets one secret link to add to Google Calendar, Outlook or Apple Calendar, plus "Add to calendar" on one Plan. Today the app has no `.ics` output at all: the only ways out are the event share page (`/e/[token]`, spec 042) and assistants.
