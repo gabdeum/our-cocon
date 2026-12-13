@@ -80,6 +80,8 @@ export function MenuScreen({ details, memberNames, connected, deleted, notificat
           <View className={cn('gap-10', wide && 'flex-1 basis-0')}>
             <ListGroup>
               {row('calendar', 'calendar', m.calendar, m.calendarDetail)}
+              {/* Spec 099 FR-001: temporary, the Menu redesign moves it. */}
+              {row('connected_calendars', 'calendar', m.connectedCalendars, undefined)}
               {row('recipes', 'recipes', m.recipes, m.recipesDetail)}
               {row('groceries', 'groceries', m.groceries, m.groceriesDetail, true)}
             </ListGroup>

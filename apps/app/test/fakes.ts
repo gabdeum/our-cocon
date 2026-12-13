@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
-import type { Tracker } from '@cocon/schemas';
+import type { OutgoingCalendar, Tracker } from '@cocon/schemas';
 import type { FamilyApi } from '../lib/family';
 import type { AccountMember, Family, Member } from '../lib/session';
 import type { GroceryItem, PackData } from '../lib/groceries';
@@ -200,5 +200,24 @@ export function placedReminder(fields: Partial<PlacedReminder>): PlacedReminder 
     kind: 'task',
     survey_instance_id: null,
     ...fields,
+  };
+}
+
+/** Spec 099: one of the member's outgoing calendars. */
+export function outgoingCalendar(over: Partial<OutgoingCalendar> = {}): OutgoingCalendar {
+  return {
+    id: '00000000-0000-4000-8000-000000000001',
+    name: 'Cocon – Martin',
+    people_member_ids: [gabriel.id],
+    include_everyone: true,
+    include_others: false,
+    include_sources: ['app', 'assistant'],
+    include_own_private: true,
+    include_secret: false,
+    include_notes: true,
+    token: 'c'.repeat(43),
+    created_at: '2026-12-13T10:00:00Z',
+    updated_at: '2026-12-13T10:00:00Z',
+    ...over,
   };
 }

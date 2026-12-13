@@ -317,6 +317,9 @@ export default function RootLayout() {
                   <Stack.Screen name="settings/index" />
                   <Stack.Screen name="settings/family" options={presentation.stack} />
                   <Stack.Screen name="settings/calendar" options={presentation.stack} />
+                  <Stack.Screen name="settings/connected-calendars/index" options={presentation.stack} />
+                  <Stack.Screen name="settings/connected-calendars/new" options={card(presentation.fullScreen)} />
+                  <Stack.Screen name="settings/connected-calendars/[id]" options={presentation.stack} />
                   <Stack.Screen name="settings/groceries" options={presentation.stack} />
                   <Stack.Screen name="settings/deleted" options={presentation.stack} />
                   <Stack.Screen name="settings/ai" options={presentation.stack} />

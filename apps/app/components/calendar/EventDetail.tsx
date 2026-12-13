@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { dateLabel, viewFor, type SlotTimes, type WeekStartsOn } from '@cocon/calendar';
 import type { StoredEvent } from '@cocon/data';
 import type { Tracker } from '@cocon/schemas';
@@ -38,6 +38,8 @@ export interface EventDetailProps {
   onBack: () => void;
   onEdit: () => void;
   onShare: () => void;
+  /** Spec 099 FR-010: opens this Plan's .ics (a five-minute ticket, 098 FR-013); throws when it can't. */
+  onAddToCalendar: () => Promise<unknown>;
   onOpenUrl: (url: string) => void;
   /** Puts the place on the clipboard. */
   onCopy: (text: string) => Promise<unknown>;
@@ -53,7 +55,7 @@ export interface EventDetailProps {
 
 /**
  * OC-CalEvent (spec 042, compact since spec 050 FR-006): everything about one date of an event on one
- * screen, its notes (their checklist ticks in place, spec 075), ✎ Edit in the top bar and ⋯ for Duplicate, Share and Delete
+ * screen, its notes (their checklist ticks in place, spec 075), ✎ Edit in the top bar and ⋯ for Duplicate, Share, Add to calendar (spec 099) and Delete
  * (OC-CalEventDelete). Rows without a value are hidden (042 FR-001).
  */
 export function EventDetail(p: EventDetailProps) {
@@ -85,9 +87,23 @@ export function EventDetail(p: EventDetailProps) {
   const menu = [
     { label: e.duplicate, onPress: () => setPicking(firstOfMonth(o.starts_on)) },
     ...(shareable ? [{ label: e.share, onPress: p.onShare }] : []),
+    { label: e.addToCalendar, onPress: () => void addToCalendar() },
     // A one-off goes at once, its toast has Undo (2026-11-21); a repeating one asks which dates.
     { label: e.delete, onPress: () => (event.recurrence ? setDialog(true) : void remove('all')), tone: 'danger' as const },
   ];
+
+  // Spec 099 FR-010: the iPhone opens Calendar's Add sheet, the web downloads the file.
+  const addToCalendar = async () => {
+    p.tracker.track('event_add_to_calendar_tapped', { platform: Platform.OS === 'ios' ? 'ios' : 'web' });
+    setBusy(true);
+    try {
+      await p.onAddToCalendar();
+    } catch {
+      toast.show({ text: e.addToCalendarFailed, tone: 'warn' });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const remove = async (scope: DeleteScope) => {
     setDialog(false);

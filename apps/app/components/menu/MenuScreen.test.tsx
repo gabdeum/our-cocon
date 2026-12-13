@@ -44,6 +44,7 @@ describe('Menu (OC-Menu)', () => {
       'Language',
       'Plan',
       'CalendarYour view, times of day',
+      'Connected calendars',
       'RecipesCooking defaults, units',
       'GroceriesWhere you shop, store sizes',
       'Recently deleted1 item',
@@ -72,6 +73,9 @@ describe('Menu (OC-Menu)', () => {
     expect(go(/^Notifications/)).toBe('/settings/notifications');
     expect(tracker.track).toHaveBeenLastCalledWith('settings_row_opened', { row: 'notifications' });
     expect(go(/Your view, times of day/)).toBe('/settings/calendar');
+    // Spec 099 FR-001.
+    expect(go(/^Connected calendars/)).toBe('/settings/connected-calendars');
+    expect(tracker.track).toHaveBeenLastCalledWith('settings_row_opened', { row: 'connected_calendars' });
     expect(go(/Cooking defaults/)).toBe('/settings/recipes');
     expect(go(/Where you shop/)).toBe('/settings/groceries');
     expect(go(/^Recently deleted/)).toBe('/settings/deleted');
