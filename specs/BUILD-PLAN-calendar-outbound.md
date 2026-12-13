@@ -116,7 +116,11 @@ Placeholders: R1 → 097, R2 → 098, R3 → 099. Hand-off PR: #176 "Calendar ou
   - **Tests:** RLS (SC-002), one per FR-011 rule (SC-003), reset (SC-004), member removal.
   - **Spec edits:** FR-001–FR-005 and FR-008/FR-009 per Q1, Q2 and Q4.
   - **Depends on:** 004, 033–035, 043.
-- [ ] **PR 2 — 098 Calendar feed endpoint.** Branch `098-calendar-feed-endpoint`, from `main` once #177 is merged (else from `097-outgoing-calendars-data`, and say so).
+- [x] **PR 2 — 098 Calendar feed endpoint.** https://github.com/gabdeum/our-cocon/pull/178, branch `098-calendar-feed-endpoint` from `main` (after #177 merged).
+  - **Decisions made:** Q2, Q3, Q5, Q6, Q9, Q11 and Q12 built as recommended. Someone else's private ("Busy") Plan can't be exported. Ticket: at most 20 live tickets per member, and expired tickets are cleared whenever anyone makes one. Nothing about a review account goes to PostHog (`get_outgoing_calendar_plans` gained a `review` flag).
+  - **Libraries:** `ical-generator`, luxon, and `timezones-ical-library` (not `@touch4it/ical-timezones`: that one reads files at runtime, and the server ships as one bundled file).
+  - **Security review:** one Medium, fixed. Caddy `handle` blocks skipped the Cloudflare-only abort, so the cal sites now use plain directives. Four Lows fixed.
+  - **For 099:** `createEventIcsTicket(client, eventId, date, 'event_page')` in `@cocon/data`, then open `{feed host}/p/{ticket}.ics`. The app needs the feed host (`cal.` / `cal-staging.` / `http://localhost:8787`) for both "Copy link" and this. Hide the action on Busy Plans. 032-later L225 (real subscriptions) and L226 (an iPhone fetching once) are Do with 099.
   - **Adds:**
     - `apps/mcp/src/calendar-feed/`: the route, the builder (`ical-generator`), the recurrence → `RRULE`/`EXDATE`/`RECURRENCE-ID` mapping, slot hours, notes → plain text from `packages/schemas/notes.ts`, ETag/304, cache headers, rate limit, redacted logs, the 2,000 cap, server events.
     - The `event_ics_ticket` table and RPC, and `/p/{ticket}.ics` (Q5).
