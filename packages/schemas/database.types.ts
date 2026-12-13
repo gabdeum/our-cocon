@@ -783,6 +783,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"outgoing_calendars": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"family_id": string,"id": string,"include_everyone": boolean,"include_notes": boolean,"include_others": boolean,"include_own_private": boolean,"include_secret": boolean,"include_sources": (string)[],"name": string,"owner_member_id": string,"people_member_ids": (string)[],"source": string,"token": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"id"?: string,"include_everyone"?: boolean,"include_notes"?: boolean,"include_others"?: boolean,"include_own_private"?: boolean,"include_secret"?: boolean,"include_sources"?: (string)[],"name": string,"owner_member_id": string,"people_member_ids"?: (string)[],"source"?: string,"token": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"id"?: string,"include_everyone"?: boolean,"include_notes"?: boolean,"include_others"?: boolean,"include_own_private"?: boolean,"include_secret"?: boolean,"include_sources"?: (string)[],"name"?: string,"owner_member_id"?: string,"people_member_ids"?: (string)[],"source"?: string,"token"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outgoing_calendars_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outgoing_calendars_owner_member_id_family_id_fkey"
+      columns: ["owner_member_id","family_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id","family_id"]
+    }
+                  ]
                 },"push_devices": {
                   Row: {
                     "app_version": string | null,"created_at": string,"device_id": string,"disabled_at": string | null,"expo_push_token": string | null,"family_id": string,"id": string,"last_seen_at": string,"live_activity_start_token": string | null,"member_id": string,"platform": string,"prefs": NonNullable<Json>,"updated_at": string
@@ -1514,6 +1540,9 @@ isOneToOne: false
 "_new_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"_new_feed_token":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "_next_color":
 { Args: { "fam": string }; Returns: Database["public"]['Enums']["member_color"]
                            },
@@ -1541,6 +1570,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"_outgoing_people_match":
+{ Args: { "everyone": boolean,"others": boolean,"people": (string)[],"who": (string)[] }; Returns: boolean
+                           },
 "_override_keys_ok":
 { Args: { "o": Json }; Returns: boolean
                            },
@@ -1725,6 +1757,9 @@ isOneToOne: false
 "create_invite":
 { Args: { "for_member"?: string }; Returns: string
                            },
+"create_outgoing_calendar":
+{ Args: { "p_everyone"?: boolean,"p_member_ids"?: (string)[],"p_name": string,"p_notes"?: boolean,"p_others"?: boolean,"p_own_private"?: boolean,"p_secret"?: boolean,"p_sources"?: (string)[] }; Returns: Json
+                           },
 "create_survey_instance":
 { Args: { "p_family": string,"p_now": string,"p_sets": Json,"p_snapshot": Json,"p_source": string }; Returns: string
                            },
@@ -1774,6 +1809,9 @@ isOneToOne: false
                            },
 "founders_places_left":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"get_outgoing_calendar_plans":
+{ Args: { "p_token": string }; Returns: Json
                            },
 "invite_status":
 { Args: { "token": string }; Returns: Json
@@ -1887,6 +1925,9 @@ isOneToOne: false
                            },
 "request_source":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"reset_outgoing_calendar_link":
+{ Args: { "p_id": string }; Returns: string
                            },
 "reset_review_family":
 { Args: { "p_alex": string,"p_owner": string,"p_platform": string }; Returns: string
