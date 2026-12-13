@@ -75,29 +75,41 @@
 | OC-CalBusy | sheet over any calendar view | sheet | 043 |
 | OC-CalSurprise | `/calendar/[id]` as the hidden person | stack | 043 |
 | Event share | `/calendar/[id]/share` (sheet) · `/e/[token]` (public page) | sheet / page | 042 |
-| OC-CalSettings | `/settings/calendar` | stack | 029 |
+| OC-CalSettings (retired by 100: its settings are on Language & display and Times of day) | `/settings/calendar` (removed) | stack | 029, 100 |
 | Add without app | sheet over `/settings/family` | sheet | 033 |
 
-## Menu (spec 029)
+## Menu (specs 100–103)
+
+Settings are grouped by who they affect (`design/ui/OC-MenuSettings.md`). From 960 wide, Menu and the selected page show side by side (spec 101).
 
 | Screen | Route | Presentation | Spec |
 | --- | --- | --- | --- |
-| OC-Menu | `/menu` (`/settings` redirects) | tab | 029 |
-| OC-SettingsFamily | `/settings/family` | stack | 029, 033 |
-| OC-Connect | `/settings/ai` | stack | 025 |
-| OC-SettingsRecipes | `/settings/recipes` | stack | 027 |
-| OC-SettingsGroceries | `/settings/groceries` | stack | 029 |
+| OC-MenuV2 | `/menu` (`/settings` redirects) | tab | 100 |
+| OC-SettingsAccount | `/settings/account` | stack | 100 |
+| OC-SettingsNotifV2 | `/settings/notifications` | stack | 100 |
+| OC-SettingsDisplay | `/settings/display` | stack | 100 |
+| Language (not drawn) | `/settings/language`, from Language & display | stack | 076, 100 |
+| Time zone sheet (not drawn) | over `/settings/display` | sheet | 100 |
+| OC-Connect + OC-ConnectClaude | `/settings/ai` (Claude's Connect sheet) | stack / sheet | 025, 100 |
+| Connected calendars | `/settings/connected-calendars` (see below) | stack | 099 |
+| OC-SettingsFamilyV2 | `/settings/family` | stack | 100 |
+| OC-SettingsTimes | `/settings/times` | stack | 100 |
+| OC-SettingsKitchen | `/settings/kitchen` | stack | 100 |
+| OC-Plan · OC-PlanSubscribed · OC-PlanEnded | `/settings/plan` (`/plan/subscribe` redirects; a blocked write opens it as a sheet) | stack / sheet | 102 |
+| OC-Help | `/settings/help` | stack | 103 |
+| OC-HelpWrite | `/settings/help/write?topic=` | full-screen modal | 103 |
 | Recently deleted | `/settings/deleted` | stack | 018 |
+| Family check-ins · Free plans (admins) | `/settings/admin-checkins` · `/settings/admin-free-plans` | stack | 083, 095 |
 
-The tab bar's last tab is "Menu" (spec 036). Menu has two sections: **Apps** (tiles that open Calendar, Recipes, Groceries and Timers, and later parts with no tab) and **Settings** (Family, AI assistants, Calendar, Connected calendars (temporary, spec 099), Recipes, Groceries, Recently deleted). Every settings page goes back to Menu.
+Removed (spec 100 FR-013): `/settings/calendar`, `/settings/recipes`, `/settings/groceries`.
 
 ## Connected calendars (specs 097–099)
 
-Not drawn: `design/ui/connected-calendars-ui.md` is binding. Temporary Menu row until the Menu redesign.
+Not drawn: `design/ui/connected-calendars-ui.md` is binding. Menu row in Just for you since spec 100.
 
 | Screen | Route | Presentation | Spec |
 | --- | --- | --- | --- |
-| Connected calendars (list, empty state) | `/settings/connected-calendars` (Menu › Settings › "Connected calendars") | stack | 099 |
+| Connected calendars (list, empty state) | `/settings/connected-calendars` (Menu › Just for you › "Connected calendars") | stack | 099 |
 | New calendar (4 steps: Name, Whose plans?, What to include, Add it to your calendar) | `/settings/connected-calendars/new` (`?step=1…4`) | full-screen modal | 099 |
 | Manage a calendar | `/settings/connected-calendars/[id]` | stack | 099 |
 | Reset link? / Delete this calendar? | over Manage, no route of their own | dialog | 099 |
@@ -132,15 +144,15 @@ UI doc: `design/ui/feedback-surveys-ui.md`.
 | OC-CheckinDone | same route, after "Send" | same modal | 082 |
 | Check-in ⋮ menu | sheet over Home, Reminders or the calendar, from the ⋮ on the check-in row; no route of its own | sheet (menu) | 082 |
 | OC-FoundersInvite | sheet over the current screen on app open (after the family's 7th day, never in cooking mode); no route of its own | sheet | 080 |
-| Founders' circle row | Settings › Family (`/settings/family`), founders only; "Leave the circle" → dialog | stack (row) / dialog | 080 |
-| OC-AdminCheckins | `/settings/admin-checkins` (Menu › Settings › "Family check-ins", app admins only) | stack | 083 |
+| Founders' circle row | Menu › Plan (`/settings/plan`, spec 102; Family until 102 ships), founders only; "Leave the circle" → dialog | stack (row) / dialog | 080 |
+| OC-AdminCheckins | `/settings/admin-checkins` (Menu › Admin › "Family check-ins", app admins only) | stack | 083 |
 
 ## Flows
 
 1. **Answer a check-in.** Home › Reminders card › check-in row (or the push, or "Answer in the app" in the email) → OC-Checkin → Next … "Send" → OC-CheckinDone → "Back to home". × saves and goes back; reopening resumes at the next question.
 2. **Later or skip.** Check-in row › ⋮ → "Later" (snooze choices) or "Skip" → toast "Skipped. See you next time." with Undo.
 3. **Join the circle.** App open → OC-FoundersInvite → "Join the circle" (or "Not now"; twice hides it for good). Leave: Menu › Family › Founders' circle → "Leave the circle" → dialog.
-4. **Admin.** Menu › Settings › Family check-ins → pause, cadence, "Ask these next", channels → "Send a check-in now", "Preview a form" → OC-Checkin in preview, or "Reset our check-in history" → dialog.
+4. **Admin.** Menu › Admin › Family check-ins → pause, cadence, "Ask these next", channels → "Send a check-in now", "Preview a form" → OC-Checkin in preview, or "Reset our check-in history" → dialog.
 
 # Onboarding — routes and flows (specs 084–089)
 
