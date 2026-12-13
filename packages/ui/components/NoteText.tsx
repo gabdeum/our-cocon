@@ -1,3 +1,4 @@
+import type { NoteAlign, NoteBlock, NoteSpan } from '@cocon/schemas/notes-markdown';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { cn } from '../cn';
@@ -5,24 +6,8 @@ import { theme } from '../theme';
 import { Icon } from './Icon';
 import { Text, type Weight } from './Text';
 
-/** Inline text in a note (spec 073 FR-002): plain, bold, italic or a link, nested. */
-export type NoteSpan =
-  | { kind: 'text'; text: string }
-  | { kind: 'bold' | 'italic'; children: NoteSpan[] }
-  | { kind: 'link'; url: string; children: NoteSpan[] };
-
-export type NoteAlign = 'left' | 'center' | 'right';
-
-/**
- * A line or paragraph of a note, as the app's parser returns it. `n` is the number shown (its
- * position in the list); `line` is the checklist item's line in the note (spec 075). A table's
- * rows have as many cells as its header, each one inline text.
- */
-export type NoteBlock =
-  | { kind: 'paragraph' | 'boldLine' | 'bullet'; spans: NoteSpan[] }
-  | { kind: 'number'; n: number; spans: NoteSpan[] }
-  | { kind: 'check'; done: boolean; line: number; spans: NoteSpan[] }
-  | { kind: 'table'; align: NoteAlign[]; header: NoteSpan[][]; rows: NoteSpan[][][] };
+// The parser's output (spec 073), defined beside the parser in @cocon/schemas.
+export type { NoteAlign, NoteBlock, NoteSpan };
 
 export interface NoteTextProps {
   blocks: readonly NoteBlock[];

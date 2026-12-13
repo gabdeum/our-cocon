@@ -9,6 +9,7 @@ export * from './founders';
 export * from './groceries';
 export * from './ingredient-text';
 export * from './notes';
+export * from './notes-markdown';
 export * from './notifications';
 export * from './outgoing-calendars';
 export * from './plan';

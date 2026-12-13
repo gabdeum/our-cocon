@@ -116,6 +116,9 @@ www.{$COCON_DOMAIN} {
 
 mcp.{$COCON_DOMAIN} {
 	import site
+	# Spec 098: the feed is served at cal.* only.
+	@ics path *.ics
+	respond @ics 404
 	# The MCP server limits requests per address: give it the real one (Cloudflare's CF-Connecting-IP,
 	# see client_ip_headers), never what the caller wrote in X-Forwarded-For.
 	reverse_proxy prod-mcp:8787 {
@@ -124,6 +127,25 @@ mcp.{$COCON_DOMAIN} {
 		# fail and Caddy retries them for up to 30 s. A fresh connection per request: Caddy retries a
 		# POST only when its dial failed, never one sent on a pooled connection the old server closed.
 		# Needs Caddy 2.11 (infra/edge/compose.yml): 2.10 lost a POST's body when it retried.
+		lb_try_duration 30s
+		lb_try_interval 250ms
+		transport http {
+			keepalive off
+		}
+	}
+}
+
+# Spec 098: outgoing calendars' feeds and one Plan's file, for Google, Outlook and Apple Calendar.
+# Only those paths reach the MCP server (it serves them); everything else is not found here.
+cal.{$COCON_DOMAIN} {
+	import site
+	# Plain respond/reverse_proxy, not handle blocks: Caddy runs handle before the abort in (site).
+	@feed path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\.ics$
+	@notfeed not path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\.ics$
+	respond @notfeed 404
+	# The feed limits fetches per address: give it the real one, as the mcp site does.
+	reverse_proxy @feed prod-mcp:8787 {
+		header_up X-Forwarded-For {client_ip}
 		lb_try_duration 30s
 		lb_try_interval 250ms
 		transport http {
@@ -160,6 +182,9 @@ www-staging.{$COCON_DOMAIN} {
 
 mcp-staging.{$COCON_DOMAIN} {
 	import site
+	# Spec 098: the feed is served at cal.* only.
+	@ics path *.ics
+	respond @ics 404
 	# The MCP server limits requests per address: give it the real one (Cloudflare's CF-Connecting-IP,
 	# see client_ip_headers), never what the caller wrote in X-Forwarded-For.
 	reverse_proxy staging-mcp:8787 {
@@ -168,6 +193,25 @@ mcp-staging.{$COCON_DOMAIN} {
 		# fail and Caddy retries them for up to 30 s. A fresh connection per request: Caddy retries a
 		# POST only when its dial failed, never one sent on a pooled connection the old server closed.
 		# Needs Caddy 2.11 (infra/edge/compose.yml): 2.10 lost a POST's body when it retried.
+		lb_try_duration 30s
+		lb_try_interval 250ms
+		transport http {
+			keepalive off
+		}
+	}
+}
+
+# Spec 098: outgoing calendars' feeds and one Plan's file, for Google, Outlook and Apple Calendar.
+# Only those paths reach the MCP server (it serves them); everything else is not found here.
+cal-staging.{$COCON_DOMAIN} {
+	import site
+	# Plain respond/reverse_proxy, not handle blocks: Caddy runs handle before the abort in (site).
+	@feed path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\.ics$
+	@notfeed not path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\.ics$
+	respond @notfeed 404
+	# The feed limits fetches per address: give it the real one, as the mcp site does.
+	reverse_proxy @feed staging-mcp:8787 {
+		header_up X-Forwarded-For {client_ip}
 		lb_try_duration 30s
 		lb_try_interval 250ms
 		transport http {

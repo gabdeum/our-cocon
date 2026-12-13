@@ -7,6 +7,7 @@ import { modules } from '../tools/index.js';
 import { analyticsFor, createMcpAnalytics, errorDetails, type McpAnalytics } from './analytics.js';
 import { authenticate, RESOURCE_METADATA_PATH, resourceMetadata, unauthorized, type Caller } from './auth.js';
 import type { McpConfig } from './config.js';
+import { createCalendarFeed, type FeedDeps } from './calendar-feed/route.js';
 import { assistantOf, familyHemisphere, toolContext, touchAssistant } from './context.js';
 import { databaseReachable, sharedCheck } from './health.js';
 import { nextUtcMidnight, rateLimit } from './rate-limit.js';
@@ -75,6 +76,8 @@ export interface ServerDeps {
   log?: (line: string) => void;
   /** Per-member limits (tests lower them): requests a minute, tool calls a UTC day. */
   limits?: { minute?: number; day?: number };
+  /** Spec 098: the calendar feed's data and limits (tests pass fakes). */
+  feed?: Pick<FeedDeps, 'loadFeed' | 'redeemTicket' | 'limits'>;
 }
 
 /**
@@ -99,6 +102,8 @@ export function createHttpServer(config: McpConfig, deps: ServerDeps = {}): Http
   const dayNotice = rateLimit(1, 60_000);
   // Per address, before a token is checked: stops anyone hammering Supabase through us.
   const perAddress = rateLimit(300, 60_000);
+  // Spec 098: outgoing calendars' feeds and one Plan's file (cal.ourcocon.com, build plan Q3).
+  const calendarFeed = createCalendarFeed({ config, analytics, log, ...deps.feed });
 
   /** mcp_rate_limited, after the refusal: the assistant's name costs a database call. */
   const trackLimited = (caller: Caller, scope: 'minute' | 'day') => {
@@ -205,6 +210,8 @@ export function createHttpServer(config: McpConfig, deps: ServerDeps = {}): Http
       });
       return;
     }
+
+    if (calendarFeed(req, res, path, clientIp(req))) return;
 
     json(404, { error: 'Not found' });
   });

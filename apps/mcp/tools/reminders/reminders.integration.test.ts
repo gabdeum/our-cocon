@@ -28,6 +28,7 @@ describe.skipIf(!local)('reminder tools and permission against local Supabase', 
   const userIds: string[] = [];
   const captured: [string, Record<string, unknown>][] = [];
   const analytics = {
+    forFeed: () => createTracker(null),
     forCaller: () =>
       createTracker({ capture: (event, properties) => captured.push([event, properties ?? {}]), identify: () => undefined, group: () => undefined, reset: () => undefined }),
     captureError: () => undefined,

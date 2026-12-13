@@ -251,6 +251,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"event_ics_tickets": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"family_id": string,"id": string,"payload": NonNullable<Json>,"source": string,"ticket_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string,"family_id": string,"id"?: string,"payload": NonNullable<Json>,"source": string,"ticket_hash": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"family_id"?: string,"id"?: string,"payload"?: NonNullable<Json>,"source"?: string,"ticket_hash"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_ics_tickets_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_members": {
                   Row: {
                     "created_at": string,"created_by": string | null,"event_id": string,"family_id": string,"id": string,"member_id": string | null,"removed_name": string | null,"source": string,"updated_at": string,"updated_by": string | null,"who": string
@@ -1631,6 +1651,9 @@ isOneToOne: false
 "_sees_logged_event":
 { Args: { "actor": string,"eid": string,"secret": boolean }; Returns: boolean
                            },
+"_series_last_bound":
+{ Args: { "recurrence": Json,"starts_on": string }; Returns: string
+                           },
 "_shared_recipe_base":
 { Args: { "p_token": string }; Returns: Json
                            },
@@ -1750,6 +1773,9 @@ isOneToOne: false
                            },
 "contact_attempt":
 { Args: { "p_ip"?: string,"p_who": string }; Returns: boolean
+                           },
+"create_event_ics_ticket":
+{ Args: { "p_date": string,"p_event_id": string,"p_source"?: string }; Returns: string
                            },
 "create_family":
 { Args: { "display_name": string,"family_name": string,"pick"?: Database["public"]['Enums']["member_color"] }; Returns: string
@@ -1884,6 +1910,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "family_id": string,"id": string
             }[]
+                           },
+"redeem_event_ics_ticket":
+{ Args: { "p_ticket": string }; Returns: Json
                            },
 "register_push_device":
 { Args: { "p_app_version": string,"p_device_id": string,"p_platform": string,"p_prefs": Json,"p_token": string }; Returns: undefined

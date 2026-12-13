@@ -119,6 +119,11 @@ The script is safe to run again at any time (`infra/bootstrap-from-laptop.sh <se
    2. **Domains and Subdomains:** `ourcocon.com`. **Email Addresses:** `no-reply@ourcocon.com` (sign-in emails, sent by Supabase) and `hello@ourcocon.com` (check-in emails, and your replies from Gmail). Register.
    3. Apple then checks two things for each source, shown as a green tick beside it: **SPF** (a DNS line saying which servers may send for `ourcocon.com`) and **DKIM** (a signature on every email, checked against a key in DNS). Resend's DNS records give both: Resend → Domains → `ourcocon.com` must read "Verified". If a source stays red after an hour, add `send.ourcocon.com` as a domain too (Resend sends from that subdomain behind the scenes).
    4. **Test once (SC-004):** on an iPhone with TestFlight, sign up with Apple and choose Hide My Email. Find the relay address in prod's Supabase Studio → Authentication → Users, then from Gmail send it a message **as** `hello@ourcocon.com` (step 8.3), and on the web app's sign-in screen ask for a sign-in link to it (from `no-reply@`). Check both reach the Apple ID's real inbox.
+10. **The calendar feed** (spec 098: `cal.ourcocon.com`, staging at `cal-staging.ourcocon.com`). It's the secret link a member adds to Google Calendar, Outlook or Apple Calendar to see their Plans there, and the file "Add to calendar" downloads. The MCP server's container answers it; Caddy passes it only the feed's addresses (`/<token>.ics` and `/p/<ticket>.ics`), everything else at `cal.` is "not found".
+   1. **DNS.** Cloudflare → ourcocon.com → DNS → Records → Add record, twice, each **Proxied**: type `A`, name `cal`, the server's IP; then name `cal-staging`. The origin certificate's `*.ourcocon.com` already covers both.
+   2. **Let calendar apps in.** Google's and Microsoft's servers fetch the feed themselves, every few hours, and can't solve a Cloudflare challenge: if one is shown, the calendar silently stops updating. If Bot Fight Mode or a WAF rule is on, add a skip for Hostname *is in* `cal.ourcocon.com cal-staging.ourcocon.com`. The server limits each link to 30 fetches per 10 minutes and each address to 600 a minute itself.
+   3. **Server scripts.** The Caddy change comes with `infra/VERSION`: run `infra/bootstrap-from-laptop.sh <server-ip>` from main, then the deploy.
+   4. **Check:** `curl -sI https://cal-staging.ourcocon.com/` answers `404`; with a real link from the app (or `specs/098-calendar-feed-endpoint/dev.sql` on staging's Studio), `curl -sI https://cal-staging.ourcocon.com/<token>.ics` answers `200` with `content-type: text/calendar; charset=utf-8`. Then subscribe to it in Google Calendar (Other calendars → From URL), Outlook.com (Add calendar → Subscribe from web) and Apple Calendar (File → New Calendar Subscription): the Plans show under the calendar's name.
 
 ## 2. Deploying and releasing
 
@@ -256,7 +261,7 @@ Anything older than 30 days is deleted. Backups are encrypted to two keys: yours
 
 ### If the server is lost
 
-1. In Hetzner, restore the server from its daily backup (Server → Backups). That's the quickest way. If that isn't possible, create a new Ubuntu 26.04 LTS server, point the 11 Cloudflare DNS records at it, and update `SSH_HOST` and `SSH_KNOWN_HOSTS` in both GitHub environments.
+1. In Hetzner, restore the server from its daily backup (Server → Backups). That's the quickest way. If that isn't possible, create a new Ubuntu 26.04 LTS server, point the 13 Cloudflare DNS records at it, and update `SSH_HOST` and `SSH_KNOWN_HOSTS` in both GitHub environments.
 2. On a new server, run the setup (section 1) with the **same** photo passphrase and age public key.
 3. Ask Claude Code to walk you through restoring prod from R2 with your age private key. The steps are those of `infra/bin/cocon-restore-test`, applied to prod and using your key.
 4. Release the last version again. Members sign in again.
@@ -294,6 +299,14 @@ sudo cocon-oauth-client prod create Gemini https://<the redirect URI the portal 
 It prints the client ID and the secret **once**: paste both into the portal straight away (the secret is stored hashed and can't be shown again; lost it? delete the client and create another). Redirect URIs must be exact `https://` addresses. Changes made through it show as "via Gemini" when the redirect is on `gemini.google.com` or `vertexaisearch.cloud.google.com` (any other host: named like any assistant it doesn't know). `sudo cocon-oauth-client prod list` shows every client (never secrets); `sudo cocon-oauth-client prod delete <client ID>` removes one and disconnects every member using it. Try it on `staging` first.
 
 **Changing the tools.** Read [mcp-release.md](mcp-release.md) first.
+
+### The calendar feed (spec 098)
+
+**Logs.** Each fetch writes one line to the MCP server's log (`"event":"calendar_feed"`): kind (`feed` or `plan`), status, the calendar's id, how many Plans, how long it took. Never the link's token, the address or a title. `sudo docker logs --since 1h prod-mcp 2>&1 | grep calendar_feed`. A feed with more than 2,000 Plans in its window sends the 2,000 closest to today and logs `calendar_feed_truncated`.
+
+**A link someone shouldn't have.** The member resets it (or deletes the calendar) in the app: the old address answers 404 at once. Calendar apps that subscribed keep the Plans they last fetched until they give up.
+
+**Errors** go to PostHog's Error tracking as `calendar_feed` or `event_ics`. PostHog's `outgoing_feed_fetched` (at most once per calendar an hour) shows which calendar apps fetch feeds.
 
 ## 6. Updating Supabase
 

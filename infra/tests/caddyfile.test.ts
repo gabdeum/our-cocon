@@ -36,4 +36,20 @@ describe('Caddyfile (spec 090)', () => {
     expect(caddy).not.toMatch(/@private not path [^\n]* \/functions\/v1\/app-store[ \n*]/);
     expect(caddy).toMatch(/request_body @app_store \{\n\t\tmax_size 64KB\n\t\}/);
   });
+
+  it('serves only the calendar feed paths at cal. and cal-staging., from that environment\'s MCP server (spec 098)', () => {
+    for (const [host, env] of [['cal.{$COCON_DOMAIN}', 'prod'], ['cal-staging.{$COCON_DOMAIN}', 'staging']] as const) {
+      const block = site(host);
+      expect(block).toContain('import site');
+      expect(block).toContain('@feed path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\\.ics$');
+      expect(block).toContain('respond @notfeed 404');
+      expect(block).toMatch(new RegExp(`reverse_proxy @feed ${env}-mcp:8787 \\{\\n\\t\\theader_up X-Forwarded-For \\{client_ip\\}`));
+      // Security review: a handle block would run before (site)'s abort and let non-Cloudflare callers in.
+      expect(block).not.toMatch(/^\thandle\b/m);
+    }
+  });
+
+  it('refuses .ics at the mcp. hosts, so the feed has one address (spec 098)', () => {
+    for (const host of ['mcp.{$COCON_DOMAIN}', 'mcp-staging.{$COCON_DOMAIN}']) expect(site(host)).toContain('@ics path *.ics\n\trespond @ics 404');
+  });
 });

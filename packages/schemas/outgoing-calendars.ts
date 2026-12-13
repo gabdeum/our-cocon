@@ -131,5 +131,29 @@ export const OutgoingCalendarFeed = z.object({
   }),
   plans: z.array(OutgoingPlan),
   truncated: z.boolean(),
+  /** The owner is a review account (spec 093): the feed sends nothing to PostHog. */
+  review: z.boolean(),
 });
 export type OutgoingCalendarFeed = z.infer<typeof OutgoingCalendarFeed>;
+
+// --- One Plan as an .ics file (spec 098 FR-013, build plan Q5) ---------------------------------
+
+/** Where "Add to calendar" was tapped. */
+export const EventIcsSource = z.enum(['event_page']);
+export type EventIcsSource = z.infer<typeof EventIcsSource>;
+
+/** What redeem_event_ics_ticket returns: the Plan as the member saw it, and who asked. */
+export const EventIcsTicket = z.object({
+  date: CalendarDate,
+  calendar: z.object({
+    language: z.enum(['en', 'fr', 'es']),
+    time_zone: z.string(),
+    slot_times: SlotTimes.nullable(),
+  }),
+  plan: OutgoingPlan,
+  user_id: z.uuid(),
+  source: EventIcsSource,
+  /** A review account asked (spec 093): nothing goes to PostHog. */
+  review: z.boolean(),
+});
+export type EventIcsTicket = z.infer<typeof EventIcsTicket>;
