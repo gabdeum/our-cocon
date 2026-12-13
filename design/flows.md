@@ -89,7 +89,21 @@
 | OC-SettingsGroceries | `/settings/groceries` | stack | 029 |
 | Recently deleted | `/settings/deleted` | stack | 018 |
 
-The tab bar's last tab is "Menu" (spec 036). Menu has two sections: **Apps** (tiles that open Calendar, Recipes, Groceries and Timers, and later parts with no tab) and **Settings** (Family, AI assistants, Calendar, Recipes, Groceries, Recently deleted). Every settings page goes back to Menu.
+The tab bar's last tab is "Menu" (spec 036). Menu has two sections: **Apps** (tiles that open Calendar, Recipes, Groceries and Timers, and later parts with no tab) and **Settings** (Family, AI assistants, Calendar, Connected calendars (temporary, spec 099), Recipes, Groceries, Recently deleted). Every settings page goes back to Menu.
+
+## Connected calendars (specs 097–099)
+
+Not drawn: `design/ui/connected-calendars-ui.md` is binding. Temporary Menu row until the Menu redesign.
+
+| Screen | Route | Presentation | Spec |
+| --- | --- | --- | --- |
+| Connected calendars (list, empty state) | `/settings/connected-calendars` (Menu › Settings › "Connected calendars") | stack | 099 |
+| New calendar (4 steps: Name, Whose plans?, What to include, Add it to your calendar) | `/settings/connected-calendars/new` (`?step=1…4`) | full-screen modal | 099 |
+| Manage a calendar | `/settings/connected-calendars/[id]` | stack | 099 |
+| Reset link? / Delete this calendar? | over Manage, no route of their own | dialog | 099 |
+| Add to calendar (one Plan) | action on OC-CalEvent (`/calendar/[id]`), downloads that Plan's `.ics` | action | 098, 099 |
+
+**Send Plans to another calendar.** Menu → "Connected calendars" → "New calendar" → Name → Whose plans? → What to include → "Create calendar" → Add it to your calendar (Google · Outlook · Apple · Other) → "Done" → the list. A row → Manage (changes save at once, toast "Saved"; Reset link or Delete calendar ask first). OC-CalEvent → "Add to calendar" → the phone's or computer's calendar.
 
 ## Larger screens (specs 063–070)
 
