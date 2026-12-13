@@ -181,7 +181,6 @@ describe('across a daylight-saving change (SC-003)', () => {
       { start: '2027-03-29T18:00', end: '2027-03-29T22:00', title: 'Swim' },
     ]);
     // And they really are an hour apart in UTC.
-    const cal = parse(ics);
     const e = new ICAL.Event(vevent(ics));
     const it = e.iterator();
     const first = it.next();
