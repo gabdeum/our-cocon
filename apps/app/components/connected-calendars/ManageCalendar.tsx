@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { OUTGOING_CALENDAR_NAME_MAX, type OutgoingCalendar, type OutgoingCalendarUpdate } from '@cocon/schemas';
-import { Button, Dialog, Link, PushedScreen, Text, TextField } from '@cocon/ui';
+import { Button, Dialog, Link, PushedScreen, ScopeTag, Text, TextField } from '@cocon/ui';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
@@ -106,6 +106,8 @@ export function ManageCalendar(p: ManageCalendarProps) {
   const problem = name === null ? null : nameProblem(name);
   return (
     <PushedScreen className="gap-24" topBar={{ back: { label: c.backToList, onPress: p.onBack }, title: cal.name, titleMode: 'onScroll' }}>
+      {/* Spec 100 FR-012: the "Just for you" tag. */}
+      <ScopeTag scope="you" label={strings.settings.scope.you} />
       <OfflineBanner screen="settings" tracker={p.tracker} />
       {name === null ? (
         // The name is the title: tap it to edit (UI doc › Manage screen).

@@ -7,7 +7,7 @@ import { settingsDraft, startOnboardingRun } from './useOnboardingStep';
 
 const push = vi.fn();
 vi.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => push(...a), back: vi.fn(), canGoBack: () => true, replace: vi.fn() } }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
+vi.mock('@tanstack/react-query', async (real) => ({ ...(await real<typeof import('@tanstack/react-query')>()), useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('../../lib/language', () => ({ useLanguage: () => ({ setting: 'automatic', language: 'en', deviceLanguage: 'en', choose: vi.fn() }) }));
 vi.mock('../../lib/family-settings', () => ({ useFamilySettings: () => ({ settings: { store_profile: 'eu' } }) }));
 vi.mock('../../lib/device-defaults', async (real) => ({
