@@ -90,7 +90,7 @@ export const events = {
   managed_member_linked: z.strictObject({ days_since_added: z.int().min(0) }),
   // Spec 029: the Menu tab. A tile in Apps, a row in Settings, and signing out from Family.
   menu_app_opened: z.strictObject({ app: z.enum(['calendar', 'recipes', 'groceries', 'timers', 'reminders']) }),
-  settings_row_opened: z.strictObject({ row: z.enum(['family', 'ai', 'notifications', 'language', 'calendar', 'recipes', 'groceries', 'deleted', 'admin', 'plan', 'admin_free_plans']) }),
+  settings_row_opened: z.strictObject({ row: z.enum(['family', 'ai', 'notifications', 'language', 'calendar', 'connected_calendars', 'recipes', 'groceries', 'deleted', 'admin', 'plan', 'admin_free_plans']) }),
   signed_out: z.strictObject({}),
   // Spec 029: a calendar setting changed. Its new value (on/off for switches), the slot changed for
   // times of day, "phone" for the home time zone: never the zone's name or the hours.
@@ -244,6 +244,21 @@ export const events = {
   }),
   // Spec 098 FR-013 (build plan Q11: "event", not "plan"): one Plan was downloaded as an .ics file.
   event_ics_downloaded: z.strictObject({ event_id: z.uuid(), source: z.enum(['event_page']) }),
+  // Spec 099: Menu › Connected calendars. Counts and switches only, never a name or the link.
+  outgoing_calendar_created: z.strictObject({
+    people_count: z.int().min(0).max(50),
+    includes_everyone: z.boolean(),
+    include_own_private: z.boolean(),
+    include_secret: z.boolean(),
+    include_notes: z.boolean(),
+  }),
+  // `screen`: the list row's "Copy link" has no provider tab, so it says `other` from `list`.
+  outgoing_calendar_link_copied: z.strictObject({ provider: z.enum(['google', 'outlook', 'apple', 'other']), screen: z.enum(['list', 'create', 'manage']) }),
+  outgoing_calendar_updated: z.strictObject({ field: z.enum(['name', 'people', 'own_private', 'secret', 'notes', 'sources']) }),
+  outgoing_calendar_link_reset: z.strictObject({}),
+  outgoing_calendar_deleted: z.strictObject({}),
+  // Spec 099 FR-010 (build plan Q11: "event", not "plan"): "Add to calendar" on a Plan's page.
+  event_add_to_calendar_tapped: z.strictObject({ platform: z.enum(['web', 'ios']) }),
   // Spec 060: an assistant changed a reminder (sent from the MCP server): which tool and which assistant.
   assistant_reminder_action: z.strictObject({
     tool: z.enum(['create_reminder', 'update_reminder', 'complete_reminder', 'snooze_reminder', 'delete_reminder']),

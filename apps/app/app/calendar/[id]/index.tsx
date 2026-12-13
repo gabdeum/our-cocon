@@ -2,9 +2,10 @@ import { Linking, View } from 'react-native';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { loadEvent, setEventNotes } from '@cocon/data';
+import { createEventIcsTicket, loadEvent, setEventNotes } from '@cocon/data';
 import { CalendarDate } from '@cocon/schemas/calendar';
 import { PushedScreen, Text } from '@cocon/ui';
+import { feedBaseUrl, planFileUrl } from '../../../lib/calendar-feed';
 import { cachedEvent } from '../../../lib/calendar-header';
 import { EventDetail } from '../../../components/calendar/EventDetail';
 import { SurpriseDetail } from '../../../components/calendar/SurpriseDetail';
@@ -89,6 +90,10 @@ export default function EventRoute() {
       onBack={page.close}
       onEdit={() => router.push(`/calendar/${ev.id}/edit?date=${date}` as Href)}
       onShare={() => router.push(`/calendar/${ev.id}/share?date=${date}` as Href)}
+      onAddToCalendar={async () => {
+        const ticket = await createEventIcsTicket(client, ev.id, date, 'event_page');
+        await Linking.openURL(planFileUrl(ticket, feedBaseUrl()));
+      }}
       onOpenUrl={(url) => void Linking.openURL(url)}
       onCopy={systemShare.copy}
       noteChecklist={{

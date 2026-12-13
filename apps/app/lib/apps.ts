@@ -23,6 +23,8 @@ export const SETTINGS_PAGES = {
   notifications: '/settings/notifications',
   language: '/settings/language',
   calendar: '/settings/calendar',
+  /** Spec 099 FR-001: temporary, until the Menu redesign. */
+  connected_calendars: '/settings/connected-calendars',
   recipes: '/settings/recipes',
   groceries: '/settings/groceries',
   deleted: '/settings/deleted',

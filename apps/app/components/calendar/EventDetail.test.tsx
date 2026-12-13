@@ -31,6 +31,7 @@ function setup(event: StoredEvent = babyMusic(), over: Partial<EventDetailProps>
     onBack: vi.fn(),
     onEdit: vi.fn(),
     onShare: vi.fn(),
+    onAddToCalendar: vi.fn().mockResolvedValue(undefined),
     onOpenUrl: vi.fn(),
     onCopy: vi.fn(async () => undefined),
     noteChecklist: { save: vi.fn(async () => 'saved' as const), reload: vi.fn(async () => null), onSaved: vi.fn() },
@@ -263,10 +264,23 @@ describe('Event detail', () => {
     expect(undo).toHaveBeenCalledOnce();
   });
 
-  it('the ⋯ menu holds Duplicate, Share and Delete, in that order', () => {
+  it('the ⋯ menu holds Duplicate, Share, Add to calendar and Delete, in that order', () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Duplicate', 'Share a view-only link', 'Delete plan']);
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Duplicate', 'Share a view-only link', 'Add to calendar', 'Delete plan']);
+  });
+
+  it('spec 099 FR-010: Add to calendar opens the Plan as a file, or says it couldn\'t', async () => {
+    const { onAddToCalendar, tracker } = setup();
+    menu('Add to calendar');
+    await flush();
+    expect(onAddToCalendar).toHaveBeenCalledOnce();
+    expect(tracker.track).toHaveBeenCalledWith('event_add_to_calendar_tapped', { platform: 'web' });
+    cleanup();
+    setup(babyMusic(), { onAddToCalendar: vi.fn().mockRejectedValue(new Error('offline')) });
+    menu('Add to calendar');
+    await flush();
+    expect(screen.getByText("Couldn't open it. Check your connection and try again.")).toBeTruthy();
   });
 
   it('Edit and Share go to their sheets; Share is not offered for a private event or one that is over', () => {
@@ -278,7 +292,7 @@ describe('Event detail', () => {
     cleanup();
     setup(babyMusic({ visibility: 'private', creator_member_id: gabriel.id }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Duplicate', 'Delete plan']);
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Duplicate', 'Add to calendar', 'Delete plan']);
     cleanup();
     setup(babyMusic(), { today: '2026-11-01' });
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
