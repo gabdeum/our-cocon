@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { defaultOutgoingCalendar, OUTGOING_CALENDAR_NAME_MAX, OutgoingCalendarName, type OutgoingCalendarSettings } from '@cocon/schemas';
-import { Button, FormScreen, IconButton, QuestionProgress, Text, TextField } from '@cocon/ui';
+import { Button, FormScreen, IconButton, Link, QuestionProgress, Text, TextField } from '@cocon/ui';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { AddToCalendarTabs, type LinkActions } from './AddToCalendarTabs';
@@ -97,7 +97,10 @@ export function NewCalendar(p: NewCalendarProps) {
         step === 3 ? (
           <Button label={c.done} block onPress={p.onClose} />
         ) : (
-          <Button label={step === 2 ? c.create : c.next} block inactive={!canNext} disabled={p.readOnly} busy={saving} busyLabel={c.creating} onPress={next} />
+          <>
+            <Button label={step === 2 ? c.create : c.next} block inactive={!canNext} disabled={p.readOnly} busy={saving} busyLabel={c.creating} onPress={next} />
+            {step > 0 ? <Link label={c.previous} weight="700" className="min-h-touch-min" disabled={saving} onPress={() => setStep(step - 1)} /> : null}
+          </>
         )
       }
     >

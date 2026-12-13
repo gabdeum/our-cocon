@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { OUTGOING_CALENDAR_NAME_MAX, type OutgoingCalendar, type OutgoingCalendarUpdate } from '@cocon/schemas';
 import { Button, Dialog, Link, PushedScreen, Text, TextField } from '@cocon/ui';
@@ -36,6 +36,7 @@ export function ManageCalendar(p: ManageCalendarProps) {
   const [name, setName] = useState<string | null>(null);
   const [ask, setAsk] = useState<'reset' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
+  const savingName = useRef(false);
   const off = p.readOnly || busy;
 
   const save = async (change: OutgoingCalendarUpdate, field: 'name' | 'people' | OptionField) => {
@@ -62,11 +63,16 @@ export function ManageCalendar(p: ManageCalendarProps) {
   };
 
   const saveName = async () => {
-    if (name === null) return;
+    if (name === null || savingName.current) return;
     const trimmed = name.trim();
     if (nameProblem(trimmed)) return;
-    if (trimmed !== cal.name && !(await save({ name: trimmed }, 'name'))) return;
-    setName(null);
+    savingName.current = true;
+    try {
+      if (trimmed !== cal.name && !(await save({ name: trimmed }, 'name'))) return;
+      setName(null);
+    } finally {
+      savingName.current = false;
+    }
   };
 
   const reset = async () => {
@@ -102,28 +108,22 @@ export function ManageCalendar(p: ManageCalendarProps) {
     <PushedScreen className="gap-24" topBar={{ back: { label: c.backToList, onPress: p.onBack }, title: cal.name, titleMode: 'onScroll' }}>
       <OfflineBanner screen="settings" tracker={p.tracker} />
       {name === null ? (
-        <View className="gap-4">
-          <Text variant="displayLg" role="heading" aria-level={1}>
-            {cal.name}
-          </Text>
-          <Link label={c.editName} disabled={off} onPress={() => setName(cal.name)} />
-        </View>
+        // The name is the title: tap it to edit (UI doc › Manage screen).
+        <Link label={cal.name} accessibilityLabel={`${c.editName}: ${cal.name}`} tone="ink" size={28} weight="900" icon="edit" disabled={off} onPress={() => setName(cal.name)} />
       ) : (
-        <View className="gap-8">
-          <TextField
-            label={c.nameLabel}
-            value={name}
-            autoFocus
-            maxLength={OUTGOING_CALENDAR_NAME_MAX}
-            hint={c.nameHint}
-            warning={problem ?? undefined}
-            onChangeText={setName}
-            onBlur={() => void saveName()}
-            onSubmitEditing={() => void saveName()}
-            returnKeyType="done"
-          />
-          <Button label={c.saveName} variant="outline" size="sm" disabled={off || problem !== null} onPress={() => void saveName()} />
-        </View>
+        <TextField
+          label={c.nameLabel}
+          value={name}
+          autoFocus
+          maxLength={OUTGOING_CALENDAR_NAME_MAX}
+          hint={c.nameHint}
+          warning={problem ?? undefined}
+          onChangeText={setName}
+          // Saves when the field is left or Return is pressed; a name that can't be saved stays open.
+          onBlur={() => void saveName()}
+          onSubmitEditing={() => void saveName()}
+          returnKeyType="done"
+        />
       )}
 
       <View role="region" aria-label={c.whoTitle} className="gap-8">

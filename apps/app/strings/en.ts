@@ -608,6 +608,7 @@ export const strings = {
     close: 'Close',
     progress: (step: number, total: number) => `Step ${step} of ${total}`,
     goToStep: (step: number, total: number) => `Go to step ${step} of ${total}`,
+    previous: 'Back',
     next: 'Next',
     nameTitle: 'Name your calendar',
     nameLabel: 'Name',
@@ -657,7 +658,6 @@ export const strings = {
     done: 'Done',
     // Manage.
     editName: 'Edit name',
-    saveName: 'Save name',
     resetLink: 'Reset link',
     resetTitle: 'Reset link?',
     resetBody: "The old link will stop working. You'll need to add the calendar again.",

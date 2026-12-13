@@ -37,7 +37,7 @@ const press = (role: 'button' | 'switch' | 'checkbox', name: string | RegExp) =>
 describe('Manage a calendar', () => {
   it('shows the name, the same sections as the create flow, Reset and Delete', async () => {
     setup();
-    expect(screen.getByRole('heading', { level: 1, name: 'Cocon – Martin' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit name: Cocon – Martin' })).toBeTruthy();
     for (const name of ['Whose plans?', 'What to include', 'Add it to your calendar']) expect(screen.getByRole('heading', { name })).toBeTruthy();
     expect(screen.getByText(`https://cal.ourcocon.com/${'c'.repeat(43)}.ics`)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reset link' })).toBeTruthy();
@@ -56,11 +56,12 @@ describe('Manage a calendar', () => {
     expect(p.onUpdate).toHaveBeenLastCalledWith({ people_member_ids: [gabriel.id, alex.id], include_everyone: true, include_others: false });
     expect(p.tracker.track).toHaveBeenLastCalledWith('outgoing_calendar_updated', { field: 'people' });
 
-    await press('button', 'Edit name');
+    await press('button', 'Edit name: Cocon – Martin');
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Family plans' } });
-    await press('button', 'Save name');
+    await act(async () => fireEvent.blur(screen.getByLabelText('Name')));
     expect(p.onUpdate).toHaveBeenLastCalledWith({ name: 'Family plans' });
-    expect(screen.getByRole('heading', { level: 1, name: 'Family plans' })).toBeTruthy();
+    expect(p.tracker.track).toHaveBeenLastCalledWith('outgoing_calendar_updated', { field: 'name' });
+    expect(screen.getByRole('button', { name: 'Edit name: Family plans' })).toBeTruthy();
   });
 
   it("keeps the last tick: nobody ticked isn't saved, and says why", async () => {

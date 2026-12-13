@@ -153,9 +153,13 @@ describe('New calendar', () => {
     expect(p.tracker.track).not.toHaveBeenCalledWith('outgoing_calendar_created', expect.anything());
   });
 
-  it('close works at every step, and the bar goes back to a step done', () => {
+  it('close works at every step; Back and the bar go back to a step done', () => {
     const p = setup();
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     next();
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('heading', { name: 'Whose plans?' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Go to step 1 of 4' }));
     expect(screen.getByRole('heading', { name: 'Name your calendar' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
