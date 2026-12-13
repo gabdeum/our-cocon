@@ -29,7 +29,7 @@ export function userAgentFamily(ua: string | undefined): UserAgentFamily {
   if (!ua) return 'other';
   if (/google/i.test(ua)) return 'google';
   if (/microsoft|outlook|exchange|msoffice/i.test(ua)) return 'microsoft';
-  if (/iphone|ipad|mac ?os|macintosh|calendaragent|dataaccessd|cfnetwork|darwin|ios/i.test(ua)) return 'apple';
+  if (/iphone|ipad|mac ?os|macintosh|calendaragent|dataaccessd|cfnetwork|darwin|\bios\//i.test(ua)) return 'apple';
   return 'other';
 }
 
@@ -62,7 +62,9 @@ function disposition(title: string): string {
   const name = icsFileName(title);
   // eslint-disable-next-line no-control-regex -- every character outside printable ASCII
   const ascii = name.replace(/[^\x20-\x7e]/g, '_');
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+  // RFC 8187 allows fewer characters than encodeURIComponent leaves alone.
+  const encoded = encodeURIComponent(name).replace(/['()*!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
 
 /**
@@ -175,7 +177,7 @@ export function createCalendarFeed(deps: FeedDeps) {
     res.end(req.method === 'HEAD' ? undefined : body);
     done(200, { calendar, plans: data.plans.length });
     // Spec 093 FR-007: nothing about a review account.
-    if (!data.review && fetchedNotice.take(calendar)) {
+    if (req.method === 'GET' && !data.review && fetchedNotice.take(calendar)) {
       try {
         analytics.forFeed(calendar).track('outgoing_feed_fetched', {
           calendar_id: calendar,
@@ -217,7 +219,8 @@ export function createCalendarFeed(deps: FeedDeps) {
       });
     } catch (error) {
       const d = errorDetails('event_ics', error);
-      analytics.captureError(data.user_id, d);
+      // Spec 093 FR-007: nothing about a review account.
+      if (!data.review) analytics.captureError(data.user_id, d);
       empty(res, 500);
       done(500, { code: d.code ?? d.name });
       return;

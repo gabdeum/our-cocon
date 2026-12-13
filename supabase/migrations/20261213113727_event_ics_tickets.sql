@@ -54,7 +54,12 @@ begin
   select s.home_time_zone, s.slot_times into tz, slot_times
   from public.family_calendar_settings s where s.family_id = fam;
 
-  delete from public.event_ics_tickets x where x.user_id = me and x.expires_at <= now();
+  -- Expired tickets go as soon as anyone makes one: they hold a copy of a Plan nobody can read.
+  delete from public.event_ics_tickets x where x.expires_at <= now();
+  -- At most 20 live tickets each: enough for any real use, not a way to fill the table.
+  if (select count(*) from public.event_ics_tickets x where x.user_id = me) >= 20 then
+    raise exception 'too_many_tickets' using errcode = '54000';
+  end if;
   t := public._new_feed_token();
   insert into public.event_ics_tickets (family_id, user_id, ticket_hash, source, payload)
   values (fam, me, encode(extensions.digest(t, 'sha256'), 'hex'), p_source, jsonb_build_object(

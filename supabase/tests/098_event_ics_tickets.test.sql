@@ -1,7 +1,7 @@
 -- Spec 098 FR-013 (build plan Q5): a ticket exports one Plan exactly as the member sees it, once,
 -- for five minutes. Nobody reads the tickets table; assistants and signed-out callers can't make one.
 begin;
-select plan(18);
+select plan(23);
 
 create function pg_temp.login(uid uuid, r text default 'authenticated', client text default null) returns void language plpgsql as $$
 begin
@@ -95,21 +95,50 @@ select ok(not ((select p -> 'plan' from got) ?| array['members', 'responsible_me
   'never people, who made it or its privacy');
 select is(public.redeem_event_ics_ticket(pg_temp.tok('swim')), null, 'a ticket works once');
 
--- A surprise kept from Gabriel exports its cover.
+-- A surprise kept from Gabriel exports its cover, even for a date whose title and notes changed.
+reset role;
+insert into public.event_exceptions (family_id, event_id, occurrence_date, override)
+select e.family_id, e.id, current_date + 3, '{"title":"Lea''s party (moved)","notes":"Hide the cake","slots":["evening"],"time_type":"slot"}'::jsonb
+from public.events e where e.id = pg_temp.id('party');
 select pg_temp.login('00000000-0000-0000-0000-00000000098a');
 insert into tokens select 'party', public.create_event_ics_ticket(pg_temp.id('party'), current_date + 3);
 select pg_temp.login(null);
 select is((select row(p #>> '{plan,title}', p #>> '{plan,notes}')::text from (select public.redeem_event_ics_ticket(pg_temp.tok('party')) p) x),
   row('Errands', 'Back by six')::text, 'a surprise kept from me exports its cover, never the real Plan');
+select pg_temp.login('00000000-0000-0000-0000-00000000098a');
+insert into tokens select 'party2', public.create_event_ics_ticket(pg_temp.id('party'), current_date + 3);
+select pg_temp.login(null);
+select is((select p #> '{plan,exceptions,0,override}' from (select public.redeem_event_ics_ticket(pg_temp.tok('party2')) p) x),
+  '{"slots":["evening"],"time_type":"slot"}'::jsonb, 'nor a changed date''s real title or notes');
+
+-- A deleted Plan can't be exported.
+select pg_temp.login('00000000-0000-0000-0000-00000000098b');
+update public.events set deleted_at = now() where id = pg_temp.id('eva_private');
+select pg_temp.ev('gone', '["everyone"]');
+update public.events set deleted_at = now() where id = pg_temp.id('gone');
+select pg_temp.login('00000000-0000-0000-0000-00000000098a');
+select throws_ok(format($$ select public.create_event_ics_ticket(%L, current_date) $$, pg_temp.id('gone')),
+  'P0002', 'event_not_found', 'a deleted Plan can''t be exported');
+
+-- At most 20 live tickets each.
+select lives_ok($$ select public.create_event_ics_ticket(pg_temp.id('swim'), current_date) from generate_series(1, 20) $$, 'twenty live tickets are fine');
+select throws_ok($$ select public.create_event_ics_ticket(pg_temp.id('swim'), current_date) $$, '54000', 'too_many_tickets', 'the twenty-first is refused');
 
 -- Five minutes.
+reset role;
+delete from public.event_ics_tickets;
 select pg_temp.login('00000000-0000-0000-0000-00000000098a');
 insert into tokens select 'late', public.create_event_ics_ticket(pg_temp.id('swim'), current_date);
 reset role;
 update public.event_ics_tickets set expires_at = now() - interval '1 second';
 select pg_temp.login(null);
 select is(public.redeem_event_ics_ticket(pg_temp.tok('late')), null, 'an expired ticket gives nothing');
-select is(public.redeem_event_ics_ticket(repeat('a', 43)), null, 'an unknown one neither');
+select pg_temp.login('00000000-0000-0000-0000-00000000098b');
+select public.create_event_ics_ticket(pg_temp.id('swim'), current_date);
+reset role;
+select is((select count(*)::int from public.event_ics_tickets where expires_at <= now()), 0, 'anyone''s new ticket clears everyone''s expired ones');
+select pg_temp.login(null);
+select is(public.redeem_event_ics_ticket(repeat('a', 43)), null, 'an unknown one gives nothing');
 
 select * from finish();
 rollback;

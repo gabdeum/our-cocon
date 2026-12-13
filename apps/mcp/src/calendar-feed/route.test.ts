@@ -57,9 +57,12 @@ const loadFeed = vi.fn(async (token: string): Promise<OutgoingCalendarFeed | nul
   };
 });
 let tickets = new Set<string>();
+/** A Plan the builder can't place (a custom time with no times), to make a build fail. */
+let unbuildable = false;
 const redeemTicket = vi.fn(async (ticket: string): Promise<EventIcsTicket | null> => {
   if (!tickets.delete(ticket)) return null;
-  return { date: '2027-03-06', calendar: { language: 'en', time_zone: 'Europe/Paris', slot_times: null }, plan, user_id: USER, source: 'event_page', review: ticket === REVIEW };
+  const p = unbuildable ? { ...plan, time_type: 'custom' as const, slots: [] } : plan;
+  return { date: '2027-03-06', calendar: { language: 'en', time_zone: 'Europe/Paris', slot_times: null }, plan: p, user_id: USER, source: 'event_page', review: ticket === REVIEW };
 });
 
 const tracked: { id: string; event: string; props: unknown }[] = [];
@@ -85,6 +88,7 @@ beforeAll(async () => {
 afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 beforeEach(() => {
   truncated = false;
+  unbuildable = false;
   tickets = new Set();
 });
 
@@ -218,6 +222,7 @@ describe('logs and analytics (FR-012, Tracking)', () => {
     expect(userAgentFamily('iOS/17.4 (21E219) dataaccessd/1.0')).toBe('apple');
     expect(userAgentFamily('macOS/14.4 (23E214) CalendarAgent/1000')).toBe('apple');
     expect(userAgentFamily('Thunderbird/115')).toBe('other');
+    expect(userAgentFamily('Radios-Calendar/1.0')).toBe('other');
     expect(userAgentFamily(undefined)).toBe('other');
   });
 });
@@ -253,6 +258,18 @@ describe('review accounts (spec 093 FR-007)', () => {
     tickets.add(REVIEW);
     expect((await get(`/p/${REVIEW}.ics`)).status).toBe(200);
     expect(tracked.length).toBe(before);
+  });
+
+  it('send no error either when a download fails', async () => {
+    const captureError = vi.mocked(analytics.captureError);
+    captureError.mockClear();
+    unbuildable = true;
+    tickets.add(REVIEW);
+    expect((await get(`/p/${REVIEW}.ics`)).status).toBe(500);
+    expect(captureError).not.toHaveBeenCalled();
+    tickets.add(TICKET);
+    expect((await get(`/p/${TICKET}.ics`)).status).toBe(500);
+    expect(captureError).toHaveBeenCalledWith(USER, expect.objectContaining({ tool: 'event_ics' }));
   });
 });
 

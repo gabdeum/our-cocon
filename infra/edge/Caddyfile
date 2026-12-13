@@ -139,20 +139,18 @@ mcp.{$COCON_DOMAIN} {
 # Only those paths reach the MCP server (it serves them); everything else is not found here.
 cal.{$COCON_DOMAIN} {
 	import site
+	# Plain respond/reverse_proxy, not handle blocks: Caddy runs handle before the abort in (site).
 	@feed path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\.ics$
-	handle @feed {
-		# The feed limits fetches per address: give it the real one, as the mcp site does.
-		reverse_proxy prod-mcp:8787 {
-			header_up X-Forwarded-For {client_ip}
-			lb_try_duration 30s
-			lb_try_interval 250ms
-			transport http {
-				keepalive off
-			}
+	@notfeed not path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\.ics$
+	respond @notfeed 404
+	# The feed limits fetches per address: give it the real one, as the mcp site does.
+	reverse_proxy @feed prod-mcp:8787 {
+		header_up X-Forwarded-For {client_ip}
+		lb_try_duration 30s
+		lb_try_interval 250ms
+		transport http {
+			keepalive off
 		}
-	}
-	handle {
-		respond 404
 	}
 }
 
@@ -207,20 +205,18 @@ mcp-staging.{$COCON_DOMAIN} {
 # Only those paths reach the MCP server (it serves them); everything else is not found here.
 cal-staging.{$COCON_DOMAIN} {
 	import site
+	# Plain respond/reverse_proxy, not handle blocks: Caddy runs handle before the abort in (site).
 	@feed path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\.ics$
-	handle @feed {
-		# The feed limits fetches per address: give it the real one, as the mcp site does.
-		reverse_proxy staging-mcp:8787 {
-			header_up X-Forwarded-For {client_ip}
-			lb_try_duration 30s
-			lb_try_interval 250ms
-			transport http {
-				keepalive off
-			}
+	@notfeed not path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\.ics$
+	respond @notfeed 404
+	# The feed limits fetches per address: give it the real one, as the mcp site does.
+	reverse_proxy @feed staging-mcp:8787 {
+		header_up X-Forwarded-For {client_ip}
+		lb_try_duration 30s
+		lb_try_interval 250ms
+		transport http {
+			keepalive off
 		}
-	}
-	handle {
-		respond 404
 	}
 }
 

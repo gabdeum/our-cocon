@@ -42,8 +42,10 @@ describe('Caddyfile (spec 090)', () => {
       const block = site(host);
       expect(block).toContain('import site');
       expect(block).toContain('@feed path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\\.ics$');
-      expect(block).toMatch(new RegExp(`handle @feed \\{\\n[\\s\\S]*?reverse_proxy ${env}-mcp:8787 \\{\\n\\t\\t\\theader_up X-Forwarded-For \\{client_ip\\}`));
-      expect(block).toMatch(/handle \{\n\t\trespond 404\n\t\}/);
+      expect(block).toContain('respond @notfeed 404');
+      expect(block).toMatch(new RegExp(`reverse_proxy @feed ${env}-mcp:8787 \\{\\n\\t\\theader_up X-Forwarded-For \\{client_ip\\}`));
+      // Security review: a handle block would run before (site)'s abort and let non-Cloudflare callers in.
+      expect(block).not.toMatch(/^\thandle\b/m);
     }
   });
 
