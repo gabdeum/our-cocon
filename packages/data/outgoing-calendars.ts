@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CreatedOutgoingCalendar, OutgoingCalendar, OutgoingCalendarFeed, OutgoingCalendarSettings, OutgoingCalendarToken, OutgoingCalendarUpdate } from '@cocon/schemas';
+import { CalendarDate, CreatedOutgoingCalendar, EventIcsSource, EventIcsTicket, OutgoingCalendar, OutgoingCalendarFeed, OutgoingCalendarSettings, OutgoingCalendarToken, OutgoingCalendarUpdate } from '@cocon/schemas';
 import type { Db } from './client';
 
 /**
@@ -61,4 +61,26 @@ export async function loadOutgoingCalendarFeed(client: Pick<Db, 'rpc'>, token: s
   const { data, error } = await client.rpc('get_outgoing_calendar_plans', { p_token: token });
   if (error) throw error;
   return data == null ? null : OutgoingCalendarFeed.parse(data);
+}
+
+/**
+ * Spec 098 FR-013: a five-minute, single-use ticket for one Plan as the member sees it, opened on
+ * `date`. The app opens {feed host}/p/{ticket}.ics with it (build plan Q5).
+ */
+export async function createEventIcsTicket(client: Pick<Db, 'rpc'>, eventId: string, date: string, source: EventIcsSource): Promise<string> {
+  const { data, error } = await client.rpc('create_event_ics_ticket', {
+    p_event_id: z.uuid().parse(eventId),
+    p_date: CalendarDate.parse(date),
+    p_source: EventIcsSource.parse(source),
+  });
+  if (error) throw error;
+  return OutgoingCalendarToken.parse(data);
+}
+
+/** The ticket's Plan, once; null when it's unknown, used or expired. Called signed out by the feed server. */
+export async function redeemEventIcsTicket(client: Pick<Db, 'rpc'>, ticket: string): Promise<EventIcsTicket | null> {
+  if (!OutgoingCalendarToken.safeParse(ticket).success) return null;
+  const { data, error } = await client.rpc('redeem_event_ics_ticket', { p_ticket: ticket });
+  if (error) throw error;
+  return data == null ? null : EventIcsTicket.parse(data);
 }

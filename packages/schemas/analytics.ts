@@ -235,6 +235,15 @@ export const events = {
   }),
   // Spec 091: a member's assistant was refused by a limit: 120 calls a minute, or 2,000 a UTC day.
   mcp_rate_limited: z.strictObject({ assistant: WriteSource, scope: z.enum(['minute', 'day']) }),
+  // Spec 098 (sent from the calendar feed server): a calendar app fetched an outgoing calendar's
+  // feed. At most once per calendar an hour; ids and counts only, never the token or a title.
+  outgoing_feed_fetched: z.strictObject({
+    calendar_id: z.uuid(),
+    plan_count: z.int().min(0),
+    user_agent_family: z.enum(['google', 'microsoft', 'apple', 'other']),
+  }),
+  // Spec 098 FR-013 (build plan Q11: "event", not "plan"): one Plan was downloaded as an .ics file.
+  event_ics_downloaded: z.strictObject({ event_id: z.uuid(), source: z.enum(['event_page']) }),
   // Spec 060: an assistant changed a reminder (sent from the MCP server): which tool and which assistant.
   assistant_reminder_action: z.strictObject({
     tool: z.enum(['create_reminder', 'update_reminder', 'complete_reminder', 'snooze_reminder', 'delete_reminder']),

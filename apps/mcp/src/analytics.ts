@@ -1,4 +1,5 @@
 import { PostHog } from 'posthog-node';
+import { z } from 'zod';
 import { createTracker, type Tracker } from '@cocon/schemas';
 import type { McpConfig } from './config.js';
 
@@ -16,12 +17,17 @@ export interface ErrorDetails {
 export interface McpAnalytics {
   /** A tracker for one member's call: user id and family only (constitution VI). */
   forCaller(userId: string, familyId: string | null): Tracker;
+  /**
+   * Spec 098: a tracker for an outgoing calendar's feed, fetched signed out by a calendar app.
+   * Keyed on the calendar's id, with no person profile: nobody is identified by a fetch.
+   */
+  forFeed(calendarId: string): Tracker;
   /** PostHog error tracking, with a scrubbed error built from the details alone. */
   captureError(distinctId: string, details: ErrorDetails): void;
   shutdown(): Promise<void>;
 }
 
-const silent: McpAnalytics = { forCaller: () => createTracker(null), captureError: () => undefined, shutdown: async () => undefined };
+const silent: McpAnalytics = { forCaller: () => createTracker(null), forFeed: () => createTracker(null), captureError: () => undefined, shutdown: async () => undefined };
 
 /** The analytics for one caller: nothing at all for a review account (spec 093 FR-007, SC-004). */
 export function analyticsFor(analytics: McpAnalytics, caller: { review?: boolean }): McpAnalytics {
@@ -63,6 +69,15 @@ export function createMcpAnalytics(config: Pick<McpConfig, 'posthogKey' | 'posth
       // Validates the ids (uuids only), as the app's tracker does.
       tracker.identify(userId, familyId);
       return tracker;
+    },
+    forFeed(calendarId) {
+      const id = z.uuid().parse(calendarId);
+      return createTracker({
+        capture: (event, properties) => posthog.capture({ distinctId: id, event, properties: { ...properties, $process_person_profile: false } }),
+        identify: () => undefined,
+        group: () => undefined,
+        reset: () => undefined,
+      });
     },
     captureError(distinctId, details) {
       posthog.captureException(scrubbedError(details), distinctId, { tool: details.tool, error_class: details.name, error_code: details.code });

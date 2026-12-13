@@ -29,6 +29,7 @@ describe.skipIf(!local)('calendar tools and permission against local Supabase', 
   // What the server sends to PostHog, by event name and properties (never the input).
   const captured: [string, Record<string, unknown>][] = [];
   const analytics = {
+    forFeed: () => createTracker(null),
     forCaller: () =>
       createTracker({ capture: (event, properties) => captured.push([event, properties ?? {}]), identify: () => undefined, group: () => undefined, reset: () => undefined }),
     captureError: () => undefined,

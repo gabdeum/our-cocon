@@ -23,6 +23,7 @@ describe('review callers', () => {
     const captureError = vi.fn();
     const analytics: McpAnalytics = {
       forCaller: () => ({ track: capture, identify: vi.fn(), reset: vi.fn(), register: vi.fn(), pause: vi.fn() }),
+      forFeed: () => ({ track: capture, identify: vi.fn(), reset: vi.fn(), register: vi.fn(), pause: vi.fn() }),
       captureError,
       shutdown: async () => undefined,
     };

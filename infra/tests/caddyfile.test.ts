@@ -36,4 +36,18 @@ describe('Caddyfile (spec 090)', () => {
     expect(caddy).not.toMatch(/@private not path [^\n]* \/functions\/v1\/app-store[ \n*]/);
     expect(caddy).toMatch(/request_body @app_store \{\n\t\tmax_size 64KB\n\t\}/);
   });
+
+  it('serves only the calendar feed paths at cal. and cal-staging., from that environment\'s MCP server (spec 098)', () => {
+    for (const [host, env] of [['cal.{$COCON_DOMAIN}', 'prod'], ['cal-staging.{$COCON_DOMAIN}', 'staging']] as const) {
+      const block = site(host);
+      expect(block).toContain('import site');
+      expect(block).toContain('@feed path_regexp ^/(p/)?[A-Za-z0-9_-]{43}\\.ics$');
+      expect(block).toMatch(new RegExp(`handle @feed \\{\\n[\\s\\S]*?reverse_proxy ${env}-mcp:8787 \\{\\n\\t\\t\\theader_up X-Forwarded-For \\{client_ip\\}`));
+      expect(block).toMatch(/handle \{\n\t\trespond 404\n\t\}/);
+    }
+  });
+
+  it('refuses .ics at the mcp. hosts, so the feed has one address (spec 098)', () => {
+    for (const host of ['mcp.{$COCON_DOMAIN}', 'mcp-staging.{$COCON_DOMAIN}']) expect(site(host)).toContain('@ics path *.ics\n\trespond @ics 404');
+  });
 });

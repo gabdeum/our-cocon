@@ -31,6 +31,7 @@ describe.skipIf(!local)('a reviewer and their assistant against local Supabase',
   const userIds: string[] = [];
   const captured: string[] = [];
   const analytics = {
+    forFeed: () => createTracker(null),
     forCaller: () => createTracker({ capture: (event) => captured.push(event), identify: () => undefined, group: () => undefined, reset: () => undefined }),
     captureError: () => captured.push('error'),
     shutdown: async () => undefined,

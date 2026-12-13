@@ -17,6 +17,7 @@
     "./ingredient-text": "./ingredient-text.ts",
     "./language": "./language.ts",
     "./notes": "./notes.ts",
+    "./notes-markdown": "./notes-markdown.ts",
     "./notifications": "./notifications.ts",
     "./plan": "./plan.ts",
     "./recipes": "./recipes.ts",

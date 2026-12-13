@@ -23,7 +23,7 @@ const supabase = vi.fn(async () => new Response(JSON.stringify({ id: userId }), 
 const captured: [string, Record<string, unknown>][] = [];
 const tracker = () => createTracker({ capture: (event, properties) => captured.push([event, properties ?? {}]), identify: () => undefined, group: () => undefined, reset: () => undefined });
 const captureError = vi.fn();
-const analytics: McpAnalytics = { forCaller: tracker, captureError, shutdown: async () => undefined };
+const analytics: McpAnalytics = { forCaller: tracker, forFeed: () => createTracker(null), captureError, shutdown: async () => undefined };
 const lines: string[] = [];
 
 const echo = defineTool({ name: 'echo_things', title: 'Echo', description: 'Echoes.', access: 'read', input: z.strictObject({ name: z.string() }), run: async (a) => ({ said: a.name }) });
