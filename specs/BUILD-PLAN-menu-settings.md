@@ -134,7 +134,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
 
 ## PRs
 
-- [ ] **PR 1: 100 Menu and settings grouped by who they affect.** Branch `claude/inspiring-pascal-pe07hv` from `main` (Q5).
+- [x] **PR 1: 100 Menu and settings grouped by who they affect.** Branch `claude/inspiring-pascal-pe07hv` from `main` (Q5). Done: https://github.com/gabdeum/our-cocon/pull/182 (CI green 2026-12-13). Decisions while building: Help & feedback opens ourcocon.com/support until 103; footer version without build number (032-later L229); with no family time zone yet, the owner's "This phone's time zone" sets the family's; new `layout-settings` token (600) and `ListRow.danger`; no divider under Kitchen's store example; the Founders' circle stays on Family until 102.
   - **Adds:**
     - **Migration:** `member_calendar_settings.quiet_enabled boolean not null default true` (add-table: types, schema, tests); `family_quiet_hours()` returns null hours when off; `pnpm db:types`.
     - **Notifier:** `todo.ts`, `checkin-pushes.ts` and `@cocon/reminders` treat no quiet hours as "send at the time" (Q2); scheduler unit test (SC-004).
