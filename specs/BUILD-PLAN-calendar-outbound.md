@@ -97,7 +97,16 @@ Placeholders: R1 → 097, R2 → 098, R3 → 099. Hand-off PR: #176 "Calendar ou
 
 ## PRs
 
-- [ ] **PR 1 — 097 Outgoing calendars: data and selection rules.** Branch `097-outgoing-calendars-data`, base `handoff/cocon-calendar-outbound-handoff-20261213`.
+- [x] **PR 1 — 097 Outgoing calendars: data and selection rules.** https://github.com/gabdeum/our-cocon/pull/177, branch `097-outgoing-calendars-data` (base moved to `main` once #176 merged). CI green.
+  - **Decisions made:** Q1, Q2, Q4 and Q7–Q10 built as recommended. No `revoked_at` (a reset replaces the token, a delete removes the row). Deleting a calendar is permanent and not in the activity log, like `ai_permissions`.
+  - **Window:** "after N times" series use an upper bound; 098 expands the exact dates.
+  - **Security review** (no High; both Mediums fixed):
+    - A changed date sends only its shown fields (allowlist).
+    - A date for people who aren't ticked goes out as cancelled.
+    - A series that isn't ticked sends only its ticked dates, with `recurrence` null.
+    - The data module checks ids and tokens with Zod.
+  - **For 098:** a plan with `matches: false` is not a series to emit: emit only its `exceptions` (each a standalone event, UID `{plan_id}-{date}@ourcocon.com`). Test the 2,000 cap end to end.
+  - **Open for Gabriel:** should a read-only family still be allowed to reset or delete a calendar (097 "Needs your attention")?
   - **Adds:**
     - A migration (add-table skill): `outgoing_calendars`, owner-only RLS, the token column (Q4), FK to `members` on delete cascade (FR-012), name 1–60.
     - `create_outgoing_calendar`, `update_outgoing_calendar` (or RLS updates), `reset_outgoing_calendar_link`, delete.
@@ -107,7 +116,7 @@ Placeholders: R1 → 097, R2 → 098, R3 → 099. Hand-off PR: #176 "Calendar ou
   - **Tests:** RLS (SC-002), one per FR-011 rule (SC-003), reset (SC-004), member removal.
   - **Spec edits:** FR-001–FR-005 and FR-008/FR-009 per Q1, Q2 and Q4.
   - **Depends on:** 004, 033–035, 043.
-- [ ] **PR 2 — 098 Calendar feed endpoint.** Branch `098-calendar-feed-endpoint`, base PR 1's branch.
+- [ ] **PR 2 — 098 Calendar feed endpoint.** Branch `098-calendar-feed-endpoint`, from `main` once #177 is merged (else from `097-outgoing-calendars-data`, and say so).
   - **Adds:**
     - `apps/mcp/src/calendar-feed/`: the route, the builder (`ical-generator`), the recurrence → `RRULE`/`EXDATE`/`RECURRENCE-ID` mapping, slot hours, notes → plain text from `packages/schemas/notes.ts`, ETag/304, cache headers, rate limit, redacted logs, the 2,000 cap, server events.
     - The `event_ics_ticket` table and RPC, and `/p/{ticket}.ics` (Q5).
