@@ -136,6 +136,10 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 95 | 097 Outgoing calendars: data and Plan source (`outgoing_calendars`, selection rules) | 004, 023, 026, 033, 034, 035, 043, 044 | — |
 | 96 | 098 Calendar feed endpoint (.ics feed and single-Plan .ics) | 097, 034, 035, 054, 073, 079, 091 | — |
 | 97 | 099 Connected calendars screens and "Add to calendar" | 097, 098, 029, 042, 050, 065, 076, 096 | Menu row, Connected calendars, create flow, manage screen, OC-CalEvent action (UI doc: connected-calendars-ui.md; not drawn) |
+| 98 | 100 Menu and settings grouped by who they affect (iPhone, medium) | 029, 025, 027, 033, 046, 050, 051, 059, 071, 076, 099 | OC-MenuV2, OC-MenuV2-Medium, OC-SettingsAccount, OC-SettingsNotifV2, OC-SettingsDisplay, OC-ConnectClaude, OC-SettingsFamilyV2, OC-SettingsTimes, OC-SettingsKitchen |
+| 99 | 101 Menu split view on larger screens (960+) | 100, 063, 064, 065 | OC-MenuSplit, OC-MenuSplit-Plan |
+| 100 | 102 Plan page with the subscription on it (paywall merged in) | 095, 080, 100 | OC-Plan, OC-PlanSubscribed, OC-PlanEnded |
+| 101 | 103 Help & feedback (in-app "Write to us", support links, rate) | 090, 082, 100 | OC-Help, OC-HelpWrite |
 | — | 032 Later: deferred tasks, by priority | — | — |
 
 Specs 001–027 finish recipes and groceries. The calendar (033–044) comes next; Home (028), the Menu (029) and the accessibility pass (030) are built last because they span every module. Phone notifications (046–049) follow, in that order, then the top bar (050) across every pushed screen.
@@ -228,3 +232,4 @@ These have no drawn screen; their UI spec is the source of truth: sign-in, set u
 - 2026-12-03: Build order rows 88–93: launch, specs 090–095 (website, MCP server for the directories, App Store readiness, reviewer demo families, subscription, listings), from the launch handoff, cut to what the repo lacked. Audit and decisions: `specs/LAUNCH-GAPS.md`.
 - 2026-12-10: Build order row 94: Home v2, spec 096, from the Home v2 design handoff (cocon-home-v2-handoff-20261210, one spec replacing the six-part draft).
 - 2026-12-13: Build order rows 95–97: send Plans to other calendars, specs 097–099 (data and selection rules, the .ics feed, the screens), from the calendar outbound handoff (cocon-calendar-outbound-handoff-20261213). Build plan: `specs/BUILD-PLAN-calendar-outbound.md`.
+- 2026-12-13: Build order rows 98–101: Menu and settings by who they affect, specs 100–103 (Menu and settings pages, split view, Plan page, Help & feedback), from the menu settings handoff (cocon-menu-settings-handoff-20261213). Hand-off note: `specs/handoff/cocon-menu-settings-handoff-20261213.md`.
