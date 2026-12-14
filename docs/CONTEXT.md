@@ -1,13 +1,13 @@
 # Our Cocon — context
 
-Last updated: 14 Dec 2026 (main @ ed30d52).
+Last updated: 14 Dec 2026 (main @ 833f413).
 
 This is the living, one-page summary of Our Cocon. Design handoffs update it (decisions, open items, in-progress work, new canvases) and Claude Code builds update it (what's built). Keep it short: replace stale lines rather than adding history. The repo holds the full detail and wins over this file: `CLAUDE.md`, `specs/constitution.md`, `specs/README.md` (build order and decision log), `design/README.md`, `design/flows.md`.
 
 ## Product
 - Our Cocon is a family household app for non-technical families of every age. It's used daily by Gabriel, Eva and their son James.
-- **Built:** recipes and cooking mode (timers, Live Activities), groceries (US and EU store profiles), the shared calendar ("Plans": private and surprise plans, travel and time zones, repeating plans), To-dos (reminders: snooze, rollover, quiet hours), Home v2 and the activity feed, Markdown notes, notifications, layouts for larger screens (iPad and laptop), languages (EN/FR/ES), outbound calendar feeds (.ics), the AI assistant connection through MCP, and the App Store release with a subscription and free period.
-- **In progress (as of 14 Dec):** Menu and settings grouped by who they affect (specs 100–103). Spec 102 (Plan page) was just merged.
+- **Built:** recipes and cooking mode (timers, Live Activities), groceries (US and EU store profiles), the shared calendar ("Plans": private and surprise plans, travel and time zones, repeating plans), To-dos (reminders: snooze, rollover, quiet hours), Home v2 and the activity feed, Markdown notes, notifications, layouts for larger screens (iPad and laptop), languages (EN/FR/ES), outbound calendar feeds (.ics), the AI assistant connection through MCP, the App Store release with a subscription and free period, and Menu and settings grouped by who they affect, with the Plan page and Help & feedback (specs 100–103).
+- **In progress (as of 14 Dec):** nothing.
 - **Designed but not in the repo yet:** Lists (classic Markdown lists, gift lists, movie and series watchlists, photo trips on a map). This lives only on the "Our Cocon — Lists" canvas. Also designed outside the repo: inbound calendar sync (V2/V3), the iPad and laptop onboarding screens (`OC-Onboarding-Wide-*`, which no spec references), and feedback surveys.
 - **Naming in the app:** Events are "Plans", Reminders are "To-dos", Home is "Today".
 - **Positioning:** "your assistant knows you best". The main assistant examples are adding plans, adding to-dos and creating recipes.
@@ -30,7 +30,7 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 ### Why designs drifted before (fixed by the rules above)
 - Design chats started from old canvases, not the code.
 - Handoffs added new "V2" sources and left the old ones in place (`OC-Menu` and `OC-MenuV2`, `OC-Home` and `OC-HomeV2`, `OC-SettingsNotif` and `OC-SettingsNotifV2`). Only `flows.md` says which one is current.
-- Spec Status lines aren't updated after a build. For example, 102 is merged but still says "Ready to build".
+- Spec Status lines weren't updated after a build (caught up on 14 Dec: every built spec now says Built).
 
 ## Repo map (design-relevant)
 | What | Where |
@@ -58,7 +58,7 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 | Cocon — Lists & Movie Watchlist | 2bed6960-f156-47a9-8b06-d89edfdb2529 | Earlier Lists exploration |
 | Cocon — Reminders | 158246bb-31ca-4883-a206-9c471ca1c187 | Specs 056–060 and Home v2 (096), built |
 | Our Cocon — Home redesign | c2f6a375-5f42-41bc-9c0f-7ba976d971a0 | Home v2 explorations |
-| Our Cocon — Menu & settings | c8e08e5d-37eb-4391-8ab9-b6f739d8ff82 | Specs 100–103, in progress |
+| Our Cocon — Menu & settings | c8e08e5d-37eb-4391-8ab9-b6f739d8ff82 | Specs 100–103, built |
 | Our Cocon website | 90179b51-4b22-4e34-ad5d-86819536c526 | Spec 090 |
 | Our Cocon – App Store screenshots | c4694f1a-39ac-47a6-91b3-193f23347253 | Listing images |
 | Our Cocon Logo | 3d685707-4cbd-487c-a3c6-40a44f8faaca | Rejected concepts. The final mark is in `design/brand/` |
