@@ -33,7 +33,10 @@
 # check-in email's unsubscribe link (checkin-unsubscribe), which checks its own random token.
 # Spec 090: the website's contact form (contact), which checks the site's origin, a honeypot and
 # a per-address limit itself. The gateway's CORS answers any origin ("*"), so Caddy answers the
-# form's preflight itself and names only the website (args[2]) on the answer.
+# form's preflight itself and names only the website (args[2]) on the answer. Spec 103: the web
+# app (args[3]) also writes to us from Help & feedback, signed in (its token, apikey and
+# x-client-info headers), so its own origin gets its own preflight and answer. The iPhone app sends
+# no Origin and needs no CORS.
 # (Plain respond/reverse_proxy, not handle blocks: Caddy runs handle before the abort above.)
 # Spec 023: AI assistants sign in through Supabase's OAuth server. They send no apikey, which the
 # gateway wants on /auth/v1/*, so the OAuth and discovery routes get this environment's anon key
@@ -51,6 +54,7 @@
 	@contact_preflight {
 		method OPTIONS
 		path /functions/v1/contact
+		not header Origin {args[3]}
 	}
 	header @contact_preflight {
 		Access-Control-Allow-Origin {args[2]}
@@ -60,6 +64,19 @@
 		Vary Origin
 	}
 	respond @contact_preflight 204
+	@contact_app_preflight {
+		method OPTIONS
+		path /functions/v1/contact
+		header Origin {args[3]}
+	}
+	header @contact_app_preflight {
+		Access-Control-Allow-Origin {args[3]}
+		Access-Control-Allow-Methods "POST, OPTIONS"
+		Access-Control-Allow-Headers "authorization, apikey, x-client-info, content-type"
+		Access-Control-Max-Age 86400
+		Vary Origin
+	}
+	respond @contact_app_preflight 204
 	@contact path /functions/v1/contact
 	# The visitor's IP for the function's per-IP limit (client_ip is Cloudflare's CF-Connecting-IP;
 	# whatever the caller sent under that name is replaced), and no body over 16 KB.
@@ -67,9 +84,24 @@
 	request_body @contact {
 		max_size 16KB
 	}
-	header @contact {
+	@contact_site {
+		path /functions/v1/contact
+		not header Origin {args[3]}
+	}
+	header @contact_site {
 		Access-Control-Allow-Origin {args[2]}
 		-Access-Control-Allow-Credentials
+		Vary Origin
+		defer
+	}
+	@contact_app {
+		path /functions/v1/contact
+		header Origin {args[3]}
+	}
+	header @contact_app {
+		Access-Control-Allow-Origin {args[3]}
+		-Access-Control-Allow-Credentials
+		Vary Origin
 		defer
 	}
 	@oauth path /auth/v1/oauth/* /auth/v1/.well-known/*
@@ -156,7 +188,7 @@ cal.{$COCON_DOMAIN} {
 
 api.{$COCON_DOMAIN} {
 	import site
-	import api prod {$PROD_ANON_KEY} https://{$COCON_DOMAIN}
+	import api prod {$PROD_ANON_KEY} https://{$COCON_DOMAIN} https://app.{$COCON_DOMAIN}
 }
 
 # Behind Cloudflare Access (email PIN), then Supabase's dashboard password.
@@ -222,7 +254,7 @@ cal-staging.{$COCON_DOMAIN} {
 
 api-staging.{$COCON_DOMAIN} {
 	import site
-	import api staging {$STAGING_ANON_KEY} https://www-staging.{$COCON_DOMAIN}
+	import api staging {$STAGING_ANON_KEY} https://www-staging.{$COCON_DOMAIN} https://app-staging.{$COCON_DOMAIN}
 }
 
 studio-staging.{$COCON_DOMAIN} {
