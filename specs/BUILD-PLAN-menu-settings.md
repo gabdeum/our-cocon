@@ -168,7 +168,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
     - `menu_row_opened.layout`.
   - **Tests:** SC-001 at 1180 × 820 and 1366 × 1024 for every page; SC-002 rotation to 820 keeps the page with "Back to Menu"; SC-003 reload of `/settings/kitchen`.
   - **Depends on:** PR 1, 063, 064, 065.
-- [ ] **PR 3: 102 Plan page with the subscription on it.** Branch `102-plan-page` from `main` (or PR 2's branch).
+- [x] **PR 3: 102 Plan page with the subscription on it.** → https://github.com/gabdeum/our-cocon/pull/184 (from `main`). Decisions: Manage keeps `deepLinkToSubscriptions` (it is StoreKit's `showManageSubscriptions` sheet on iOS, Q8); `/plan` sheet + `/settings/plan` page share `PlanPage`; new `PlanStatusCard` / `PriceCard` and `layout-plan` (no native build); `paywall_viewed` once when the price card shows; sheet closes before its toast; Founders' circle tile uses `sparkle`. Branch `102-plan-page` from `main` (or PR 2's branch).
   - **Adds:**
     - `PlanPage`: status card per 095 state, price card with Subscribe that starts the purchase on the page, subscriptions list, Manage subscription for the subscriber (Q8), Restore, legal, Founders' circle moved from Family, web card.
     - Routes: `/settings/plan` (pushed), `/plan` (sheet, Q7), and `/plan/subscribe` redirecting to `/settings/plan`.
