@@ -1,5 +1,7 @@
 # OC-SettingsGroceries — Groceries settings
 
+> **Page retired by spec 100** (2026-12-13): the settings are on Kitchen & shopping (`OC-MenuSettings.md`); the Groceries tab's settings sheet stays as written here.
+
 Source `screens/OC-SettingsGroceries.dc.html` · Route `/settings/groceries` · Specs 021, 029
 
 ## Layout

@@ -74,7 +74,9 @@ describe('AssistantStep, create (spec 087)', () => {
       fireEvent.click(screen.getByRole('button', { name: `Connect ${name}` }));
       expect(tracker.track).toHaveBeenCalledWith('onboarding_assistant_selected', { assistant: key, path: 'create', preselected: false });
       expect(tracker.track).toHaveBeenCalledWith('ai_connect_started', { assistant: key });
-      expect(screen.getByLabelText('Our Cocon address').textContent).toBe('https://mcp.ourcocon.test/mcp');
+      // Spec 100 FR-011: Claude connects from its directory, with no address.
+      if (key === 'claude') expect(screen.getByRole('button', { name: 'Open Claude’s directory' })).toBeTruthy();
+      else expect(screen.getByLabelText('Our Cocon address').textContent).toBe('https://mcp.ourcocon.test/mcp');
       fireEvent.click(screen.getByRole('button', { name: "I've done this — check connection" }));
       await flush();
       expect(tracker.track).toHaveBeenCalledWith('onboarding_assistant_connected', { assistant: key, path: 'create' });

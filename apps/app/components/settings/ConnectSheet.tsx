@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Linking, View } from 'react-native';
 import { BottomSheet, Button, Callout, LinkField, StepText, Text } from '@cocon/ui';
 import type { AssistantConnections } from '@cocon/data';
-import type { KnownAssistant, Tracker } from '@cocon/schemas';
+import { CLAUDE_DIRECTORY_URL, type KnownAssistant, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { highlightParts } from '../../lib/assistants';
 
@@ -24,13 +24,15 @@ export interface ConnectSheetProps {
    * found, it's connected; not yet, nothing is said.
    */
   checkOnReturn?: boolean;
+  /** Spec 100 FR-011: Claude's directory opens in the browser. */
+  onOpenUrl?: (url: string) => void;
 }
 
 /**
  * The guided Connect sheet (OC-Connect.md › Connect sheet, spec 025): steps, the address with Copy,
- * then a check. Settings › AI assistants and onboarding's Assistant step (087) open it.
+ * then a check. Claude has no address: its first step opens its directory (spec 100 FR-011). Settings › AI assistants and onboarding's Assistant step (087) open it.
  */
-export function ConnectSheet({ assistant, visible, address, tracker, onCheck, onCopy, onClose, onConnected, checkOnReturn = false }: ConnectSheetProps) {
+export function ConnectSheet({ assistant, visible, address, tracker, onCheck, onCopy, onClose, onConnected, checkOnReturn = false, onOpenUrl = (url) => void Linking.openURL(url) }: ConnectSheetProps) {
   const [copied, setCopied] = useState(false);
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<'connected' | 'notYet' | null>(null);
@@ -77,6 +79,7 @@ export function ConnectSheet({ assistant, visible, address, tracker, onCheck, on
 
   const assistantName = assistant ? strings.assistants[assistant] : '';
   const note = assistant ? c.notes[assistant] : undefined;
+  const directory = assistant === 'claude';
   return (
     <BottomSheet
       visible={visible && assistant !== null}
@@ -99,8 +102,9 @@ export function ConnectSheet({ assistant, visible, address, tracker, onCheck, on
                 <Text size={16} weight="900" color="olive-deep">
                   {`${i + 1}.`}
                 </Text>
-                <View className="min-w-0 flex-1">
+                <View className="min-w-0 flex-1 gap-10">
                   <StepText parts={highlightParts(step)} />
+                  {directory && i === 0 ? <Button label={c.openDirectory} variant="olive" onPress={() => onOpenUrl(CLAUDE_DIRECTORY_URL)} /> : null}
                 </View>
               </View>
             ))}
@@ -110,12 +114,20 @@ export function ConnectSheet({ assistant, visible, address, tracker, onCheck, on
               {note}
             </Text>
           ) : null}
-          <LinkField
-            value={address}
-            label={c.addressLabel}
-            actionLabel={copied ? c.copied : c.copy}
-            onAction={() => void onCopy(address).then(() => setCopied(true))}
-          />
+          {directory ? (
+            <View className="rounded-lg bg-surface-soft px-14 py-12">
+              <Text size={13} weight="700" color="ink-muted">
+                {c.directoryNote}
+              </Text>
+            </View>
+          ) : (
+            <LinkField
+              value={address}
+              label={c.addressLabel}
+              actionLabel={copied ? c.copied : c.copy}
+              onAction={() => void onCopy(address).then(() => setCopied(true))}
+            />
+          )}
           {result === 'connected' ? <Callout variant="info" text={c.connectedResult} /> : null}
           {result === 'notYet' ? <Callout variant="warn" text={c.notYet(c.checkStep)} /> : null}
         </View>

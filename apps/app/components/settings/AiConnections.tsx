@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { BottomSheet, Button, Card, Dialog, Lead, Link, ListGroup, ListRow, Overline, PushedScreen, SettingRow, Text } from '@cocon/ui';
+import { BottomSheet, Button, Card, Dialog, Link, ListGroup, ListRow, Overline, SettingRow, Text } from '@cocon/ui';
 import type { AssistantConnection, AssistantConnections } from '@cocon/data';
 import { AiPermission, type AiPermissions, type ConnectionAssistant, type KnownAssistant, type Tracker } from '@cocon/schemas';
 import { useFailureToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { ASSISTANTS, minutesSince, type AssistantEntry } from '../../lib/assistants';
 import { ConnectSheet } from './ConnectSheet';
-import { OfflineBanner } from '../sync/OfflineBanner';
+import { SettingsPage } from './SettingsPage';
 
 const c = strings.aiConnections;
 const PERMISSIONS = AiPermission.options;
@@ -187,9 +187,8 @@ export function AiConnections({
   });
 
   return (
-    <PushedScreen className="gap-16" topBar={{ back: { label: c.back, onPress: onBack }, title: c.title }}>
-      <Lead>{c.lead}</Lead>
-      <OfflineBanner screen="settings" tracker={tracker} />
+    // Spec 100 FR-002: the "Just for you" tag under the title.
+    <SettingsPage title={c.title} scope="you" backLabel={c.back} onBack={onBack} lead={c.lead} tracker={tracker}>
       {rows}
       <View className="gap-8">
         <Text size={18} weight="900" role="heading">
@@ -253,6 +252,6 @@ export function AiConnections({
         cancelLabel={c.cancel}
         onCancel={() => setConfirm(null)}
       />
-    </PushedScreen>
+    </SettingsPage>
   );
 }

@@ -52,6 +52,7 @@ import {
   Overline,
   PersonPill,
   RemovablePill,
+  ScopeTag,
   AddPill,
   Pill,
   PillRow,
@@ -594,6 +595,13 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <Meta label="Best Oct – Mar" />
           <Meta label="La Cuisine de Mamie · p. 48" icon="book" accessibilityLabel="Source: La Cuisine de Mamie, page 48" tone="sage" />
           <Meta label="2 to buy" tone="warn" />
+        </PillRow>
+      </Section>
+
+      <Section group="Display" title="ScopeTag (spec 100)">
+        <PillRow>
+          <ScopeTag scope="you" label="Just for you" />
+          <ScopeTag scope="family" label="Whole family" />
         </PillRow>
       </Section>
 

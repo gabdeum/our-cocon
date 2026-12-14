@@ -1,5 +1,5 @@
 import { calendarWordsByLanguage, zonedInstant } from '@cocon/calendar';
-import type { QuietHours, ReminderRollover } from '@cocon/schemas';
+import { DEFAULT_QUIET_HOURS, NO_QUIET_HOURS, quietHoursOf, type QuietHours, type ReminderRollover } from '@cocon/schemas';
 import { describe, expect, it } from 'vitest';
 import { quietEnd, reminderNotificationText, reminderSendDue, reminderSlots, reminderWordsByLanguage, todoRecipients, type NotifiedReminder } from './notifications';
 
@@ -178,5 +178,23 @@ describe('spec 076: in the recipient’s language', () => {
       calendarWords: calendarWordsByLanguage.fr,
     });
     expect(text).toEqual({ title: 'Toujours à faire : Sortir les poubelles', body: 'Prévu à 09:00 · 2 heures de retard · pour tout le monde' });
+  });
+});
+
+describe('"Pause at night" (spec 100 FR-010, SC-004)', () => {
+  it('off: a to-do due at 23:00 is sent at 23:00; on: it waits for the morning', () => {
+    const r = reminder('23:00', 'day');
+    const off = quietHoursOf({ quiet_enabled: false, quiet_from: '22:00', quiet_to: '07:00' });
+    const on = quietHoursOf({ quiet_enabled: true, quiet_from: '22:00', quiet_to: '07:00' });
+    expect(reminderSendDue(r, off, tz, paris(WED, '23:00'))).toEqual({ kind: 'due', slotAt: paris(WED, '23:00').toISOString() });
+    expect(reminderSendDue(r, on, tz, paris(WED, '23:00'))).toBeNull();
+    expect(reminderSendDue(r, on, tz, paris(THU, '07:00'))).toEqual({ kind: 'due', slotAt: paris(THU, '07:00').toISOString() });
+  });
+
+  it('reads a settings row: no row or bad hours give the defaults, off gives none', () => {
+    expect(quietHoursOf(undefined)).toEqual(DEFAULT_QUIET_HOURS);
+    expect(quietHoursOf({ quiet_from: '25:00', quiet_to: '07:00' })).toEqual(DEFAULT_QUIET_HOURS);
+    expect(quietHoursOf({ quiet_enabled: true, quiet_from: '21:30', quiet_to: '06:45' })).toEqual({ from: '21:30', to: '06:45' });
+    expect(quietHoursOf({ quiet_enabled: false, quiet_from: '21:30', quiet_to: '06:45' })).toEqual(NO_QUIET_HOURS);
   });
 });

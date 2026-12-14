@@ -1,3 +1,4 @@
+import { SUPPORT_URL } from '@cocon/schemas';
 import type { IconName } from '@cocon/ui';
 import { strings } from '../strings';
 
@@ -7,29 +8,31 @@ import { strings } from '../strings';
  * in the Menu tab.
  */
 export const APPS = [
+  // Spec 100: the order of design/ui/OC-MenuSettings.md › Menu, 3 across.
   { key: 'calendar', icon: 'calendar', name: strings.menu.calendar, href: '/calendar' },
+  { key: 'reminders', icon: 'check', name: strings.menu.reminders, href: '/reminders' },
   { key: 'recipes', icon: 'recipes', name: strings.menu.recipes, href: '/recipes' },
   { key: 'groceries', icon: 'groceries', name: strings.menu.groceries, href: '/groceries' },
   { key: 'timers', icon: 'timer', name: strings.menu.timers, href: '/timers' },
-  { key: 'reminders', icon: 'check', name: strings.menu.reminders, href: '/reminders' },
 ] as const satisfies readonly { key: string; icon: IconName; name: string; href: string }[];
 
 export type AppKey = (typeof APPS)[number]['key'];
 
-/** FR-003: the settings pages, by their analytics name and route. */
+/** Spec 100 FR-001: the Menu's rows, by their analytics name and where they go. */
 export const SETTINGS_PAGES = {
-  family: '/settings/family',
-  ai: '/settings/ai',
+  account: '/settings/account',
   notifications: '/settings/notifications',
-  language: '/settings/language',
-  calendar: '/settings/calendar',
-  /** Spec 099 FR-001: temporary, until the Menu redesign. */
-  connected_calendars: '/settings/connected-calendars',
-  recipes: '/settings/recipes',
-  groceries: '/settings/groceries',
-  deleted: '/settings/deleted',
+  display: '/settings/display',
+  ai: '/settings/ai',
+  calendars: '/settings/connected-calendars',
+  family: '/settings/family',
+  times: '/settings/times',
+  kitchen: '/settings/kitchen',
   /** Spec 095 FR-011. */
   plan: '/settings/plan',
+  /** The website's support page, in the browser, until spec 103's Help & feedback. */
+  help: SUPPORT_URL,
+  deleted: '/settings/deleted',
   /** Spec 083: app admins only. */
   admin: '/settings/admin-checkins',
   /** Spec 095 FR-019: app admins only. */

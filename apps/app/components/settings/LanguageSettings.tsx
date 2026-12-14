@@ -1,7 +1,8 @@
 import { View } from 'react-native';
-import { Lead, PushedScreen, RadioCard, Text } from '@cocon/ui';
+import { RadioCard, Text } from '@cocon/ui';
 import { AppLanguage, LanguageSetting } from '@cocon/schemas';
 import { strings } from '../../strings';
+import { SettingsPage } from './SettingsPage';
 
 const s = strings.settings.language;
 
@@ -42,9 +43,9 @@ export function LanguageChoices({ setting, deviceLanguage, onChoose }: Omit<Lang
 /** Spec 076 FR-006: Menu › Language (not drawn). */
 export function LanguageSettings({ onBack, ...choices }: LanguageSettingsProps) {
   return (
-    <PushedScreen className="gap-18" topBar={{ back: { label: s.back, onPress: onBack }, title: s.title }}>
-      <Lead>{s.lead}</Lead>
+    // Spec 100: just for you, in the settings column.
+    <SettingsPage title={s.title} scope="you" backLabel={s.back} onBack={onBack} lead={s.lead}>
       <LanguageChoices {...choices} />
-    </PushedScreen>
+    </SettingsPage>
   );
 }

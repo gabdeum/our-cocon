@@ -1,16 +1,16 @@
 import { router, type Href } from 'expo-router';
-import { GroceriesSettingsPage } from '../../components/settings/GrocerySettings';
+import { KitchenSettings } from '../../components/settings/KitchenSettings';
 import { useFamilySettings } from '../../lib/family-settings';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 
-/** /settings/groceries (spec 029, OC-SettingsGroceries): the same family settings as the Groceries tab's sheet. */
-export default function GroceriesSettingsRoute() {
+/** /settings/kitchen (spec 100 FR-006, OC-SettingsKitchen): where the family shops and its cooking defaults. */
+export default function KitchenSettingsRoute() {
   const { tracker } = useSession();
   const online = useOnline();
   const { settings, change } = useFamilySettings();
   return (
-    <GroceriesSettingsPage
+    <KitchenSettings
       settings={settings}
       onChange={change}
       tracker={tracker}

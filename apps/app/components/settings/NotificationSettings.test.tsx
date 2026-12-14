@@ -1,4 +1,5 @@
-// Spec 046 US2 (one place to control it) and US3 (off in iPhone Settings), design/ui/OC-SettingsNotif.md.
+// Spec 046 US2 (one place to control it) and US3 (off in iPhone Settings); spec 100's layout and
+// "Pause at night" (design/ui/OC-MenuSettings.md › Notifications).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { render } from '../../test/render';
@@ -20,6 +21,8 @@ function setup(over: Partial<NotificationSettingsProps> = {}) {
     managedNames: ['James'],
     quietHours: { from: '22:00', to: '07:00' },
     onQuietHours: vi.fn().mockResolvedValue('saved'),
+    quietEnabled: true,
+    onQuietEnabled: vi.fn().mockResolvedValue('saved'),
     use24h: true,
     onTurnOn: vi.fn(),
     onOpenSettings: vi.fn(),
@@ -33,17 +36,31 @@ function setup(over: Partial<NotificationSettingsProps> = {}) {
 
 const flush = () => act(async () => undefined);
 
-describe('Notifications (OC-SettingsNotif)', () => {
-  it('US2: back to the Menu, then Timers, Event reminders and Reminders, as drawn', async () => {
+describe('Notifications (OC-MenuSettings)', () => {
+  it('US2: back to the Menu, the scope tag, then Timers, Plans, To-dos and Quiet hours, as drawn', async () => {
     const { onBack } = setup();
-    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Notifications', 'Timers', 'Plan reminders', 'To-dos']);
-    expect(screen.getByText('Just for you, on this iPhone.')).toBeTruthy();
-    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual(['Timer on Lock Screen', 'Alert when a timer ends', 'Plan reminders', 'To-dos']);
-    expect(screen.getByRole('link', { name: /Quiet hours/ }).textContent).toContain('22:00–07:00');
-    for (const hint of ['Countdown on the Lock Screen and in the Dynamic Island', 'Chime and notification, even when the app is closed', 'Before plans that have a reminder', 'When you add a plan', 'Things to do, and nudges until they’re done'])
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Notifications', 'Timers', 'Plans', 'To-dos', 'Quiet hours']);
+    expect(screen.getByRole('heading', { name: 'Notifications, just for you' })).toBeTruthy();
+    expect(screen.getByText('On this iPhone. Your phone’s settings can still turn them all off.')).toBeTruthy();
+    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual([
+      'Timer on Lock Screen',
+      'Ring when a timer ends',
+      'Remind me before plans',
+      'When a to-do is due',
+      'Pause at night',
+    ]);
+    expect(screen.getByRole('link', { name: /Quiet hours/ }).textContent).toContain('22:00 – 07:00');
+    for (const hint of [
+      'Countdown on the Lock Screen and Dynamic Island',
+      'Even when the app is closed',
+      'For plans that have a reminder',
+      'For new plans',
+      'Only to-dos given to you. A nudge every hour until it’s done.',
+      'To-dos wait until morning. Timers and plan reminders still ring.',
+    ])
       expect(screen.getByText(hint)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Plans I’m on' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('link', { name: /Default for new plans/ }).textContent).toContain('1 hour before');
+    expect(screen.getByRole('button', { name: 'Plans I’m in' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('link', { name: /Default reminder/ }).textContent).toContain('1 hour before');
     expect(screen.getByText('Plans for James remind the person who takes them, or everyone with the app if nobody’s chosen yet.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back to Menu' }));
     expect(onBack).toHaveBeenCalledOnce();
@@ -55,14 +72,28 @@ describe('Notifications (OC-SettingsNotif)', () => {
     const { onPref } = setup();
     fireEvent.click(screen.getByRole('switch', { name: 'Timer on Lock Screen' }));
     expect(onPref).toHaveBeenLastCalledWith('timers_live', false);
-    fireEvent.click(screen.getByRole('switch', { name: 'Alert when a timer ends' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Ring when a timer ends' }));
     expect(onPref).toHaveBeenLastCalledWith('timers_alert', false);
     fireEvent.click(screen.getByRole('button', { name: 'All family plans' }));
     expect(onPref).toHaveBeenLastCalledWith('reminders_scope', 'all');
-    fireEvent.click(screen.getByRole('switch', { name: 'Plan reminders' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Remind me before plans' }));
     expect(onPref).toHaveBeenLastCalledWith('reminders_on', false);
-    fireEvent.click(screen.getByRole('switch', { name: 'To-dos' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'When a to-do is due' }));
     expect(onPref).toHaveBeenLastCalledWith('todo_on', false);
+  });
+
+  it('spec 100 FR-010: "Pause at night" off hides the hours; on shows them again; a failed save says so', async () => {
+    const { onQuietEnabled, rerender } = setup();
+    fireEvent.click(screen.getByRole('switch', { name: 'Pause at night' }));
+    expect(onQuietEnabled).toHaveBeenLastCalledWith(false);
+    rerender({ quietEnabled: false });
+    expect(screen.getByRole('switch', { name: 'Pause at night' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.queryByRole('link', { name: /Quiet hours/ })).toBeNull();
+    rerender({ quietEnabled: true, onQuietEnabled: vi.fn().mockResolvedValue('failed') });
+    expect(screen.getByRole('link', { name: /Quiet hours/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: 'Pause at night' }));
+    await flush();
+    expect(screen.getByText("Couldn't save. Try again.")).toBeTruthy();
   });
 
   it('spec 059 FR-007: quiet hours, from two times, saved together', async () => {
@@ -80,7 +111,7 @@ describe('Notifications (OC-SettingsNotif)', () => {
 
   it('quiet hours read in this person\'s clock; a failed save says so', async () => {
     setup({ use24h: false, onQuietHours: vi.fn().mockResolvedValue('failed') });
-    expect(screen.getByRole('link', { name: /Quiet hours/ }).textContent).toContain('10:00 PM–7:00 AM');
+    expect(screen.getByRole('link', { name: /Quiet hours/ }).textContent).toContain('10:00 PM – 7:00 AM');
     fireEvent.click(screen.getByRole('link', { name: /Quiet hours/ }));
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '21:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -90,7 +121,7 @@ describe('Notifications (OC-SettingsNotif)', () => {
 
   it('US2: the default for new events, from five choices', async () => {
     const { onDefaultReminder } = setup();
-    fireEvent.click(screen.getByRole('link', { name: /Default for new plans/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Default reminder/ }));
     const choices = screen.getAllByRole('radio');
     expect(choices.map((c) => c.textContent)).toEqual(['None', '15 minutes before', '1 hour before', 'Morning of', '1 day before']);
     expect(screen.getByRole('radio', { name: '1 hour before' }).getAttribute('aria-checked')).toBe('true');
@@ -101,7 +132,7 @@ describe('Notifications (OC-SettingsNotif)', () => {
 
   it('a failed save says so', async () => {
     setup({ onDefaultReminder: vi.fn().mockResolvedValue('failed') });
-    fireEvent.click(screen.getByRole('link', { name: /Default for new plans/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Default reminder/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'None' }));
     await flush();
     expect(screen.getByText("Couldn't save. Try again.")).toBeTruthy();
@@ -110,10 +141,10 @@ describe('Notifications (OC-SettingsNotif)', () => {
   it('reminders off: the two rows below the switch are hidden', () => {
     setup({ prefs: { ...DEFAULT_NOTIFICATION_PREFS, reminders_on: false } });
     expect(screen.queryByText('Remind me about')).toBeNull();
-    expect(screen.queryByText('Default for new plans')).toBeNull();
+    expect(screen.queryByText('Default reminder')).toBeNull();
   });
 
-  it('no members without the app: no hint under Event reminders', () => {
+  it('no members without the app: no hint under Plans', () => {
     setup({ managedNames: [] });
     expect(screen.queryByText(/remind the person who takes/)).toBeNull();
   });

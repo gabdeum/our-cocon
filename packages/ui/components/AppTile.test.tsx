@@ -21,4 +21,11 @@ describe('AppGrid', () => {
     expect(last?.[1]?.children).toHaveLength(0);
     expect(new Set([...(full ?? []), ...(last ?? [])].map((s) => s.className)).size).toBe(1);
   });
+
+  it('keeps a fixed number of columns when asked (the Menu: 3 from compact, spec 100)', () => {
+    const app = (key: string) => ({ key, icon: 'calendar' as const, name: key, detail: '', onPress: () => undefined });
+    render(<AppGrid label="Apps" columns={3} apps={['a', 'b', 'c', 'd', 'e'].map(app)} />);
+    const rows = [...screen.getByRole('navigation', { name: 'Apps' }).children];
+    expect(rows.map((r) => r.children.length)).toEqual([3, 3]);
+  });
 });

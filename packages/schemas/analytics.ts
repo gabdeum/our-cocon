@@ -88,15 +88,21 @@ export const events = {
   member_added_without_app: z.strictObject({}),
   member_color_changed: z.strictObject({ color: MemberColor }),
   managed_member_linked: z.strictObject({ days_since_added: z.int().min(0) }),
-  // Spec 029: the Menu tab. A tile in Apps, a row in Settings, and signing out from Family.
+  // Spec 029: the Menu tab. A tile in Apps, and signing out (Your account since spec 100).
   menu_app_opened: z.strictObject({ app: z.enum(['calendar', 'recipes', 'groceries', 'timers', 'reminders']) }),
-  settings_row_opened: z.strictObject({ row: z.enum(['family', 'ai', 'notifications', 'language', 'calendar', 'connected_calendars', 'recipes', 'groceries', 'deleted', 'admin', 'plan', 'admin_free_plans']) }),
+  // Spec 100 FR-001: a settings row on the Menu, and who it changes (`other`: Plan, Help, Recently deleted, the admin rows).
+  menu_row_opened: z.strictObject({
+    row: z.enum(['account', 'notifications', 'display', 'ai', 'calendars', 'family', 'times', 'kitchen', 'plan', 'help', 'deleted', 'admin', 'admin_free_plans']),
+    scope: z.enum(['you', 'family', 'other']),
+  }),
   signed_out: z.strictObject({}),
-  // Spec 029: a calendar setting changed. Its new value (on/off for switches), the slot changed for
-  // times of day, "phone" for the home time zone: never the zone's name or the hours.
+  // Spec 100 FR-008: a choice in Language & display's time zone sheet (never the zone itself).
+  time_zone_set: z.strictObject({ choice: z.enum(['phone', 'family']) }),
+  // Spec 029: a calendar setting changed. Its new value (on/off for switches) or the slot changed for
+  // times of day: never the hours.
   calendar_settings_changed: z.strictObject({
-    setting: z.enum(['opens_on', 'week_start', 'time_format', 'show_birthdays', 'fade_past', 'times_of_day', 'home_time_zone']),
-    value: z.enum([...CalendarView.options, 'automatic', 'sunday', 'monday', '24h', '12h', ...SlotKey.options, 'on', 'off', 'phone']),
+    setting: z.enum(['opens_on', 'week_start', 'time_format', 'show_birthdays', 'fade_past', 'times_of_day']),
+    value: z.enum([...CalendarView.options, 'automatic', 'sunday', 'monday', '24h', '12h', ...SlotKey.options, 'on', 'off']),
   }),
   // Spec 004: the offline banner appeared on a screen (once per offline spell). Later screens join the enum.
   offline_banner_shown: z.strictObject({ screen: z.enum(['home', 'calendar', 'recipes', 'recipe', 'recipe_form', 'groceries', 'settings', 'menu']) }),
@@ -355,7 +361,7 @@ export const events = {
   notifications_permission_result: z.strictObject({ granted: z.boolean(), trigger: NotificationAskTrigger }),
   notification_opened: z.strictObject({ kind: NotificationKind, cold_start: z.boolean() }),
   notification_settings_changed: z.strictObject({
-    setting: z.enum(['timers_live', 'timers_alert', 'reminders_on', 'reminders_scope', 'default_reminder', 'todo_on', 'quiet_hours']),
+    setting: z.enum(['timers_live', 'timers_alert', 'reminders_on', 'reminders_scope', 'default_reminder', 'todo_on', 'quiet_hours', 'quiet_enabled']),
     // 'changed': quiet hours (spec 059), never the times themselves.
     value: z.enum(['on', 'off', 'mine', 'all', 'changed', ...DefaultReminder.options]),
   }),

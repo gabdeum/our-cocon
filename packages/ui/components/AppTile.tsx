@@ -51,12 +51,13 @@ const GAP = 10;
  * a Pressable beside an empty View took their flex differently on the web, so a lone tile came out
  * wider than the others.
  */
-export function AppGrid({ label, apps }: { label: string; apps: readonly (AppTileProps & { key: string })[] }) {
+/** `columns`: a fixed count (the Menu's 3 from compact, spec 100); otherwise as many as fit. */
+export function AppGrid({ label, apps, columns: fixed }: { label: string; apps: readonly (AppTileProps & { key: string })[]; columns?: number }) {
   const { tier, width } = useLayoutTier();
   // Until the grid is measured, the window less the rail and gutters (no jump on first paint).
   const [measured, setMeasured] = useState<number | null>(null);
   const available = measured ?? Math.min(width - railInset(tier), theme.layout.maxContent) - 2 * gutterFor(tier);
-  const columns = Math.max(2, Math.floor((available + GAP) / (TILE_MIN + GAP)));
+  const columns = fixed ?? Math.max(2, Math.floor((available + GAP) / (TILE_MIN + GAP)));
   const rows = Array.from({ length: Math.ceil(apps.length / columns) }, (_, i) => apps.slice(i * columns, i * columns + columns));
   return (
     <View role="navigation" aria-label={label} className="gap-10" onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}>

@@ -18,18 +18,18 @@ function setup(setting: 'automatic' | 'en' | 'fr' | 'es' = 'automatic') {
 describe('Language settings', () => {
   it('offers Automatic with the device language, then each language in its own words', async () => {
     setup();
-    expect(screen.getByRole('heading', { name: 'Language' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Language, just for you' })).toBeTruthy();
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Automatic (Français)', 'English', 'Français', 'Español']);
     expect(screen.getByRole('radio', { name: 'Automatic (Français)' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText('Recipes, lists and notes stay as they were written.')).toBeTruthy();
     await expectAccessible();
   });
 
-  it('picks a language, and goes back to the Menu', () => {
+  it('picks a language, and goes back to Language & display', () => {
     const { onChoose, onBack } = setup('en');
     fireEvent.click(screen.getByRole('radio', { name: 'Español' }));
     expect(onChoose).toHaveBeenCalledWith('es');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Language & display' }));
     expect(onBack).toHaveBeenCalled();
   });
 });

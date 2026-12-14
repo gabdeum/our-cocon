@@ -1,5 +1,7 @@
 # OC-SettingsNotif — Menu › Notifications
 
+> **Layout replaced by spec 100** (2026-12-13): `OC-MenuSettings.md` › Notifications is binding; the off, not-asked and web states here still apply.
+
 Source `screens/OC-SettingsNotif.dc.html` (off state: `OC-SettingsNotifOff.dc.html`) · Route `/settings/notifications` · Specs 046, 047, 048, 049, 059
 
 ## Layout

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { BottomSheet, Button, ColorSwatch, Dialog, Lead, Link, ListGroup, ListRow, PushedScreen, SheetFooter, Text, TextField, type SwatchOption } from '@cocon/ui';
-import { DisplayName, FamilyName, MEMBER_COLORS, isFounder, memberInitials, memberKind, nextMemberColor, nextOwner, type InviteLink, type MemberColor, type Tracker } from '@cocon/schemas';
+import { BottomSheet, Button, ColorSwatch, Dialog, Link, ListGroup, ListRow, SheetFooter, Text, TextField } from '@cocon/ui';
+import { DisplayName, FamilyName, isFounder, memberInitials, memberKind, nextMemberColor, type InviteLink, type MemberColor, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { useToast } from '../../lib/toast';
 import type { FamilyApi } from '../../lib/family';
@@ -9,10 +9,10 @@ import type { AccountMember, Family, Member } from '../../lib/session';
 import { copyInvite, shareInvite, type ShareDeps } from '../../lib/invite';
 import { systemShare } from '../../lib/system-share';
 import { InviteCard } from '../onboarding/InviteCard';
-import { OfflineBanner } from '../sync/OfflineBanner';
+import { SettingsGroup, SettingsPage } from './SettingsPage';
+import { swatches } from './swatches';
 
 const f = strings.settings.family;
-const a = strings.settings.account;
 
 export interface FamilySettingsProps {
   me: Member;
@@ -22,22 +22,14 @@ export interface FamilySettingsProps {
   tracker: Tracker;
   /** Reload the family after a change. */
   onChanged: () => void | Promise<void>;
-  onSignOut: () => void | Promise<void>;
   shareDeps?: ShareDeps;
-  /** Offline (spec 004): everything stays readable, changes are disabled. Sign out still works. */
+  /** Offline (spec 004): everything stays readable, changes are disabled. */
   readOnly?: boolean;
-  /**
-   * Spec 095 FR-017: the person pays for an App Store subscription, which deleting the account
-   * doesn't stop: the dialog says so, with "Manage subscription" (Apple's page).
-   */
-  onManageSubscription?: () => void;
 }
 
 type Confirm =
   | { kind: 'remove' | 'owner'; member: AccountMember }
   | { kind: 'removeManaged'; member: Member; upcoming: number }
-  | { kind: 'deleteFamily' }
-  | { kind: 'deleteAccount' }
   | { kind: 'leaveFounders' }
   | null;
 
@@ -51,54 +43,28 @@ function isAccount(m: Member): m is AccountMember {
   return m.user_id !== null;
 }
 
-function Heading({ children }: { children: string }) {
+/** Menu › Family (`/settings/family`, spec 100 FR-004; OC-SettingsFamilyV2): the family's general settings. */
+export function FamilyPage({ onBack, ...props }: FamilySettingsProps & { onBack: () => void }) {
   return (
-    <Text size={18} weight="900" role="heading" aria-level={2}>
-      {children}
-    </Text>
+    <SettingsPage title={f.title} scope="family" onBack={onBack} tracker={props.tracker}>
+      <FamilySettings {...props} />
+    </SettingsPage>
   );
 }
 
 /**
- * The 8 swatches for `target` (null: someone being added): taken by anyone else, the picked one,
- * or free. The Add sheet lists free ones first (OC-SettingsFamily › Add without app).
+ * The family name, then the members (specs 003, 033 and 086). Your account and my color are on
+ * Your account since spec 100; the Founders' circle stays here until the Plan page (spec 102).
  */
-function swatches(members: readonly Member[], initials: Map<string, string>, target: Member | null, picked: MemberColor, mine: boolean, freeFirst = false): SwatchOption[] {
-  const options = MEMBER_COLORS.map((color): SwatchOption => {
-    const name = f.colorNames[color];
-    const holder = members.find((m) => m.color === color && m.id !== target?.id);
-    if (color === picked) return { color, state: 'selected', initial: target ? initials.get(target.id) : undefined, accessibilityLabel: mine ? f.swatchMine(name) : f.swatchPicked(name) };
-    if (holder) return { color, state: 'taken', initial: initials.get(holder.id), accessibilityLabel: f.swatchTaken(name) };
-    return { color, state: 'free', accessibilityLabel: f.swatchFree(name) };
-  });
-  return freeFirst ? [...options.filter((o) => o.state !== 'taken'), ...options.filter((o) => o.state === 'taken')] : options;
-}
-
-/** Menu › Family (`/settings/family`, spec 029): the page around Members, My color and Your account. */
-export function FamilyPage({ onBack, ...props }: FamilySettingsProps & { onBack: () => void }) {
-  return (
-    <PushedScreen className="gap-18" topBar={{ back: { label: f.back, onPress: onBack }, title: f.title }}>
-      <Lead>{f.lead}</Lead>
-      <OfflineBanner screen="settings" tracker={props.tracker} />
-      <FamilySettings {...props} />
-    </PushedScreen>
-  );
-}
-
-/** Members, My color and Your account (specs 003, 033 and 029; design/ui/OC-SettingsFamily.md). */
-export function FamilySettings({ me, family, members, api, tracker, onChanged, onSignOut, shareDeps = systemShare, readOnly = false, onManageSubscription }: FamilySettingsProps) {
+export function FamilySettings({ me, family, members, api, tracker, onChanged, shareDeps = systemShare, readOnly = false }: FamilySettingsProps) {
   const isOwner = me.role === 'owner';
-  // Spec 092: who takes over if the owner deletes their account (none: the Cocon goes with them).
-  const heir = isOwner ? nextOwner(members, me) : null;
+  const owner = members.find((m) => m.user_id === family.owner_id);
   const initials = memberInitials(members);
   const toast = useToast();
   const [inviteSheet, setInviteSheet] = useState<InviteSheet | null>(null);
   const [stopping, setStopping] = useState(false);
   const [selected, setSelected] = useState<Member | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
-  const [editingName, setEditingName] = useState<string | null>(null);
-  const [nameWarning, setNameWarning] = useState<string | undefined>();
-  const [savingName, setSavingName] = useState(false);
   const [nameSheet, setNameSheet] = useState<NameSheet | null>(null);
   const [savingSheet, setSavingSheet] = useState(false);
   const [recoloring, setRecoloring] = useState<Member | null>(null);
@@ -208,36 +174,9 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
         return void run(() => api.removeManagedMember(confirm.member.id), () => tracker.track('member_removed', {}));
       case 'owner':
         return void run(() => api.makeOwner(confirm.member.user_id));
-      case 'deleteFamily':
-        return void (async () => {
-          setConfirm(null);
-          const result = await api.deleteFamily();
-          if (!result.ok) return toast.show({ text: a.failed, tone: 'warn' });
-          tracker.track('family_deleted', { member_count: result.data });
-          await onChanged();
-        })();
       case 'leaveFounders':
         return void run(api.leaveFoundersCircle, (days) => tracker.track('founders_left', { days_in_circle: days }));
-      case 'deleteAccount':
-        return void (async () => {
-          setConfirm(null);
-          const result = await api.deleteMyAccount();
-          if (!result.ok) return toast.show({ text: a.failed, tone: 'warn' });
-          tracker.track('account_deleted', { was_owner: isOwner, family_deleted: isOwner && heir === null });
-          await onSignOut();
-        })();
     }
-  }
-
-  async function saveName() {
-    const name = DisplayName.safeParse(editingName ?? '');
-    if (!name.success) return setNameWarning(strings.welcome.yourNameMissing);
-    setSavingName(true);
-    const result = await api.setDisplayName(name.data);
-    setSavingName(false);
-    if (!result.ok) return toast.show({ text: a.failed, tone: 'warn' });
-    setEditingName(null);
-    await onChanged();
   }
 
   async function saveFamilyName() {
@@ -274,21 +213,8 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
         };
       case 'owner':
         return { icon: 'warning' as const, title: f.ownerTitle(confirm.member.display_name), body: f.ownerBody, confirmLabel: f.ownerConfirm, cancelLabel: f.ownerCancel };
-      case 'deleteFamily':
-        return { icon: 'trash' as const, title: a.deleteFamilyTitle(family.name), body: a.deleteFamilyBody(members.length), confirmLabel: a.deleteFamilyConfirm, cancelLabel: a.keep };
       case 'leaveFounders':
         return { icon: 'warning' as const, title: f.foundersLeaveTitle, body: f.foundersLeaveBody, confirmLabel: f.foundersLeaveConfirm, cancelLabel: f.foundersStay };
-      case 'deleteAccount':
-        return {
-          icon: 'trash' as const,
-          title: isOwner && !heir ? a.deleteAccountLastTitle : a.deleteAccountTitle,
-          body: [!isOwner ? a.deleteAccountBody : heir ? a.deleteAccountOwnerBody(heir.display_name) : a.deleteAccountLastBody, onManageSubscription ? a.deleteAccountSubscription : null]
-            .filter(Boolean)
-            .join('\n\n'),
-          confirmLabel: a.deleteAccountConfirm,
-          cancelLabel: a.keep,
-          ...(onManageSubscription ? { secondaryLabel: a.manageSubscription, onSecondary: onManageSubscription } : {}),
-        };
       default:
         return null;
     }
@@ -298,17 +224,23 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
 
   return (
     <>
-      <ListGroup>
-        <ListRow
-          title={f.familyName}
-          trailing={readOnly || !isOwner ? { kind: 'value', text: family.name } : { kind: 'chevron', text: family.name }}
-          onPress={readOnly || !isOwner ? undefined : () => setFamilySheet({ name: family.name })}
-          last
-        />
-      </ListGroup>
+      {/* Spec 100 FR-004: the owner names the family; the others read it. */}
+      <SettingsGroup hint={owner ? f.ownerOnly(owner.display_name) : undefined}>
+        <ListGroup>
+          <ListRow
+            title={f.familyName}
+            sub={f.familyNameHint}
+            trailing={readOnly || !isOwner ? { kind: 'value', text: family.name } : { kind: 'chevron', text: family.name }}
+            onPress={readOnly || !isOwner ? undefined : () => setFamilySheet({ name: family.name })}
+            last
+          />
+        </ListGroup>
+      </SettingsGroup>
 
-      <View className="gap-8">
-        <Heading>{f.heading}</Heading>
+      <View role="region" aria-label={f.heading} className="gap-8">
+        <Text variant="overline" color="ink-muted" uppercase role="heading" aria-level={2} className="px-4">
+          {f.heading}
+        </Text>
         <ListGroup>
           {members.map((m, i) => {
             // Members without the app: anyone can manage them. Account members: only the owner,
@@ -329,14 +261,7 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
           })}
         </ListGroup>
         <View className="flex-row gap-8">
-          <Button
-            label={f.invite}
-            variant="dashed"
-            icon="plus"
-            className="flex-1"
-            disabled={readOnly}
-            onPress={() => void invite()}
-          />
+          <Button label={f.invite} variant="ink" icon="plus" className="flex-1" disabled={readOnly} onPress={() => void invite()} />
           <Button label={f.addWithoutApp} variant="dashed" icon="plus" className="flex-1" disabled={readOnly} onPress={startAdd} />
         </View>
         <Text size={14} weight="600" color="ink-muted">
@@ -344,54 +269,18 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
         </Text>
       </View>
 
-      <View className="gap-8">
-        <Heading>{f.myColor}</Heading>
-        <Text size={14} weight="600" color="ink-muted">
-          {f.myColorLead}
-        </Text>
-        <ColorSwatch label={f.myColor} options={swatches(members, initials, me, me.color, true)} disabled={readOnly} onSelect={(c) => void setColor(me, c)} />
-      </View>
-
       {/* Spec 080 FR-008: founders only (build plan Q9); gone once they leave. */}
       {isFounder(family) ? (
         <View className="gap-8">
-          <Heading>{f.foundersHeading}</Heading>
+          <Text variant="overline" color="ink-muted" uppercase role="heading" aria-level={2} className="px-4">
+            {f.foundersHeading}
+          </Text>
           <ListGroup>
             <ListRow title={f.foundersTitle} sub={f.foundersSub} leading={{ kind: 'icon', icon: 'chat' }} last />
           </ListGroup>
           <Link label={f.foundersLeave} tone="danger" disabled={readOnly} onPress={() => setConfirm({ kind: 'leaveFounders' })} />
         </View>
       ) : null}
-
-      <View className="gap-8">
-        <Heading>{a.heading}</Heading>
-        <ListGroup>
-          <ListRow
-            title={a.yourName}
-            trailing={readOnly ? { kind: 'value', text: me.display_name } : { kind: 'chevron', text: me.display_name }}
-            onPress={
-              readOnly
-                ? undefined
-                : () => {
-                    setNameWarning(undefined);
-                    setEditingName(me.display_name);
-                  }
-            }
-          />
-          <View role="listitem" className="justify-center px-14 py-6">
-            <Link
-              label={a.signOut}
-              onPress={() => {
-                tracker.track('signed_out', {});
-                void onSignOut();
-              }}
-            />
-          </View>
-        </ListGroup>
-        {/* Spec 092: the owner keeps Delete family, above Delete my account (everyone's, last). */}
-        {isOwner ? <Link label={a.deleteFamily} tone="danger" disabled={readOnly} onPress={() => setConfirm({ kind: 'deleteFamily' })} /> : null}
-        <Link label={a.deleteAccount} tone="danger" disabled={readOnly} onPress={() => setConfirm({ kind: 'deleteAccount' })} />
-      </View>
 
       <BottomSheet visible={selected !== null} onClose={() => setSelected(null)} title={selected?.display_name ?? ''} closeLabel={f.close}>
         {selected && managed(selected) ? (
@@ -511,32 +400,6 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, o
           value={familySheet?.name ?? ''}
           maxLength={60}
           onChangeText={(v) => setFamilySheet({ name: v })}
-        />
-      </BottomSheet>
-
-      <BottomSheet
-        visible={editingName !== null}
-        onClose={() => setEditingName(null)}
-        title={a.yourName}
-        closeLabel={a.nameCancel}
-        dirty={editingName !== null && editingName !== me.display_name}
-        footer={
-          <SheetFooter
-            cancel={{ label: a.nameCancel, onPress: () => setEditingName(null) }}
-            primary={{ label: a.nameSave, busy: savingName, busyLabel: a.nameSaving, onPress: () => void saveName() }}
-          />
-        }
-      >
-        <TextField
-          label={a.yourName}
-          hint={strings.welcome.yourNameHint}
-          warning={nameWarning}
-          value={editingName ?? ''}
-          maxLength={40}
-          onChangeText={(v) => {
-            setEditingName(v);
-            setNameWarning(undefined);
-          }}
         />
       </BottomSheet>
 

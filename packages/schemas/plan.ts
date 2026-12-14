@@ -31,6 +31,8 @@ export const PLAN_PRODUCT_ID = 'cocon_family_monthly';
 /** FR-012: Apple asks for both on the paywall (spec 090's pages). */
 export const TERMS_URL = 'https://ourcocon.com/terms';
 export const PRIVACY_URL = 'https://ourcocon.com/privacy';
+/** Spec 100: Menu › Help & feedback opens the site's support page until spec 103's page ships. */
+export const SUPPORT_URL = 'https://ourcocon.com/support';
 /** FR-005: the database's refusal for a read-only family (SQLSTATE 42501, this hint). */
 export const READ_ONLY_HINT = 'read_only';
 

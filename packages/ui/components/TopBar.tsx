@@ -14,6 +14,8 @@ export interface TopBarConfig {
   back?: { label: string; onPress: () => void; icon?: 'back' | 'close' };
   /** The page's name: always shown on settings and list screens, faded in on detail screens. */
   title?: string;
+  /** What screen readers hear for the title when it says more than the words shown: "Notifications, just for you" (spec 100 FR-002). */
+  titleLabel?: string;
   /** `onScroll`: detail screens keep their big heading (in a TopBarHeading) and show the name once it is under the bar. */
   titleMode?: 'always' | 'onScroll';
   /** Up to two round IconButtons (or an ActionMenu), 8 apart. */
@@ -55,7 +57,7 @@ export function useWideTop() {
  * the screen whatever the sides hold, up to two round actions. The layout keeps it pinned. From 600
  * it starts where the screens' content does (`useWideTop`).
  */
-export function TopBar({ back, title, titleMode = 'always', actions, scrolled = false, titleShown = false, transparent = false }: TopBarProps) {
+export function TopBar({ back, title, titleLabel, titleMode = 'always', actions, scrolled = false, titleShown = false, transparent = false }: TopBarProps) {
   const { tier } = useLayoutTier();
   const phoneTop = useTopEdge();
   const wideTop = useWideTop();
@@ -95,6 +97,7 @@ export function TopBar({ back, title, titleMode = 'always', actions, scrolled = 
               numberOfLines={1}
               role={always ? 'heading' : undefined}
               aria-level={always ? 1 : undefined}
+              aria-label={always ? titleLabel : undefined}
               aria-hidden={always ? undefined : true}
             >
               {title}

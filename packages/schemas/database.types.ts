@@ -693,14 +693,14 @@ isOneToOne: false
                   ]
                 },"member_calendar_settings": {
                   Row: {
-                    "asked_time_zone": string | null,"away_time_zone": string | null,"created_at": string,"created_by": string | null,"default_reminder": string,"fade_past": boolean,"family_id": string,"id": string,"month_hint_seen": boolean,"opens_on": string,"quiet_from": string,"quiet_to": string,"show_birthdays": boolean,"source": string,"time_format": string,"updated_at": string,"updated_by": string | null,"user_id": string,"week_start": string
+                    "asked_time_zone": string | null,"away_time_zone": string | null,"created_at": string,"created_by": string | null,"default_reminder": string,"fade_past": boolean,"family_id": string,"id": string,"month_hint_seen": boolean,"opens_on": string,"quiet_enabled": boolean,"quiet_from": string,"quiet_to": string,"show_birthdays": boolean,"source": string,"time_format": string,"updated_at": string,"updated_by": string | null,"user_id": string,"week_start": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "asked_time_zone"?: string | null,"away_time_zone"?: string | null,"created_at"?: string,"created_by"?: string | null,"default_reminder"?: string,"fade_past"?: boolean,"family_id": string,"id"?: string,"month_hint_seen"?: boolean,"opens_on"?: string,"quiet_from"?: string,"quiet_to"?: string,"show_birthdays"?: boolean,"source"?: string,"time_format"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string,"week_start"?: string
+                    "asked_time_zone"?: string | null,"away_time_zone"?: string | null,"created_at"?: string,"created_by"?: string | null,"default_reminder"?: string,"fade_past"?: boolean,"family_id": string,"id"?: string,"month_hint_seen"?: boolean,"opens_on"?: string,"quiet_enabled"?: boolean,"quiet_from"?: string,"quiet_to"?: string,"show_birthdays"?: boolean,"source"?: string,"time_format"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string,"week_start"?: string
                   }
                   Update: {
-                    "asked_time_zone"?: string | null,"away_time_zone"?: string | null,"created_at"?: string,"created_by"?: string | null,"default_reminder"?: string,"fade_past"?: boolean,"family_id"?: string,"id"?: string,"month_hint_seen"?: boolean,"opens_on"?: string,"quiet_from"?: string,"quiet_to"?: string,"show_birthdays"?: boolean,"source"?: string,"time_format"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string,"week_start"?: string
+                    "asked_time_zone"?: string | null,"away_time_zone"?: string | null,"created_at"?: string,"created_by"?: string | null,"default_reminder"?: string,"fade_past"?: boolean,"family_id"?: string,"id"?: string,"month_hint_seen"?: boolean,"opens_on"?: string,"quiet_enabled"?: boolean,"quiet_from"?: string,"quiet_to"?: string,"show_birthdays"?: boolean,"source"?: string,"time_format"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string,"week_start"?: string
                   }
                   Relationships: [
                     {
