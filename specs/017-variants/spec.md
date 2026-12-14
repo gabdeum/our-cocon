@@ -1,6 +1,6 @@
 # Feature Specification: Variants
 
-**Feature Branch**: `017-variants` · **Status**: Ready · **Depends on**: 016
+**Feature Branch**: `017-variants` · **Status**: Built · **Depends on**: 016
 **Input**: Store versions and options of a recipe as a list of changes, instead of copies.
 **Design**: canvas `OC-EditVariants`, `OC-RecipeSettings` (list), `OC-Recipe` (pills and switch); components Card, Tag (`--honey`, `--sage`), Button.
 

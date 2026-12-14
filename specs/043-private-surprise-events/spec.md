@@ -1,6 +1,6 @@
 # Feature Specification: Private and surprise events
 
-**Feature Branch**: `043-private-surprise-events` · **Status**: Ready · **Depends on**: 035, 041, 042
+**Feature Branch**: `043-private-surprise-events` · **Status**: Built · **Depends on**: 035, 041, 042
 **Input**: Let members keep an event's details private, or plan a surprise that is hidden from one person.
 **Design**: canvas `OC-CalAddMore` (Who can see it), `OC-CalBusy`, `OC-CalSurprise`; components SegmentedControl, MemberChip, TextField, BottomSheet.
 

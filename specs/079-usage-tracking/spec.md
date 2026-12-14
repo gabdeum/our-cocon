@@ -1,6 +1,6 @@
 # 079 — Feature usage tracking
 
-**Status:** Ready to build
+**Status:** Built
 **Depends on:** 003 (families and members: `families`, `members`), 033 (members without the app), 023, 024, 044, 060 (MCP write tools)
 
 Records which features each household actually uses, so the check-in survey (081) can ask about the right things. This is product data stored in Supabase, separate from PostHog analytics, because the selector needs to read it server-side per household.

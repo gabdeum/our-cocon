@@ -1,6 +1,6 @@
 # Feature Specification: Share a recipe as a view-only link
 
-**Feature Branch**: `019-share-view-only` · **Status**: Ready · **Depends on**: 009
+**Feature Branch**: `019-share-view-only` · **Status**: Built · **Depends on**: 009
 **Input**: Send a recipe to anyone. They can read and cook it but not change it.
 **Design**: canvas `OC-Share`, `OC-SharedView`; components BottomSheet, Callout (`--info`), TextField, Button, Switch, Stepper, StepCard (read-only).
 

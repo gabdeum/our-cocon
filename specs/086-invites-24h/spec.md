@@ -1,6 +1,6 @@
 # Feature Specification: 086 — Invite code and link, valid 24 hours
 
-**Status**: Draft · **Depends on**: 003 (invites), 033 (managed members), 054 (links open the iPhone app), 084
+**Status**: Built · **Depends on**: 003 (invites), 033 (managed members), 054 (links open the iPhone app), 084
 **Input**: At the end of creating a Cocon, give the owner one way to bring the family in: a link to send, a QR code to scan and a 6-digit code to say out loud. Invites work for 24 hours.
 **Design**: `OC-Onboarding-Invite.dc.html`, `OC-Onboarding-JoinCode.dc.html`; `design/ui/OC-Onboarding.md` § Invite and § Join.
 

@@ -1,6 +1,6 @@
 # Feature Specification: Recipes review (cooking in progress, ingredient detail, source, actions)
 
-**Feature Branch**: `051-recipes-review` · **Status**: Ready · **Depends on**: 004, 006, 008, 012, 014, 015, 020, 022, 023, 027, 031
+**Feature Branch**: `051-recipes-review` · **Status**: Built · **Depends on**: 004, 006, 008, 012, 014, 015, 020, 022, 023, 027, 031
 **Input**: Gabriel's recipes review (2026-11-11): keep recipes being cooked at the top until they're done or cancelled, log when we cooked them, show the ingredient detail (the part after the comma), one Source instead of "via {assistant}", Share + Edit on the recipe page, and icon actions. Notes after cooking (review item 6) are deferred.
 **Design**: canvas page "Our Cocon · Recipes & Groceries": `OC-Recipes`, `OC-Recipe` (+ `OC-RecipeSteps`), `OC-RecipeWide` (430 px, in progress), `OC-Cook`, `OC-CookDone`, `OC-EditBasics`, `OC-EditIngredients`, `OC-AddGroceries`, `OC-Groceries`. `OC-RecipeSettings` is retired.
 **Not in scope**: cooking notes and the morning-after question (deferred; `cook_sessions` is the place to hang them later). 

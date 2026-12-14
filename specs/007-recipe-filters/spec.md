@@ -1,6 +1,6 @@
 # Feature Specification: Recipe filters
 
-**Feature Branch**: `007-recipe-filters` · **Status**: Ready · **Depends on**: 006
+**Feature Branch**: `007-recipe-filters` · **Status**: Built · **Depends on**: 006
 **Input**: Narrow recipes by season, time, cuisine and author.
 **Design**: canvas `OC-Filters`; components BottomSheet, MonthPicker, Pill, Pill (person), Button (ink "Show N recipes").
 

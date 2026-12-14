@@ -1,6 +1,6 @@
 # Feature Specification: 087 — AI assistant step (create and join)
 
-**Status**: Draft · **Depends on**: 025 (AI assistants), 084
+**Status**: Built · **Depends on**: 025 (AI assistants), 084
 **Input**: Offer to connect the person's own AI assistant during onboarding, pitched as "your assistant knows you best", with events, reminders and recipes as the main uses.
 **Design**: `OC-Onboarding-Assistant.dc.html` (create), `OC-Onboarding-JoinAssistant.dc.html` (join); `design/ui/OC-Onboarding.md` § Assistant.
 

@@ -1,6 +1,6 @@
 # Feature Specification: Timers from cooking mode
 
-**Feature Branch**: `062-cook-timers` · **Status**: Ready · **Depends on**: 011, 012
+**Feature Branch**: `062-cook-timers` · **Status**: Built · **Depends on**: 011, 012
 **Input**: Gabriel: "Add the access to quick timers from the cooking mode (brings the timer drawer), put it in a round button next to the settings button on the top right corner (on the left of the settings button)." Gabriel chose the sheet's content: running timers and the quick timers.
 **Design**: `design/ui/OC-Cook.md` (header, item 6); screen `OC-Cook` (the button).
 

@@ -1,6 +1,6 @@
 # Feature Specification: Design system package and app shell
 
-**Feature Branch**: `002-design-system-shell` · **Status**: Ready · **Depends on**: 001
+**Feature Branch**: `002-design-system-shell` · **Status**: Built · **Depends on**: 001
 **Input**: Port the Our Cocon Design System (`design/system/`) to `packages/ui` and build the navigation shell with the floating tab bar.
 **Design**: Design System (all components, Patterns.md); canvas `TabBar`.
 

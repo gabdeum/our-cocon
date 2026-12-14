@@ -1,6 +1,6 @@
 # Feature Specification: Recipe form — steps
 
-**Feature Branch**: `016-recipe-form-steps` · **Status**: Ready · **Depends on**: 009, 015
+**Feature Branch**: `016-recipe-form-steps` · **Status**: Built · **Depends on**: 009, 015
 **Input**: Write steps with live ingredient tokens and optional timer, temperature check, tip and photo.
 **Design**: canvas `OC-EditSteps`; components Card (`--selected`), TextField, Pill-like toggle buttons, Callout (`--temp`), Button (dashed).
 

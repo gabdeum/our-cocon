@@ -1,6 +1,6 @@
 # Feature Specification: Timer-done alerts when the app is closed
 
-**Feature Branch**: `047-timer-done-alerts` · **Status**: Ready · **Depends on**: 010, 011, 046
+**Feature Branch**: `047-timer-done-alerts` · **Status**: Built · **Depends on**: 010, 011, 046
 **Input**: When a timer ends while the phone is locked or the app is in the background, the iPhone chimes and shows "Blind bake is done", with "+1 min" and "Stop". Does 032-later L18.
 **Design**: `design/ui/OC-Notifications.md` › Timer done; screen `OC-NotifLockDone`.
 

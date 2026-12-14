@@ -1,6 +1,6 @@
 # 096 — Home v2
 
-**Status**: Ready · **Depends on**: 026 (AI activity + undo), 028 (Home, incl. its calendar card: `design/ui/CalCard.md`; birthdays: FR-004), 033–035 + 043 (members, calendar engine, events, privacy; birthdays: 035 FR-006), 040 (agenda), 041 (event Type: Travel, Birthday), 051 (cooking sessions, `cook_sessions`), 056–057 (Reminders data and screens: `reminders_home`, drawer), 012 (cooking mode), 010–011 + 062 (timers), 020 (grocery list), 068 (Home on larger screens), 076–077 (languages)
+**Status**: Built · **Depends on**: 026 (AI activity + undo), 028 (Home, incl. its calendar card: `design/ui/CalCard.md`; birthdays: FR-004), 033–035 + 043 (members, calendar engine, events, privacy; birthdays: 035 FR-006), 040 (agenda), 041 (event Type: Travel, Birthday), 051 (cooking sessions, `cook_sessions`), 056–057 (Reminders data and screens: `reminders_home`, drawer), 012 (cooking mode), 010–011 + 062 (timers), 020 (grocery list), 068 (Home on larger screens), 076–077 (languages)
 
 Screens: `design/screens/OC-HomeV2.dc.html` (+ `OC-HomeV2Busy`, `OC-HomeV2Empty`), the cards on their own (`OC-HomePlansCard`, `OC-HomeTodosCard`, `OC-HomeRecipeCard`, `OC-HomeRecipeStates`). UI spec: `design/ui/OC-HomeV2.md` (binding sizes, colours, copy). Header and tab bar in the sources are placeholders: keep the app's.
 

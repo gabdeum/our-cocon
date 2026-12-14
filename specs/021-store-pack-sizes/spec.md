@@ -1,6 +1,6 @@
 # Feature Specification: Store profiles — what you need vs. what to buy
 
-**Feature Branch**: `021-store-pack-sizes` · **Status**: Ready · **Depends on**: 005, 020, 031
+**Feature Branch**: `021-store-pack-sizes` · **Status**: Built · **Depends on**: 005, 020, 031
 **Input**: Show both the amount recipes need and the packs to buy, based on where the family shops.
 **Design**: canvas `OC-Groceries` (amounts beside each name, the Grocery settings sheet); components ListRow (title detail, Edit action), IconButton (`--soft-square`), SegmentedControl (light), Switch (boxed SettingRow). The canvas screens predate Gabriel's 2026-10-22 changes: `design/ui/OC-Groceries.md` is the reference.
 

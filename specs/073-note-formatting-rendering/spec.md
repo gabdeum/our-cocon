@@ -1,6 +1,6 @@
 # 073 — Basic formatting in event and reminder notes
 
-**Status:** Ready to build
+**Status:** Built
 **Depends on:** 042 (event page; its notes come from 053 FR-007), 053, 056 (reminders data), 057 (reminders screens, drawer)
 
 ## Summary

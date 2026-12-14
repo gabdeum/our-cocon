@@ -1,6 +1,6 @@
 # 080 — Founders' circle
 
-**Status:** Ready to build
+**Status:** Built
 **Depends on:** 079; 003 (families and members); 029 (Settings › Family); 065 (sheets on larger screens)
 
 Up to 100 households join the Founders' circle. They get regular in-app check-ins (081–083) and earn extra free time for answering. Once 100 households have joined, the invite disappears and new households only get the standard free month.

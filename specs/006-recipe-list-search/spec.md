@@ -1,6 +1,6 @@
 # Feature Specification: Recipe list and search
 
-**Feature Branch**: `006-recipe-list-search` · **Status**: Ready · **Depends on**: 002, 004
+**Feature Branch**: `006-recipe-list-search` · **Status**: Built · **Depends on**: 002, 004
 **Input**: Browse and search all family recipes.
 **Design**: canvas `OC-Recipes`; components ScreenHeader, TextField (search), Pill, RecipeItem, Button (olive sm "New").
 

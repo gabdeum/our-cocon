@@ -1,6 +1,6 @@
 # Feature Specification: Cooking mode on larger screens
 
-**Feature Branch**: `066-cooking-mode-large-screens` · **Status**: Ready · **Depends on**: 063, 065, 012, 010, 011, 062
+**Feature Branch**: `066-cooking-mode-large-screens` · **Status**: Built · **Depends on**: 063, 065, 012, 010, 011, 062
 
 Screen: `design/screens/OC-CookResponsive.dc.html` (one component; pass `w`/`h` to preview 390, 590, 744, 820, 1180). UI spec: `design/ui/OC-LargeScreens.md` § Cooking.
 

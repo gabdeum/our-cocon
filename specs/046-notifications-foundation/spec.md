@@ -1,6 +1,6 @@
 # Feature Specification: Notifications foundation, permission and settings
 
-**Feature Branch**: `046-notifications-foundation` · **Status**: Ready · **Depends on**: 003, 029
+**Feature Branch**: `046-notifications-foundation` · **Status**: Built · **Depends on**: 003, 029
 **Input**: Everything the three notification features share: asking for permission at the right moment, a Notifications page in the Menu, registering each phone for push, sending pushes from the server, and opening the right screen when a notification is tapped. iPhone first; the data and sender are platform-neutral so Android can follow (032-later L72).
 **Design**: `design/ui/OC-SettingsNotif.md`, `design/ui/OC-Notifications.md`; screens `OC-NotifAsk`, `OC-SettingsNotif`, `OC-SettingsNotifOff`, `OC-Menu` (new row); components BottomSheet, Button, SettingRow (switch), SegmentedControl, ListRow, StatusBanner.
 

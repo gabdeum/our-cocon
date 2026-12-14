@@ -1,6 +1,6 @@
 # Feature Specification: Responsive foundation: layout tiers, spacing, iPad support
 
-**Feature Branch**: `063-responsive-foundation` · **Status**: Ready · **Depends on**: 002, 036
+**Feature Branch**: `063-responsive-foundation` · **Status**: Built · **Depends on**: 002, 036
 
 Larger screens are an extension of the phone app: same screens, same data, same components, more of them visible at once. **No new data, tables, API calls, MCP tools or business logic in any of specs 063–070.** This spec adds the shared plumbing specs 064–070 use.
 

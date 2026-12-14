@@ -1,6 +1,6 @@
 # Feature Specification: Ingredient catalog
 
-**Feature Branch**: `031-ingredient-catalog` · **Status**: Ready · **Depends on**: 004 · **Build before**: 005, 015, 020, 021
+**Feature Branch**: `031-ingredient-catalog` · **Status**: Built · **Depends on**: 004 · **Build before**: 005, 015, 020, 021
 **Input**: One shared catalog of ingredient facts (aisle, density, piece sizes, store packs) that recipes, conversions and groceries all use, plus family corrections.
 
 ## How the pieces fit

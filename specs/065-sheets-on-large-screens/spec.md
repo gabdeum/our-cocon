@@ -1,6 +1,6 @@
 # Feature Specification: Bottom sheets on larger screens: popover or centred card
 
-**Feature Branch**: `065-sheets-on-large-screens` · **Status**: Ready · **Depends on**: 063, 002
+**Feature Branch**: `065-sheets-on-large-screens` · **Status**: Built · **Depends on**: 063, 002
 
 Screens: `design/screens/OC-SheetPopover.dc.html` (cooking settings as a popover) and `OC-SheetCard.dc.html` (Share as a centred card). UI spec: `design/ui/OC-LargeScreens.md` § Sheets.
 

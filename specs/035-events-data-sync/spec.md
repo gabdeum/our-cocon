@@ -1,6 +1,6 @@
 # Feature Specification: Events: data model, security and sync
 
-**Feature Branch**: `035-events-data-sync` · **Status**: Ready · **Depends on**: 004, 033, 034
+**Feature Branch**: `035-events-data-sync` · **Status**: Built · **Depends on**: 004, 033, 034
 **Input**: Store family events with members, recurrence, logistics, checklist and visibility; enforce privacy in the database; sync in real time.
 **Design**: no screen of its own.
 

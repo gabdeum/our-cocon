@@ -1,6 +1,6 @@
 # Feature Specification: Recipe form — details
 
-**Feature Branch**: `014-recipe-form-details` · **Status**: Ready · **Depends on**: 004
+**Feature Branch**: `014-recipe-form-details` · **Status**: Built · **Depends on**: 004
 **Input**: Create and edit a recipe's descriptive fields, in a four-part form shell.
 **Design**: canvas `OC-EditBasics`; Patterns.md "Form"; components ScreenHeader (form bar), Progress (form sections), Callout (`--ai`), TextField, MonthPicker, Switch (on ink), Button.
 

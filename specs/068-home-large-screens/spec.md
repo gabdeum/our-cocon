@@ -1,6 +1,6 @@
 # Feature Specification: Home on larger screens
 
-**Feature Branch**: `068-home-large-screens` · **Status**: Ready · **Depends on**: 063, 064, 028, 057
+**Feature Branch**: `068-home-large-screens` · **Status**: Built · **Depends on**: 063, 064, 028, 057
 
 Screen: `design/screens/OC-HomeResponsive.dc.html` (pass `w`/`h`: 390, 820, 1180). UI spec: `design/ui/OC-LargeScreens.md` § Home.
 

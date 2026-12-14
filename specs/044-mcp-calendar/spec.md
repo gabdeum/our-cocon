@@ -1,6 +1,6 @@
 # Feature Specification: MCP server — calendar tools and permission
 
-**Feature Branch**: `044-mcp-calendar` · **Status**: Ready · **Depends on**: 023, 024, 025, 035
+**Feature Branch**: `044-mcp-calendar` · **Status**: Built · **Depends on**: 023, 024, 025, 035
 **Input**: Let any connected AI assistant read and change the family calendar, with the same rules as the app.
 **Design**: canvas `OC-Connect` (new permission row and example); no new screen. Add to the OC-Connect.md that spec 025 shipped; don't replace it.
 

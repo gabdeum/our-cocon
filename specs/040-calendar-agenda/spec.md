@@ -1,6 +1,6 @@
 # Feature Specification: Calendar — agenda view
 
-**Feature Branch**: `040-calendar-agenda` · **Status**: Ready · **Depends on**: 035, 036
+**Feature Branch**: `040-calendar-agenda` · **Status**: Built · **Depends on**: 035, 036
 **Input**: A scrolling list of what's coming, grouped by day — the easiest view for older family members.
 **Design**: canvas `OC-CalAgenda`; components CalendarHeader, ListRow (event), Tag.
 

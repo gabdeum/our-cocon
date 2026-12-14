@@ -1,6 +1,6 @@
 # Feature Specification: Accounts and family
 
-**Feature Branch**: `003-accounts-family` · **Status**: Ready · **Depends on**: 001, 002
+**Feature Branch**: `003-accounts-family` · **Status**: Built · **Depends on**: 001, 002
 **Input**: People sign in, create a family ("cocon"), and invite members who then share everything.
 **Design**: canvas `OC-Settings` (Family section); components ListRow, Avatar, Button (dashed "Invite someone").
 

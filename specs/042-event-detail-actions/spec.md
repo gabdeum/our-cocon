@@ -1,6 +1,6 @@
 # Feature Specification: Event detail, checklist, duplicate, share and delete
 
-**Feature Branch**: `042-event-detail-actions` · **Status**: Ready · **Depends on**: 019, 035, 041
+**Feature Branch**: `042-event-detail-actions` · **Status**: Built · **Depends on**: 019, 035, 041
 **Input**: See everything about an event, tick its checklist, copy it to another day, share it, or delete it safely.
 **Design**: canvas `OC-CalEvent`, `OC-CalEventDelete`; components Tag, ListRow (icon rows), ChecklistRow (removed by spec 075), Button, Dialog, BottomSheet.
 

@@ -1,6 +1,6 @@
 # Feature Specification: Timer pill and Timers screen
 
-**Feature Branch**: `011-timer-pill-and-screen` · **Status**: Ready · **Depends on**: 010
+**Feature Branch**: `011-timer-pill-and-screen` · **Status**: Built · **Depends on**: 010
 **Input**: An always-visible pill for running timers, opening a screen that lists and controls all of them.
 **Design**: canvas `TabBar` (pill), `OC-Timers`; components TimerPill, TimerCard (Timers screen variant), TimePresets, ScreenHeader (back link).
 

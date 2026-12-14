@@ -1,6 +1,6 @@
 # Feature Specification: Recipe form — ingredients
 
-**Feature Branch**: `015-recipe-form-ingredients` · **Status**: Ready · **Depends on**: 005, 014, 031
+**Feature Branch**: `015-recipe-form-ingredients` · **Status**: Built · **Depends on**: 005, 014, 031
 **Catalog**: the name field suggests catalog entries; picking one fills the aisle, the piece sizes (small/medium/large) and the default weight (spec 031).
 **Input**: Add, edit, reorder and paste ingredients, with weights for counted items.
 **Design**: canvas `OC-EditIngredients`; components Card (`--attention`), TextField (`--sm`, warning), IconButton, Button (dashed, soft).

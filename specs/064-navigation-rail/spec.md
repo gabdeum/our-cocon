@@ -1,6 +1,6 @@
 # Feature Specification: Navigation on larger screens: tab bar, then side rail
 
-**Feature Branch**: `064-navigation-rail` · **Status**: Ready · **Depends on**: 063, 036, 011
+**Feature Branch**: `064-navigation-rail` · **Status**: Built · **Depends on**: 063, 036, 011
 
 Screen: `design/screens/OC-NavResponsive.dc.html` (`mode="bar"` and `mode="rail"`). UI spec: `design/ui/OC-LargeScreens.md` § Navigation.
 

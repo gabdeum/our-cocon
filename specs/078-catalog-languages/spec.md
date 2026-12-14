@@ -1,6 +1,6 @@
 # 078 — The ingredient catalog in French and Spanish
 
-**Status:** Ready to build
+**Status:** Built
 **Depends on:** 031 (catalog), 076 (languages)
 **Updates:** 031 FR-008 (names in English only), 015 FR-003 (paste parser English only), README decisions 15 and 30
 

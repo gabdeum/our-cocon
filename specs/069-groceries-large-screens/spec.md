@@ -1,6 +1,6 @@
 # Feature Specification: Groceries on larger screens
 
-**Feature Branch**: `069-groceries-large-screens` · **Status**: Ready · **Depends on**: 063, 064, 065, 020, 021, 052
+**Feature Branch**: `069-groceries-large-screens` · **Status**: Built · **Depends on**: 063, 064, 065, 020, 021, 052
 
 Screen: `design/screens/OC-GroceriesResponsive.dc.html` (pass `w`/`h`: 390, 820, 1180). UI spec: `design/ui/OC-LargeScreens.md` § Groceries.
 

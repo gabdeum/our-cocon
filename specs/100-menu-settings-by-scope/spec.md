@@ -1,6 +1,6 @@
 # 100 — Menu and settings grouped by who they affect
 
-**Status**: Ready to build · **Depends on**: 029 (Menu and settings pages), 025 (AI assistants), 027 (cooking defaults), 033 (members, my color), 036 (Menu tab), 046 + 059 (notifications, quiet hours), 050 (top bar), 051 (units per person), 063 (tiers), 071 (time zones), 076 (languages), 080 (Founders' circle), 099 (Connected calendars)
+**Status**: Built · **Depends on**: 029 (Menu and settings pages), 025 (AI assistants), 027 (cooking defaults), 033 (members, my color), 036 (Menu tab), 046 + 059 (notifications, quiet hours), 050 (top bar), 051 (units per person), 063 (tiers), 071 (time zones), 076 (languages), 080 (Founders' circle), 099 (Connected calendars)
 
 The Menu and its settings are regrouped by who a change affects ("Just for you" / "Whole family") instead of one page per app. Mostly front-end on existing data; one small column for quiet hours. Layout, copy and states: `design/ui/OC-MenuSettings.md` (binding) and the sources it lists. iPhone and medium widths; the split view at 960+ is spec 101, the Plan page 102, Help & feedback 103 (their Menu rows land here and point to today's routes until those ship).
 

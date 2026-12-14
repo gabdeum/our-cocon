@@ -1,6 +1,6 @@
 # Feature Specification: Links open the iPhone app (any page, the web app without it)
 
-**Feature Branch**: `054-deep-links` · **Status**: Ready · **Depends on**: 003, 019, 042, 045
+**Feature Branch**: `054-deep-links` · **Status**: Built · **Depends on**: 003, 019, 042, 045
 **Input**: Gabriel (2026-11-12): a link to any part of the app (a recipe, an event, Settings, all recipes…) opens the iPhone app when it's installed and the web app otherwise. Also does 032-later L46 (share and invite links open in the app).
 **Design**: no new screen. `OC-Welcome` (Join on the iPhone) changes one note.
 **Not in scope**: a "Copy link" action on screens (decided 2026-11-12: links come from the address bar, assistants and notifications for now); Android App Links; the Smart App Banner (needs the App Store id, L143).

@@ -1,6 +1,6 @@
 # 058 — Reminders in the calendar
 
-**Status**: Ready · **Depends on**: 056, 057, 039 (day view), 040 (agenda)
+**Status**: Built · **Depends on**: 056, 057, 039 (day view), 040 (agenda)
 
 Screen: `design/screens/OC-CalAgendaReminders.dc.html`. Only the reminder rows and the "Reminders" toggle are new; header, events and tab bar stay as they are.
 

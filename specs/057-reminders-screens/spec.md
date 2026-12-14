@@ -1,6 +1,6 @@
 # 057 — Reminders screens: Home card, Reminders list, drawer, create/edit
 
-**Status**: Ready · **Depends on**: 056, 028 (Home), 036 (tab bar v2)
+**Status**: Built · **Depends on**: 056, 028 (Home), 036 (tab bar v2)
 
 Screens: `design/screens/OC-HomeReminders.dc.html` (card only), `OC-Reminders.dc.html`, `OC-ReminderDrawer.dc.html`, `OC-ReminderEdit.dc.html`. UI spec: `design/ui/OC-Reminders.md` (binding for structure and copy).
 

@@ -1,6 +1,6 @@
 # 077 — Translations and catalog editor (`pnpm translations`)
 
-**Status:** Ready to build
+**Status:** Built
 **Depends on:** 076 (languages), 078 (catalog languages)
 
 ## Summary

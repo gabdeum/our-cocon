@@ -1,6 +1,6 @@
 # Feature Specification: Calendar — week view
 
-**Feature Branch**: `038-calendar-week` · **Status**: Ready · **Depends on**: 035, 036
+**Feature Branch**: `038-calendar-week` · **Status**: Built · **Depends on**: 035, 036
 **Input**: An hour grid for one week with overlapping events side by side, swiped left/right to change week.
 **Design**: canvas `OC-CalWeek`; components CalendarHeader, HourGrid, EventBlock, EventBar.
 

@@ -1,6 +1,6 @@
 # Feature Specification: Menu tab (apps and settings) and the settings pages
 
-**Feature Branch**: `029-settings-screen` · **Status**: Ready · **Depends on**: 018, 021, 025, 027, 033, 034, 036
+**Feature Branch**: `029-settings-screen` · **Status**: Built · **Depends on**: 018, 021, 025, 027, 033, 034, 036
 **Input**: The Menu tab replaces the Settings screen. It has two sections: **Apps**, a directory of every part of the app (Calendar, Recipes, Groceries, Timers; later, other parts that have no tab), and **Settings**, with one page each for the family, AI assistants, and each app (Calendar, Recipes, Groceries).
 **Design**: `design/ui/OC-Menu.md`, `OC-SettingsFamily.md`, `OC-SettingsRecipes.md`, `OC-SettingsGroceries.md`, `OC-CalSettings.md`, `OC-Connect.md`; screens `OC-Menu`, `OC-SettingsFamily`, `OC-SettingsRecipes`, `OC-SettingsGroceries`, `OC-CalSettings`; components ScreenHeader, ListRow (with icon tile), AppTile (new), SettingRow (switch), SegmentedControl, Avatar, Button (dashed), ColorSwatch, BottomSheet, Dialog, TabBar.
 

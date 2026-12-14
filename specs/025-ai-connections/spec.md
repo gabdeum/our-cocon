@@ -1,6 +1,6 @@
 # Feature Specification: AI connections screen
 
-**Feature Branch**: `025-ai-connections` · **Status**: Ready · **Depends on**: 023
+**Feature Branch**: `025-ai-connections` · **Status**: Built · **Depends on**: 023
 **Input**: Each member connects and manages their own AI assistants, in plain language.
 **Design**: canvas `OC-Connect`; components ScreenHeader (back link), ListRow, Button (olive sm), Callout (`--info`).
 

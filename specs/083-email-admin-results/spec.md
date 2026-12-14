@@ -1,6 +1,6 @@
 # 083 — Check-in email, admin override and results
 
-**Status:** Built (PR pending)
+**Status:** Built
 **Depends on:** 082; 029 (Menu › Settings, for the Admin row). Email: no spec yet; Resend is used today only for sign-in emails over SMTP (constitution, `supabase/config.toml`) and server alerts, so this spec sends the app's first own email
 
 Emails every founder member when a check-in opens, gives you (the app owner) an override for your own family to test, and adds SQL views to read the results.

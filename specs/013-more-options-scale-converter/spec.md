@@ -1,6 +1,6 @@
 # Feature Specification: More options — kitchen scale, scale by ingredient, unit converter
 
-**Feature Branch**: `013-more-options-scale-converter` · **Status**: Ready · **Depends on**: 005, 008
+**Feature Branch**: `013-more-options-scale-converter` · **Status**: Built · **Depends on**: 005, 008
 **Input**: The "…" panel under Servings and its two sheets.
 **Design**: canvas `OC-Recipe` (panel), `OC-ScaleIng`, `OC-Units`; components IconButton (`--square`), Switch, ListRow, BottomSheet, SegmentedControl, TextField, Callout.
 

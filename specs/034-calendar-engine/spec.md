@@ -1,6 +1,6 @@
 # Feature Specification: Calendar engine package
 
-**Feature Branch**: `034-calendar-engine` · **Status**: Ready · **Depends on**: 001, 033
+**Feature Branch**: `034-calendar-engine` · **Status**: Built · **Depends on**: 001, 033
 **Input**: Pure TypeScript rules shared by the app and the MCP server: time slots, recurrence, overlaps, conflicts, labels and visibility.
 **Design**: no screen; every calendar screen depends on it.
 

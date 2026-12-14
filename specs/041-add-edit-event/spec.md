@@ -1,6 +1,6 @@
 # Feature Specification: Add and edit an event
 
-**Feature Branch**: `041-add-edit-event` · **Status**: Ready · **Depends on**: 033, 034, 035
+**Feature Branch**: `041-add-edit-event` · **Status**: Built · **Depends on**: 033, 034, 035
 **Input**: One bottom sheet to add an event in about three taps, with more options folded away.
 **Design**: canvas `OC-CalAdd` (quick, conflict), `OC-CalAddMore` (more options, surprise); components BottomSheet, TextField, SlotChip, DayChip, MemberChip, Callout (warn), Pill, SegmentedControl, ChecklistRow, Toast.
 

@@ -1,6 +1,6 @@
 # Feature Specification: 085 — Settings pre-filled from the device
 
-**Status**: Draft · **Depends on**: 003, 021 (`store_profile`), 027 (family units), 029 (Settings; `member_calendar_settings.week_start` and `time_format`), 071 (travel time zones), 076 (languages: `members.language`), 084
+**Status**: Built · **Depends on**: 003, 021 (`store_profile`), 027 (family units), 029 (Settings; `member_calendar_settings.week_start` and `time_format`), 071 (travel time zones), 076 (languages: `members.language`), 084
 **Input**: Never ask what the phone already knows. Detect language, time format, units, week start and time zone, show them on one screen marked "From your phone", and let people change any of them in one tap.
 **Design**: `OC-Onboarding-Settings.dc.html` (create), `OC-Onboarding-JoinSettings.dc.html` (join); `design/ui/OC-Onboarding.md` § Settings.
 

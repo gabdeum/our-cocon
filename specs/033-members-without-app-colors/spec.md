@@ -1,6 +1,6 @@
 # Feature Specification: Family members without the app, and member colors
 
-**Feature Branch**: `033-members-without-app-colors` · **Status**: Ready · **Depends on**: 003
+**Feature Branch**: `033-members-without-app-colors` · **Status**: Built · **Depends on**: 003
 **Input**: Add family members who don't use the app (a newborn, a grandparent), and give every member one calendar color used everywhere.
 **Design**: canvas `OC-SettingsFamily` (Members), `OC-SettingsFamily` (My color, moved from `OC-CalSettings` on 2026-10-27), `OC-Home` (avatar stack); components ListRow, Avatar, Button (dashed).
 
