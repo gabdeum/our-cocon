@@ -147,4 +147,47 @@ describe('SessionProvider cache', () => {
     await flush();
     expect(queryClient.getQueryData(['grocery_items'])).toEqual([{ id: 'mine' }]);
   });
+
+  describe('offline with an expired token (Supabase can’t refresh it)', () => {
+    function offlineStart(stored: typeof session | null) {
+      onlineManager.setOnline(false);
+      const client = fakeClient(() => Promise.reject(new TypeError('Failed to fetch')));
+      // The refresh retries for about half a minute, then answers "no session".
+      let answer: (v: { data: { session: null } }) => void = () => undefined;
+      client.auth.getSession.mockReturnValue(new Promise((resolve) => (answer = resolve)) as never);
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      queryClient.setQueryData(familyKey(gabriel.user_id), cached);
+      queryClient.setQueryData(['cache-owner'], gabriel.user_id);
+      queryClient.setQueryData(['grocery_items'], [{ id: 'mine' }]);
+      render(
+        <QueryClientProvider client={queryClient}>
+          <SessionProvider client={client as never} tracker={fakeTracker()} storedSession={async () => stored as never}>
+            <Status />
+          </SessionProvider>
+        </QueryClientProvider>,
+      );
+      return { queryClient, answer: () => answer({ data: { session: null } }) };
+    }
+
+    it('opens on the cached family at once, from the session saved on the device', async () => {
+      offlineStart(session);
+      await waitFor(() => expect(screen.getByRole('status').textContent).toBe('ready:The Demanges'));
+    });
+
+    it('stays signed in, with its data, when the refresh gives up', async () => {
+      const { queryClient, answer } = offlineStart(session);
+      await waitFor(() => expect(screen.getByRole('status').textContent).toBe('ready:The Demanges'));
+      answer();
+      await flush();
+      expect(screen.getByRole('status').textContent).toBe('ready:The Demanges');
+      expect(queryClient.getQueryData(['grocery_items'])).toEqual([{ id: 'mine' }]);
+    });
+
+    it('signed out (nothing saved on the device): signed out, cache emptied', async () => {
+      const { queryClient, answer } = offlineStart(null);
+      answer();
+      await waitFor(() => expect(screen.getByRole('status').textContent).toBe('signedOut'));
+      expect(queryClient.getQueryData(['grocery_items'])).toBeUndefined();
+    });
+  });
 });

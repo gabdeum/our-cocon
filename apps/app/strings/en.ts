@@ -1975,6 +1975,8 @@ export const strings = {
   },
   sync: {
     offline: "You're offline. You can read, but changes need a connection.",
+    offlineGroceries: "You're offline. Ticks are saved when you're back online.",
+    loading: 'Loading',
     recipeChanged: (name: string) => `${name} just changed this recipe`,
     reload: 'Reload',
   },

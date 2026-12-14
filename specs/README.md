@@ -209,7 +209,7 @@ Also settled: no pantry (every ingredient starts ticked in "Add to groceries"; u
 | C11 | Week / Day | Week = hour grid with side-by-side overlaps; Day = time-of-day bands; both swipe left/right. |
 | C12 | Navigation | Tabs: Home · Calendar · Recipes · Groceries · Menu (Menu = Apps directory + Settings pages, spec 029); the selected tab is a fixed 132 px. |
 | C13 | Deletes | Recently deleted for 30 days, plus a 5 s Undo toast. |
-| C14 | Offline | Read-only, like the rest of the app (decision 11). |
+| C14 | Offline | Read-only, like the rest of the app (decision 11), except ticking: a tick is saved once the connection is back (2026-12-14, spec 020 changelog). |
 | C15 | MCP | New permission "Add & change events", per member, default Allowed. |
 | C16 | Home and Menu | Built last (028, 029) so they cover recipes, groceries and calendar in one pass. |
 

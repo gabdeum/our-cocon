@@ -86,6 +86,7 @@ import {
   HOME_CAROUSEL_CARD,
   StatusBanner,
   WaitingOverlay,
+  LoadingScreen,
   StepCard,
   StepEditCard,
   StepFootnote,
@@ -822,6 +823,12 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           }}
         />
         <WaitingOverlay visible={waiting} title="Setting up your subscription…" body="This can take a few seconds. Keep the app open." />
+      </Section>
+
+      <Section group="Display" title="LoadingScreen">
+        <View className="relative aspect-square overflow-hidden rounded-xl">
+          <LoadingScreen label="Loading" />
+        </View>
       </Section>
 
       <Section group="Inputs" title="Switch">

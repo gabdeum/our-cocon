@@ -34,7 +34,7 @@ Produce · Bakery · Dairy & eggs · Meat & fish · Dry goods · Spices & baking
 | Removed | StatusBanner "Removed {name}." with "Undo" |
 | Recipe's items removed | StatusBanner "Removed {n} items for {recipe}." ("1 item") with "Undo" |
 | Loading failed | Callout warn "Couldn't load the list. Check your connection and try again." · soft button "Try again" |
-| Offline | the offline StatusBanner; adding, ticking, the "…" button, the row menu, "Clear done" and "Clear all" are off; the Grocery settings sheet opens but its choices are off; the recipe card still opens the recipe, and its menu opens, but "Save" and "Remove its items" are off |
+| Offline | the offline StatusBanner, worded for the list: "You're offline. Ticks are saved when you're back online."; ticking still works (see Ticking on a bad connection); adding, the "…" button, the row menu, "Clear done" and "Clear all" are off; the Grocery settings sheet opens but its choices are off; the recipe card still opens the recipe, and its menu opens, but "Save" and "Remove its items" are off |
 
 ## Interactions
 Tick: optimistic and realtime. A row's vertical "…" (or long-press, swipe, right-click) → the row menu. Add merges with an existing item, with StatusBanner "Already on the list. Updated to {total}." The amount can come first or last: "2 lemons", "Lemon 12", "Gruyere 120g", "heavy cream 240 ml" (a number inside a name, "Size 4 nappies", stays part of it).
@@ -67,3 +67,7 @@ A standard BottomSheet, laid out like Edit item (close label "Close"):
 - 2026-11-12 (051 FR-009): the row source line shows the recipes' detail ("In recipe: {detail}", "In recipes: …"), "Added by {member}", never "via". The recipe card is unchanged.
 - 2026-11-12 (052 FR-004–FR-008): rows with no pack known show the amount in store units; the recipe card's body opens the recipe and its "…" opens the menu; "Clear done" and "Clear all" (red outline) at the same size; the recipe card menu redrawn (`OC-GroceryRecipeMenu`) with Cancel and Save from the start, without "Open recipe". `OC-GroceriesEU` added.
 - 2026-11-25: a recipe being added from Add to groceries shows at the top: its card (no "…") with "Adding {n} items…" and up to 3 skeleton rows (`ListRowSkeleton`), until its items are in. The empty state waits for it.
+
+## Ticking on a bad connection
+
+A tick shows at once and stays, as if you were the only one shopping: it is saved in the background, again and again while the connection is bad or missing, and kept on the phone until it is (closing the app doesn't lose it; a tick never saved within a day is dropped). Nothing loaded meanwhile (a refetch, a live change) unticks it. It gives way only to someone else's change to that item made after the tap, or when the save is refused (the item was removed, the family is read-only): then the row shows the list as it is, with "Couldn't update. Try again." for a refusal. Code: `apps/app/lib/grocery-ticks.ts`.
