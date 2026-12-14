@@ -7,6 +7,7 @@ import { createCheckinPushJob } from './checkin-pushes.js';
 import { createCheckinJob } from './checkins.js';
 import { loadConfig } from './config.js';
 import { createMailer } from './mail.js';
+import { createOutbox } from './outbox.js';
 import { createReminderJob } from './reminders.js';
 import { createTodoJob } from './todo.js';
 import { createTrialReminderJob } from './trial-reminders.js';
@@ -16,8 +17,10 @@ const config = loadConfig();
 const db = createClient<Database>(config.supabaseUrl, config.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const notifier = createNotifier(db, { fetch, ...(config.expoAccessToken ? { accessToken: config.expoAccessToken } : {}) });
 const analytics = createNotifierAnalytics(config);
-const reminders = createReminderJob(db, notifier, analytics.forFamily);
-const todo = createTodoJob(db, notifier, analytics.forFamily);
+// Spec 104: event reminders and reminders to do go out together at the end of each tick.
+const outbox = createOutbox(db, notifier, analytics.forFamily);
+const reminders = createReminderJob(db, outbox.notifier, analytics.forFamily);
+const todo = createTodoJob(db, outbox.notifier, analytics.forFamily);
 const checkins = createCheckinJob(db, analytics.forFamily);
 const checkinPushes = createCheckinPushJob(db, notifier);
 // Spec 083: no Resend key on a server means no check-in emails (the reminder and push still go).
@@ -30,6 +33,7 @@ const trialReminders = createTrialReminderJob({ db, mailer, analytics: analytics
 const jobs: Job[] = [
   { name: 'reminders', run: reminders.run },
   { name: 'todo', run: todo.run },
+  { name: 'outbox', run: outbox.flush },
   { name: 'checkins', run: checkins.run },
   { name: 'checkin-pushes', run: checkinPushes.run },
   { name: 'checkin-emails', run: checkinEmails.run },

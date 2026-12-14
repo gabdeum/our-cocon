@@ -34,6 +34,8 @@ export function useReminderContext() {
   const tz = useTimeZone(settings.data);
   // Repeats are worked out on the family's clock, whoever is travelling (see familyTimeZone).
   const scheduleTz = familyTimeZone(settings.data);
+  // Not before the family's zone is known: a catch-up on the phone's zone would move repeats wrongly.
+  const scheduleReady = settings.data !== undefined || settings.isError;
   const { prefs } = useCalendarDisplay();
   // Spec 059 (L149): each person's quiet hours and clock, for the sheet's "Notifies {name} at …".
   const quiet = useQuery({ queryKey: ['member_calendar_settings', 'family', familyId ?? ''], queryFn: () => loadFamilyQuietHours(client), enabled: familyId !== null });
@@ -48,6 +50,7 @@ export function useReminderContext() {
     members: state.status === 'ready' ? state.members : [],
     tz,
     scheduleTz,
+    scheduleReady,
     today: todayIn(tz),
     use24h: prefs.use24h,
     weekStartsOn: prefs.weekStartsOn,

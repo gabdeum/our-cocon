@@ -6,7 +6,7 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 
 ## Product
 - Our Cocon is a family household app for non-technical families of every age. It's used daily by Gabriel, Eva and their son James.
-- **Built:** recipes and cooking mode (timers, Live Activities), groceries (US and EU store profiles), the shared calendar ("Plans": private and surprise plans, travel and time zones, repeating plans), To-dos (reminders: snooze, rollover, quiet hours), Home v2 and the activity feed, Markdown notes, notifications, layouts for larger screens (iPad and laptop), languages (EN/FR/ES), outbound calendar feeds (.ics), the AI assistant connection through MCP, the App Store release with a subscription and free period, and Menu and settings grouped by who they affect, with the Plan page and Help & feedback (specs 100–103).
+- **Built:** recipes and cooking mode (timers, Live Activities), groceries (US and EU store profiles), the shared calendar ("Plans": private and surprise plans, travel and time zones, repeating plans), To-dos (reminders: snooze, rollover, quiet hours), Home v2 and the activity feed, Markdown notes, notifications, layouts for larger screens (iPad and laptop), languages (EN/FR/ES), outbound calendar feeds (.ics), the AI assistant connection through MCP, the App Store release with a subscription and free period, and Menu and settings grouped by who they affect, with the Plan page and Help & feedback (specs 100–103). Spec 104: 4+ reminders due at once on one phone arrive as one summary notification.
 - **In progress (as of 14 Dec):** nothing.
 - **Designed but not in the repo yet:** Lists (classic Markdown lists, gift lists, movie and series watchlists, photo trips on a map). This lives only on the "Our Cocon — Lists" canvas. Also designed outside the repo: inbound calendar sync (V2/V3), the iPad and laptop onboarding screens (`OC-Onboarding-Wide-*`, which no spec references), and feedback surveys.
 - **Naming in the app:** Events are "Plans", Reminders are "To-dos", Home is "Today".
@@ -67,4 +67,5 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 - **Calendar:** who can edit shared calendars, whether kids can connect a calendar, and inbound sync (V2 needs Google and Microsoft app review, plus a privacy policy).
 - **Lists:** fully designed, waiting to be specced from the current code.
 - **Onboarding:** iPad and laptop screens are designed but no spec references them.
+- **Travel time zones (071):** repeating to-dos are worked out on the family's zone (app, notifier and MCP alike); a member's own timed to-dos while away can drift by an hour in the weeks when the two zones' daylight saving differs.
 - **Outbound calendar defaults to confirm:** the calendar name "Cocon – {family name}", a "Kids" chip only when the app knows who the children are, and the provider guide defaulting to Apple on iOS and Google elsewhere.

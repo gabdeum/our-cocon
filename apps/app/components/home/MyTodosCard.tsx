@@ -23,7 +23,7 @@ export function useMyTodos() {
   const home = useQuery({
     queryKey: myTodosKey(ctx.familyId ?? '', ctx.tz),
     queryFn: () => loadRemindersHome(ctx.client, ctx.scheduleTz, { mine: true }),
-    enabled,
+    enabled: enabled && ctx.scheduleReady,
     ...FETCH_ON_OPEN,
   });
   // Not the copy saved on the device while online: a reload would show what has since been done.

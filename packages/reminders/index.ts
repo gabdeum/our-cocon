@@ -24,6 +24,8 @@ export {
   reminderSendDue,
   reminderWordsByLanguage,
   reminderSlots,
+  SUMMARY_FROM,
+  summaryNotificationText,
   todoRecipients,
   type NotifiedReminder,
   type ReminderSend,

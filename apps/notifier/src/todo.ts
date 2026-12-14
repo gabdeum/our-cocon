@@ -135,6 +135,7 @@ export function createTodoJob(db: ServiceDb, notifier: Pick<Notifier, 'send'>, a
             },
             payload: PushPayload.parse({ kind: 'todo', route: `/reminders?open=${r.id}`, due_at: c.reminder.due_at }),
             ref: `${r.id}:${send.slotAt}:${send.kind}`,
+            label: r.title,
             interruptionLevel: 'active',
             categoryId: r.has_time ? TODO_CATEGORY.timed : TODO_CATEGORY.untimed,
           });

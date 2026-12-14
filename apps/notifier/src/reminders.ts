@@ -157,6 +157,7 @@ export function createReminderJob(db: ServiceDb, notifier: Pick<Notifier, 'send'
           }),
         payload: PushPayload.parse({ kind: 'reminder', route: `/calendar/${o.id}?date=${o.occurrence_date}` }),
         ref: `${o.id}:${o.occurrence_date}:${due.kind}`,
+        label: o.title,
         interruptionLevel: 'active',
       });
       // Every phone failed twice: logged in notification_log, not counted as sent.

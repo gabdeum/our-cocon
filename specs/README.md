@@ -140,6 +140,7 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 99 | 101 Menu split view on larger screens (960+) | 100, 063, 064, 065 | OC-MenuSplit, OC-MenuSplit-Plan |
 | 100 | 102 Plan page with the subscription on it (paywall merged in) | 095, 080, 100 | OC-Plan, OC-PlanSubscribed, OC-PlanEnded |
 | 101 | 103 Help & feedback (in-app "Write to us", support links, rate) | 090, 082, 100 | OC-Help, OC-HelpWrite |
+| 102 | 104 Several reminders at once, as one notification | 046, 049, 059, 076 | none (OC-Notifications.md) |
 | — | 032 Later: deferred tasks, by priority | — | — |
 
 Specs 001–027 finish recipes and groceries. The calendar (033–044) comes next; Home (028), the Menu (029) and the accessibility pass (030) are built last because they span every module. Phone notifications (046–049) follow, in that order, then the top bar (050) across every pushed screen.

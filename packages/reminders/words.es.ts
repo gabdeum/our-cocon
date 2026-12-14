@@ -15,4 +15,7 @@ export const es: ReminderWords = {
   yesterday: 'ayer',
   forName: (name) => `para ${name}`,
   everyone: 'todos',
+  summary: (todos, plans) =>
+    [todos ? `${todos} ${todos === 1 ? 'pendiente' : 'pendientes'}` : '', plans ? `${plans} ${plans === 1 ? 'plan' : 'planes'}` : ''].filter(Boolean).join(' y '),
+  more: (n) => `+${n} más`,
 };

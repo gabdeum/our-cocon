@@ -396,6 +396,8 @@ export const events = {
   // or a nudge while it's late), and the reminder's rollover; and its Lock Screen actions.
   reminder_notification_sent: z.strictObject({ kind: ReminderNotificationKind, rollover: ReminderRollover }),
   reminder_notification_action: z.strictObject({ action: TodoAction }),
+  // Spec 104 (server, the notifier): several reminders due at once on one phone went out as one summary.
+  notification_summary_sent: z.strictObject({ todos: z.int().min(0).max(1000), plans: z.int().min(0).max(1000) }),
   // Spec 073: a formatted note shown (once per event page or reminder drawer), a link in a note
   // tapped (its scheme, never the address), and a note the parser couldn't read (never its text).
   note_viewed_formatted: z.strictObject({ entity: NoteEntity, has_bold: z.boolean(), has_link: z.boolean(), has_list: z.boolean(), has_checklist: z.boolean(), has_table: z.boolean() }),
