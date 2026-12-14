@@ -4,22 +4,23 @@ import { Icon, type IconName } from './Icon';
 import type { ColorName } from '../theme';
 import { Text } from './Text';
 
-export type IconTileTone = 'sage' | 'honey' | 'peach' | 'soft' | 'stone';
+export type IconTileTone = 'sage' | 'honey' | 'peach' | 'soft' | 'stone' | 'card';
 
-const fills: Record<IconTileTone, string> = { sage: 'bg-sage', honey: 'bg-honey', peach: 'bg-peach', soft: 'bg-surface-soft', stone: 'bg-stone' };
+const fills: Record<IconTileTone, string> = { sage: 'bg-sage', honey: 'bg-honey', peach: 'bg-peach', soft: 'bg-surface-soft', stone: 'bg-stone', card: 'bg-surface-card' };
 
 /**
- * sm 36 (Menu's settings rows), md 40, lg 44 with a 24 px icon (AppTile), spec 029; xl a 72 circle
+ * xs 32 (the Menu pane's rows from 960, spec 101), sm 36 (Menu's settings rows), md 40, lg 44 with a 24 px icon (AppTile), spec 029; xl a 72 circle
  * with a 34 px icon (the notifications ask sheet's bell, spec 046).
  */
 const boxes = {
+  xs: 'h-[32px] w-[32px]',
   sm: 'h-[36px] w-[36px]',
   md: 'h-[40px] w-[40px]',
   lg: 'h-[44px] w-[44px]',
   xl: 'h-[72px] w-[72px]',
 } as const;
-const corners = { sm: 'rounded-[12px]', md: 'rounded-[12px]', lg: 'rounded-[14px]', xl: 'rounded-full' } as const;
-const iconSizes = { sm: 'sm', md: 'sm', lg: 'md', xl: 34 } as const;
+const corners = { xs: 'rounded-[12px]', sm: 'rounded-[12px]', md: 'rounded-[12px]', lg: 'rounded-[14px]', xl: 'rounded-full' } as const;
+const iconSizes = { xs: 'sm', sm: 'sm', md: 'sm', lg: 'md', xl: 34 } as const;
 
 export type IconTileProps = {
   tone?: IconTileTone;

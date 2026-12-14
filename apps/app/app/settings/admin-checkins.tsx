@@ -4,12 +4,13 @@ import { isAppAdmin, loadOverride, NotAFounderError, resetCheckins, saveOverride
 import { AdminCheckins } from '../../components/settings/AdminCheckins';
 import { useLanguage } from '../../lib/language';
 import { useSession } from '../../lib/session';
+import { SettingsShell } from '../../components/settings/SettingsShell';
 
 /**
  * /settings/admin-checkins (spec 083 FR-008, OC-AdminCheckins): app admins only. Anyone else goes
  * back to the Menu (the database refuses them anyway: SC-005).
  */
-export default function AdminCheckinsRoute() {
+function AdminCheckinsRouteContent() {
   const { state, client, tracker } = useSession();
   const { language } = useLanguage();
   const queryClient = useQueryClient();
@@ -58,5 +59,14 @@ export default function AdminCheckinsRoute() {
       tracker={tracker}
       onBack={back}
     />
+  );
+}
+
+/** Spec 101: beside the Menu pane from 960. */
+export default function AdminCheckinsRoute() {
+  return (
+    <SettingsShell page="admin">
+      <AdminCheckinsRouteContent />
+    </SettingsShell>
   );
 }

@@ -72,12 +72,12 @@ describe('pnpm theme (spec 002, acceptance 1.1)', () => {
     expect(out.children).toBe('<Circle cx="5" cy="12" r="2" />');
   });
 
-  it('gives the Live Activity every colour token but the member outlines in Swift, and the icons as vector images (spec 048, 030)', () => {
+  it('gives the Live Activity every colour token but the member outlines and web-only panels in Swift, and the icons as vector images (spec 048, 030)', () => {
     expect(swiftColor('#FFCF5C')).toBe('Color(red: 1, green: 0.8118, blue: 0.3608, opacity: 1)');
     expect(swiftColor('rgba(42, 36, 20, 0.55)')).toBe('Color(red: 0.1647, green: 0.1412, blue: 0.0784, opacity: 0.55)');
     const swift = themeSwift(tokens);
     for (const t of tokens.color.tokens) {
-      if (t.name.endsWith('-edge')) expect(swift).not.toContain(`static let ${camel(t.name)} = `);
+      if (t.name.endsWith('-edge') || ('native' in t && t.native === false)) expect(swift).not.toContain(`static let ${camel(t.name)} = `);
       else expect(swift).toContain(`static let ${camel(t.name)} = `);
     }
     const assets = widgetAssets({ timer: '<svg/>', bell: '<svg/>' }, '<svg mark/>', 'x');

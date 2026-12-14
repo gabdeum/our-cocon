@@ -6,7 +6,7 @@ import { strings } from '../../strings';
 import { useToast } from '../../lib/toast';
 import type { FamilyApi } from '../../lib/family';
 import type { Family, Member } from '../../lib/session';
-import { SettingsGroup, SettingsPage } from './SettingsPage';
+import { SettingsFlow, SettingsGroup, SettingsPage } from './SettingsPage';
 import { swatches } from './swatches';
 
 const a = strings.settings.account;
@@ -115,43 +115,45 @@ export function AccountSettings({ me, family, members, api, tracker, onChanged, 
         </View>
       </View>
 
-      <SettingsGroup title={a.aboutYou}>
-        <ListGroup>
-          <ListRow
-            title={a.yourName}
-            sub={a.yourNameHint}
-            trailing={readOnly ? { kind: 'value', text: me.display_name } : { kind: 'chevron', text: me.display_name }}
-            onPress={
-              readOnly
-                ? undefined
-                : () => {
-                    setNameWarning(undefined);
-                    setEditingName(me.display_name);
-                  }
-            }
-            last
-          />
-        </ListGroup>
-      </SettingsGroup>
+      <SettingsFlow>
+        <SettingsGroup title={a.aboutYou}>
+          <ListGroup>
+            <ListRow
+              title={a.yourName}
+              sub={a.yourNameHint}
+              trailing={readOnly ? { kind: 'value', text: me.display_name } : { kind: 'chevron', text: me.display_name }}
+              onPress={
+                readOnly
+                  ? undefined
+                  : () => {
+                      setNameWarning(undefined);
+                      setEditingName(me.display_name);
+                    }
+              }
+              last
+            />
+          </ListGroup>
+        </SettingsGroup>
 
-      <SettingsGroup title={a.yourColor} hint={a.yourColorHint}>
-        <ColorSwatch label={a.yourColor} options={swatches(members, initials, me, me.color, true)} disabled={readOnly} onSelect={(c) => void setColor(c)} />
-      </SettingsGroup>
+        <SettingsGroup title={a.yourColor} hint={a.yourColorHint}>
+          <ColorSwatch label={a.yourColor} options={swatches(members, initials, me, me.color, true)} disabled={readOnly} onSelect={(c) => void setColor(c)} />
+        </SettingsGroup>
 
-      <SettingsGroup hint={isOwner ? a.deleteFamilyHint : undefined}>
-        <ListGroup>
-          <ListRow
-            title={a.signOut}
-            onPress={() => {
-              tracker.track('signed_out', {});
-              void onSignOut();
-            }}
-          />
-          <ListRow title={a.deleteAccount} danger disabled={readOnly} onPress={() => setConfirm('deleteAccount')} last={!isOwner} />
-          {/* Spec 092: only the owner deletes the family. */}
-          {isOwner ? <ListRow title={a.deleteFamily} danger disabled={readOnly} onPress={() => setConfirm('deleteFamily')} last /> : null}
-        </ListGroup>
-      </SettingsGroup>
+        <SettingsGroup hint={isOwner ? a.deleteFamilyHint : undefined}>
+          <ListGroup>
+            <ListRow
+              title={a.signOut}
+              onPress={() => {
+                tracker.track('signed_out', {});
+                void onSignOut();
+              }}
+            />
+            <ListRow title={a.deleteAccount} danger disabled={readOnly} onPress={() => setConfirm('deleteAccount')} last={!isOwner} />
+            {/* Spec 092: only the owner deletes the family. */}
+            {isOwner ? <ListRow title={a.deleteFamily} danger disabled={readOnly} onPress={() => setConfirm('deleteFamily')} last /> : null}
+          </ListGroup>
+        </SettingsGroup>
+      </SettingsFlow>
 
       <BottomSheet
         visible={editingName !== null}

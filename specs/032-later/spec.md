@@ -158,6 +158,8 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 | L227 | P3 | **The "Kids" chip in Whose plans?** 099 FR-004 hides it: the app doesn't know which members are children. If members get an age or a "child" flag, show the chip (it ticks those members) in `apps/app/components/connected-calendars/CalendarChoices.tsx`. | 099 | none |
 | L228 | P3 | **"Add to calendar" on a surprise's cover.** 099 adds the action to the Plan page only (the UI doc names it); someone a surprise is kept from sees its cover (OC-CalSurprise) without it. The ticket already exports the cover (098), so it's one menu item on `SurpriseDetail` if members ask for it. | 099 | none |
 | L229 | P2 | **The build number in the Menu footer.** Menu › footer reads "Our Cocon {version}"; the UI doc also shows the build ("1.4 (212)"). Add `expo-application` (native: needs a build) and show `nativeBuildVersion`, also in Help & feedback's "Copy app details". | 100 | none (next iOS build) |
+| L230 | P3 | **An inline title for the pages that draw their own bar, beside the Menu pane.** From 960 (spec 101) pages built on `SettingsPage` show their title 28/900 in the panel; Recently deleted and the two admin pages keep their small bar title (no back link). Move them onto `SettingsPage` (Recently deleted's sheet and dialog stay outside the content). Plan is redone by 102. | 101 | none |
+| L231 | P3 | **The Menu pane keeps its scroll between pages.** Each `/settings/*` route draws its own pane (spec 101), so opening a page from far down the pane starts the new pane at the top. A shared settings layout (a nested Stack under `app/settings`) would keep one pane mounted; it also changes how New calendar (full screen) is presented, so it wasn't done here. | 101 | none |
 
 ## Changelog
 - 2026-10-19: Created. Seeded with the open items from the Needs your attention sections of 003, 004 and 006.
@@ -265,3 +267,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-12-13: 098 built (calendar feed endpoint). No task done. Added L225 (real subscriptions in Google, Outlook and Apple Calendar) and L226 ("Add to calendar" fetching once on an iPhone), both Do with 099.
 - 2026-12-13: 099 built (connected calendars screens). No task done: L225 and L226 need staging and a real iPhone, so their Do with is now none (L225 also times SC-001). Added L227 (the Kids chip) and L228 (Add to calendar on a surprise's cover).
 - 2026-12-13: 100 built (Menu and settings by scope). No task done. Added L229 (the build number in the Menu footer).
+- 2026-12-14: 101 built (Menu split view). No task done. Added L230 (inline titles for Recently deleted and the admin pages in the panel) and L231 (the pane's scroll between pages).

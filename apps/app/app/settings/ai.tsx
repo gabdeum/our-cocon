@@ -7,9 +7,10 @@ import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 import { systemShare } from '../../lib/system-share';
 import { config } from '../../lib/tracker';
+import { SettingsShell } from '../../components/settings/SettingsShell';
 
 /** /settings/ai (spec 025, OC-Connect): the member's AI assistants, pushed from the Menu. */
-export default function AiConnectionsRoute() {
+function AiConnectionsRouteContent() {
   const { state, client, tracker } = useSession();
   const online = useOnline();
   const queryClient = useQueryClient();
@@ -44,5 +45,14 @@ export default function AiConnectionsRoute() {
       onCopy={systemShare.copy}
       readOnly={!online}
     />
+  );
+}
+
+/** Spec 101: beside the Menu pane from 960. */
+export default function AiConnectionsRoute() {
+  return (
+    <SettingsShell page="ai">
+      <AiConnectionsRouteContent />
+    </SettingsShell>
   );
 }

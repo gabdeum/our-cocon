@@ -76,12 +76,13 @@ export function TopBar({ back, title, titleLabel, titleMode = 'always', actions,
   const side = count * BUTTON + (count - 1) * GAP;
   // Over the photo, only the buttons take touches: the rest of the bar lets the photo scroll.
   const through = transparent ? 'box-none' : 'auto';
+  const surface = useSurfaceClass();
 
   return (
     <View
       testID="top-bar"
       pointerEvents={through}
-      className={cn('border-b-[1.5px] px-16 pb-8', scrolled ? 'border-line' : 'border-transparent', transparent ? 'bg-transparent' : 'bg-surface-page')}
+      className={cn('border-b-[1.5px] px-16 pb-8', scrolled ? 'border-line' : 'border-transparent', transparent ? 'bg-transparent' : surface)}
       style={{ paddingTop: top, boxShadow: scrolled ? theme.shadow.bar : undefined }}
     >
       <View pointerEvents={through} className="flex-row items-center gap-8">
@@ -110,6 +111,17 @@ export function TopBar({ back, title, titleLabel, titleMode = 'always', actions,
       </View>
     </View>
   );
+}
+
+/**
+ * Inside SplitView's `soft` panel (spec 101): bars and screens paint `surface-panel`, the panel's own
+ * colour, instead of the page's.
+ */
+const PanelSurface = createContext(false);
+export const PanelSurfaceProvider = PanelSurface.Provider;
+/** The background class for a bar or screen: the panel's inside a soft panel, else the page's. */
+export function useSurfaceClass() {
+  return useContext(PanelSurface) ? 'bg-surface-panel' : 'bg-surface-page';
 }
 
 const HeadingContext = createContext<((node: HostInstance | null) => void) | null>(null);

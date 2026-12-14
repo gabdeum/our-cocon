@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Pressable, View } from 'react-native';
-import { AppFrame, PushedScreen, TabScreen } from './Layout';
+import { AppFrame, PushedScreen, SplitView, TabScreen } from './Layout';
 import { Text } from './Text';
 
 const dims = vi.hoisted(() => ({ width: 390, height: 844, scale: 3, fontScale: 1 }));
@@ -122,4 +122,25 @@ it('pads tab screens 180 at the bottom below 960 and 28 from 960', () => {
     expect(getComputedStyle(screen.getByTestId('body').parentElement?.parentElement as HTMLElement).paddingBottom).toBe(pad);
     cleanup();
   }
+});
+
+// Spec 101: the settings page beside the Menu pane: the pane's 360 column (the Recipes list keeps 320).
+it('gives the list the width asked for, 320 by default', () => {
+  dims.width = 1180;
+  render(
+    <SplitView rail={<View />} list={<View />} listWidth={360} panel="soft">
+      <PushedScreen topBar={{ title: 'Kitchen' }}>
+        <Text>Body</Text>
+      </PushedScreen>
+    </SplitView>,
+  );
+  expect(getComputedStyle(screen.getByTestId('split-list')).width).toBe('360px');
+  expect(screen.getByText('Body')).toBeTruthy();
+  cleanup();
+  render(
+    <SplitView rail={<View />} list={<View />}>
+      <Text>Quiche</Text>
+    </SplitView>,
+  );
+  expect(getComputedStyle(screen.getByTestId('split-list')).width).toBe('320px');
 });

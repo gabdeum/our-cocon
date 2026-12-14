@@ -11,9 +11,10 @@ import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 import { memberTravelKey, useMemberTravel } from '../../lib/travel';
 import { strings } from '../../strings';
+import { SettingsShell } from '../../components/settings/SettingsShell';
 
 /** /settings/display (spec 100 FR-007, OC-SettingsDisplay): language, units, time and the calendar, for this member. */
-export default function DisplaySettingsRoute() {
+function DisplaySettingsRouteContent() {
   const { state, client, tracker } = useSession();
   const online = useOnline();
   const queryClient = useQueryClient();
@@ -62,5 +63,14 @@ export default function DisplaySettingsRoute() {
       readOnly={!online}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/menu' as Href))}
     />
+  );
+}
+
+/** Spec 101: beside the Menu pane from 960. */
+export default function DisplaySettingsRoute() {
+  return (
+    <SettingsShell page="display">
+      <DisplaySettingsRouteContent />
+    </SettingsShell>
   );
 }

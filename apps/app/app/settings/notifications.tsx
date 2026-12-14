@@ -4,9 +4,10 @@ import { useCalendarPrefs } from '../../lib/calendar-prefs';
 import { useNotifications } from '../../lib/notifications-context';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
+import { SettingsShell } from '../../components/settings/SettingsShell';
 
 /** /settings/notifications (specs 046 and 100, OC-SettingsNotifV2): this phone's switches, the member's default reminder and quiet hours. */
-export default function NotificationSettingsRoute() {
+function NotificationSettingsRouteContent() {
   const { state, tracker } = useSession();
   const online = useOnline();
   const notifications = useNotifications();
@@ -32,5 +33,14 @@ export default function NotificationSettingsRoute() {
       readOnly={!online}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/menu' as Href))}
     />
+  );
+}
+
+/** Spec 101: beside the Menu pane from 960. */
+export default function NotificationSettingsRoute() {
+  return (
+    <SettingsShell page="notifications">
+      <NotificationSettingsRouteContent />
+    </SettingsShell>
   );
 }

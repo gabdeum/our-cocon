@@ -44,7 +44,22 @@ const InList = createContext(false);
  * A white list group, optionally under an overline (6 gap) with a 12/700 note on its right ("All
  * ticked to start"). `inset` (4 16) holds SettingRows.
  */
-export function ListGroup({ title, note, inset, children, className }: { title?: string; note?: string; inset?: boolean; children: ReactNode; className?: string }) {
+export function ListGroup({
+  title,
+  note,
+  inset,
+  compact,
+  children,
+  className,
+}: {
+  title?: string;
+  note?: string;
+  inset?: boolean;
+  /** Spec 101: the Menu pane's groups, 6 padding round `compact` rows. */
+  compact?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <View className={cn('gap-6', className)}>
       {title && note ? (
@@ -57,7 +72,7 @@ export function ListGroup({ title, note, inset, children, className }: { title?:
       ) : title ? (
         <Overline>{title}</Overline>
       ) : null}
-      <View role={inset ? undefined : 'list'} className={cn('overflow-hidden rounded-xl bg-surface-card', inset && 'px-16 py-4')}>
+      <View role={inset ? undefined : 'list'} className={cn('overflow-hidden rounded-xl bg-surface-card', inset && 'px-16 py-4', compact && 'p-6')}>
         <InList.Provider value={!inset}>{children}</InList.Provider>
       </View>
     </View>
@@ -94,6 +109,8 @@ export type ListRowTrailing =
   | { kind: 'status'; text: string }
   /** With an optional 13/700 status before it: "1 recipe ›" (OC-Settings › More). */
   | { kind: 'chevron'; text?: string; tone?: 'olive' }
+  /** Spec 101: a count at the end of a Menu pane row ("2"), 13/800 ink-muted. */
+  | { kind: 'count'; text: string }
   | { kind: 'node'; node: ReactNode };
 
 export interface ListRowProps {
@@ -126,6 +143,13 @@ export interface ListRowProps {
   last?: boolean;
   /** Inside a card's padding: no side padding, 52 tall (OC-Recipe's "…" panel). */
   flush?: boolean;
+  /**
+   * Spec 101, the Menu pane from 960: 50 tall, padding 0 10, radius 14, a 32 icon tile, no divider
+   * (in a `compact` ListGroup).
+   */
+  compact?: boolean;
+  /** The page open beside the list: surface-soft fill, title 900, white icon tile, `aria-current="page"`. */
+  selected?: boolean;
   /** The row's menu (grocery rows: Edit, Move to…, Remove): long-press, right-click or the keyboard's menu key. */
   onLongPress?: () => void;
   /** A drag to the left past 48 px; grocery rows open the same menu. */
@@ -180,6 +204,8 @@ export function ListRow({
   accessibilityLabel,
   last,
   flush,
+  compact,
+  selected,
   onLongPress,
   onSwipeLeft,
   actions,
@@ -197,10 +223,10 @@ export function ListRow({
     <>
       {leading?.kind === 'avatar' ? <Avatar initial={leading.initial} color={leading.color} size="lg" /> : null}
       {leading?.kind === 'tile' ? <IconTile letters={leading.letters} tone={leading.tone} /> : null}
-      {leading?.kind === 'icon' ? <IconTile icon={leading.icon} tone="soft" size="sm" /> : null}
+      {leading?.kind === 'icon' ? <IconTile icon={leading.icon} tone={selected ? 'card' : 'soft'} size={compact ? 'xs' : 'sm'} /> : null}
       {isCheck ? <Mark kind={leading.kind} checked={leading.checked} /> : null}
       <View className="min-w-0 flex-1">
-        <Text size={16} weight="800" color={done ? 'ink-faint' : dim ? 'ink-muted' : danger ? 'danger' : 'ink'} strike={done}>
+        <Text size={16} weight={selected ? '900' : '800'} color={done ? 'ink-faint' : dim ? 'ink-muted' : danger ? 'danger' : 'ink'} strike={done}>
           {title}
           {titleDetail ? `: ${titleDetail.text}` : null}
           {titleDetail?.note ? (
@@ -220,9 +246,15 @@ export function ListRow({
       {trailing && !beside ? <Trailing trailing={trailing} /> : null}
     </>
   );
-  const divider = !last && 'border-b-[1.5px] border-line';
+  const divider = !last && !compact && 'border-b-[1.5px] border-line';
   // With an action, the divider goes on the wrapper so it runs under the button too.
-  const box = cn('flex-row items-center gap-12 py-10', flush ? 'min-h-[52px]' : leading?.kind === 'icon' ? 'min-h-[64px] px-14' : 'min-h-[60px] px-14', action || beside ? 'flex-1' : divider);
+  const box = cn(
+    'flex-row items-center gap-12',
+    compact ? 'min-h-[50px] rounded-md px-10' : 'py-10',
+    compact ? '' : flush ? 'min-h-[52px]' : leading?.kind === 'icon' ? 'min-h-[64px] px-14' : 'min-h-[60px] px-14',
+    selected && 'bg-surface-soft',
+    action || beside ? 'flex-1' : divider,
+  );
   if (!onPress) {
     return (
       <View role="listitem" className={box}>
@@ -232,9 +264,11 @@ export function ListRow({
   }
   const pressable = (
     <Pressable
-      role={isCheck ? leading.kind : trailing?.kind === 'chevron' ? 'link' : 'button'}
+      // A compact row (the Menu pane) opens a page: a link, like a row with a chevron.
+      role={isCheck ? leading.kind : trailing?.kind === 'chevron' || compact ? 'link' : 'button'}
       aria-checked={isCheck ? leading.checked : undefined}
       aria-label={accessibilityLabel}
+      aria-current={selected ? 'page' : undefined}
       onPress={onPress}
       onLongPress={onLongPress}
       disabled={disabled}
@@ -250,7 +284,7 @@ export function ListRow({
             },
           }
         : null)}
-      className={cn(box, 'active:bg-surface-card-pressed', focusRing)}
+      className={cn(box, selected ? 'active:bg-surface-soft' : 'active:bg-surface-card-pressed', focusRing)}
     >
       {content}
     </Pressable>
@@ -296,6 +330,12 @@ function Trailing({ trailing }: { trailing: ListRowTrailing }) {
     case 'value':
       return (
         <Text size={15} weight="800" color={trailing.tone === 'olive' ? 'olive-deep' : 'ink-muted'}>
+          {trailing.text}
+        </Text>
+      );
+    case 'count':
+      return (
+        <Text size={13} weight="800" color="ink-muted">
           {trailing.text}
         </Text>
       );

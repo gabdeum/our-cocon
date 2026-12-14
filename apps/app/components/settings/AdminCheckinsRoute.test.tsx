@@ -8,6 +8,8 @@ import { family, fakeTracker, gabriel } from '../../test/fakes';
 import AdminCheckinsRoute from '../../app/settings/admin-checkins';
 
 const redirects: string[] = [];
+// The split view beside the Menu has its own test (SettingsShell.test.tsx).
+vi.mock('./SettingsShell', () => ({ SettingsShell: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock('expo-router', () => ({
   router: { canGoBack: () => true, back: vi.fn(), replace: vi.fn(), push: vi.fn() },
   Redirect: ({ href }: { href: string }) => {

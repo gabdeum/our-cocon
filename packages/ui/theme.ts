@@ -4,6 +4,7 @@ export const theme = {
     "surfacePage": "#FFF8E3",
     "surfaceCard": "#FFFFFF",
     "surfaceSoft": "#FFF0C9",
+    "surfacePanel": "#FFFCF1",
     "honey": "#FFCF5C",
     "sage": "#D9E3A8",
     "olive": "#5A6820",
@@ -259,7 +260,9 @@ export const theme = {
     "onboardingEdge": 40,
     "onboardingPanelPad": 36,
     "onboardingStepPad": 56,
-    "settings": 600
+    "settings": 600,
+    "menuPane": 360,
+    "settingsColumns": 880
   }
 } as const;
 
@@ -269,6 +272,7 @@ export const themeColors = {
     "surfacePage": "#FFF8E3",
     "surfaceCard": "#FFFFFF",
     "surfaceSoft": "#FFF0C9",
+    "surfacePanel": "#FFFCF1",
     "honey": "#FFCF5C",
     "sage": "#D9E3A8",
     "olive": "#5A6820",
@@ -342,6 +346,7 @@ export const themeVars = {
     "--color-surface-page": "#FFF8E3",
     "--color-surface-card": "#FFFFFF",
     "--color-surface-soft": "#FFF0C9",
+    "--color-surface-panel": "#FFFCF1",
     "--color-honey": "#FFCF5C",
     "--color-sage": "#D9E3A8",
     "--color-olive": "#5A6820",

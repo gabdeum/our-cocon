@@ -158,7 +158,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
     - SC-005: the Connect sheet opens the directory URL; check at step 2.
     - SC-006: grep-style test that no file imports the removed screens.
   - **Depends on:** 025, 027, 029, 033, 036, 046, 050, 051, 059, 063, 071, 076, 080, 099.
-- [ ] **PR 2: 101 Menu split view on larger screens.** Branch `101-menu-split-view` from `main` (or from PR 1's branch if it hasn't merged).
+- [x] **PR 2: 101 Menu split view on larger screens.** Branch `101-menu-split-view` from `main` (PR 1 merged). Done: https://github.com/gabdeum/our-cocon/pull/183 (CI green 2026-12-14). Decisions while building: new `surface-panel` colour token kept out of the Live Activity's Swift theme (`native: false`, no iOS build); panel radius `radius-2xl` (28, drawing 30); 2 columns from 880 through an opt-in `SettingsFlow` on Your account, Notifications, Language & display, Family and Kitchen, split evenly by group; Recently deleted and the admin pages keep a small bar title without back link in the panel (032-later L230); the pane is drawn per route, so its scroll resets per page (L231); Privacy · Terms · version footer kept at the end of the pane; tapping the open page's row does nothing and isn't tracked.
   - **Adds:**
     - `SettingsShell` (Q12) and a `MenuPane`: rows without details; counts on AI, Family and Deleted; tiles To-dos and Timers; selected row with `aria-current="page"`.
     - The last page opened, stored on the device; `/menu` at 960+ opens it (falls back to Your account, including when admin rights are gone).

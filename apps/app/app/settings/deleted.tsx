@@ -6,9 +6,10 @@ import { deleteNow, restoreRecipe } from '../../lib/recipe-delete';
 import { useDeletedItems } from '../../lib/recently-deleted';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
+import { SettingsShell } from '../../components/settings/SettingsShell';
 
 /** /settings/deleted (spec 018; events since 042, reminders since 057): Recently deleted, pushed from the Menu. */
-export default function RecentlyDeletedRoute() {
+function RecentlyDeletedRouteContent() {
   const { state, client, tracker } = useSession();
   const online = useOnline();
   const queryClient = useQueryClient();
@@ -36,5 +37,14 @@ export default function RecentlyDeletedRoute() {
       }}
       readOnly={!online}
     />
+  );
+}
+
+/** Spec 101: beside the Menu pane from 960. */
+export default function RecentlyDeletedRoute() {
+  return (
+    <SettingsShell page="deleted">
+      <RecentlyDeletedRouteContent />
+    </SettingsShell>
   );
 }

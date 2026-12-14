@@ -9,7 +9,7 @@ import { Logo } from './Icon';
 import { Tag } from './Tag';
 import { Text } from './Text';
 import { ToastHost } from './Toast';
-import { TopBarHeadingProvider, useTopBar, useTopEdge, useWideTop, type TopBarConfig } from './TopBar';
+import { PanelSurfaceProvider, TopBarHeadingProvider, useSurfaceClass, useTopBar, useTopEdge, useWideTop, type TopBarConfig } from './TopBar';
 
 /**
  * The app's frame: cream ground, everything (the tab bar and rail included) inside it. On the web
@@ -122,6 +122,7 @@ export function PushedScreen({ children, className, topBar, card = false }: { ch
   const wide = useWideEdges();
   const { width } = useLayoutTier();
   const asCard = card && wide !== null;
+  const surface = useSurfaceClass();
   // A card closes rather than goes back: its button is a ✕.
   const bar = useTopBar(asCard && topBar?.back ? { ...topBar, back: { icon: 'close', ...topBar.back } } : topBar);
   const scroll = (
@@ -130,7 +131,7 @@ export function PushedScreen({ children, className, topBar, card = false }: { ch
         showsVerticalScrollIndicator={false}
         onScroll={bar.onScroll}
         scrollEventThrottle={16}
-        className={asCard ? 'shrink grow-0' : 'flex-1 bg-surface-page'}
+        className={asCard ? 'shrink grow-0' : cn('flex-1', surface)}
         contentContainerClassName={cn('gap-18 pb-28', wide ? 'px-24' : 'px-20', topBar ? 'pt-18' : !wide && 'pt-[54px]', className)}
         contentContainerStyle={wide && !topBar ? { paddingTop: asCard ? CARD_TOP : wide.top } : undefined}
       >
@@ -154,7 +155,7 @@ export function PushedScreen({ children, className, topBar, card = false }: { ch
     );
   }
   return (
-    <View className="flex-1 bg-surface-page">
+    <View className={cn('flex-1', surface)}>
       {bar.node}
       {scroll}
     </View>
@@ -325,6 +326,14 @@ export interface SplitViewProps {
   list?: ReactNode;
   /** The detail: a whole screen (PhotoScreen, PushedScreen). */
   children: ReactNode;
+  /** The list column's width: `layout-panel-expanded` (320), or the Menu pane's `layout-menu-pane` (360, spec 101). */
+  listWidth?: number;
+  /**
+   * `framed` (Recipes): radius 28, 2 px `line-strong`, `surface-page`. `soft` (the settings panel
+   * beside the Menu pane, spec 101): radius 28, no border, `surface-panel`, which the screen inside
+   * paints too.
+   */
+  panel?: 'framed' | 'soft';
 }
 
 const PANEL_MARGIN = 12;
@@ -336,7 +345,7 @@ const PANEL_MARGIN = 12;
  * sees none. Without `list` the detail fills the screen as before; it keeps its place in the tree
  * either way, so crossing 960 never remounts it or loses its scroll.
  */
-export function SplitView({ rail, list, children }: SplitViewProps) {
+export function SplitView({ rail, list, children, listWidth = theme.layout.panelExpanded, panel = 'framed' }: SplitViewProps) {
   const insets = useContext(SafeAreaInsetsContext);
   const split = list != null;
   const inner = useMemo(() => (split && insets ? { ...insets, top: 0, bottom: 0, left: 0, right: 0 } : insets), [split, insets]);
@@ -344,13 +353,17 @@ export function SplitView({ rail, list, children }: SplitViewProps) {
     <View className="flex-1 flex-row bg-surface-page">
       {rail ? <View style={{ width: theme.layout.rail }}>{rail}</View> : null}
       {split ? (
-        <View testID="split-list" style={{ width: theme.layout.panelExpanded }}>
+        <View testID="split-list" style={{ width: listWidth }}>
           {list}
         </View>
       ) : null}
       <View
         testID="split-detail"
-        className={cn('min-w-0 flex-1 bg-surface-page', split && 'overflow-hidden rounded-2xl border-2 border-line-strong')}
+        className={cn(
+          'min-w-0 flex-1',
+          split && panel === 'soft' ? 'overflow-hidden rounded-2xl bg-surface-panel' : 'bg-surface-page',
+          split && panel === 'framed' && 'overflow-hidden rounded-2xl border-2 border-line-strong',
+        )}
         style={
           split
             ? {
@@ -361,7 +374,9 @@ export function SplitView({ rail, list, children }: SplitViewProps) {
             : undefined
         }
       >
-        <SafeAreaInsetsContext.Provider value={inner}>{children}</SafeAreaInsetsContext.Provider>
+        <PanelSurfaceProvider value={split && panel === 'soft'}>
+          <SafeAreaInsetsContext.Provider value={inner}>{children}</SafeAreaInsetsContext.Provider>
+        </PanelSurfaceProvider>
       </View>
     </View>
   );

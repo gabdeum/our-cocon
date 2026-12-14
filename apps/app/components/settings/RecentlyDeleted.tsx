@@ -8,6 +8,7 @@ import { daysLeft, daysSinceDelete } from '../../lib/recipe-delete';
 import type { DeletedItem } from '../../lib/recently-deleted';
 import type { Member } from '../../lib/session';
 import { OfflineBanner } from '../sync/OfflineBanner';
+import { useSettingsBack } from './settings-frame';
 
 const d = strings.recentlyDeleted;
 
@@ -107,8 +108,9 @@ export function RecentlyDeleted({ items, members, tracker, failed, onRetry, onBa
     );
   }
 
+  const back = useSettingsBack({ label: d.back, onPress: onBack });
   return (
-    <PushedScreen className="gap-18" topBar={{ back: { label: d.back, onPress: onBack }, title: d.title }}>
+    <PushedScreen className="gap-18" topBar={{ back, title: d.title }}>
       <OfflineBanner screen="settings" tracker={tracker} />
       {body}
       <BottomSheet visible={selected !== null} onClose={() => setSelected(null)} title={selected?.name ?? ''} closeLabel={strings.settings.family.close}>

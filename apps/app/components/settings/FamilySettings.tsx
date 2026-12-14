@@ -9,7 +9,7 @@ import type { AccountMember, Family, Member } from '../../lib/session';
 import { copyInvite, shareInvite, type ShareDeps } from '../../lib/invite';
 import { systemShare } from '../../lib/system-share';
 import { InviteCard } from '../onboarding/InviteCard';
-import { SettingsGroup, SettingsPage } from './SettingsPage';
+import { SettingsFlow, SettingsGroup, SettingsPage } from './SettingsPage';
 import { swatches } from './swatches';
 
 const f = strings.settings.family;
@@ -224,63 +224,65 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, s
 
   return (
     <>
-      {/* Spec 100 FR-004: the owner names the family; the others read it. */}
-      <SettingsGroup hint={owner ? f.ownerOnly(owner.display_name) : undefined}>
-        <ListGroup>
-          <ListRow
-            title={f.familyName}
-            sub={f.familyNameHint}
-            trailing={readOnly || !isOwner ? { kind: 'value', text: family.name } : { kind: 'chevron', text: family.name }}
-            onPress={readOnly || !isOwner ? undefined : () => setFamilySheet({ name: family.name })}
-            last
-          />
-        </ListGroup>
-      </SettingsGroup>
+      <SettingsFlow>
+        {/* Spec 100 FR-004: the owner names the family; the others read it. */}
+        <SettingsGroup hint={owner ? f.ownerOnly(owner.display_name) : undefined}>
+          <ListGroup>
+            <ListRow
+              title={f.familyName}
+              sub={f.familyNameHint}
+              trailing={readOnly || !isOwner ? { kind: 'value', text: family.name } : { kind: 'chevron', text: family.name }}
+              onPress={readOnly || !isOwner ? undefined : () => setFamilySheet({ name: family.name })}
+              last
+            />
+          </ListGroup>
+        </SettingsGroup>
 
-      <View role="region" aria-label={f.heading} className="gap-8">
-        <Text variant="overline" color="ink-muted" uppercase role="heading" aria-level={2} className="px-4">
-          {f.heading}
-        </Text>
-        <ListGroup>
-          {members.map((m, i) => {
-            // Members without the app: anyone can manage them. Account members: only the owner,
-            // and never their own row (edge case: hand over first).
-            const manageable = !readOnly && (managed(m) || (isOwner && m.id !== me.id));
-            return (
-              <ListRow
-                key={m.id}
-                title={m.display_name}
-                sub={subLine(m)}
-                leading={{ kind: 'avatar', initial: initials.get(m.id) ?? '?', color: m.color }}
-                trailing={{ kind: 'status', text: roleLabel(m) }}
-                accessibilityLabel={f.memberLabel(m.display_name, subLine(m), roleLabel(m))}
-                onPress={manageable ? () => setSelected(m) : undefined}
-                last={i === members.length - 1}
-              />
-            );
-          })}
-        </ListGroup>
-        <View className="flex-row gap-8">
-          <Button label={f.invite} variant="ink" icon="plus" className="flex-1" disabled={readOnly} onPress={() => void invite()} />
-          <Button label={f.addWithoutApp} variant="dashed" icon="plus" className="flex-1" disabled={readOnly} onPress={startAdd} />
-        </View>
-        <Text size={14} weight="600" color="ink-muted">
-          {f.withoutAppHint}
-        </Text>
-      </View>
-
-      {/* Spec 080 FR-008: founders only (build plan Q9); gone once they leave. */}
-      {isFounder(family) ? (
-        <View className="gap-8">
+        <View role="region" aria-label={f.heading} className="gap-8">
           <Text variant="overline" color="ink-muted" uppercase role="heading" aria-level={2} className="px-4">
-            {f.foundersHeading}
+            {f.heading}
           </Text>
           <ListGroup>
-            <ListRow title={f.foundersTitle} sub={f.foundersSub} leading={{ kind: 'icon', icon: 'chat' }} last />
+            {members.map((m, i) => {
+              // Members without the app: anyone can manage them. Account members: only the owner,
+              // and never their own row (edge case: hand over first).
+              const manageable = !readOnly && (managed(m) || (isOwner && m.id !== me.id));
+              return (
+                <ListRow
+                  key={m.id}
+                  title={m.display_name}
+                  sub={subLine(m)}
+                  leading={{ kind: 'avatar', initial: initials.get(m.id) ?? '?', color: m.color }}
+                  trailing={{ kind: 'status', text: roleLabel(m) }}
+                  accessibilityLabel={f.memberLabel(m.display_name, subLine(m), roleLabel(m))}
+                  onPress={manageable ? () => setSelected(m) : undefined}
+                  last={i === members.length - 1}
+                />
+              );
+            })}
           </ListGroup>
-          <Link label={f.foundersLeave} tone="danger" disabled={readOnly} onPress={() => setConfirm({ kind: 'leaveFounders' })} />
+          <View className="flex-row gap-8">
+            <Button label={f.invite} variant="ink" icon="plus" className="flex-1" disabled={readOnly} onPress={() => void invite()} />
+            <Button label={f.addWithoutApp} variant="dashed" icon="plus" className="flex-1" disabled={readOnly} onPress={startAdd} />
+          </View>
+          <Text size={14} weight="600" color="ink-muted">
+            {f.withoutAppHint}
+          </Text>
         </View>
-      ) : null}
+
+        {/* Spec 080 FR-008: founders only (build plan Q9); gone once they leave. */}
+        {isFounder(family) ? (
+          <View className="gap-8">
+            <Text variant="overline" color="ink-muted" uppercase role="heading" aria-level={2} className="px-4">
+              {f.foundersHeading}
+            </Text>
+            <ListGroup>
+              <ListRow title={f.foundersTitle} sub={f.foundersSub} leading={{ kind: 'icon', icon: 'chat' }} last />
+            </ListGroup>
+            <Link label={f.foundersLeave} tone="danger" disabled={readOnly} onPress={() => setConfirm({ kind: 'leaveFounders' })} />
+          </View>
+        ) : null}
+      </SettingsFlow>
 
       <BottomSheet visible={selected !== null} onClose={() => setSelected(null)} title={selected?.display_name ?? ''} closeLabel={f.close}>
         {selected && managed(selected) ? (

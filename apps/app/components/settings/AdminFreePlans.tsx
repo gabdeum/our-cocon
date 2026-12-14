@@ -5,6 +5,7 @@ import { BottomSheet, Button, Card, DateGrid, Dialog, Lead, Link, ListGroup, Lis
 import { planDate } from '../../lib/plan-words';
 import { useFailureToast, useToast } from '../../lib/toast';
 import { strings } from '../../strings';
+import { useSettingsBack } from './settings-frame';
 
 const a = strings.adminFreePlans;
 
@@ -86,8 +87,9 @@ export function AdminFreePlans({ plans, loadFailed, onFind, onSet, month, weekda
   const grid = picking ? month(picking) : null;
   const family = found && found !== 'none' ? found : null;
 
+  const back = useSettingsBack({ label: a.back, onPress: onBack });
   return (
-    <PushedScreen className="gap-18" topBar={{ back: { label: a.back, onPress: onBack }, title: a.title }}>
+    <PushedScreen className="gap-18" topBar={{ back, title: a.title }}>
       <Text size={13} weight="700" color="ink-muted">
         {a.sub}
       </Text>

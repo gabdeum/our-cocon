@@ -7,7 +7,7 @@ import type { PermissionStatus } from '../../lib/notifications';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
-import { SettingsGroup, SettingsPage } from './SettingsPage';
+import { SettingsFlow, SettingsGroup, SettingsPage } from './SettingsPage';
 
 const s = strings.settings.notifications;
 
@@ -101,68 +101,70 @@ export function NotificationSettings(p: NotificationSettingsProps) {
 
           {/* Off in iPhone Settings: everything below is dimmed and inert. */}
           <View className={cn('gap-18', denied && 'opacity-dimmed')} pointerEvents={denied ? 'none' : 'auto'} aria-disabled={denied}>
-            <SettingsGroup title={s.timers}>
-              <Card className="gap-0 px-16 py-4">
-                <SettingRow label={s.timersLive} hint={s.timersLiveHint} value={prefs.timers_live} onValueChange={(on) => p.onPref('timers_live', on)} disabled={off} />
-                <SettingRow label={s.timersAlert} hint={s.timersAlertHint} value={prefs.timers_alert} onValueChange={(on) => p.onPref('timers_alert', on)} disabled={off} last />
-              </Card>
-            </SettingsGroup>
+            <SettingsFlow>
+              <SettingsGroup title={s.timers}>
+                <Card className="gap-0 px-16 py-4">
+                  <SettingRow label={s.timersLive} hint={s.timersLiveHint} value={prefs.timers_live} onValueChange={(on) => p.onPref('timers_live', on)} disabled={off} />
+                  <SettingRow label={s.timersAlert} hint={s.timersAlertHint} value={prefs.timers_alert} onValueChange={(on) => p.onPref('timers_alert', on)} disabled={off} last />
+                </Card>
+              </SettingsGroup>
 
-            <SettingsGroup title={s.reminders} hint={p.managedNames.length > 0 ? s.managedHint(p.managedNames) : undefined}>
-              <Card className="gap-0 px-16 py-4">
-                <SettingRow label={s.remindersOn} hint={s.remindersOnHint} value={prefs.reminders_on} onValueChange={(on) => p.onPref('reminders_on', on)} disabled={off} last={!prefs.reminders_on} />
-                {prefs.reminders_on ? (
-                  <>
-                    <SegmentedSettingRow<'mine' | 'all'>
-                      label={s.remindMe}
-                      value={prefs.reminders_scope}
-                      segments={(['mine', 'all'] as const).map((key) => ({ key, label: s.scopes[key] }))}
-                      onChange={(scope) => scope !== prefs.reminders_scope && p.onPref('reminders_scope', scope)}
-                      disabled={off}
-                    />
+              <SettingsGroup title={s.reminders} hint={p.managedNames.length > 0 ? s.managedHint(p.managedNames) : undefined}>
+                <Card className="gap-0 px-16 py-4">
+                  <SettingRow label={s.remindersOn} hint={s.remindersOnHint} value={prefs.reminders_on} onValueChange={(on) => p.onPref('reminders_on', on)} disabled={off} last={!prefs.reminders_on} />
+                  {prefs.reminders_on ? (
+                    <>
+                      <SegmentedSettingRow<'mine' | 'all'>
+                        label={s.remindMe}
+                        value={prefs.reminders_scope}
+                        segments={(['mine', 'all'] as const).map((key) => ({ key, label: s.scopes[key] }))}
+                        onChange={(scope) => scope !== prefs.reminders_scope && p.onPref('reminders_scope', scope)}
+                        disabled={off}
+                      />
+                      <ListRow
+                        title={s.defaultReminder}
+                        sub={s.defaultReminderHint}
+                        trailing={{ kind: 'chevron', text: s.reminderChoices[p.defaultReminder] }}
+                        onPress={off ? undefined : () => setPicking(true)}
+                        disabled={off}
+                        flush
+                        last
+                      />
+                    </>
+                  ) : null}
+                </Card>
+              </SettingsGroup>
+
+              <SettingsGroup title={s.todo}>
+                <Card className="gap-0 px-16 py-4">
+                  {/* Spec 100: one switch; its nudges are spec 059's, every hour until it's done. */}
+                  <SettingRow label={s.todoOn} hint={s.todoOnHint} value={prefs.todo_on} onValueChange={(on) => p.onPref('todo_on', on)} disabled={off} last />
+                </Card>
+              </SettingsGroup>
+
+              <SettingsGroup title={s.quietHours}>
+                <Card className="gap-0 px-16 py-4">
+                  <SettingRow
+                    label={s.quietEnabled}
+                    hint={s.quietEnabledHint}
+                    value={p.quietEnabled}
+                    onValueChange={(on) => void p.onQuietEnabled(on).then((r) => r === 'failed' && toast.show({ text: s.saveFailed, tone: 'warn' }))}
+                    disabled={off}
+                    last={!p.quietEnabled}
+                  />
+                  {p.quietEnabled ? (
                     <ListRow
-                      title={s.defaultReminder}
-                      sub={s.defaultReminderHint}
-                      trailing={{ kind: 'chevron', text: s.reminderChoices[p.defaultReminder] }}
-                      onPress={off ? undefined : () => setPicking(true)}
+                      title={s.quietHours}
+                      trailing={{ kind: 'chevron', text: s.quietValue(time(p.quietHours.from), time(p.quietHours.to)) }}
+                      onPress={off ? undefined : () => setQuiet(p.quietHours)}
                       disabled={off}
                       flush
                       last
                     />
-                  </>
-                ) : null}
-              </Card>
-            </SettingsGroup>
-
-            <SettingsGroup title={s.todo}>
-              <Card className="gap-0 px-16 py-4">
-                {/* Spec 100: one switch; its nudges are spec 059's, every hour until it's done. */}
-                <SettingRow label={s.todoOn} hint={s.todoOnHint} value={prefs.todo_on} onValueChange={(on) => p.onPref('todo_on', on)} disabled={off} last />
-              </Card>
-            </SettingsGroup>
-
-            <SettingsGroup title={s.quietHours}>
-              <Card className="gap-0 px-16 py-4">
-                <SettingRow
-                  label={s.quietEnabled}
-                  hint={s.quietEnabledHint}
-                  value={p.quietEnabled}
-                  onValueChange={(on) => void p.onQuietEnabled(on).then((r) => r === 'failed' && toast.show({ text: s.saveFailed, tone: 'warn' }))}
-                  disabled={off}
-                  last={!p.quietEnabled}
-                />
-                {p.quietEnabled ? (
-                  <ListRow
-                    title={s.quietHours}
-                    trailing={{ kind: 'chevron', text: s.quietValue(time(p.quietHours.from), time(p.quietHours.to)) }}
-                    onPress={off ? undefined : () => setQuiet(p.quietHours)}
-                    disabled={off}
-                    flush
-                    last
-                  />
-                ) : null}
-              </Card>
-            </SettingsGroup>
+                  ) : null}
+                </Card>
+              </SettingsGroup>
+            </SettingsFlow>
           </View>
         </>
       )}

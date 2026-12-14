@@ -3,6 +3,7 @@
   --surface-page: #FFF8E3;
   --surface-card: #FFFFFF;
   --surface-soft: #FFF0C9;
+  --surface-panel: #FFFCF1;
   --honey: #FFCF5C;
   --sage: #D9E3A8;
   --olive: #5A6820;
@@ -123,5 +124,7 @@
   --layout-onboarding-panel-pad: 36px;
   --layout-onboarding-step-pad: 56px;
   --layout-settings: 600px;
+  --layout-menu-pane: 360px;
+  --layout-settings-columns: 880px;
   --font-sans: Nunito, ui-rounded, system-ui, -apple-system, sans-serif;
 }

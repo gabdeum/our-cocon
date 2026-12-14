@@ -10,11 +10,12 @@ import { useSession } from '../../../lib/session';
 import { feedBaseUrl } from '../../../lib/calendar-feed';
 import { systemShare } from '../../../lib/system-share';
 import { strings } from '../../../strings';
+import { SettingsShell } from '../../../components/settings/SettingsShell';
 
 const c = strings.connectedCalendars;
 
 /** /settings/connected-calendars/[id] (spec 099 FR-008): manage one calendar. */
-export default function ManageCalendarRoute() {
+function ManageCalendarRouteContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, client, tracker } = useSession();
   const online = useOnline();
@@ -61,5 +62,14 @@ export default function ManageCalendarRoute() {
       tracker={tracker}
       readOnly={!online}
     />
+  );
+}
+
+/** Spec 101: pushed from Connected calendars: in the panel, with its back link to that page. */
+export default function ManageCalendarRoute() {
+  return (
+    <SettingsShell page="calendars" sub>
+      <ManageCalendarRouteContent />
+    </SettingsShell>
   );
 }

@@ -7,7 +7,7 @@ import type { CalendarPrefs } from '../../lib/calendar-prefs';
 import { cityOf, sameClock } from '../../lib/travel';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
-import { SettingsGroup, SettingsPage } from './SettingsPage';
+import { SettingsFlow, SettingsGroup, SettingsPage } from './SettingsPage';
 
 const s = strings.settings.display;
 
@@ -78,66 +78,68 @@ export function DisplaySettings(p: DisplaySettingsProps) {
 
   return (
     <SettingsPage title={s.title} scope="you" onBack={p.onBack} lead={s.lead} tracker={p.tracker}>
-      <SettingsGroup title={s.languageUnits}>
-        <Card className="gap-0 px-16 py-4">
-          <ListRow title={s.language} sub={s.languageHint} trailing={{ kind: 'chevron', text: p.languageName }} onPress={p.onOpenLanguage} flush />
-          <SegmentedSettingRow<UnitSystem>
-            label={s.units}
-            hint={s.unitsHint}
-            value={p.units}
-            segments={[
-              { key: 'metric', label: s.metric },
-              { key: 'imperial', label: s.imperial },
-            ]}
-            onChange={(units) => units !== p.units && void p.onUnitsChange(units).then(said)}
-            disabled={readOnly}
-            last
-          />
-        </Card>
-      </SettingsGroup>
+      <SettingsFlow>
+        <SettingsGroup title={s.languageUnits}>
+          <Card className="gap-0 px-16 py-4">
+            <ListRow title={s.language} sub={s.languageHint} trailing={{ kind: 'chevron', text: p.languageName }} onPress={p.onOpenLanguage} flush />
+            <SegmentedSettingRow<UnitSystem>
+              label={s.units}
+              hint={s.unitsHint}
+              value={p.units}
+              segments={[
+                { key: 'metric', label: s.metric },
+                { key: 'imperial', label: s.imperial },
+              ]}
+              onChange={(units) => units !== p.units && void p.onUnitsChange(units).then(said)}
+              disabled={readOnly}
+              last
+            />
+          </Card>
+        </SettingsGroup>
 
-      <SettingsGroup title={s.time}>
-        <Card className="gap-0 px-16 py-4">
-          <ListRow
-            title={s.timeZone}
-            sub={s.timeZoneHint}
-            trailing={zoneEdits ? { kind: 'chevron', text: cityOf(followed) } : { kind: 'value', text: cityOf(followed) }}
-            onPress={zoneEdits ? () => setZoneOpen(true) : undefined}
-            flush
-          />
-          <SegmentedSettingRow<TimeFormatSetting>
-            label={s.timeFormat}
-            hint={s.timeFormatHint}
-            value={prefs.time_format}
-            segments={(['automatic', '24h', '12h'] as const).map((key) => ({ key, label: s.timeFormats[key] }))}
-            onChange={(time_format) => time_format !== prefs.time_format && void change({ time_format })}
-            disabled={readOnly}
-          />
-          <SegmentedSettingRow<WeekStartSetting>
-            label={s.weekStart}
-            value={prefs.week_start}
-            segments={(['automatic', 'sunday', 'monday'] as const).map((key) => ({ key, label: s.weekStarts[key] }))}
-            onChange={(week_start) => week_start !== prefs.week_start && void change({ week_start })}
-            disabled={readOnly}
-            last
-          />
-        </Card>
-      </SettingsGroup>
+        <SettingsGroup title={s.time}>
+          <Card className="gap-0 px-16 py-4">
+            <ListRow
+              title={s.timeZone}
+              sub={s.timeZoneHint}
+              trailing={zoneEdits ? { kind: 'chevron', text: cityOf(followed) } : { kind: 'value', text: cityOf(followed) }}
+              onPress={zoneEdits ? () => setZoneOpen(true) : undefined}
+              flush
+            />
+            <SegmentedSettingRow<TimeFormatSetting>
+              label={s.timeFormat}
+              hint={s.timeFormatHint}
+              value={prefs.time_format}
+              segments={(['automatic', '24h', '12h'] as const).map((key) => ({ key, label: s.timeFormats[key] }))}
+              onChange={(time_format) => time_format !== prefs.time_format && void change({ time_format })}
+              disabled={readOnly}
+            />
+            <SegmentedSettingRow<WeekStartSetting>
+              label={s.weekStart}
+              value={prefs.week_start}
+              segments={(['automatic', 'sunday', 'monday'] as const).map((key) => ({ key, label: s.weekStarts[key] }))}
+              onChange={(week_start) => week_start !== prefs.week_start && void change({ week_start })}
+              disabled={readOnly}
+              last
+            />
+          </Card>
+        </SettingsGroup>
 
-      <SettingsGroup title={s.calendar}>
-        <Card className="gap-0 px-16 py-4">
-          <SegmentedSettingRow<CalendarView>
-            label={s.opensOn}
-            value={prefs.opens_on}
-            segments={(['month', 'week', 'day', 'agenda'] as const).map((key) => ({ key, label: s.views[key] }))}
-            onChange={(opens_on) => opens_on !== prefs.opens_on && void change({ opens_on })}
-            disabled={readOnly}
-          />
-          <SettingRow label={s.birthdays} hint={s.birthdaysHint} value={prefs.show_birthdays} onValueChange={(on) => void change({ show_birthdays: on })} disabled={readOnly} />
-          <SettingRow label={s.fadePast} hint={s.fadePastHint} value={prefs.fade_past} onValueChange={(on) => void change({ fade_past: on })} disabled={readOnly} last />
-        </Card>
-      </SettingsGroup>
+        <SettingsGroup title={s.calendar}>
+          <Card className="gap-0 px-16 py-4">
+            <SegmentedSettingRow<CalendarView>
+              label={s.opensOn}
+              value={prefs.opens_on}
+              segments={(['month', 'week', 'day', 'agenda'] as const).map((key) => ({ key, label: s.views[key] }))}
+              onChange={(opens_on) => opens_on !== prefs.opens_on && void change({ opens_on })}
+              disabled={readOnly}
+            />
+            <SettingRow label={s.birthdays} hint={s.birthdaysHint} value={prefs.show_birthdays} onValueChange={(on) => void change({ show_birthdays: on })} disabled={readOnly} />
+            <SettingRow label={s.fadePast} hint={s.fadePastHint} value={prefs.fade_past} onValueChange={(on) => void change({ fade_past: on })} disabled={readOnly} last />
+          </Card>
+        </SettingsGroup>
 
+      </SettingsFlow>
       <BottomSheet visible={zoneOpen} onClose={() => setZoneOpen(false)} title={s.timeZone} closeLabel={s.close}>
         <View className="gap-14">
           <Text size={15} weight="600" color="ink-muted">
