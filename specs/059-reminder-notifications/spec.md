@@ -1,6 +1,6 @@
 # 059 — Reminder notifications
 
-**Status**: Ready · **Depends on**: 056, 046 (permission, `push_devices`, `apps/notifier`, `packages/notify`), 049 (event reminder delivery pattern)
+**Status**: Built · **Depends on**: 056, 046 (permission, `push_devices`, `apps/notifier`, `packages/notify`), 049 (event reminder delivery pattern)
 
 Screen: `design/screens/OC-NotifLockTodo.dc.html` (content and order only; iOS draws the chrome).
 

@@ -2,6 +2,8 @@
 
 A household app for families, run from the app or from any AI assistant through MCP. V1 covers recipes, groceries and the shared calendar; reminders, lists, documents and expenses come later as new modules. Rules and decisions: `specs/constitution.md`. Build order: `specs/README.md`.
 
+Current state of the product, decisions and open items: `docs/CONTEXT.md` (keep it current).
+
 ## Commands (quiet: they print only failures)
 
 | Command | Does |
@@ -61,6 +63,7 @@ The web app ships through the server (`docs/operations.md`). The iPhone app ship
 
 - One spec per session: run `/build-spec NNN` in plan mode, wait for approval, then build.
 - Done means CI is green on the PR (no local `pnpm check`: it takes 10+ minutes and runs out of memory here; fix failures from `gh run view --log-failed` and push again), the spec's Changelog is updated, the PR lists new events, and the PR and final message end with "How to test on dev" (any restart, migration or reset needed first, then the steps; see the `build-spec` skill).
+- Design files follow the code: after a build, `design/screens` and `design/ui` must match what shipped (see `build-spec`).
 - Changes touching auth, RLS, share links, the MCP server or user data: run the `security-reviewer` subagent before finishing.
 - Use subagents (Explore, `reviewer`) for broad searches and reviews to keep this session small.
 - Product questions are decided (specs/README.md). Ask only if something truly isn't covered.

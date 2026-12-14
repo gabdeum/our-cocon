@@ -1,6 +1,6 @@
 # 060 — Reminder tools for AI assistants
 
-**Status**: Ready · **Depends on**: 056, 044 (calendar tools and permissions pattern), 026 (activity + undo)
+**Status**: Built · **Depends on**: 056, 044 (calendar tools and permissions pattern), 026 (activity + undo)
 
 ## Functional requirements
 - **FR-001 Tools** on the MCP server:

@@ -1,6 +1,6 @@
 # Feature Specification: Cooking mode
 
-**Feature Branch**: `012-cooking-mode` · **Status**: Ready · **Depends on**: 009, 010
+**Feature Branch**: `012-cooking-mode` · **Status**: Built · **Depends on**: 009, 010
 **Input**: A distraction-free, scrolling, step-by-step view for cooking at the counter.
 **Design**: canvas `OC-Cook`; Patterns.md "Cooking mode"; components Progress (`--cook`), TimerCard (dark), Callout, StatusBanner (`oc-awake`), TimerPill, Button.
 

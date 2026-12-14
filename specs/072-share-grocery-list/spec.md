@@ -1,6 +1,6 @@
 # Feature Specification: Share the grocery list by link
 
-**Feature Branch**: `072-share-grocery-list` · **Status**: Ready · **Depends on**: 019, 020, 021, 022
+**Feature Branch**: `072-share-grocery-list` · **Status**: Built · **Depends on**: 019, 020, 021, 022
 **Input**: Hand the live grocery list to someone outside the family (a babysitter, a friend doing the shopping) for a while. They open a link, with no app and no account, see the list as it changes, and can add, tick and remove items. Or just copy the list as text.
 **Design**: not drawn; `design/ui/OC-ShareGroceries.md` (sheet) and `design/ui/OC-SharedGroceries.md` (public page) are the reference. Components: BottomSheet, Callout, Pill, LinkField, ShareTile, SettingRow, Button, Link, Dialog, PublicScreen, ListGroup, ListRow, TextField, IconButton, Toast.
 

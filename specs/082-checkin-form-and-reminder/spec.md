@@ -1,6 +1,6 @@
 # 082 — Check-in form and check-in reminder
 
-**Status:** Ready to build
+**Status:** Built
 **Depends on:** 081; 056 (reminders data: `reminders` table); 057 (Home reminders card and lists); 058 (reminders in the calendar); 046 and 059 (push, notifier tick, quiet hours); 054 (links open the app); 065 (centred-card presentation)
 
 Each check-in reaches every founder member as a special reminder. Tapping it opens the in-app form instead of ticking it off. A push notification goes out through the reminders notifier.

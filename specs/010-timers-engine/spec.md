@@ -1,6 +1,6 @@
 # Feature Specification: Timers engine
 
-**Feature Branch**: `010-timers-engine` · **Status**: Ready · **Depends on**: 002
+**Feature Branch**: `010-timers-engine` · **Status**: Built · **Depends on**: 002
 **Input**: App-wide timers that keep running across screens and reloads, can be adjusted while running, and alert at zero.
 
 ## User Scenarios & Testing

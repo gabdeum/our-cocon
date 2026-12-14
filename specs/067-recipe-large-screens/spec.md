@@ -1,6 +1,6 @@
 # Feature Specification: Recipe page and recipe list on larger screens
 
-**Feature Branch**: `067-recipe-large-screens` · **Status**: Ready · **Depends on**: 063, 064, 065, 006, 008, 009, 012, 051
+**Feature Branch**: `067-recipe-large-screens` · **Status**: Built · **Depends on**: 063, 064, 065, 006, 008, 009, 012, 051
 
 Screen: `design/screens/OC-RecipeResponsive.dc.html` (pass `w`/`h`: 390, 744, 1180). UI spec: `design/ui/OC-LargeScreens.md` § Recipe.
 

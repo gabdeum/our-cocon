@@ -1,6 +1,6 @@
 # Feature Specification: MCP server — groceries and permissions
 
-**Feature Branch**: `024-mcp-groceries-permissions` · **Status**: Ready · **Depends on**: 022, 023
+**Feature Branch**: `024-mcp-groceries-permissions` · **Status**: Built · **Depends on**: 022, 023
 **Input**: Let AI assistants manage the grocery list, with simple per-member permissions. No approval step: AI deletes go to Recently deleted and can be restored for 30 days.
 
 ## User Scenarios & Testing

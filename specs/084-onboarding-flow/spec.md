@@ -1,6 +1,6 @@
 # Feature Specification: 084 — Onboarding flow (create or join a Cocon)
 
-**Status**: Draft · **Depends on**: 003 (accounts, families, invites), 029 (Menu and Settings), 033 (members and colours), 076 (languages: `members.language` and the language picker). 085–088 fill in the Settings, Invite/Join, Assistant and Plan steps; build 084 first with those steps as simple pass-through screens.
+**Status**: Built · **Depends on**: 003 (accounts, families, invites), 029 (Menu and Settings), 033 (members and colours), 076 (languages: `members.language` and the language picker). 085–088 fill in the Settings, Invite/Join, Assistant and Plan steps; build 084 first with those steps as simple pass-through screens.
 **Input**: A guided first-run flow that lets a newcomer either create a new Cocon or join their family's, and sets up everything needed so the app works from the first tap.
 **Design**: `design/ui/OC-Onboarding.md`; screens `design/screens/OC-Onboarding-*.dc.html`.
 

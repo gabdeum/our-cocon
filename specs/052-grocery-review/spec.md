@@ -1,6 +1,6 @@
 # Feature Specification: Grocery list review (catalog gaps, Other in store units, recipe card, clear buttons)
 
-**Feature Branch**: `052-grocery-review` · **Status**: Ready · **Depends on**: 020, 021, 022, 031
+**Feature Branch**: `052-grocery-review` · **Status**: Built · **Depends on**: 020, 021, 022, 031
 **Input**: Gabriel's grocery review (2026-11-12):
 1. Add the ingredients from current recipes that the catalog doesn't know, so they stop landing in Other.
 2. Show items in Other in store units, as if bought by weight.

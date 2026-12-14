@@ -1,6 +1,6 @@
 # Feature Specification: Calendar — day view
 
-**Feature Branch**: `039-calendar-day` · **Status**: Ready · **Depends on**: 035, 036
+**Feature Branch**: `039-calendar-day` · **Status**: Built · **Depends on**: 035, 036
 **Input**: One day grouped by time of day, with one-tap add in empty slots, swiped left/right to change day.
 **Design**: canvas `OC-CalDay`; components CalendarHeader, SlotBand, EventRow, MemberChip (count), Toast.
 

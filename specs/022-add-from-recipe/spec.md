@@ -1,6 +1,6 @@
 # Feature Specification: Add groceries from a recipe
 
-**Feature Branch**: `022-add-from-recipe` · **Status**: Ready · **Depends on**: 008, 020, 021
+**Feature Branch**: `022-add-from-recipe` · **Status**: Built · **Depends on**: 008, 020, 021
 **Input**: Pick which of a recipe's ingredients to add to groceries. There's no pantry: every ingredient starts ticked and you untick what you already have.
 **Design**: `design/ui/OC-AddGroceries.md`, `design/screens/OC-AddGroceries.dc.html`
 

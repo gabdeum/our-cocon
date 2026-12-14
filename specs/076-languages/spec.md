@@ -1,6 +1,6 @@
 # 076 — The app in French and Spanish
 
-**Status:** Ready to build
+**Status:** Built
 **Depends on:** every built screen spec (all copy is in `apps/app/strings/en.ts`), 046–049 (notifications), 056–060 (reminders)
 **Updates:** constitution (Language rule), README decision 1
 

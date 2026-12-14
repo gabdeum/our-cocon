@@ -1,6 +1,6 @@
 # 056 — Reminders: data and rules
 
-**Status**: Ready · **Depends on**: 033 (members), 034 (repeat rules, `@cocon/calendar`), 035 (RLS + live sync patterns)
+**Status**: Built · **Depends on**: 033 (members), 034 (repeat rules, `@cocon/calendar`), 035 (RLS + live sync patterns)
 
 Reminders are things to *do* (tick off), separate from calendar events. A reminder always has a due date, can repeat, rolls forward when it isn't done, can be snoozed, and can carry notes.
 

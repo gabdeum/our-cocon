@@ -1,6 +1,6 @@
 # Feature Specification: Home
 
-**Feature Branch**: `028-home` · **Status**: Ready · **Depends on**: 020, 026, 033, 035, 041
+**Feature Branch**: `028-home` · **Status**: Built · **Depends on**: 020, 026, 033, 035, 041
 **Input**: One warm landing screen for the whole household: what's on today and this week, the latest recipe, what to buy, and what the family (and their AI assistants) just did.
 **Design**: `design/ui/OC-Home.md`, `design/ui/CalCard.md`; screens `OC-Home`, `CalCard` (today), `OC-CalCardWeek`, `OC-CalCardDay` (a day picked), `OC-CalCardEmpty`; components Card, SegmentedControl, IconButton, WeekStrip, StatTile, Avatar, TabBar.
 

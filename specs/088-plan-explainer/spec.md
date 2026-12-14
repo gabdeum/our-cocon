@@ -1,6 +1,6 @@
 # Feature Specification: 088 — Free trial explainer and founding families
 
-**Status**: Draft · **Depends on**: 084; 080 (Founders' circle: the feedback track, its 100 cap and `join_founders_circle`), 081–083 (check-ins). No subscription or entitlements spec exists yet (032-later L175)
+**Status**: Built · **Depends on**: 084; 080 (Founders' circle: the feedback track, its 100 cap and `join_founders_circle`), 081–083 (check-ins). No subscription or entitlements spec exists yet (032-later L175)
 **Input**: Before inviting the family, explain plainly how the free period works, and offer the extended free track in exchange for regular feedback, capped at 100 families.
 **Design**: `OC-Onboarding-Plan.dc.html`; `design/ui/OC-Onboarding.md` § Plan.
 

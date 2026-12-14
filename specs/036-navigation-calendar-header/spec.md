@@ -1,6 +1,6 @@
 # Feature Specification: Tab bar v2 and calendar header
 
-**Feature Branch**: `036-navigation-calendar-header` · **Status**: Ready · **Depends on**: 002, 034
+**Feature Branch**: `036-navigation-calendar-header` · **Status**: Built · **Depends on**: 002, 034
 **Input**: Add Calendar as the second tab, turn Settings into Menu, and build the shared calendar header (title, arrows, a view menu and a people filter, in two compact rows).
 **Design**: canvas `TabBar`, `CalHeader`; components TabBar, SegmentedControl, IconButton, new MemberChip, CalendarHeader.
 

@@ -1,6 +1,6 @@
 # Feature Specification: Data model, security and sync
 
-**Feature Branch**: `004-data-model-sync` · **Status**: Ready · **Depends on**: 003
+**Feature Branch**: `004-data-model-sync` · **Status**: Built · **Depends on**: 003
 **Input**: The database schema for recipes, groceries, settings and activity, with family-scoped security and realtime updates.
 
 ## User Scenarios & Testing

@@ -1,6 +1,6 @@
 # 097 — Outgoing calendars: data and Plan source
 
-**Status**: Ready · **Depends on**: 004 (`source` on every row, `_stamp_row`), 023 + 026 (which assistant wrote a row: `oauth_client_sources`, activity log), 033 (members, Everyone, Others), 034 (calendar engine: recurrence, slots, visibility), 035 (events data and RLS), 043 (private and surprise), 044 (MCP calendar tools)
+**Status**: Built · **Depends on**: 004 (`source` on every row, `_stamp_row`), 023 + 026 (which assistant wrote a row: `oauth_client_sources`, activity log), 033 (members, Everyone, Others), 034 (calendar engine: recurrence, slots, visibility), 035 (events data and RLS), 043 (private and surprise), 044 (MCP calendar tools)
 
 Adds what the feed (098) and the screens (099) need: a `source` on every Plan, and a table for each member's outgoing calendars. No UI, no endpoint.
 

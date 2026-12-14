@@ -1,6 +1,6 @@
 # Feature Specification: Calendar and notifications review (title suggestions, event page, Today, multi-day events, one notification, activity paging)
 
-**Feature Branch**: `053-calendar-notifications-review` · **Status**: Ready · **Depends on**: 002, 004, 026, 028, 035, 036, 037, 041, 042, 050
+**Feature Branch**: `053-calendar-notifications-review` · **Status**: Built · **Depends on**: 002, 004, 026, 028, 035, 036, 037, 041, 042, 050
 **Input**: Gabriel's review (2026-11-12). Events: (1) suggest event titles from past events, (2) people above the title next to the type tag, with the notes shown under it, (3) "Today" in the month view puts today's week on the second row, (4) start and end dates for multi-day events. General: (5) one kind of notification for confirmations and errors, with a round Undo and a round ✕, (6) Activity shows the 20 latest and "Show more" works.
 **Design**: UI specs `OC-CalAdd`, `OC-CalEvent`, `OC-CalMonth`, `CalHeader`, `OC-Activity`; components `Toast`, `StatusBanner`; `Patterns.md`. The screens (`design/screens/*.dc.html`) are not redrawn: where a screen and its UI spec differ on these points, the UI spec wins.
 **Not in scope**: suggestions from assistants' history or other families; a range picker drawn on the grid; a notification centre or history.

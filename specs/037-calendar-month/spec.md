@@ -1,6 +1,6 @@
 # Feature Specification: Calendar — month view
 
-**Feature Branch**: `037-calendar-month` · **Status**: Ready · **Depends on**: 035, 036
+**Feature Branch**: `037-calendar-month` · **Status**: Built · **Depends on**: 035, 036
 **Input**: A continuously scrolling month grid that shows who and what on each day.
 **Design**: canvas `OC-CalMonth`, `OC-CalMonthSheet` (day sheet open); components CalendarHeader, MonthGrid, EventChip, EventBar, BottomSheet, SlotBand event row, Toast (hint), IconButton (floating add).
 

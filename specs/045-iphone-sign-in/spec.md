@@ -1,6 +1,6 @@
 # Feature Specification: iPhone sign-in
 
-**Feature Branch**: `045-iphone-sign-in` · **Status**: Ready · **Depends on**: 003, the iOS release setup (CLAUDE.md › Releasing (iOS))
+**Feature Branch**: `045-iphone-sign-in` · **Status**: Built · **Depends on**: 003, the iOS release setup (CLAUDE.md › Releasing (iOS))
 **Input**: People sign in to the iPhone app the same ways as on the web (email link, Google), plus Sign in with Apple, which the App Store requires next to Google (decision 8, spec 003 FR-001).
 **Design**: `design/ui/OC-Welcome.md` (Sign in, Check your email, link states); components Button (outline, `brand` marks), Callout. Add to OC-Welcome.md; don't replace it.
 

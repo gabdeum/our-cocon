@@ -1,6 +1,6 @@
 # Feature Specification: AI activity and undo
 
-**Feature Branch**: `026-ai-activity-undo` · **Status**: Ready · **Depends on**: 024
+**Feature Branch**: `026-ai-activity-undo` · **Status**: Built · **Depends on**: 024
 **Input**: Show every change an AI made, who asked for it, and let anyone undo it.
 **Design**: canvas `OC-Home` (activity card); components Card (`--soft`), Tag, Button (link "Undo").
 

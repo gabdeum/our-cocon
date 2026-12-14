@@ -1,6 +1,6 @@
 # Feature Specification: Quantity engine
 
-**Feature Branch**: `005-quantity-engine` · **Status**: Ready · **Depends on**: 001, 031
+**Feature Branch**: `005-quantity-engine` · **Status**: Built · **Depends on**: 001, 031
 **Input**: One pure TypeScript library that scales, converts, rounds and formats every quantity and temperature, and renders step text from ingredient tokens.
 
 ## User Scenarios & Testing

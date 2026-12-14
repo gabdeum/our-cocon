@@ -1,6 +1,6 @@
 # 074 — Formatting toolbar in the notes editor
 
-**Status:** Ready to build
+**Status:** Built
 **Depends on:** 073, 041 (edit event sheet), 057 (edit reminder sheet)
 
 ## Summary

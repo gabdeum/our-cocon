@@ -1,6 +1,6 @@
 # Feature Specification: Calendar on larger screens: month, week, day
 
-**Feature Branch**: `070-calendar-large-screens` · **Status**: Ready · **Depends on**: 063, 064, 065, 036, 037, 038, 039, 058
+**Feature Branch**: `070-calendar-large-screens` · **Status**: Built · **Depends on**: 063, 064, 065, 036, 037, 038, 039, 058
 
 Screen: `design/screens/OC-CalendarResponsive.dc.html` (pass `w`/`h`/`view`: month, week, day at 390, 820, 1180). UI spec: `design/ui/OC-LargeScreens.md` § Calendar.
 

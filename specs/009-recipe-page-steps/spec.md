@@ -1,6 +1,6 @@
 # Feature Specification: Recipe page — steps
 
-**Feature Branch**: `009-recipe-page-steps` · **Status**: Ready · **Depends on**: 008
+**Feature Branch**: `009-recipe-page-steps` · **Status**: Built · **Depends on**: 008
 **Input**: The Steps tab: each step with its amounts filled in, temperature check, timer and chef's tip.
 **Design**: canvas `OC-RecipeSteps`; components StepCard, Callout (`--temp`, `--tip`), TimerPill.
 

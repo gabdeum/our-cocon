@@ -1,6 +1,6 @@
 # Feature Specification: Assistants fill in what they can (estimates, times, seasons, ingredient details)
 
-**Feature Branch**: `055-assistant-estimates` · **Status**: Ready · **Depends on**: 023, 044
+**Feature Branch**: `055-assistant-estimates` · **Status**: Built · **Depends on**: 023, 044
 **Input**: Gabriel (2026-11-12): (1) an ingredient's detail after the comma is about the ingredient, not preparation the steps already say; (2) assistants add events with sensible estimates (an end time, a time of day…) instead of asking, since correcting a guess is the same step as giving the answer; (3) assistants always add a recipe's times, and its best months where it's seasonal.
 **Design**: none (MCP server only).
 **Not in scope**: the app's own forms; checking an assistant's estimates.

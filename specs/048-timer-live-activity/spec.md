@@ -1,6 +1,6 @@
 # Feature Specification: Timers on the Lock Screen and in the Dynamic Island
 
-**Feature Branch**: `048-timer-live-activity` · **Status**: Ready · **Depends on**: 010, 011, 046, 047
+**Feature Branch**: `048-timer-live-activity` · **Status**: Built · **Depends on**: 010, 011, 046, 047
 **Input**: While a timer runs, a Live Activity keeps it on the Lock Screen and in the Dynamic Island, counting down by itself, with "+1 min" and "Pause".
 **Design**: `design/ui/OC-Notifications.md` › Live timer; screens `OC-NotifLockTimer`, `OC-NotifIsland`, `OC-NotifLockDone` (done state).
 

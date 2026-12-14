@@ -1,6 +1,6 @@
 # Feature Specification: Delete and Recently deleted
 
-**Feature Branch**: `018-delete-recently-deleted` · **Status**: Ready · **Depends on**: 014
+**Feature Branch**: `018-delete-recently-deleted` · **Status**: Built · **Depends on**: 014
 **Input**: Safe recipe deletion with a 30-day way back.
 **Design**: canvas `OC-Delete`, `OC-Settings` (Recently deleted row); components Dialog, ListRow, Button.
 

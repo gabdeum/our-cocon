@@ -1,6 +1,6 @@
 # 101 — Menu split view on larger screens
 
-**Status**: Ready to build · **Depends on**: 100, 063 (tiers), 064 (nav rail), 065 (sheets on larger screens)
+**Status**: Built · **Depends on**: 100, 063 (tiers), 064 (nav rail), 065 (sheets on larger screens)
 
 From 960 wide (expanded tier), Menu and its settings show side by side: nav rail · Menu pane · the selected page. Layout only: same pages, components and data as 100. Binding: `design/ui/OC-MenuSettings.md` › Split view; sources `OC-MenuSplit.dc.html`, `OC-MenuSplit-Plan.dc.html`.
 

@@ -1,6 +1,6 @@
 # 102 — Plan page with the subscription on it
 
-**Status**: Ready to build · **Depends on**: 095 (free period and subscription), 080 (Founders' circle), 100 (Menu, scope tag)
+**Status**: Built · **Depends on**: 095 (free period and subscription), 080 (Founders' circle), 100 (Menu, scope tag)
 
 The Plan page and the paywall become one page: status, price, Subscribe (Apple's purchase sheet), Manage subscription (Apple's manage sheet) and Restore purchases. Front-end only: StoreKit calls, entitlement checks and states are 095's, unchanged. Binding: `design/ui/OC-MenuSettings.md` › Plan; sources `OC-Plan.dc.html`, `OC-PlanSubscribed.dc.html`, `OC-PlanEnded.dc.html`.
 

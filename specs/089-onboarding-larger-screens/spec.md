@@ -1,6 +1,6 @@
 # Feature Specification: 089 — Onboarding on larger screens
 
-**Status**: Draft · **Depends on**: 084–088; 063 (responsive foundation: width tiers compact < 600, medium 600–959, expanded ≥ 960)
+**Status**: Built · **Depends on**: 084–088; 063 (responsive foundation: width tiers compact < 600, medium 600–959, expanded ≥ 960)
 **Input**: The same onboarding on iPad and laptop windows. Layout only: no change to content, copy, data or logic.
 **Design**: `design/ui/OC-Onboarding.md` § Larger screens; screens `OC-Onboarding-Wide-*.dc.html` (expanded) and `OC-Onboarding-Medium-JoinCode.dc.html` (medium example).
 

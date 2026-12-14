@@ -1,6 +1,6 @@
 # Feature Specification: Recipe settings and family defaults
 
-**Feature Branch**: `027-recipe-settings-defaults` · **Status**: Ready · **Depends on**: 009, 012
+**Feature Branch**: `027-recipe-settings-defaults` · **Status**: Built · **Depends on**: 009, 012
 **Input**: Family-wide cooking defaults that each recipe can override.
 **Design**: canvas `OC-RecipeSettings`, `OC-SettingsRecipes` (the Recipes settings page, `design/ui/OC-SettingsRecipes.md`); components Switch (with "Changed for this recipe · Reset"), SegmentedControl, Card.
 

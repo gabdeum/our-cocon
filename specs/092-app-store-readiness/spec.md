@@ -1,6 +1,6 @@
 # Feature Specification: 092 — App Store readiness
 
-**Status**: Ready · **Depends on**: 003 and 029 (Your account, Delete family, `delete_my_account`), 033 (members without the app), 045 (Sign in with Apple, the `delete-account` function), 046 (push)
+**Status**: Built · **Depends on**: 003 and 029 (Your account, Delete family, `delete_my_account`), 033 (members without the app), 045 (Sign in with Apple, the `delete-account` function), 046 (push)
 **Input**: What App Review checks that the app doesn't meet yet (`specs/LAUNCH-GAPS.md`, requirements 12–15): an owner can't delete their account from the app, there's no privacy manifest, Apple's private relay addresses don't get our emails, and there's no documented fallback if EAS's free builds run out.
 **Design**: `design/ui/web-site.md` § 2 (the owner's Delete my account dialog); existing Dialog, ListRow.
 

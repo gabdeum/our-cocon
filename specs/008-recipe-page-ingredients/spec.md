@@ -1,6 +1,6 @@
 # Feature Specification: Recipe page — header, version, servings and ingredients
 
-**Feature Branch**: `008-recipe-page-ingredients` · **Status**: Ready · **Depends on**: 005, 006
+**Feature Branch**: `008-recipe-page-ingredients` · **Status**: Built · **Depends on**: 005, 006
 **Input**: The recipe page with its photo header, variant choice, servings and ingredient list.
 **Design**: canvas `OC-Recipe`; Patterns.md "Pushed screen with photo header"; components IconButton, Tag (meta), Pill (choice), Switch, Stepper, SegmentedControl (`--tabs`), ListRow (`oc-ingredient`), Button.
 

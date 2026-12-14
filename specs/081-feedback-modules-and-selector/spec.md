@@ -1,6 +1,6 @@
 # 081 — Feedback modules and question selector
 
-**Status:** Ready to build
+**Status:** Built
 **Depends on:** 079, 080
 
 Each feature owns its check-in questions in a small module next to its code. Every 14 days a job builds one check-in per founder household from the features the family used most, never repeating a question set the household already answered, and falling back to features they don't use.

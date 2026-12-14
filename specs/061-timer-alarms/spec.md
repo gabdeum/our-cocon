@@ -1,6 +1,6 @@
 # Feature Specification: Timer alarms that always ring (iOS 26)
 
-**Feature Branch**: `061-timer-alarms` · **Status**: Ready · **Depends on**: 047, 048
+**Feature Branch**: `061-timer-alarms` · **Status**: Built · **Depends on**: 047, 048
 **Input**: Gabriel: "Move the kitchen alarms to use AlarmKit for iPhones on iOS 26+, so it always rings (even when on mute)."
 **Design**: `design/ui/OC-Notifications.md` › Timer alarm; the ringing card is OC-NotifLockDone's done card.
 

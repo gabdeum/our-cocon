@@ -1,6 +1,6 @@
 # Feature Specification: Shared grocery list
 
-**Feature Branch**: `020-grocery-list` · **Status**: Ready · **Depends on**: 004, 031
+**Feature Branch**: `020-grocery-list` · **Status**: Built · **Depends on**: 004, 031
 **Input**: One family grocery list everyone edits and ticks off in real time.
 **Design**: canvas `OC-Groceries`; components ScreenHeader, StatusBanner (`oc-presence`), TextField, IconButton (`--olive-square`), Card (`--soft`), ListRow, TabBar.
 

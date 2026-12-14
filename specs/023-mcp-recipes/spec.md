@@ -1,6 +1,6 @@
 # Feature Specification: MCP server — recipes
 
-**Feature Branch**: `023-mcp-recipes` · **Status**: Ready · **Depends on**: 004, 005, 017
+**Feature Branch**: `023-mcp-recipes` · **Status**: Built · **Depends on**: 004, 005, 017
 **Input**: Let any AI assistant search, read, create, update and delete family recipes on a member's behalf.
 
 ## User Scenarios & Testing
