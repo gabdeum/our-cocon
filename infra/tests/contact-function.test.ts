@@ -223,16 +223,18 @@ describe('contact endpoint, from the app', () => {
     const statuses = [];
     for (let i = 0; i < 6; i++) statuses.push((await handle(fromApp(message), d)).status);
     expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
-    expect(attempt.mock.calls[0]?.[0]).toBe(await addressKey('eva@example.com', 'test-salt'));
+    expect(attempt.mock.calls[0]?.[0]).toBe(await addressKey('app:eva@example.com', 'test-salt'));
+    expect(attempt.mock.calls[0]?.[0]).not.toBe(await addressKey('eva@example.com', 'test-salt'));
     expect(d.send).toHaveBeenCalledTimes(5);
   });
 
   it('answers the web app\'s preflight for the token header; the site\'s stays as it is', async () => {
     const pre = (origin: string, headers: string) =>
       new Request('http://kong/functions/v1/contact', { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Headers': headers } });
-    const app = await handle(pre('https://app.ourcocon.com', 'authorization,content-type'), deps());
+    // What supabase-js's functions.invoke asks for from the web app.
+    const app = await handle(pre('https://app.ourcocon.com', 'authorization, apikey, content-type, x-client-info'), deps());
     expect(app.status).toBe(204);
-    expect(app.headers.get('Access-Control-Allow-Headers')).toBe('authorization, content-type');
+    expect(app.headers.get('Access-Control-Allow-Headers')).toBe('authorization, apikey, x-client-info, content-type');
     expect((await handle(pre('https://evil.example', 'content-type'), deps())).status).toBe(403);
     const site = await handle(pre(SITE, 'content-type'), deps());
     expect(site.headers.get('Access-Control-Allow-Origin')).toBe(SITE);

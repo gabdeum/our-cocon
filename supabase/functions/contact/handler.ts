@@ -5,7 +5,8 @@
 // Spec 103 FR-003: the app's "Write to us" posts here too, with the member's own token
 // (`Authorization: Bearer`), from any origin or none (the iPhone app sends none). The token is
 // checked by Supabase Auth; the reply-to is the account's email, never one the app sends; the same
-// limit counts the account's address. A bearer token is never sent by a browser on its own, so no
+// limit counts the account's address,
+// apart from the form's. A bearer token is never sent by a browser on its own, so no
 // other site can use this path for someone, and the site's path keeps its origin check.
 // Kept free of Deno and npm imports so the tests run it with fakes (infra/tests/contact-function.test.ts).
 
@@ -109,11 +110,14 @@ export function appMail(input: AppInput, member: Member, deps: Pick<Deps, 'topic
 
 const bearer = (request: Request) => /^Bearer\s+(\S+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1] ?? null;
 
-/** The app's CORS answer: any origin (the web app's, or none from the iPhone), with the token's header. */
+/**
+ * The app's CORS answer: any origin (the web app's, or none from the iPhone), with the headers
+ * supabase-js's `functions.invoke` sends, as the other functions allow (security review).
+ */
 const APP_CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'authorization, content-type',
+  'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type',
   'Access-Control-Max-Age': '86400',
 };
 
@@ -130,14 +134,14 @@ async function readJson(request: Request, cors: Record<string, string>): Promise
 }
 
 /** Counts the attempt, then sends: 429 past the limit, 502 when the mailer refused. */
-async function limitAndSend(request: Request, deps: Deps, email: string, mail: () => Mail, cors: Record<string, string>): Promise<Response> {
+async function limitAndSend(request: Request, deps: Deps, limitKey: string, mail: () => Mail, cors: Record<string, string>): Promise<Response> {
   if (!deps.hashSalt || !deps.send) {
     console.error('contact: CONTACT_HASH_SALT or the mailer is not set');
     return json(500, { error: 'not_configured' }, cors);
   }
   try {
     const ip = request.headers.get(CLIENT_IP_HEADER)?.trim();
-    const who = await addressKey(email, deps.hashSalt);
+    const who = await addressKey(limitKey, deps.hashSalt);
     if (!(await deps.attempt(who, ip ? await ipKey(ip, deps.hashSalt) : null))) return json(429, { error: 'limited' }, cors);
   } catch {
     console.error('contact: the limit check failed');
@@ -169,7 +173,9 @@ async function handleApp(request: Request, deps: Deps, jwt: string): Promise<Res
   const parsed = deps.parseApp(read.body);
   if (!parsed.success) return json(400, { error: 'invalid' }, APP_CORS);
   const found = member;
-  return limitAndSend(request, deps, found.email, () => appMail(parsed.data, found, deps), APP_CORS);
+  // Counted apart from the website's form (security review), so nobody can use up a member's
+  // in-app messages by posting the form with their address.
+  return limitAndSend(request, deps, `app:${found.email}`, () => appMail(parsed.data, found, deps), APP_CORS);
 }
 
 export async function handle(request: Request, deps: Deps): Promise<Response> {

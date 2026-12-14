@@ -18,10 +18,17 @@ describe('help (spec 103)', () => {
   it('tells the limit (429) from any other failure', async () => {
     const answer = (error: unknown) => ({ functions: { invoke: vi.fn().mockResolvedValue({ data: null, error }) } }) as never;
     expect(await sendHelpMessage(answer({ context: { status: 429 } }), { topic: 'idea', message: 'Hi' })).toBe('limited');
+    // supabase-js's FunctionsHttpError carries the Response as `context`.
+    expect(await sendHelpMessage(answer(Object.assign(new Error('Edge Function returned a non-2xx status code'), { context: new Response('{}', { status: 429 }) })), { topic: 'idea', message: 'Hi' })).toBe('limited');
     expect(await sendHelpMessage(answer({ context: { status: 502 } }), { topic: 'idea', message: 'Hi' })).toBe('failed');
     expect(await sendHelpMessage(answer(new Error('offline')), { topic: 'idea', message: 'Hi' })).toBe('failed');
     const throwing = { functions: { invoke: vi.fn().mockRejectedValue(new Error('offline')) } } as never;
     expect(await sendHelpMessage(throwing, { topic: 'idea', message: 'Hi' })).toBe('failed');
+    // A detail the schema refuses (a device name over 100 characters) fails without sending.
+    const invoke = vi.fn();
+    const long = { version: '1', platform: 'ios', os: 'iOS 18', device: 'x'.repeat(101), language: 'en' };
+    expect(await sendHelpMessage({ functions: { invoke } } as never, { topic: 'idea', message: 'Hi', appDetails: long })).toBe('failed');
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it('reads my_checkin_status: null for a household that isn\'t a founder', async () => {

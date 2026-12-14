@@ -15,7 +15,9 @@ export type SendResult = 'sent' | 'limited' | 'failed';
  * adds it). The reply-to is the account's email, which the function looks up: the app never sends one.
  */
 export async function sendHelpMessage(client: Pick<Client, 'functions'>, input: { topic: HelpTopic; message: string; appDetails?: AppDetails }): Promise<SendResult> {
-  const body = ContactAppMessage.parse(input);
+  const parsed = ContactAppMessage.safeParse(input);
+  if (!parsed.success) return 'failed';
+  const body = parsed.data;
   try {
     const { error } = await client.functions.invoke('contact', { body });
     if (!error) return 'sent';

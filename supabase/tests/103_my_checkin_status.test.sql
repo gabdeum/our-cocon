@@ -1,7 +1,7 @@
 -- Spec 103 FR-005: my_checkin_status() gives a founder household's next check-in date and the open
 -- check-in the member hasn't sent; null for anyone else, and only to a signed-in member.
 begin;
-select plan(12);
+select plan(15);
 
 create function pg_temp.login(uid uuid, r text default 'authenticated') returns void language plpgsql as $$
 begin
@@ -18,10 +18,16 @@ grant execute on function pg_temp.id(text) to public;
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000103a', 'gabriel@example.com'),
-  ('00000000-0000-0000-0000-00000000103b', 'sam@example.com');
+  ('00000000-0000-0000-0000-00000000103b', 'sam@example.com'),
+  ('00000000-0000-0000-0000-00000000103c', 'eva@example.com');
+create temp table tokens (token text);
+grant all on tokens to public;
 select pg_temp.login('00000000-0000-0000-0000-00000000103a');
 select public.create_family('The Demanges', 'Gabriel');
 insert into ids values ('demanges', public.my_family_id()), ('gabriel', public._my_member_id());
+insert into tokens select public.create_invite();
+select pg_temp.login('00000000-0000-0000-0000-00000000103c');
+select public.accept_invite((select token from tokens), 'Eva');
 select pg_temp.login('00000000-0000-0000-0000-00000000103b');
 select public.create_family('The Others', 'Sam');
 
@@ -47,6 +53,13 @@ insert into public.survey_recipients (instance_id, family_id, member_id) values 
 select pg_temp.login('00000000-0000-0000-0000-00000000103a');
 select is((public.my_checkin_status() ->> 'next_on')::date, ((now() - interval '2 days') at time zone 'UTC')::date + 14, 'the last one + 14 days');
 select is((public.my_checkin_status() ->> 'open_instance_id')::uuid, pg_temp.id('instance'), 'the open one, to answer now');
+-- Eva isn't one of its recipients: the date, nothing to answer.
+select pg_temp.login('00000000-0000-0000-0000-00000000103c');
+select is(public.my_checkin_status() ->> 'open_instance_id', null, 'not a recipient: nothing to answer');
+select is((public.my_checkin_status() ->> 'next_on')::date, ((now() - interval '2 days') at time zone 'UTC')::date + 14, 'the same date for every member');
+-- Another household never sees the founders' status.
+select pg_temp.login('00000000-0000-0000-0000-00000000103b');
+select is(public.my_checkin_status(), null, 'another household: null');
 
 reset role;
 update public.survey_recipients set status = 'done' where instance_id = pg_temp.id('instance');

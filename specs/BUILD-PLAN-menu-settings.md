@@ -53,7 +53,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
 | `contact` Edge Function | Website only: refuses any Origin but the site, `verify_jwt = false` | Q9 |
 | Next founders' check-in | No client-readable date: `checkin_due_families` works it out server-side from the last instance, the cadence (14 or `survey_overrides`) and pauses | Q10 |
 | App build number and device model | `expo-device` and `expo-constants` installed; `expo-application` (build number) not | Q11 |
-| `EXPO_PUBLIC_APP_STORE_URL` | Read by `lib/config.ts` (`appStoreUrl`); not in `env.example` by name | Added in 103 (FR-006) |
+| `EXPO_PUBLIC_APP_STORE_URL` | Read by `lib/config.ts` (`appStoreUrl`); in `env.example` since 103 | Added in 103 (FR-006) |
 | Terms / Privacy links | `TERMS_URL`, `PRIVACY_URL` in `@cocon/schemas` | Reuse (Menu footer, Plan legal) |
 | Split view precedent | `SplitView` + `RouteRail` on pushed screens (recipe, Reminders, Timers; specs 064/067) | 101 reuses it (no new layout primitive) |
 
