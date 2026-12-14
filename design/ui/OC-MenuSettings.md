@@ -48,7 +48,7 @@ Rows: ListRow 62 min, 36 icon tile (surface-soft, radius 12), title 16/800, deta
 
 ## Medium (600–959)
 
-Same single column, `max-width: 600`, centred, padding 40 24. App tiles stay 3 across (wider). Pages push full screen with "Back to Menu". Tab bar as today.
+Same single column, the screen's full width (no cap since spec 103), padding 40 24. App tiles stay 3 across (wider). Pages push full screen with "Back to Menu". Tab bar as today.
 
 ## Your account (`/settings/account`, Just for you)
 
@@ -104,7 +104,7 @@ The Groceries tab's settings sheet stays (same two shopping settings).
 
 ## Split view (≥ 960, spec 101)
 
-Nav rail (Menu active) · Menu pane 360 wide, scrolls on its own: title, profile card (44 avatar, "Your account"), app tiles shrunk to To-dos and Timers (2 columns), then the same groups with rows **without details** (50 tall, 32 icon tile, counts trailing for AI assistants, Family, Recently deleted) · the selected page in a rounded panel (`#FFFCF1`, radius 30, margin 12), content max 600 (Plan 760), no back link. Selected row: surface-soft background, 900 weight, white icon tile, `aria-current="page"`. Opens on the last page opened on this device, else Your account. Page panes 880+ wide flow their groups into 2 columns, top to bottom then the next column.
+Nav rail (Menu active) · Menu pane 360 wide, scrolls on its own: title, profile card (44 avatar, "Your account"), app tiles shrunk to To-dos and Timers (2 columns), then the same groups with rows **without details** (50 tall, 32 icon tile, counts trailing for AI assistants, Family, Recently deleted) · the selected page in a rounded panel (`#FFFCF1`, radius 30, margin 12), content the panel's full width (no cap since spec 103), no back link. Selected row: surface-soft background, 900 weight, white icon tile, `aria-current="page"`. Opens on the last page opened on this device, else Your account. Page panes 880+ wide flow their groups into 2 columns, top to bottom then the next column.
 
 ## Plan (`/settings/plan`, Whole family, spec 102)
 

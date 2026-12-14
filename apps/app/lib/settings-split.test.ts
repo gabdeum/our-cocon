@@ -17,8 +17,8 @@ describe('last settings page (spec 101 FR-004)', () => {
     expect(await readLastPage(storage)).toBe('kitchen');
   });
 
-  it('reads nothing it can\'t open in the panel', async () => {
-    expect(await readLastPage(memoryStorage({ 'cocon.menu.lastPage': 'help' }))).toBeNull();
+  it('reads nothing it can\'t open in the panel (Help & feedback can, since spec 103)', async () => {
+    expect(await readLastPage(memoryStorage({ 'cocon.menu.lastPage': 'help' }))).toBe('help');
     expect(await readLastPage(memoryStorage({ 'cocon.menu.lastPage': 'recipes' }))).toBeNull();
     const failing: ChoiceStorage = { getItem: () => Promise.reject(new Error('no')), setItem: () => Promise.reject(new Error('no')) };
     expect(await readLastPage(failing)).toBeNull();

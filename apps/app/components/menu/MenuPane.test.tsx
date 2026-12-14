@@ -63,13 +63,14 @@ describe('Menu pane (spec 101)', () => {
     expect(screen.getByRole('link', { name: 'Gabriel, Your account' }).getAttribute('aria-current')).toBe('page');
   });
 
-  it('a row opens its page and tracks the split layout; Help opens the website', () => {
-    const { onNavigate, onOpenUrl, tracker } = setup();
+  it('a row opens its page and tracks the split layout; Help & feedback too (spec 103)', () => {
+    const { onNavigate, tracker } = setup();
     fireEvent.click(screen.getByRole('link', { name: /^Kitchen & shopping/ }));
     expect(onNavigate).toHaveBeenLastCalledWith('/settings/kitchen');
     expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row: 'kitchen', scope: 'family', layout: 'split' });
     fireEvent.click(screen.getByRole('link', { name: /^Help & feedback/ }));
-    expect(onOpenUrl).toHaveBeenLastCalledWith('https://ourcocon.com/support');
+    expect(onNavigate).toHaveBeenLastCalledWith('/settings/help');
+    expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row: 'help', scope: 'other', layout: 'split' });
     fireEvent.click(screen.getByRole('link', { name: 'Timers, None running' }));
     expect(onNavigate).toHaveBeenLastCalledWith('/timers');
     expect(tracker.track).toHaveBeenLastCalledWith('menu_app_opened', { app: 'timers' });

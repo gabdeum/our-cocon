@@ -70,6 +70,7 @@ const ROWS: Record<PanelPage, RegExp> = {
   times: /^Times of day$/,
   kitchen: /^Kitchen & shopping$/,
   plan: /^Plan$/,
+  help: /^Help & feedback$/,
   deleted: /^Recently deleted/,
   admin: /^Family check-ins$/,
   admin_free_plans: /^Free plans$/,
@@ -88,7 +89,7 @@ const markedName = () => marked().map((l) => l.getAttribute('aria-label') ?? l.t
 
 describe('settings split view (spec 101)', () => {
   it('SC-001: at 1180 × 820 and 1366 × 1024, every page opens in the panel with its row marked', () => {
-    expect(PAGES.sort()).toEqual((Object.keys(SETTINGS_PAGES) as string[]).filter((p) => p !== 'help').sort());
+    expect(PAGES.sort()).toEqual((Object.keys(SETTINGS_PAGES) as string[]).sort());
     for (const [width, height] of [
       [1180, 820],
       [1366, 1024],

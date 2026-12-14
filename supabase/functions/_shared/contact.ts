@@ -40,3 +40,32 @@ export const ContactMessage = z.strictObject({
   website: z.optional(z.string().check(z.maxLength(500))),
 });
 export type ContactMessage = z.infer<typeof ContactMessage>;
+
+// Spec 103: Help & feedback's "Write to us", sent from the app by a signed-in member. The function
+// takes the reply-to address from the member's account (never from the app), and the family and
+// member ids from their token.
+
+/** The in-app topics (A problem / An idea / A question), in order. */
+export const HelpTopic = z.enum(['problem', 'idea', 'question']);
+export type HelpTopic = z.infer<typeof HelpTopic>;
+/** FR-003: each in-app topic as the contact form's, for the email's subject. */
+export const helpContactTopic = { problem: 'not_working', idea: 'idea', question: 'other' } as const satisfies Record<HelpTopic, ContactTopic>;
+
+const detail = z.string().check(z.trim(), z.minLength(1), z.maxLength(100));
+/** FR-004: what "Include app details" adds. Never plans, recipes, names or the family's data. */
+export const AppDetails = z.strictObject({
+  version: detail,
+  build: z.optional(detail),
+  platform: detail,
+  os: detail,
+  device: detail,
+  language: detail,
+});
+export type AppDetails = z.infer<typeof AppDetails>;
+
+export const ContactAppMessage = z.strictObject({
+  topic: HelpTopic,
+  message: z.string().check(z.trim(), z.minLength(1), z.maxLength(CONTACT_MESSAGE_MAX)),
+  appDetails: z.optional(AppDetails),
+});
+export type ContactAppMessage = z.infer<typeof ContactAppMessage>;

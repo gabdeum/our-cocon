@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import type { AvatarColor, IconName } from '@cocon/ui';
 import { PRIVACY_URL, TERMS_URL, type Tracker } from '@cocon/schemas';
-import { AppGrid, Avatar, Icon, ListGroup, ListRow, Overline, TabHeader, TabScreen, Text, theme } from '@cocon/ui';
+import { AppGrid, Avatar, Icon, ListGroup, ListRow, Overline, TabHeader, TabScreen, Text } from '@cocon/ui';
 import { APPS, SETTINGS_PAGES, type AppKey, type SettingsPage } from '../../lib/apps';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
@@ -57,7 +57,7 @@ export interface MenuScreenProps {
   tracker: Tracker;
   /** A tile switches tabs (or opens Timers or To-dos); a row pushes its settings page. */
   onNavigate: (href: string) => void;
-  /** Help & feedback, Privacy and Terms open in the browser. */
+  /** Privacy and Terms open in the browser. */
   onOpenUrl: (url: string) => void;
   footer?: ReactNode;
 }
@@ -81,9 +81,7 @@ function useOpen(p: Pick<MenuScreenProps, 'tracker' | 'onNavigate' | 'onOpenUrl'
   const open = (row: SettingsPage) => {
     if (SETTINGS_PAGES[row] === p.pathname) return;
     p.tracker.track('menu_row_opened', { row, scope: SCOPES[row], layout });
-    const target = SETTINGS_PAGES[row];
-    if (target.startsWith('https://')) p.onOpenUrl(target);
-    else p.onNavigate(target);
+    p.onNavigate(SETTINGS_PAGES[row]);
   };
   return { openApp, open };
 }
@@ -134,8 +132,8 @@ export function MenuScreen(p: MenuScreenProps) {
   return (
     <TabScreen pinned={<TabHeader title={m.title} />}>
       <OfflineBanner screen="menu" tracker={p.tracker} />
-      {/* Medium (600–959): the same single column, 600 wide, centred. */}
-      <View className="w-full gap-20 self-center" style={{ maxWidth: theme.layout.settings }}>
+      {/* Medium (600–959): the same single column, the screen's width. */}
+      <View className="w-full gap-20">
         <Pressable
           role="link"
           aria-label={`${p.me.name}, ${m.yourAccount}`}

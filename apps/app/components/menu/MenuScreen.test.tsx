@@ -91,16 +91,13 @@ describe('Menu (spec 100, OC-MenuSettings)', () => {
       [/^Times of day/, '/settings/times', 'times', 'family'],
       [/^Kitchen & shopping/, '/settings/kitchen', 'kitchen', 'family'],
       [/^Plan/, '/settings/plan', 'plan', 'family'],
+      [/^Help & feedback/, '/settings/help', 'help', 'other'],
       [/^Recently deleted/, '/settings/deleted', 'deleted', 'other'],
     ];
     for (const [name, href, row, scope] of pages) {
       expect(go(name)).toBe(href);
       expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row, scope, layout: 'stack' });
     }
-    // Until spec 103's page: the website's support page, in the browser.
-    fireEvent.click(screen.getByRole('link', { name: /^Help & feedback/ }));
-    expect(onOpenUrl).toHaveBeenLastCalledWith('https://ourcocon.com/support');
-    expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row: 'help', scope: 'other', layout: 'stack' });
     fireEvent.click(screen.getByRole('link', { name: 'Privacy' }));
     expect(onOpenUrl).toHaveBeenLastCalledWith('https://ourcocon.com/privacy');
     fireEvent.click(screen.getByRole('link', { name: 'Terms' }));

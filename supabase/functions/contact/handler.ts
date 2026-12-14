@@ -2,6 +2,11 @@
 // It checks the form (the shared schema, passed in), the honeypot and the limit (5 an hour per
 // address, kept as a salted hash), then emails hello@ourcocon.com through Resend with the sender as
 // reply-to. The message is never stored or logged: errors log only a status.
+// Spec 103 FR-003: the app's "Write to us" posts here too, with the member's own token
+// (`Authorization: Bearer`), from any origin or none (the iPhone app sends none). The token is
+// checked by Supabase Auth; the reply-to is the account's email, never one the app sends; the same
+// limit counts the account's address. A bearer token is never sent by a browser on its own, so no
+// other site can use this path for someone, and the site's path keeps its origin check.
 // Kept free of Deno and npm imports so the tests run it with fakes (infra/tests/contact-function.test.ts).
 
 export const MAIL_FROM = 'Our Cocon <hello@ourcocon.com>';
@@ -19,6 +24,20 @@ export interface ContactInput {
   website?: string;
 }
 
+/** What the app's schema gives back (`ContactAppMessage`). */
+export interface AppInput {
+  topic: string;
+  message: string;
+  appDetails?: { version: string; build?: string; platform: string; os: string; device: string; language: string };
+}
+
+/** The member behind a token, from Supabase Auth and their member row. */
+export interface Member {
+  email: string;
+  familyId: string;
+  memberId: string;
+}
+
 export interface Mail {
   subject: string;
   text: string;
@@ -32,6 +51,12 @@ export interface Deps {
   hashSalt: string | null;
   /** `ContactMessage.safeParse`. */
   parse: (body: unknown) => { success: true; data: ContactInput } | { success: false };
+  /** `ContactAppMessage.safeParse`. */
+  parseApp: (body: unknown) => { success: true; data: AppInput } | { success: false };
+  /** The in-app topics as the form's (problem → not_working…). */
+  appTopics: Readonly<Record<string, string>>;
+  /** A member's own token (never an assistant's or the service key), checked by Supabase Auth; null otherwise. */
+  member: (jwt: string) => Promise<Member | null>;
   /** The form's topic labels, for the subject. */
   topics: Readonly<Record<string, string>>;
   /** `contact_attempt(who, ip)` with the service role: false when the address, the IP or everyone hit a limit. */
@@ -67,8 +92,98 @@ export function contactMail(input: ContactInput, topics: Readonly<Record<string,
   };
 }
 
+/** The email for a message from the app: the member's address, the family and member ids, and the app details when on. */
+export function appMail(input: AppInput, member: Member, deps: Pick<Deps, 'topics' | 'appTopics'>): Mail {
+  const topic = deps.appTopics[input.topic] ?? 'other';
+  const label = deps.topics[topic] ?? topic;
+  const d = input.appDetails;
+  const details = d
+    ? ['', 'App details', `Version: ${d.build ? `${d.version} (${d.build})` : d.version}`, `Platform: ${d.platform} ${d.os}`, `Device: ${d.device}`, `Language: ${d.language}`]
+    : [];
+  return {
+    subject: `Contact: ${label}`,
+    replyTo: member.email,
+    text: [`From: ${member.email}`, `Topic: ${label}`, `From the app · ${member.familyId} · ${member.memberId}`, '', input.message, ...details, ''].join('\n'),
+  };
+}
+
+const bearer = (request: Request) => /^Bearer\s+(\S+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1] ?? null;
+
+/** The app's CORS answer: any origin (the web app's, or none from the iPhone), with the token's header. */
+const APP_CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, content-type',
+  'Access-Control-Max-Age': '86400',
+};
+
+async function readJson(request: Request, cors: Record<string, string>): Promise<{ body: unknown } | { error: Response }> {
+  if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) return { error: json(415, { error: 'type' }, cors) };
+  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return { error: json(413, { error: 'too_large' }, cors) };
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) return { error: json(413, { error: 'too_large' }, cors) };
+  try {
+    return { body: JSON.parse(raw) };
+  } catch {
+    return { error: json(400, { error: 'invalid' }, cors) };
+  }
+}
+
+/** Counts the attempt, then sends: 429 past the limit, 502 when the mailer refused. */
+async function limitAndSend(request: Request, deps: Deps, email: string, mail: () => Mail, cors: Record<string, string>): Promise<Response> {
+  if (!deps.hashSalt || !deps.send) {
+    console.error('contact: CONTACT_HASH_SALT or the mailer is not set');
+    return json(500, { error: 'not_configured' }, cors);
+  }
+  try {
+    const ip = request.headers.get(CLIENT_IP_HEADER)?.trim();
+    const who = await addressKey(email, deps.hashSalt);
+    if (!(await deps.attempt(who, ip ? await ipKey(ip, deps.hashSalt) : null))) return json(429, { error: 'limited' }, cors);
+  } catch {
+    console.error('contact: the limit check failed');
+    return json(500, { error: 'failed' }, cors);
+  }
+  try {
+    await deps.send(mail());
+  } catch (error) {
+    // The mailers' errors carry only the provider's status, never the address or the message.
+    console.error(`contact: ${error instanceof Error ? error.message : 'send failed'}`);
+    return json(502, { error: 'send_failed' }, cors);
+  }
+  return json(200, { ok: true }, cors);
+}
+
+/** Spec 103: a message from the app, with the member's token. */
+async function handleApp(request: Request, deps: Deps, jwt: string): Promise<Response> {
+  if (request.method !== 'POST') return json(405, { error: 'method' }, APP_CORS);
+  const read = await readJson(request, APP_CORS);
+  if ('error' in read) return read.error;
+  let member: Member | null;
+  try {
+    member = await deps.member(jwt);
+  } catch {
+    console.error('contact: the token check failed');
+    return json(500, { error: 'failed' }, APP_CORS);
+  }
+  if (!member) return json(401, { error: 'unauthorized' }, APP_CORS);
+  const parsed = deps.parseApp(read.body);
+  if (!parsed.success) return json(400, { error: 'invalid' }, APP_CORS);
+  const found = member;
+  return limitAndSend(request, deps, found.email, () => appMail(parsed.data, found, deps), APP_CORS);
+}
+
 export async function handle(request: Request, deps: Deps): Promise<Response> {
   const origin = request.headers.get('Origin');
+  const jwt = bearer(request);
+  if (jwt) return handleApp(request, deps, jwt);
+  // The app's preflight (a browser asking to send the token's header), from the web app's origin.
+  if (
+    request.method === 'OPTIONS' &&
+    origin !== deps.siteUrl &&
+    (request.headers.get('Access-Control-Request-Headers') ?? '').toLowerCase().split(',').map((h) => h.trim()).includes('authorization')
+  ) {
+    return new Response(null, { status: 204, headers: APP_CORS });
+  }
   if (!deps.siteUrl) {
     console.error('contact: CONTACT_SITE_ORIGIN is not set');
     return json(500, { error: 'not_configured' });
@@ -85,17 +200,9 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   };
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method !== 'POST') return json(405, { error: 'method' }, cors);
-  if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) return json(415, { error: 'type' }, cors);
-
-  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return json(413, { error: 'too_large' }, cors);
-  const raw = await request.text();
-  if (raw.length > MAX_BODY) return json(413, { error: 'too_large' }, cors);
-  let body: unknown;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return json(400, { error: 'invalid' }, cors);
-  }
+  const read = await readJson(request, cors);
+  if ('error' in read) return read.error;
+  const body = read.body;
   // The honeypot: a person never sees the field, so whatever fills it is a bot. It's told it
   // worked, so it doesn't try another way, and nothing is sent or counted.
   const trap = (body as { website?: unknown } | null)?.website;
@@ -103,27 +210,8 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
 
   const parsed = deps.parse(body);
   if (!parsed.success) return json(400, { error: 'invalid' }, cors);
-  if (!deps.hashSalt || !deps.send) {
-    console.error('contact: CONTACT_HASH_SALT or the mailer is not set');
-    return json(500, { error: 'not_configured' }, cors);
-  }
-
-  try {
-    const ip = request.headers.get(CLIENT_IP_HEADER)?.trim();
-    const who = await addressKey(parsed.data.email, deps.hashSalt);
-    if (!(await deps.attempt(who, ip ? await ipKey(ip, deps.hashSalt) : null))) return json(429, { error: 'limited' }, cors);
-  } catch {
-    console.error('contact: the limit check failed');
-    return json(500, { error: 'failed' }, cors);
-  }
-  try {
-    await deps.send(contactMail(parsed.data, deps.topics));
-  } catch (error) {
-    // The mailers' errors carry only the provider's status, never the address or the message.
-    console.error(`contact: ${error instanceof Error ? error.message : 'send failed'}`);
-    return json(502, { error: 'send_failed' }, cors);
-  }
-  return json(200, { ok: true }, cors);
+  const form = parsed.data;
+  return limitAndSend(request, deps, form.email, () => contactMail(form, deps.topics), cors);
 }
 
 type Fetch = typeof fetch;

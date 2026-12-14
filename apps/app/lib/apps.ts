@@ -1,4 +1,3 @@
-import { SUPPORT_URL } from '@cocon/schemas';
 import type { IconName } from '@cocon/ui';
 import { strings } from '../strings';
 
@@ -30,8 +29,8 @@ export const SETTINGS_PAGES = {
   kitchen: '/settings/kitchen',
   /** Spec 095 FR-011. */
   plan: '/settings/plan',
-  /** The website's support page, in the browser, until spec 103's Help & feedback. */
-  help: SUPPORT_URL,
+  /** Spec 103. */
+  help: '/settings/help',
   deleted: '/settings/deleted',
   /** Spec 083: app admins only. */
   admin: '/settings/admin-checkins',

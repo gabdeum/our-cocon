@@ -22,9 +22,11 @@ const EXPECTED: Record<string, string | null> = {
   'times.tsx': 'times',
   'connected-calendars/index.tsx': 'calendars',
   'connected-calendars/[id].tsx': 'calendars sub',
-  // The old /settings redirects to the Menu; New calendar is a full-screen flow (FR-005).
+  'help/index.tsx': 'help',
+  // The old /settings redirects to the Menu; New calendar and Write to us (spec 103) are full-screen flows (FR-005).
   'index.tsx': null,
   'connected-calendars/new.tsx': null,
+  'help/write.tsx': null,
 };
 
 describe('settings routes (spec 101)', () => {
