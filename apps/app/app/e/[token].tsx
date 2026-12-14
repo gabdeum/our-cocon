@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import Head from 'expo-router/head';
+import { WebHead } from '../../components/WebHead';
 import { useQuery } from '@tanstack/react-query';
 import { SharedEvent } from '../../components/shared/SharedEvent';
 import { loadSharedEvent, sharedEventKey } from '../../lib/shared-event';
@@ -18,10 +18,10 @@ export default function SharedEventRoute() {
   const title = shared.data?.kind === 'shared' ? shared.data.event.title : null;
   return (
     <>
-      <Head>
+      <WebHead>
         <meta name="robots" content="noindex" />
         {title ? <title>{`${title} · Our Cocon`}</title> : null}
-      </Head>
+      </WebHead>
       <SharedEvent load={load} onRetry={() => void shared.refetch()} />
     </>
   );
