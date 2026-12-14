@@ -5,9 +5,10 @@ import { useOutgoingCalendars } from '../../../lib/outgoing-calendars';
 import { useSession } from '../../../lib/session';
 import { feedBaseUrl } from '../../../lib/calendar-feed';
 import { systemShare } from '../../../lib/system-share';
+import { SettingsShell } from '../../../components/settings/SettingsShell';
 
 /** /settings/connected-calendars (spec 099 FR-002): Menu › Connected calendars. */
-export default function ConnectedCalendarsRoute() {
+function ConnectedCalendarsRouteContent() {
   const { state, tracker } = useSession();
   const online = useOnline();
   const calendars = useOutgoingCalendars();
@@ -26,5 +27,14 @@ export default function ConnectedCalendarsRoute() {
       tracker={tracker}
       readOnly={!online}
     />
+  );
+}
+
+/** Spec 101: beside the Menu pane from 960. */
+export default function ConnectedCalendarsRoute() {
+  return (
+    <SettingsShell page="calendars">
+      <ConnectedCalendarsRouteContent />
+    </SettingsShell>
   );
 }

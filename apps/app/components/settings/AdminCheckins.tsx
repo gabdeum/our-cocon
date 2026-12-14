@@ -6,6 +6,7 @@ import type { AppLanguage, Tracker } from '@cocon/schemas';
 import { AddPill, BottomSheet, Button, Callout, Card, Choice, ChoiceRow, Dialog, Link, Overline, PillRow, PushedScreen, RemovablePill, SettingRow, Stepper, Text, TopBarHeading } from '@cocon/ui';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
+import { useSettingsBack } from './settings-frame';
 
 const a = strings.adminCheckins;
 const DEFAULT_DAYS = 14;
@@ -80,8 +81,9 @@ export function AdminCheckins(p: AdminCheckinsProps) {
     } else toast.show({ text: a.failed, tone: 'warn' });
   };
 
+  const back = useSettingsBack({ label: a.back, onPress: p.onBack });
   return (
-    <PushedScreen className="gap-18" topBar={{ back: { label: a.back, onPress: p.onBack }, title: a.title, titleMode: 'onScroll' }}>
+    <PushedScreen className="gap-18" topBar={{ back, title: a.title, titleMode: 'onScroll' }}>
       <TopBarHeading className="gap-2">
         <Text size={28} weight="900" role="heading" aria-level={1}>
           {a.title}

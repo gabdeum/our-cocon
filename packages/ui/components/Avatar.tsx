@@ -5,7 +5,7 @@ import { Text } from './Text';
 /** The member palette (tokens `member-*`, spec 033), plus Everyone, Others and a member who left. */
 export type MemberColor = 'honey' | 'rose' | 'sky' | 'mint' | 'lilac' | 'peach' | 'pistachio' | 'clay';
 export type AvatarColor = MemberColor | 'everyone' | 'others' | 'removed';
-export type AvatarSize = 'md' | 'lg' | 'xl' | 'sm' | 'profile' | 'header';
+export type AvatarSize = 'md' | 'lg' | 'xl' | 'sm' | 'pane' | 'profile' | 'header';
 
 export const avatarFills: Record<AvatarColor, string> = {
   honey: 'bg-member-honey',
@@ -53,6 +53,8 @@ const sizes: Record<AvatarSize, { box: string; px: number; font: number }> = {
   sm: { box: 'h-[32px] w-[32px]', px: 32, font: 14 },
   // Spec 100 (OC-MenuSettings): the Menu's profile card (52) and Your account's header (64).
   profile: { box: 'h-[52px] w-[52px]', px: 52, font: 20 },
+  // Spec 101: the profile card in the Menu pane beside a settings page (44).
+  pane: { box: 'h-[44px] w-[44px]', px: 44, font: 18 },
   header: { box: 'h-[64px] w-[64px]', px: 64, font: 26 },
 };
 

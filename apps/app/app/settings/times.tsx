@@ -7,9 +7,10 @@ import { calendarSettingsKey } from '../../lib/calendar-header';
 import { useCalendarPrefs } from '../../lib/calendar-prefs';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
+import { SettingsShell } from '../../components/settings/SettingsShell';
 
 /** /settings/times (spec 100 FR-005, OC-SettingsTimes): the family's times of day, pushed from the Menu. */
-export default function TimesSettingsRoute() {
+function TimesSettingsRouteContent() {
   const { state, client, tracker } = useSession();
   const online = useOnline();
   const queryClient = useQueryClient();
@@ -33,5 +34,14 @@ export default function TimesSettingsRoute() {
       readOnly={!online}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/menu' as Href))}
     />
+  );
+}
+
+/** Spec 101: beside the Menu pane from 960. */
+export default function TimesSettingsRoute() {
+  return (
+    <SettingsShell page="times">
+      <TimesSettingsRouteContent />
+    </SettingsShell>
   );
 }

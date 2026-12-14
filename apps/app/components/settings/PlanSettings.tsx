@@ -7,6 +7,7 @@ import type { RestoreResult } from '../../lib/store';
 import { useFailureToast, useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { restoreMessage } from '../plan/messages';
+import { useSettingsBack } from './settings-frame';
 
 const s = strings.plan;
 
@@ -57,8 +58,9 @@ export function PlanSettings({ plan, loadFailed, canBuy, onSubscribe, onRestore,
     toast.show(restoreMessage(result));
   };
 
+  const back = useSettingsBack({ label: s.back, onPress: onBack });
   return (
-    <PushedScreen className="gap-18" topBar={{ back: { label: s.back, onPress: onBack }, title: s.title }}>
+    <PushedScreen className="gap-18" topBar={{ back, title: s.title }}>
       {plan && head ? (
         <>
           <Card tone={plan.state === 'read_only' ? 'warn' : 'soft'}>

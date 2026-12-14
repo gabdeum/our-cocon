@@ -91,9 +91,11 @@ export const events = {
   // Spec 029: the Menu tab. A tile in Apps, and signing out (Your account since spec 100).
   menu_app_opened: z.strictObject({ app: z.enum(['calendar', 'recipes', 'groceries', 'timers', 'reminders']) }),
   // Spec 100 FR-001: a settings row on the Menu, and who it changes (`other`: Plan, Help, Recently deleted, the admin rows).
+  // Spec 101: `layout` split from the Menu pane beside a page (960+), stack from the Menu tab.
   menu_row_opened: z.strictObject({
     row: z.enum(['account', 'notifications', 'display', 'ai', 'calendars', 'family', 'times', 'kitchen', 'plan', 'help', 'deleted', 'admin', 'admin_free_plans']),
     scope: z.enum(['you', 'family', 'other']),
+    layout: z.enum(['split', 'stack']),
   }),
   signed_out: z.strictObject({}),
   // Spec 100 FR-008: a choice in Language & display's time zone sheet (never the zone itself).

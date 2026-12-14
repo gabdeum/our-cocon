@@ -28,4 +28,10 @@ describe('AppGrid', () => {
     const rows = [...screen.getByRole('navigation', { name: 'Apps' }).children];
     expect(rows.map((r) => r.children.length)).toEqual([3, 3]);
   });
+
+  it('has small tiles for the Menu pane (spec 101), still links named by app and detail', () => {
+    render(<AppGrid label="Apps" size="sm" columns={2} apps={[{ key: 'reminders', icon: 'check', name: 'To-dos', detail: '2 to do', onPress: () => undefined }, { key: 'timers', icon: 'timer', name: 'Timers', detail: 'None running', onPress: () => undefined }]} />);
+    expect(screen.getByRole('link', { name: 'To-dos, 2 to do' })).toBeTruthy();
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+  });
 });

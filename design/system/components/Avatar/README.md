@@ -9,6 +9,7 @@ A family member's initial in their member color, alone or stacked.
 | default | 36 circle, 2 px `surface-page` ring, initial 14/900 ink |
 | `--lg` | 40, no ring, 16/900 (Settings › Family rows) |
 | `--xl` | 48, no ring, 18/900 (OC-CalBusy's sheet, spec 043) |
+| `pane` | 44, no ring, 18/900 (the Menu pane's profile card, spec 101) |
 | `profile` | 52, no ring, 20/900 (the Menu's profile card, spec 100) |
 | `header` | 64, no ring, 26/900 (Your account's header, spec 100) |
 | `--sm` | 32, no ring (inside person pills) |

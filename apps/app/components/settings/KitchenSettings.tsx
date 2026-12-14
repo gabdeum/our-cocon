@@ -4,7 +4,7 @@ import type { FamilySettings, FamilySettingsUpdate, StoreProfile, Tracker } from
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { ShopExample } from './GrocerySettings';
-import { SettingsGroup, SettingsPage } from './SettingsPage';
+import { SettingsFlow, SettingsGroup, SettingsPage } from './SettingsPage';
 
 const s = strings.settings.kitchen;
 
@@ -30,32 +30,34 @@ export function KitchenSettings({ settings, onChange, onBack, tracker, readOnly 
   };
   return (
     <SettingsPage title={s.title} scope="family" onBack={onBack} tracker={tracker}>
-      <SettingsGroup title={s.shopping}>
-        <Card className="gap-0 px-16 py-4">
-          <SegmentedSettingRow<StoreProfile>
-            label={s.whereYouShop}
-            value={settings.store_profile}
-            segments={[
-              { key: 'us', label: s.us },
-              { key: 'eu', label: s.europe },
-            ]}
-            onChange={(store_profile) => store_profile !== settings.store_profile && void change({ store_profile })}
-            disabled={readOnly}
-            last
-          />
-          <View className="-mt-4 pb-10">
-            <ShopExample profile={settings.store_profile} />
-          </View>
-          <SettingRow label={s.roundLabel} hint={s.roundHint} value={settings.round_to_packs} onValueChange={(round_to_packs) => void change({ round_to_packs })} disabled={readOnly} last />
-        </Card>
-      </SettingsGroup>
-      <SettingsGroup title={s.cookingDefaults} hint={s.defaultsHint}>
-        <Card className="gap-0 px-16 py-4">
-          <SettingRow label={s.kitchenScale} hint={s.kitchenScaleHint} value={settings.has_scale} onValueChange={(on) => void change({ has_scale: on })} disabled={readOnly} />
-          <SettingRow label={s.thermometer} hint={s.thermometerHint} value={settings.has_thermometer} onValueChange={(on) => void change({ has_thermometer: on })} disabled={readOnly} />
-          <SettingRow label={s.keepAwake} hint={s.keepAwakeHint} value={settings.keep_awake} onValueChange={(on) => void change({ keep_awake: on })} disabled={readOnly} last />
-        </Card>
-      </SettingsGroup>
+      <SettingsFlow>
+        <SettingsGroup title={s.shopping}>
+          <Card className="gap-0 px-16 py-4">
+            <SegmentedSettingRow<StoreProfile>
+              label={s.whereYouShop}
+              value={settings.store_profile}
+              segments={[
+                { key: 'us', label: s.us },
+                { key: 'eu', label: s.europe },
+              ]}
+              onChange={(store_profile) => store_profile !== settings.store_profile && void change({ store_profile })}
+              disabled={readOnly}
+              last
+            />
+            <View className="-mt-4 pb-10">
+              <ShopExample profile={settings.store_profile} />
+            </View>
+            <SettingRow label={s.roundLabel} hint={s.roundHint} value={settings.round_to_packs} onValueChange={(round_to_packs) => void change({ round_to_packs })} disabled={readOnly} last />
+          </Card>
+        </SettingsGroup>
+        <SettingsGroup title={s.cookingDefaults} hint={s.defaultsHint}>
+          <Card className="gap-0 px-16 py-4">
+            <SettingRow label={s.kitchenScale} hint={s.kitchenScaleHint} value={settings.has_scale} onValueChange={(on) => void change({ has_scale: on })} disabled={readOnly} />
+            <SettingRow label={s.thermometer} hint={s.thermometerHint} value={settings.has_thermometer} onValueChange={(on) => void change({ has_thermometer: on })} disabled={readOnly} />
+            <SettingRow label={s.keepAwake} hint={s.keepAwakeHint} value={settings.keep_awake} onValueChange={(on) => void change({ keep_awake: on })} disabled={readOnly} last />
+          </Card>
+        </SettingsGroup>
+      </SettingsFlow>
     </SettingsPage>
   );
 }

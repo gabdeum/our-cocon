@@ -77,7 +77,7 @@ describe('Menu (spec 100, OC-MenuSettings)', () => {
       return (onNavigate as ReturnType<typeof vi.fn>).mock.lastCall?.[0];
     };
     expect(go(/^Gabriel, Your account/)).toBe('/settings/account');
-    expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row: 'account', scope: 'you' });
+    expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row: 'account', scope: 'you', layout: 'stack' });
     expect(go(/^Calendar, 3 today/)).toBe('/calendar');
     expect(tracker.track).toHaveBeenLastCalledWith('menu_app_opened', { app: 'calendar' });
     expect(go(/^To-dos, 2 to do/)).toBe('/reminders');
@@ -95,12 +95,12 @@ describe('Menu (spec 100, OC-MenuSettings)', () => {
     ];
     for (const [name, href, row, scope] of pages) {
       expect(go(name)).toBe(href);
-      expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row, scope });
+      expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row, scope, layout: 'stack' });
     }
     // Until spec 103's page: the website's support page, in the browser.
     fireEvent.click(screen.getByRole('link', { name: /^Help & feedback/ }));
     expect(onOpenUrl).toHaveBeenLastCalledWith('https://ourcocon.com/support');
-    expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row: 'help', scope: 'other' });
+    expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row: 'help', scope: 'other', layout: 'stack' });
     fireEvent.click(screen.getByRole('link', { name: 'Privacy' }));
     expect(onOpenUrl).toHaveBeenLastCalledWith('https://ourcocon.com/privacy');
     fireEvent.click(screen.getByRole('link', { name: 'Terms' }));
@@ -116,7 +116,7 @@ describe('Menu (spec 100, OC-MenuSettings)', () => {
     expect(within(region('Admin')).getByText('Only app admins see this group.')).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: /^Family check-ins/ }));
     expect(onNavigate).toHaveBeenLastCalledWith('/settings/admin-checkins');
-    expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row: 'admin', scope: 'other' });
+    expect(tracker.track).toHaveBeenLastCalledWith('menu_row_opened', { row: 'admin', scope: 'other', layout: 'stack' });
     fireEvent.click(screen.getByRole('link', { name: /^Free plans/ }));
     expect(onNavigate).toHaveBeenLastCalledWith('/settings/admin-free-plans');
   });

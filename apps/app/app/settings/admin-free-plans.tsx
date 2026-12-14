@@ -8,12 +8,13 @@ import { firstOfMonth, weekdayLetters } from '../../lib/calendar-month';
 import { dateGridMonth, shiftMonth } from '../../lib/event-form';
 import { PLAN_KEY } from '../../lib/plan';
 import { useSession } from '../../lib/session';
+import { SettingsShell } from '../../components/settings/SettingsShell';
 
 /**
  * /settings/admin-free-plans (spec 095 FR-019): app admins only. Anyone else goes back to the Menu
  * (the database refuses them anyway: SC-006).
  */
-export default function AdminFreePlansRoute() {
+function AdminFreePlansRouteContent() {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const { weekStartsOn } = useCalendarDisplay().prefs;
@@ -49,5 +50,14 @@ export default function AdminFreePlansRoute() {
       tracker={tracker}
       onBack={back}
     />
+  );
+}
+
+/** Spec 101: beside the Menu pane from 960. */
+export default function AdminFreePlansRoute() {
+  return (
+    <SettingsShell page="admin_free_plans">
+      <AdminFreePlansRouteContent />
+    </SettingsShell>
   );
 }

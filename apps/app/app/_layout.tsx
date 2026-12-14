@@ -236,6 +236,8 @@ export default function RootLayout() {
   // From 600 these are centred cards over the screen below (FormScreen and PushedScreen `card`).
   // From 960 Reminders and Timers are rail destinations: they appear in place, like a tab.
   const railPage = tier === 'expanded' ? { ...presentation.stack, animation: 'none' as const } : presentation.stack;
+  // Spec 101: from 960 a settings page opens beside the Menu pane, which stays put: no slide.
+  const settingsPage = railPage;
   const card = (phone: (typeof presentation)[keyof typeof presentation]) => (tier === 'compact' ? phone : { ...presentation.sheet, animation: 'fade' as const });
 
   // Spec 076: providers above the screens (toasts, timer banners) read their words again.
@@ -315,21 +317,21 @@ export default function RootLayout() {
                   <Stack.Screen name="timers" options={railPage} />
                   <Stack.Screen name="activity" options={presentation.stack} />
                   <Stack.Screen name="settings/index" />
-                  <Stack.Screen name="settings/family" options={presentation.stack} />
-                  <Stack.Screen name="settings/account" options={presentation.stack} />
-                  <Stack.Screen name="settings/display" options={presentation.stack} />
-                  <Stack.Screen name="settings/times" options={presentation.stack} />
-                  <Stack.Screen name="settings/kitchen" options={presentation.stack} />
-                  <Stack.Screen name="settings/connected-calendars/index" options={presentation.stack} />
+                  <Stack.Screen name="settings/family" options={settingsPage} />
+                  <Stack.Screen name="settings/account" options={settingsPage} />
+                  <Stack.Screen name="settings/display" options={settingsPage} />
+                  <Stack.Screen name="settings/times" options={settingsPage} />
+                  <Stack.Screen name="settings/kitchen" options={settingsPage} />
+                  <Stack.Screen name="settings/connected-calendars/index" options={settingsPage} />
                   <Stack.Screen name="settings/connected-calendars/new" options={card(presentation.fullScreen)} />
-                  <Stack.Screen name="settings/connected-calendars/[id]" options={presentation.stack} />
-                  <Stack.Screen name="settings/deleted" options={presentation.stack} />
-                  <Stack.Screen name="settings/ai" options={presentation.stack} />
-                  <Stack.Screen name="settings/notifications" options={presentation.stack} />
-                  <Stack.Screen name="settings/language" options={presentation.stack} />
-                  <Stack.Screen name="settings/admin-checkins" options={presentation.stack} />
-                  <Stack.Screen name="settings/plan" options={presentation.stack} />
-                  <Stack.Screen name="settings/admin-free-plans" options={presentation.stack} />
+                  <Stack.Screen name="settings/connected-calendars/[id]" options={settingsPage} />
+                  <Stack.Screen name="settings/deleted" options={settingsPage} />
+                  <Stack.Screen name="settings/ai" options={settingsPage} />
+                  <Stack.Screen name="settings/notifications" options={settingsPage} />
+                  <Stack.Screen name="settings/language" options={settingsPage} />
+                  <Stack.Screen name="settings/admin-checkins" options={settingsPage} />
+                  <Stack.Screen name="settings/plan" options={settingsPage} />
+                  <Stack.Screen name="settings/admin-free-plans" options={settingsPage} />
                   <Stack.Screen name="plan/subscribe" options={card(presentation.fullScreen)} />
                   <Stack.Screen name="dev/gallery" options={presentation.stack} />
                   <Stack.Screen name="dev/sheet" options={presentation.sheet} />

@@ -6,9 +6,10 @@ import { usePlan } from '../../lib/plan';
 import { mySubscription } from '../../lib/plan-words';
 import { createStore } from '../../lib/store';
 import { useSession } from '../../lib/session';
+import { SettingsShell } from '../../components/settings/SettingsShell';
 
 /** /settings/account (spec 100 FR-003, OC-SettingsAccount): my name, my color and my account, pushed from the Menu. */
-export default function AccountRoute() {
+function AccountRouteContent() {
   const { state, api, client, tracker, refresh, signOut } = useSession();
   const online = useOnline();
   const plan = usePlan();
@@ -30,5 +31,14 @@ export default function AccountRoute() {
       onManageSubscription={paying && store.available ? () => void store.manage() : undefined}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/menu' as Href))}
     />
+  );
+}
+
+/** Spec 101: beside the Menu pane from 960. */
+export default function AccountRoute() {
+  return (
+    <SettingsShell page="account">
+      <AccountRouteContent />
+    </SettingsShell>
   );
 }
