@@ -21,6 +21,8 @@ export interface SettingsPageProps {
   lead?: string;
   /** The offline banner (spec 004): pages that change something. */
   tracker?: Tracker;
+  /** Plan (spec 102): beside the Menu pane, a 760 column for its cards side by side. */
+  wide?: boolean;
   children: ReactNode;
 }
 
@@ -31,9 +33,10 @@ export interface SettingsPageProps {
  * Beside the Menu pane from 960 (spec 101, OC-MenuSplit): no bar and no back link (the pane is the
  * way out), the title 28/900 over the scope tag and lead, 36 from the panel's top and 32 from its
  * sides. A page pushed from another keeps its bar and back link. In a panel 880+ wide the content
- * column drops its 600 cap, for the page's `SettingsFlow` (FR-006).
+ * column drops its 600 cap, for the page's `SettingsFlow` (FR-006). Plan's (`wide`) is 760 there,
+ * for its cards side by side (spec 102).
  */
-export function SettingsPage({ title, scope, backLabel = strings.settings.back, onBack, lead, tracker, children }: SettingsPageProps) {
+export function SettingsPage({ title, scope, backLabel = strings.settings.back, onBack, lead, tracker, wide = false, children }: SettingsPageProps) {
   const frame = useSettingsFrame();
   const inline = frame.split && !frame.sub;
   const titleLabel = scope ? scopedTitle(title, scope) : undefined;
@@ -46,7 +49,7 @@ export function SettingsPage({ title, scope, backLabel = strings.settings.back, 
   if (inline) {
     return (
       <PushedScreen>
-        <View className="w-full gap-20 self-center px-8 pt-24" style={{ maxWidth: frame.columns === 2 ? undefined : theme.layout.settings }}>
+        <View className="w-full gap-20 self-center px-8 pt-24" style={{ maxWidth: wide ? theme.layout.plan : frame.columns === 2 ? undefined : theme.layout.settings }}>
           <View className="gap-8">
             <Text size={28} weight="900" role="heading" aria-level={1} aria-label={titleLabel}>
               {title}

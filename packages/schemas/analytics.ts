@@ -50,6 +50,8 @@ export type OnboardingPath = z.infer<typeof OnboardingPath>;
 const LanguageCode = z.string().regex(/^[a-z]{2,3}$/);
 /** Spec 085: a setting's value on the Settings step: a language code or one of the small choices. */
 const DefaultValue = z.union([z.enum(['24h', '12h', 'metric', 'imperial', 'monday', 'sunday', 'eu', 'us', 'automatic']), LanguageCode]);
+/** Spec 102: where the app shows the plan: the Plan page (`/settings/plan`) or the Plan sheet (`/plan`, from a refused write). */
+const PlanSurface = z.enum(['plan_page', 'plan_sheet']);
 export type OnboardingStepKey = z.infer<typeof OnboardingStepKey>;
 
 /**
@@ -494,10 +496,13 @@ export const events = {
   // Spec 095: the free period and the subscription. The paywall shown (or an assistant refused while
   // read-only), a purchase the server verified and a subscription Apple ended (server events), Restore
   // purchases, the owner's reminder email (notifier), and an app admin's free plan.
-  paywall_viewed: z.strictObject({ source: z.enum(['trial_end', 'settings', 'blocked_write', 'banner', 'assistant']) }),
+  // Spec 102: `surface` is where the app showed it, the Plan page or the Plan sheet; none from an assistant.
+  paywall_viewed: z.strictObject({ source: z.enum(['trial_end', 'settings', 'blocked_write', 'banner', 'assistant']), surface: PlanSurface.optional() }),
   subscription_started: z.strictObject({ days_into_free_time: z.int().min(0), environment: z.enum(['production', 'sandbox']) }),
   subscription_ended: z.strictObject({ reason: z.enum(['expired', 'refunded', 'revoked']) }),
-  restore_purchases_tapped: z.strictObject({ found: z.boolean() }),
+  restore_purchases_tapped: z.strictObject({ found: z.boolean(), surface: PlanSurface }),
+  // Spec 102: Manage subscription tapped (the subscriber, on the iPhone).
+  plan_manage_opened: z.strictObject({}),
   trial_reminder_sent: z.strictObject({ track: z.enum(['standard', 'founders']) }),
   admin_free_plan_set: z.strictObject({ for_good: z.boolean(), removed: z.boolean() }),
 } as const;

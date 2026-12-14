@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { MyPlan } from '@cocon/schemas';
-import { PlanStateProvider } from '../../lib/plan-state';
+import { paywallHref, PlanStateProvider } from '../../lib/plan-state';
 import { PlanBanner, type PlanBannerScreen } from './PlanBanner';
 
 const push = vi.fn();
@@ -17,7 +17,7 @@ const NOW = new Date('2026-12-29T12:00:00');
 const plan = (over: Partial<MyPlan>): MyPlan => ({ state: 'free', changes_at: '2027-01-03T12:00:00', free_until: '2027-01-03T12:00:00', track: 'standard', complimentary_until: null, subscriptions: [], can_buy: true, ...over });
 const show = (p: MyPlan | null, screenName: PlanBannerScreen = 'home') =>
   render(
-    <PlanStateProvider value={p ? { plan: p, openPaywall: (source) => push(`/plan/subscribe?source=${source}`) } : null}>
+    <PlanStateProvider value={p ? { plan: p, openPaywall: (source) => push(paywallHref(source)) } : null}>
       <PlanBanner screen={screenName} now={NOW} />
     </PlanStateProvider>,
   );
@@ -26,7 +26,7 @@ describe('PlanBanner', () => {
   it('US1: Home says when the free month ends, 5 days before; a tap opens the paywall', () => {
     show(plan({}));
     fireEvent.click(screen.getByRole('button', { name: 'Your free month ends on January 3 2027. Subscribe to keep adding things.' }));
-    expect(push).toHaveBeenCalledWith('/plan/subscribe?source=banner');
+    expect(push).toHaveBeenCalledWith('/settings/plan?source=banner');
   });
 
   it('founders read "free time"; nothing earlier than 5 days, nor on the other tabs', () => {
@@ -46,7 +46,7 @@ describe('PlanBanner', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Your free period has ended. Subscribe to keep adding things.' }));
       cleanup();
     }
-    expect(push).toHaveBeenCalledWith('/plan/subscribe?source=trial_end');
+    expect(push).toHaveBeenCalledWith('/settings/plan?source=trial_end');
   });
 
   it('US5: free plans and subscribed families see nothing; nor does a screen without the plan', () => {

@@ -25,7 +25,7 @@ function FailingSave() {
 }
 
 describe('PaywallGate', () => {
-  it('opens the paywall when a write is refused, and drops the failure toast', () => {
+  it('opens the Plan sheet when a write is refused, and drops the failure toast', () => {
     render(
       <ToastProvider>
         <PaywallGate />
@@ -33,12 +33,12 @@ describe('PaywallGate', () => {
       </ToastProvider>,
     );
     act(() => noteReadOnly());
-    expect(push).toHaveBeenCalledWith('/plan/subscribe?source=blocked_write');
+    expect(push).toHaveBeenCalledWith('/plan?source=blocked_write');
     act(() => screen.getByText('save').click());
     expect(screen.queryByText("Couldn't save. Try again.")).toBeNull();
   });
 
-  it('closes the sheet the save came from, so the paywall is not behind it', () => {
+  it('closes the sheet the save came from, so the Plan sheet is not behind it', () => {
     const onClose = vi.fn();
     render(
       <ToastProvider>
@@ -50,13 +50,16 @@ describe('PaywallGate', () => {
     );
     act(() => noteReadOnly());
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith('/plan/subscribe?source=blocked_write');
+    expect(push).toHaveBeenCalledWith('/plan?source=blocked_write');
   });
 
-  it('not again from the paywall itself', () => {
-    pathname = '/plan/subscribe';
-    render(<PaywallGate />);
-    act(() => noteReadOnly());
+  it('not again from the Plan sheet or page itself (spec 102)', () => {
+    for (const at of ['/plan', '/settings/plan']) {
+      pathname = at;
+      const view = render(<PaywallGate />);
+      act(() => noteReadOnly());
+      view.unmount();
+    }
     expect(push).not.toHaveBeenCalled();
   });
 });

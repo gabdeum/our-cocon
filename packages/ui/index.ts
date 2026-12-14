@@ -35,6 +35,7 @@ export { Pill, FilterButton, Choice, PersonPill, PillRow, SuggestionPill, Toggle
 export { RowScroll } from './components/RowScroll';
 export { Tag, Meta, type TagTone, type MetaTone } from './components/Tag';
 export { ScopeTag, type Scope } from './components/ScopeTag';
+export { PlanStatusCard, PriceCard, type PlanStatusCardProps, type PlanStatusTone, type PriceCardProps } from './components/PlanCards';
 export { Switch, SettingRow, type SwitchProps, type SettingRowProps } from './components/Switch';
 export { SegmentedControl, SegmentedSettingRow, type SegmentedControlProps, type Segment } from './components/SegmentedControl';
 export { Stepper, type StepperProps } from './components/Stepper';

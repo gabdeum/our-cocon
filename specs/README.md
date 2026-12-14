@@ -130,7 +130,7 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 89 | 091 MCP server ready for the AI directories | 001, 023, 024, 025, 044, 060, 079 | — |
 | 90 | 092 App Store readiness (owner account deletion, privacy manifest, relay email) | 003, 029, 033, 045, 046 | OC-SettingsFamily (UI doc: web-site.md § 2) |
 | 91 | 093 Reviewer demo families | 003, 023, 033, 035, 056, 079–083, 088 | OC-Welcome (password field, described in the spec) |
-| 92 | 095 Free period and family subscription (before the App Store submission) | 004, 046, 080–083, 088, 090, 092, 093 | Settings › Plan, Paywall, banners (described in the spec) |
+| 92 | 095 Free period and family subscription (before the App Store submission) | 004, 046, 080–083, 088, 090, 092, 093 | Settings › Plan, Paywall, banners (described in the spec; the Plan page and the paywall are one page since 102) |
 | 93 | 094 App Store and AI directory listings | 090, 091, 092, 093, 095 | — |
 | 94 | 096 Home v2 (day sentence, quick buttons, Today's plans, My to-dos, recipe card, activity, "Plans"/"To-dos" naming, long-text styles) | 012, 020, 026, 028, 033–035, 040, 041, 043, 051, 056, 057, 062, 068, 076 | OC-HomeV2, OC-HomeV2Busy, OC-HomeV2Empty, OC-HomePlansCard, OC-HomeTodosCard, OC-HomeRecipeCard, OC-HomeRecipeStates (UI doc: OC-HomeV2.md) |
 | 95 | 097 Outgoing calendars: data and Plan source (`outgoing_calendars`, selection rules) | 004, 023, 026, 033, 034, 035, 043, 044 | — |

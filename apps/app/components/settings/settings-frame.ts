@@ -15,7 +15,7 @@ export const SettingsFrameProvider = Frame.Provider;
 export const useSettingsFrame = () => useContext(Frame);
 
 /**
- * A page that draws its own bar (Plan, Recently deleted, the admin pages): its back link, or none
+ * A page that draws its own bar (Recently deleted, the admin pages): its back link, or none
  * in the panel beside the Menu pane (spec 101, SplitView rules: the pane is the way out).
  */
 export function useSettingsBack<T>(back: T): T | undefined {

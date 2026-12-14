@@ -262,7 +262,8 @@ export const theme = {
     "onboardingStepPad": 56,
     "settings": 600,
     "menuPane": 360,
-    "settingsColumns": 880
+    "settingsColumns": 880,
+    "plan": 760
   }
 } as const;
 

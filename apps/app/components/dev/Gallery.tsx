@@ -53,6 +53,8 @@ import {
   PersonPill,
   RemovablePill,
   ScopeTag,
+  PlanStatusCard,
+  PriceCard,
   AddPill,
   Pill,
   PillRow,
@@ -603,6 +605,16 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <ScopeTag scope="you" label="Just for you" />
           <ScopeTag scope="family" label="Whole family" />
         </PillRow>
+      </Section>
+
+      <Section group="Display" title="PlanStatusCard and PriceCard (spec 102)">
+        <PlanStatusCard tone="honey" title="Free until January 3" body="Every feature, for everyone in your family." progress={{ value: 0.4, label: '12 days left' }} />
+        <PlanStatusCard tone="sage" title="Subscribed" body="By Gabriel · renews January 3." />
+        <PlanStatusCard tone="warn" title="Free period ended" body="Nothing is deleted." />
+        <PriceCard price="$3" perMonth="per month for the whole family" loadingLabel="Loading the price…" benefits={[{ icon: 'people', text: 'Everyone in your family, on every device' }, { icon: 'calendar', text: 'Family plans, to-dos, recipes and groceries' }]}>
+          <Button label="Subscribe" size="lg" block onPress={noop} />
+        </PriceCard>
+        <PriceCard price={null} perMonth="per month for the whole family" loadingLabel="Loading the price…" benefits={[]} />
       </Section>
 
       <Section group="Display" title="IconTile">
