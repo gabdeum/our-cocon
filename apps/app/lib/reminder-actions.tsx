@@ -21,7 +21,7 @@ import { deviceStorage, type ChoiceStorage } from './recipe-choices';
 import { useSession } from './session';
 import { useToast } from './toast';
 import { strings } from '../strings';
-import { useTimeZone } from './travel';
+import { familyTimeZone, useTimeZone } from './travel';
 
 const r = strings.reminders;
 
@@ -32,6 +32,10 @@ export function useReminderContext() {
   const settings = useQuery({ queryKey: calendarSettingsKey(familyId ?? ''), queryFn: () => loadCalendarSettings(client), enabled: familyId !== null });
   // The family's home time zone, or the device's until one is set (as the event sheet does).
   const tz = useTimeZone(settings.data);
+  // Repeats are worked out on the family's clock, whoever is travelling (see familyTimeZone).
+  const scheduleTz = familyTimeZone(settings.data);
+  // Not before the family's zone is known: a catch-up on the phone's zone would move repeats wrongly.
+  const scheduleReady = settings.data !== undefined || settings.isError;
   const { prefs } = useCalendarDisplay();
   // Spec 059 (L149): each person's quiet hours and clock, for the sheet's "Notifies {name} at …".
   const quiet = useQuery({ queryKey: ['member_calendar_settings', 'family', familyId ?? ''], queryFn: () => loadFamilyQuietHours(client), enabled: familyId !== null });
@@ -45,6 +49,8 @@ export function useReminderContext() {
     userId: state.status === 'ready' ? state.userId : null,
     members: state.status === 'ready' ? state.members : [],
     tz,
+    scheduleTz,
+    scheduleReady,
     today: todayIn(tz),
     use24h: prefs.use24h,
     weekStartsOn: prefs.weekStartsOn,
@@ -112,8 +118,8 @@ export interface TickedRow {
  * FR-007: ticks, snoozes and deletes, shown at once and saved; a failed save puts the row back
  * and says "Couldn't save. Try again." (056). Ticked rows stay until the screen loses focus.
  */
-export function useReminderActions(ctx: Pick<ReminderContext, 'client' | 'tracker' | 'familyId' | 'tz'>) {
-  const { client, tracker, familyId, tz } = ctx;
+export function useReminderActions(ctx: Pick<ReminderContext, 'client' | 'tracker' | 'familyId' | 'tz' | 'scheduleTz'>) {
+  const { client, tracker, familyId, tz, scheduleTz } = ctx;
   const queryClient = useQueryClient();
   const toast = useToast();
   const [ticked, setTicked] = useState<ReadonlyMap<string, TickedRow>>(new Map());
@@ -151,7 +157,7 @@ export function useReminderActions(ctx: Pick<ReminderContext, 'client' | 'tracke
   const tick = async (row: PlacedReminder, source: ReminderActionSource): Promise<CompletedReminder | null> => {
     withTick(row.id, { row, done: null });
     try {
-      const done = await completeReminder(client, row.id, tz);
+      const done = await completeReminder(client, row.id, scheduleTz);
       if (done) {
         withTick(row.id, { row, done });
         tracker.track('reminder_completed', { repeating: done.repeating, late_days: Math.min(row.late_days, 3660), source });

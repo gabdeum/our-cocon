@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import Head from 'expo-router/head';
+import { WebHead } from '../../components/WebHead';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import { createTracker } from '@cocon/schemas';
@@ -60,7 +60,8 @@ export default function SharedRoute() {
         setSaveFailed(true);
         return;
       }
-      await refresh();
+      // The family is already loaded: refreshing it must not hold up opening the new recipe.
+      void refresh();
       router.replace(`/recipes/${id}`);
     },
     [recipe, state.status, familyId, client, token, refresh],
@@ -82,11 +83,11 @@ export default function SharedRoute() {
   const name = recipe?.recipe.name;
   return (
     <TimersProvider userId={`shared-${token}`} storage={AsyncStorage} tracker={silent}>
-      <Head>
+      <WebHead>
         <meta name="robots" content="noindex" />
         {name ? <title>{`${name} · Our Cocon`}</title> : null}
         {name ? <meta property="og:title" content={name} /> : null}
-      </Head>
+      </WebHead>
       <SharedRecipe
         load={load}
         token={token}

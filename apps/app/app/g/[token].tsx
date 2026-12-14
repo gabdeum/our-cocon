@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import Head from 'expo-router/head';
+import { WebHead } from '../../components/WebHead';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SharedGroceries } from '../../components/shared/SharedGroceries';
 import { device24h } from '../../lib/calendar-prefs';
@@ -79,9 +79,9 @@ export default function SharedGroceriesRoute() {
   const load = shared.data ?? (shared.isError ? 'failed' : undefined);
   return (
     <>
-      <Head>
+      <WebHead>
         <meta name="robots" content="noindex" />
-      </Head>
+      </WebHead>
       <SharedGroceries
         load={load}
         tracker={anonymousTracker}

@@ -22,8 +22,8 @@ export function useMyTodos() {
   const enabled = ctx.familyId !== null;
   const home = useQuery({
     queryKey: myTodosKey(ctx.familyId ?? '', ctx.tz),
-    queryFn: () => loadRemindersHome(ctx.client, ctx.tz, { mine: true }),
-    enabled,
+    queryFn: () => loadRemindersHome(ctx.client, ctx.scheduleTz, { mine: true }),
+    enabled: enabled && ctx.scheduleReady,
     ...FETCH_ON_OPEN,
   });
   // Not the copy saved on the device while online: a reload would show what has since been done.
@@ -47,7 +47,7 @@ export function MyTodosCard({ onSeeAll }: MyTodosCardProps) {
   const empty = data !== undefined && open.length === 0 && done.length === 0;
   const next = useQuery({
     queryKey: [...myTodosKey(ctx.familyId ?? '', ctx.tz), 'next'],
-    queryFn: () => loadNextReminder(ctx.client, ctx.tz),
+    queryFn: () => loadNextReminder(ctx.client, ctx.scheduleTz),
     enabled: empty && ctx.familyId !== null,
     ...FETCH_ON_OPEN,
   });

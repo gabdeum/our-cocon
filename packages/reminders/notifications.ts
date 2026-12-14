@@ -176,3 +176,21 @@ export function reminderNotificationText(
   const day = daysBetween(dueDay, todayIn(tz, new Date(send.slotAt))) === 1 ? words.yesterday : dateLabel(dueDay, 'short', calendarWords);
   return { title: words.nudge(r.title), body: withName(words.wasDue(day)) };
 }
+
+/** Spec 104: from this many at once on one phone, reminders and event reminders arrive as one. */
+export const SUMMARY_FROM = 4;
+/** Titles named in a summary's body before "+N more". */
+const SUMMARY_TITLES = 3;
+
+/**
+ * Spec 104: the one notification standing for several due at once: how many to-dos and plans in the
+ * title, the first titles in the body ("Bins, Swim, Call Mom +2 more"), to-dos first.
+ */
+export function summaryNotificationText(items: readonly { kind: 'todo' | 'plan'; label: string }[], words: ReminderWords = en): { title: string; body: string } {
+  const todos = items.filter((i) => i.kind === 'todo');
+  const plans = items.filter((i) => i.kind === 'plan');
+  const labels = [...todos, ...plans].map((i) => i.label);
+  const shown = labels.slice(0, SUMMARY_TITLES).join(', ');
+  const rest = labels.length - SUMMARY_TITLES;
+  return { title: words.summary(todos.length, plans.length), body: rest > 0 ? `${shown} ${words.more(rest)}` : shown };
+}

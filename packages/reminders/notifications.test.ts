@@ -1,7 +1,7 @@
 import { calendarWordsByLanguage, zonedInstant } from '@cocon/calendar';
 import { DEFAULT_QUIET_HOURS, NO_QUIET_HOURS, quietHoursOf, type QuietHours, type ReminderRollover } from '@cocon/schemas';
 import { describe, expect, it } from 'vitest';
-import { quietEnd, reminderNotificationText, reminderSendDue, reminderSlots, reminderWordsByLanguage, todoRecipients, type NotifiedReminder } from './notifications';
+import { quietEnd, reminderNotificationText, reminderSendDue, reminderSlots, reminderWordsByLanguage, summaryNotificationText, todoRecipients, type NotifiedReminder } from './notifications';
 
 // Paris: UTC+1 in winter, UTC+2 from 2027-03-28. Wednesday 2026-11-11, as on OC-NotifLockTodo.
 const tz = 'Europe/Paris';
@@ -196,5 +196,28 @@ describe('"Pause at night" (spec 100 FR-010, SC-004)', () => {
     expect(quietHoursOf({ quiet_from: '25:00', quiet_to: '07:00' })).toEqual(DEFAULT_QUIET_HOURS);
     expect(quietHoursOf({ quiet_enabled: true, quiet_from: '21:30', quiet_to: '06:45' })).toEqual({ from: '21:30', to: '06:45' });
     expect(quietHoursOf({ quiet_enabled: false, quiet_from: '21:30', quiet_to: '06:45' })).toEqual(NO_QUIET_HOURS);
+  });
+});
+
+describe('a summary of several at once (spec 104)', () => {
+  const items = [
+    { kind: 'plan' as const, label: 'Swim' },
+    { kind: 'todo' as const, label: 'Bins' },
+    { kind: 'todo' as const, label: 'Call Mom' },
+    { kind: 'todo' as const, label: 'Water the plants' },
+    { kind: 'plan' as const, label: 'Dentist' },
+  ];
+
+  it('counts to-dos and plans, names the first three (to-dos first), then how many more', () => {
+    expect(summaryNotificationText(items)).toEqual({ title: '3 to-dos and 2 plans', body: 'Bins, Call Mom, Water the plants +2 more' });
+    expect(summaryNotificationText(items.filter((i) => i.kind === 'todo'))).toEqual({ title: '3 to-dos', body: 'Bins, Call Mom, Water the plants' });
+    expect(summaryNotificationText([items[0] as never, items[4] as never]).title).toBe('2 plans');
+    expect(summaryNotificationText([items[1] as never, items[0] as never]).title).toBe('1 to-do and 1 plan');
+  });
+
+  it('in French and Spanish', () => {
+    expect(summaryNotificationText(items, reminderWordsByLanguage.fr)).toEqual({ title: '3 tâches et 2 activités', body: 'Bins, Call Mom, Water the plants +2 autres' });
+    expect(summaryNotificationText(items.slice(0, 4), reminderWordsByLanguage.fr).body).toBe('Bins, Call Mom, Water the plants +1 autre');
+    expect(summaryNotificationText(items, reminderWordsByLanguage.es)).toEqual({ title: '3 pendientes y 2 planes', body: 'Bins, Call Mom, Water the plants +2 más' });
   });
 });

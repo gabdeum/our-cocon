@@ -41,13 +41,13 @@ export default function RemindersRoute() {
   const rail = navFor(useLayoutTier().tier) === 'rail';
 
   // FR-005 of 056 once for the screen, not once per section; not live, so a tick doesn't rerun it.
-  const caughtUp = useQuery({ queryKey: ['reminders-catch-up', familyId ?? '', tz], queryFn: () => catchUpReminders(client, tz), enabled: familyId !== null, staleTime: 60_000 });
+  const caughtUp = useQuery({ queryKey: ['reminders-catch-up', familyId ?? '', tz], queryFn: () => catchUpReminders(client, ctx.scheduleTz), enabled: familyId !== null && ctx.scheduleReady, staleTime: 60_000 });
   const ready = familyId !== null && mine !== null && caughtUp.isFetched;
   const section = (key: ReminderSection) =>
     // eslint-disable-next-line react-hooks/rules-of-hooks -- one per section, always the same four, in order
     useInfiniteQuery({
       queryKey: reminderSectionKey(familyId ?? '', key, mine ?? false, tz),
-      queryFn: ({ pageParam }) => loadReminderSection(client, { section: key, mine: mine ?? false, tz, cursor: pageParam, caughtUp: true }),
+      queryFn: ({ pageParam }) => loadReminderSection(client, { section: key, mine: mine ?? false, tz: ctx.scheduleTz, cursor: pageParam, caughtUp: true }),
       initialPageParam: null as string | null,
       getNextPageParam: (last: ReminderPage) => last.nextCursor,
       enabled: ready,

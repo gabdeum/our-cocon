@@ -26,8 +26,11 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   todo_on: true,
 };
 
-/** `reminder`: an event's (spec 049); `todo`: a reminder to do (spec 059); `checkin`: a family check-in (spec 082). */
-export const NotificationKind = z.enum(['timer_done', 'reminder', 'todo', 'checkin']);
+/**
+ * `reminder`: an event's (spec 049); `todo`: a reminder to do (spec 059); `checkin`: a family check-in
+ * (spec 082); `summary`: several of the first two at once, as one (spec 104).
+ */
+export const NotificationKind = z.enum(['timer_done', 'reminder', 'todo', 'checkin', 'summary']);
 export type NotificationKind = z.infer<typeof NotificationKind>;
 
 /**
@@ -42,11 +45,11 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
 /**
  * FR-006: where tapping a notification goes. Only Timers, one event's occurrence, one reminder's
- * drawer (spec 059) and one check-in's form (spec 082): a payload is never trusted to open anything
+ * drawer (spec 059), one check-in's form (spec 082) and Home, for a summary (spec 104): a payload is never trusted to open anything
  * else in the app.
  */
 export const NotificationRoute = z.string().regex(
-  new RegExp(`^(/timers|/calendar/${UUID}\\?date=\\d{4}-\\d{2}-\\d{2}|/reminders\\?open=${UUID}|/checkin/${UUID}\\?entry=push)$`),
+  new RegExp(`^(/|/timers|/calendar/${UUID}\\?date=\\d{4}-\\d{2}-\\d{2}|/reminders\\?open=${UUID}|/checkin/${UUID}\\?entry=push)$`),
 );
 
 /**

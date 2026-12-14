@@ -51,6 +51,16 @@ describe('handleTodoAction', () => {
     expect(d.tracker.track).toHaveBeenCalledWith('reminder_snoozed', { option: action, source: 'notification' });
   });
 
+  it('away on their own time, Done moves a repeat on the family clock and a snooze follows theirs', async () => {
+    vi.mocked(loadCalendarSettings).mockResolvedValue({ homeTimeZone: 'America/New_York', slotTimes: {} as never });
+    vi.mocked(loadMemberTravel).mockResolvedValue({ awayTimeZone: 'Europe/Paris', askedTimeZone: null });
+    const d = deps();
+    await handleTodoAction(tap('done'), d);
+    expect(completeReminder).toHaveBeenCalledWith(d.client, ID, 'America/New_York', NOW);
+    await handleTodoAction({ ...tap('tomorrow', { categoryIdentifier: 'todo' }) }, { ...d, now: () => new Date(NOW.getTime() + 1) });
+    expect(snoozeReminder).toHaveBeenCalledWith(d.client, ID, 'tomorrow', 'Europe/Paris', { now: new Date(NOW.getTime() + 1) });
+  });
+
   it('a notification about a date that has moved on changes nothing', async () => {
     vi.mocked(loadReminder).mockResolvedValue({ id: ID, due_at: '2026-11-12T14:00:00+00:00', completed: false } as never);
     expect(await handleTodoAction(tap('done'), deps())).toBe(true);

@@ -14,6 +14,10 @@ export interface ReminderWords {
   yesterday: string;
   forName: (name: string) => string;
   everyone: string;
+  /** Spec 104: several at once, as one notification ("4 to-dos and 2 plans"). */
+  summary: (todos: number, plans: number) => string;
+  /** After the first titles of a summary. */
+  more: (n: number) => string;
 }
 
 export const en: ReminderWords = {
@@ -30,4 +34,7 @@ export const en: ReminderWords = {
   yesterday: 'yesterday',
   forName: (name) => `for ${name}`,
   everyone: 'everyone',
+  summary: (todos, plans) =>
+    [todos ? `${todos} ${todos === 1 ? 'to-do' : 'to-dos'}` : '', plans ? `${plans} ${plans === 1 ? 'plan' : 'plans'}` : ''].filter(Boolean).join(' and '),
+  more: (n) => `+${n} more`,
 };

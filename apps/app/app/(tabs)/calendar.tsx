@@ -67,8 +67,8 @@ export default function CalendarTab() {
   const remindersTo = eventDays ? (eventDays.to < addDays(remindersFrom, REMINDER_DAYS) ? eventDays.to : addDays(remindersFrom, REMINDER_DAYS)) : '';
   const reminderRows = useQuery({
     queryKey: calendarRemindersKey(familyId ?? '', remindersFrom, remindersTo, timeZone),
-    queryFn: () => loadRemindersInRange(client, remindersFrom, remindersTo, timeZone),
-    enabled: familyId !== null && eventDays !== null && remindersFrom <= remindersTo,
+    queryFn: () => loadRemindersInRange(client, remindersFrom, remindersTo, ctx.scheduleTz),
+    enabled: familyId !== null && eventDays !== null && remindersFrom <= remindersTo && ctx.scheduleReady,
     placeholderData: (previous) => previous,
   });
   // Done today: at the bottom of today until midnight (spec 058).

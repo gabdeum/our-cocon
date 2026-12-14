@@ -41,3 +41,10 @@ In-app (app open): StatusBanner with the same title and body, tap → event. Bui
 | Without a time, 09:00 | "Today: {title}" | "Due today" |
 | Nudge | "Still to do: {title}" | "Was due at {time} · {n} hours late" (with a time, under a day late) or "Was due yesterday" / "Was due {Wed, Nov 11}" |
 " · for {name}" ends the body when the recipient isn't the only one it's for ("for everyone", "for James"); never after "Nudges every hour until it’s done.". Times follow the recipient's clock. Long-press actions: "Done" · "In 1 hour" (only with a time) · "Tomorrow"; they open the app and run at once (as 047's, 032-later L120). A tap opens Reminders with its drawer (`/reminders?open={id}`). The words are in `packages/reminders/words.en.ts` (the notifier has no app strings); the buttons in `strings/en.ts` › `notifications.todo`. In-app: the same StatusBanner as event reminders.
+
+## Several at once (104)
+When a phone would get 4 or more event reminders and reminders to do at the same moment (09:00, 07:30, the end of quiet hours), it gets one notification instead.
+| Title | Body |
+| --- | --- |
+| "3 to-dos and 2 plans" · "5 to-dos" · "4 plans" | "Bins, Call Mom, Water the plants +2 more" (first 3 titles, to-dos first) |
+Singular "1 to-do", "1 plan". No actions. A tap opens Home (`/`). In-app: the same StatusBanner, "Open" goes Home. The words are in `packages/reminders/words.en.ts` › `summary`, `more`.
