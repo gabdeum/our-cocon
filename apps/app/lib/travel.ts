@@ -17,6 +17,16 @@ export function useMemberTravel() {
  * FR-004: the time zone the member's "today", "now" and reminders follow: their own while they keep
  * their times elsewhere, else the family's, else this phone's until one is set.
  */
+/**
+ * The zone repeating reminders run on (catching up, Done moving to the next date): always the
+ * family's, as the notifier and assistants do, else this phone's until one is set. Working them out
+ * on a travelling member's own zone moved them a day against the notifier's, which then reopened
+ * and notified dates already done.
+ */
+export function familyTimeZone(family: Pick<CalendarSettings, 'homeTimeZone'> | null | undefined): string {
+  return family?.homeTimeZone ?? deviceTimeZone();
+}
+
 export function useTimeZone(family: Pick<CalendarSettings, 'homeTimeZone'> | null | undefined): string {
   const travel = useMemberTravel();
   return travel.data?.awayTimeZone ?? family?.homeTimeZone ?? deviceTimeZone();

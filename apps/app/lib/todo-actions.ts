@@ -43,7 +43,8 @@ export async function handleTodoAction(response: TodoActionResponse, deps: TodoA
   // The member's own time zone (spec 071), else the family's, or the phone's until one is set (as the Reminders screen).
   const tz = travel?.awayTimeZone ?? settings.homeTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (action.data === 'done') {
-    const done = await completeReminder(deps.client, id, tz, now);
+    // The next date on the family's clock, as the notifier works it out (lib/travel familyTimeZone).
+    const done = await completeReminder(deps.client, id, settings.homeTimeZone ?? tz, now);
     if (done) deps.tracker.track('reminder_completed', { repeating: done.repeating, late_days: Math.max(0, daysBetween(todayIn(tz, new Date(row.due_at)), todayIn(tz, now))), source: 'notification' });
     return true;
   }

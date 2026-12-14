@@ -24,7 +24,7 @@ import { useDeletedItems } from '../../lib/recently-deleted';
 import { useSession } from '../../lib/session';
 import { useTimers } from '../../lib/timer-store';
 import { strings } from '../../strings';
-import { cityOf, useTimeZone } from '../../lib/travel';
+import { cityOf, familyTimeZone, useTimeZone } from '../../lib/travel';
 
 const m = strings.menu;
 
@@ -48,7 +48,7 @@ export function useMenuProps(): { props: Omit<MenuScreenProps, 'onNavigate' | 'f
   const events = useQuery({ queryKey: eventsKey(familyId ?? '', from, to), queryFn: () => loadEvents(client, from, to), enabled });
   const recipes = useQuery({ queryKey: recipeListKey(familyId ?? ''), queryFn: () => loadRecipeList(client), enabled });
   const groceries = useQuery({ queryKey: groceryListKey(familyId ?? ''), queryFn: () => loadGroceryList(client), enabled });
-  const reminders = useQuery({ queryKey: remindersHomeKey(familyId ?? '', tz), queryFn: () => loadRemindersHome(client, tz), enabled });
+  const reminders = useQuery({ queryKey: remindersHomeKey(familyId ?? '', tz), queryFn: () => loadRemindersHome(client, familyTimeZone(settings.data)), enabled });
   const assistants = useQuery({ queryKey: aiConnectionsKey(userId), queryFn: () => loadAssistants(client), enabled: userId !== '' });
   // The same queries as Recently deleted, so the count and the list agree.
   const deleted = useDeletedItems(client, familyId, myMemberId);
