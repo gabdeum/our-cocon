@@ -24,8 +24,9 @@ import { config, tracker } from '../lib/tracker';
 import { trackAppOpened } from '../lib/app-opened';
 import { useLayoutAnalytics } from '../lib/layout-analytics';
 import { presentation } from '../lib/navigation';
-import { storedSession, supabase } from '../lib/supabase';
+import { forgetStoredSession, storedSession, supabase } from '../lib/supabase';
 import { GroceryTicksProvider } from '../lib/grocery-ticks-context';
+import { STORAGE_KEY as GROCERY_TICKS_KEY } from '../lib/grocery-ticks';
 import { gateCovers, gateRedirect, onboardingStep, openedPath, SessionProvider, useSession } from '../lib/session';
 import { createQueryClient, persistMaxAge, queryPersister, shouldPersistQuery } from '../lib/query';
 import { watchConnection } from '../lib/online';
@@ -199,6 +200,8 @@ const clearDevice = async (userId: string) => {
   await clearTimers(AsyncStorage, userId);
   await clearPrefs(AsyncStorage, userId);
   await clearPendingSave();
+  // Grocery ticks still waiting to be saved (lib/grocery-ticks.ts).
+  await AsyncStorage.removeItem(GROCERY_TICKS_KEY).catch(() => undefined);
 };
 // Spec 046: while still signed in, so reminders stop reaching this phone. The phone's own token goes
 // too, so Expo refuses it even if the server never heard (offline); the next sign-in gets a new one.
@@ -282,7 +285,7 @@ export default function RootLayout() {
         onSuccess={() => cacheRestored()}
         onError={() => cacheRestored()}
       >
-        <SessionProvider client={supabase} tracker={tracker} persister={queryPersister} restored={restored} clearDevice={clearDevice} beforeSignOut={beforeSignOut} storedSession={storedSession}>
+        <SessionProvider client={supabase} tracker={tracker} persister={queryPersister} restored={restored} clearDevice={clearDevice} beforeSignOut={beforeSignOut} storedSession={storedSession} forgetStoredSession={forgetStoredSession}>
           <GroceryTicksProvider client={supabase} storage={AsyncStorage}>
           <FamilySync>
             <AppFrame>

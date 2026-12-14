@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { createGroceryTicks, saveTickWith, type GroceryTicks, type PendingTick, type TickStorage } from './grocery-ticks';
 import { useSession } from './session';
@@ -18,13 +18,16 @@ export function GroceryTicksProvider({ client, storage, children }: { client: Pi
   );
   const userId = state.status === 'ready' ? state.userId : null;
   const signedOut = state.status === 'signedOut';
+  // Signing out, or someone else signing in, forgets the last person's ticks still waiting, on the
+  // device too; then this person's own are picked up.
+  const owner = useRef<string | null>(null);
   useEffect(() => {
-    if (userId) void ticks.resume(userId);
-  }, [ticks, userId]);
-  // Signing out forgets this person's ticks still waiting, on the device too.
-  useEffect(() => {
-    if (signedOut) void ticks.clear();
-  }, [ticks, signedOut]);
+    if (signedOut || (userId && owner.current && owner.current !== userId)) void ticks.clear();
+    if (userId) {
+      owner.current = userId;
+      void ticks.resume(userId);
+    } else if (signedOut) owner.current = null;
+  }, [ticks, userId, signedOut]);
   return <GroceryTicksContext.Provider value={ticks}>{children}</GroceryTicksContext.Provider>;
 }
 

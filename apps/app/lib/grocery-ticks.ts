@@ -1,4 +1,6 @@
+import { z } from 'zod';
 import { onlineManager } from '@tanstack/react-query';
+import * as data from '@cocon/data';
 import type { GroceryItem } from '@cocon/data';
 import type { Client } from './supabase';
 
@@ -29,8 +31,13 @@ export interface PendingTick {
  * no answer (offline, timeout, server down). `failed`: refused.
  */
 export type TickResult = 'applied' | 'superseded' | 'retry' | 'failed';
-/** Saves one tick. `after`: only if nobody changed the item since then (a late save). */
-export type SaveTick = (id: string, checked: boolean, after: string | null) => Promise<TickResult>;
+/** Saves one tick for `userId`. `after`: only if nobody changed the item since then (a late save). */
+export type SaveTick = (id: string, checked: boolean, after: string | null, userId: string) => Promise<TickResult>;
+
+/** What's kept on the device, checked when read back. */
+const StoredTicks = z.array(
+  z.object({ id: z.uuid(), familyId: z.uuid(), userId: z.uuid(), checked: z.boolean(), at: z.iso.datetime(), savedAt: z.null() }),
+);
 
 export interface TickStorage {
   getItem(key: string): Promise<string | null>;
@@ -38,7 +45,7 @@ export interface TickStorage {
   removeItem(key: string): Promise<void>;
 }
 
-const STORAGE_KEY = 'cocon-grocery-ticks';
+export const STORAGE_KEY = 'cocon-grocery-ticks';
 /** How long a saved tick still wins over what's loaded. */
 export const SAVED_HOLD_MS = 15_000;
 /** A tick never saved in a day is dropped: the shop is long over. */
@@ -49,15 +56,17 @@ const retryable = (status: number) => status === 0 || status === 408 || status =
 
 /** The database write: unconditional when on time, else only if the item is unchanged since the tap. */
 export function saveTickWith(client: Pick<Client, 'from' | 'auth'>): SaveTick {
-  return async (id, checked, after) => {
+  return async (id, checked, after, userId) => {
     try {
       // With an expired token and no network there's no session: sent without one, RLS would match
       // nothing and the tick would look superseded.
-      const { data } = await client.auth.getSession();
-      if (!data.session) return 'retry';
-      let query = client.from('grocery_items').update({ checked }).eq('id', id);
-      if (after) query = query.or(`updated_at.lte."${after}",updated_by.eq.${data.session.user.id}`);
-      const { data: rows, error, status } = await query.select('id');
+      const { data: auth } = await client.auth.getSession();
+      if (!auth.session) return 'retry';
+      // Someone else is signed in now: never saved as them.
+      if (auth.session.user.id !== userId) return 'superseded';
+      const { data: rows, error, status } = after
+        ? await data.setCheckedUnlessChanged(client, id, checked, new Date(after), userId)
+        : await data.setChecked(client, id, checked).select('id');
       if (error) return retryable(status) ? 'retry' : 'failed';
       return rows.length > 0 ? 'applied' : 'superseded';
     } catch {
@@ -147,7 +156,7 @@ export function createGroceryTicks({
           return;
         }
         const tap = taps.get(id);
-        const result = isOnline() ? await save(id, t.checked, attempt > 0 || late.has(id) ? t.at : null) : 'retry';
+        const result = isOnline() ? await save(id, t.checked, attempt > 0 || late.has(id) ? t.at : null, t.userId) : 'retry';
         if (result === 'retry') {
           await pause(attempt++);
           continue;
@@ -212,11 +221,12 @@ export function createGroceryTicks({
       let saved: PendingTick[];
       try {
         const raw = await storage.getItem(STORAGE_KEY);
-        saved = raw ? (JSON.parse(raw) as PendingTick[]) : [];
+        const parsed = StoredTicks.safeParse(raw ? JSON.parse(raw) : []);
+        saved = parsed.success ? parsed.data : [];
       } catch {
         return;
       }
-      const mine = saved.filter((t) => t.userId === userId && typeof t.id === 'string' && !ticks.has(t.id) && now() - Date.parse(t.at) <= MAX_AGE_MS);
+      const mine = saved.filter((t) => t.userId === userId && !ticks.has(t.id) && now() - Date.parse(t.at) <= MAX_AGE_MS);
       if (mine.length === 0) return;
       for (const t of mine) {
         ticks.set(t.id, { ...t, savedAt: null });

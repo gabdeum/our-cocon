@@ -44,3 +44,17 @@ export async function storedSession(): Promise<Session | null> {
     return null;
   }
 }
+
+/**
+ * Removes the saved session. Offline with an expired token, Supabase's own sign-out stops before
+ * removing it (it can't load the session to revoke it), and storedSession() would sign the person
+ * back in: signing out always ends with this.
+ */
+export async function forgetStoredSession(): Promise<void> {
+  try {
+    if (Platform.OS === 'web') globalThis.localStorage?.removeItem(storageKey);
+    else await AsyncStorage.removeItem(storageKey);
+  } catch {
+    // Nothing saved, or storage unavailable: nothing to forget.
+  }
+}

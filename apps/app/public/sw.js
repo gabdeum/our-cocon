@@ -2,22 +2,48 @@
 // The web app's offline copy (spec 004): the app itself opens without a connection, and shows the
 // data the app keeps on the device (lib/query.ts). Registered in app/_layout.tsx on staging and prod.
 //
-// - Pages: from the network, the saved app page when there is none or it takes too long.
-// - The app's code, fonts and images (/_expo/, /assets/): saved once, then from the device. Their
-//   names change with their content, so a new release is new files; old ones are dropped.
+// - Pages: from the network; the saved app page when there is none, the server fails, or it takes
+//   more than 4 s (a bad connection).
+// - The app's code, fonts and images (/_expo/, /assets/): every file the release has, listed by the
+//   build in /files.json (scripts/web-files.mjs), saved when a release is first seen, then read from
+//   the device. Names change with content, so files of releases before the last two are dropped.
 // - config.js and the manifest: from the network, the saved copy offline.
-// - Anything else, and every other site (the database, analytics), goes to the network untouched.
+// - Anything else, and every other site (the database, sign-in, analytics), goes to the network
+//   untouched: nobody's data is ever kept here.
 const SHELL = 'cocon-shell-v1';
 const FILES = 'cocon-files-v1';
 const PAGE = '/';
-// On a bad connection, the saved page after this long rather than a blank screen.
+const LIST = '/files.json';
 const PAGE_TIMEOUT_MS = 4000;
+
+const isFile = (path) => path.startsWith('/_expo/') || path.startsWith('/assets/');
+
+// Saves the release's files not saved yet, and drops those of older releases (this one and the one
+// before are kept: a page served from the device may still be loading the older one).
+async function saveRelease() {
+  const response = await fetch(LIST, { cache: 'no-store' });
+  if (!response.ok) return;
+  const files = (await response.clone().json()).filter((f) => typeof f === 'string' && isFile(f));
+  const shell = await caches.open(SHELL);
+  const previous = await shell.match(LIST);
+  const before = previous ? await previous.json().catch(() => []) : [];
+  const cache = await caches.open(FILES);
+  for (const file of files) {
+    if (await cache.match(file)) continue;
+    const got = await fetch(file).catch(() => null);
+    if (got?.ok) await cache.put(file, got);
+  }
+  const keep = new Set([...files, ...before]);
+  for (const request of await cache.keys()) if (!keep.has(new URL(request.url).pathname)) await cache.delete(request);
+  await shell.put(LIST, response);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
       .then((cache) => cache.addAll([PAGE, '/config.js', '/manifest.json']))
+      .then(saveRelease)
       .catch(() => undefined)
       .then(() => self.skipWaiting()),
   );
@@ -32,37 +58,31 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// The files the saved pages load: this release's and the one before (a page served from the device
-// while the new one arrived may still be loading it). Older releases' files are dropped.
-const usedBy = (html) => [...html.matchAll(/(?:src|href)="([^"]*\/_expo\/static\/[^"]+)"/g)].map((m) => new URL(m[1], self.location.origin).pathname);
+// Only the app's own page is kept: not a file opened as a page, not a shared link (/r/, /g/).
+const isAppPage = (url, response) =>
+  response.ok &&
+  !url.pathname.startsWith('/r/') &&
+  !url.pathname.startsWith('/g/') &&
+  (response.headers.get('content-type') ?? '').startsWith('text/html') &&
+  !(response.headers.get('cache-control') ?? '').includes('no-store');
 
-async function keepOnly(html, before) {
-  const used = new Set([...usedBy(html), ...usedBy(before)]);
-  if (used.size === 0) return;
-  const cache = await caches.open(FILES);
-  for (const request of await cache.keys()) {
-    const path = new URL(request.url).pathname;
-    if (path.startsWith('/_expo/static/') && !used.has(path)) await cache.delete(request);
-  }
-}
-
-async function page(request) {
+async function page(event) {
+  const { request } = event;
   const cache = await caches.open(SHELL);
   const saved = await cache.match(PAGE);
   const network = fetch(request).then(async (response) => {
     // The server is down (a release, an outage): the saved app rather than an error page.
     if (response.status >= 500 && saved) return saved;
-    // Every route is the same app page (nginx); shared recipes (/r/) carry their own preview.
-    const url = new URL(request.url);
-    if (response.ok && !url.pathname.startsWith('/r/')) {
-      const previous = await cache.match(PAGE);
-      const before = previous ? await previous.text() : '';
-      await cache.put(PAGE, response.clone());
-      void response
-        .clone()
-        .text()
-        .then((html) => keepOnly(html, before))
-        .catch(() => undefined);
+    if (isAppPage(new URL(request.url), response)) {
+      const html = await response.clone().text();
+      // Its own loading mark says it is the app page.
+      if (html.includes('id="loading"')) {
+        const previous = await cache.match(PAGE);
+        const changed = !previous || (await previous.text()) !== html;
+        await cache.put(PAGE, response.clone());
+        // A new release: save its files.
+        if (changed) event.waitUntil(saveRelease().catch(() => undefined));
+      }
     }
     return response;
   });
@@ -99,12 +119,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
-    // The sign-in links, OAuth and Apple's file always go to the server.
+    // Apple's file for sign-in links always goes to the server.
     if (url.pathname.startsWith('/.well-known/')) return;
-    event.respondWith(page(request));
+    event.respondWith(page(event));
     return;
   }
-  if (url.pathname.startsWith('/_expo/') || url.pathname.startsWith('/assets/')) {
+  if (isFile(url.pathname)) {
     event.respondWith(savedFirst(request));
     return;
   }

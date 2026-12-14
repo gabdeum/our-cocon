@@ -61,6 +61,7 @@ export function SessionProvider({
   clearDevice,
   beforeSignOut,
   storedSession,
+  forgetStoredSession,
   children,
 }: {
   client: SessionContextValue['client'];
@@ -75,6 +76,8 @@ export function SessionProvider({
   beforeSignOut?: () => Promise<void>;
   /** The session saved on the device, even expired (lib/supabase.ts): opens the app offline. */
   storedSession?: () => Promise<Session | null>;
+  /** Removes that saved session: signing out offline must not leave it behind (lib/supabase.ts). */
+  forgetStoredSession?: () => Promise<void>;
   children: ReactNode;
 }) {
   const queryClient = useQueryClient();
@@ -147,13 +150,17 @@ export function SessionProvider({
 
   const signOut = useCallback(async () => {
     await beforeSignOut?.().catch(() => undefined);
-    await client.auth.signOut();
+    await client.auth.signOut().catch(() => undefined);
+    // Offline with an expired token, Supabase's sign-out returns early and keeps the session on the
+    // device; it's removed here, so the next start doesn't sign this person back in.
+    await forgetStoredSession?.();
+    setSession(null);
     queryClient.clear();
     // The saved copy too, now: the cache is only written to the device every second or so.
     await persister?.removeClient();
     if (userId) await clearDevice?.(userId);
     tracker.reset();
-  }, [client, queryClient, persister, clearDevice, beforeSignOut, userId, tracker]);
+  }, [client, queryClient, persister, clearDevice, beforeSignOut, forgetStoredSession, userId, tracker]);
 
   const value = useMemo(() => ({ state, client, api, tracker, refresh, signOut }), [state, client, api, tracker, refresh, signOut]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

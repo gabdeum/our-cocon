@@ -2,9 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGroceryTicks, MAX_AGE_MS, SAVED_HOLD_MS, withTicks, type SaveTick, type TickResult, type TickStorage } from './grocery-ticks';
 
-const who = { familyId: 'fam', userId: 'me' };
-const apples = { id: 'apples', checked: false, checked_by: null, checked_at: null };
-const bread = { id: 'bread', checked: true, checked_by: 'mia', checked_at: '2026-12-14T09:00:00.000Z' };
+const FAM = '00000000-0000-4000-8000-000000000001';
+const ME = '00000000-0000-4000-8000-000000000002';
+const MIA = '00000000-0000-4000-8000-000000000003';
+const APPLES = '00000000-0000-4000-8000-00000000000a';
+const BREAD = '00000000-0000-4000-8000-00000000000b';
+const who = { familyId: FAM, userId: ME };
+const apples = { id: APPLES, checked: false, checked_by: null, checked_at: null };
+const bread = { id: BREAD, checked: true, checked_by: MIA, checked_at: '2026-12-14T09:00:00.000Z' };
 
 function memoryStorage(): TickStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -38,7 +43,7 @@ function setup(results: TickResult[], { online = true, storage }: { online?: boo
   return { ticks, save, onSettled, goOnline };
 }
 
-const shown = (ticks: ReturnType<typeof setup>['ticks'], items = [apples, bread]) => withTicks(items, ticks.pending(), 'fam');
+const shown = (ticks: ReturnType<typeof setup>['ticks'], items = [apples, bread]) => withTicks(items, ticks.pending(), FAM);
 const checkedOf = (items: { id: string; checked: boolean }[], id: string) => items.find((i) => i.id === id)?.checked;
 
 beforeEach(() => {
@@ -51,15 +56,15 @@ describe('grocery ticks', () => {
   it('shows a tick at once, and a refetch of the old list can’t undo it until the list agrees', async () => {
     const { ticks, save, onSettled } = setup(['applied']);
     const done = ticks.tick(apples, true, who);
-    expect(checkedOf(shown(ticks), 'apples')).toBe(true);
-    expect(shown(ticks).find((i) => i.id === 'apples')).toMatchObject({ checked_by: 'me', checked_at: '2026-12-14T10:00:00.000Z' });
+    expect(checkedOf(shown(ticks), APPLES)).toBe(true);
+    expect(shown(ticks).find((i) => i.id === APPLES)).toMatchObject({ checked_by: ME, checked_at: '2026-12-14T10:00:00.000Z' });
     await expect(done).resolves.toBe('saved');
     // On time: saved as is.
-    expect(save).toHaveBeenCalledWith('apples', true, null);
+    expect(save).toHaveBeenCalledWith(APPLES, true, null, ME);
     expect(onSettled).toHaveBeenCalled();
     // A refetch that left before the save landed still says unticked: the tick holds.
     ticks.settle([apples, bread]);
-    expect(checkedOf(shown(ticks), 'apples')).toBe(true);
+    expect(checkedOf(shown(ticks), APPLES)).toBe(true);
     // The list now agrees: done.
     ticks.settle([{ ...apples, checked: true }, bread]);
     expect(ticks.pending()).toEqual([]);
@@ -78,15 +83,15 @@ describe('grocery ticks', () => {
     const { ticks, save } = setup(['retry', 'retry', 'applied']);
     const done = ticks.tick(apples, true, who);
     await vi.advanceTimersByTimeAsync(0);
-    expect(checkedOf(shown(ticks), 'apples')).toBe(true);
+    expect(checkedOf(shown(ticks), APPLES)).toBe(true);
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(checkedOf(shown(ticks), 'apples')).toBe(true);
+    expect(checkedOf(shown(ticks), APPLES)).toBe(true);
     await vi.advanceTimersByTimeAsync(2_000);
     await expect(done).resolves.toBe('saved');
     expect(save.mock.calls).toEqual([
-      ['apples', true, null],
-      ['apples', true, '2026-12-14T10:00:00.000Z'],
-      ['apples', true, '2026-12-14T10:00:00.000Z'],
+      [APPLES, true, null, ME],
+      [APPLES, true, '2026-12-14T10:00:00.000Z', ME],
+      [APPLES, true, '2026-12-14T10:00:00.000Z', ME],
     ]);
   });
 
@@ -95,10 +100,10 @@ describe('grocery ticks', () => {
     const done = ticks.tick(apples, true, who);
     await vi.advanceTimersByTimeAsync(10_000);
     expect(save).not.toHaveBeenCalled();
-    expect(checkedOf(shown(ticks), 'apples')).toBe(true);
+    expect(checkedOf(shown(ticks), APPLES)).toBe(true);
     goOnline();
     await expect(done).resolves.toBe('saved');
-    expect(save).toHaveBeenCalledWith('apples', true, '2026-12-14T10:00:00.000Z');
+    expect(save).toHaveBeenCalledWith(APPLES, true, '2026-12-14T10:00:00.000Z', ME);
   });
 
   it('someone unticked it after my tap: theirs wins', async () => {
@@ -107,14 +112,14 @@ describe('grocery ticks', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     await expect(done).resolves.toBe('saved');
     expect(ticks.pending()).toEqual([]);
-    expect(checkedOf(shown(ticks), 'apples')).toBe(false);
+    expect(checkedOf(shown(ticks), APPLES)).toBe(false);
     expect(onSettled).toHaveBeenCalled();
   });
 
   it('a refused save says so and shows the list as it is', async () => {
     const { ticks } = setup(['failed']);
     await expect(ticks.tick(bread, false, who)).resolves.toBe('failed');
-    expect(checkedOf(shown(ticks), 'bread')).toBe(true);
+    expect(checkedOf(shown(ticks), BREAD)).toBe(true);
   });
 
   it('ticked then unticked while the first is on its way: the last one is saved', async () => {
@@ -125,7 +130,7 @@ describe('grocery ticks', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     await expect(Promise.all([first, second])).resolves.toEqual(['saved', 'saved']);
     expect(save.mock.calls.at(-1)?.[1]).toBe(false);
-    expect(checkedOf(shown(ticks), 'apples')).toBe(false);
+    expect(checkedOf(shown(ticks), APPLES)).toBe(false);
   });
 
   it('keeps unsaved ticks on the device and picks them up at the next start, saved only if unchanged since', async () => {
@@ -136,20 +141,20 @@ describe('grocery ticks', () => {
     expect(storage.data.size).toBe(1);
 
     const after = setup(['applied'], { storage });
-    await after.ticks.resume('me');
-    expect(checkedOf(shown(after.ticks), 'apples')).toBe(true);
+    await after.ticks.resume(ME);
+    expect(checkedOf(shown(after.ticks), APPLES)).toBe(true);
     await vi.advanceTimersByTimeAsync(0);
-    expect(after.save).toHaveBeenCalledWith('apples', true, '2026-12-14T10:00:00.000Z');
+    expect(after.save).toHaveBeenCalledWith(APPLES, true, '2026-12-14T10:00:00.000Z', ME);
     expect(storage.data.size).toBe(0);
   });
 
   it('never resumes someone else’s ticks, or a day-old one', async () => {
     const storage = memoryStorage();
-    const old = { id: 'bread', ...who, checked: false, at: new Date(Date.now() - MAX_AGE_MS - 1).toISOString(), savedAt: null };
-    const theirs = { id: 'apples', familyId: 'fam', userId: 'mia', checked: true, at: new Date().toISOString(), savedAt: null };
+    const old = { id: BREAD, ...who, checked: false, at: new Date(Date.now() - MAX_AGE_MS - 1).toISOString(), savedAt: null };
+    const theirs = { id: APPLES, familyId: FAM, userId: MIA, checked: true, at: new Date().toISOString(), savedAt: null };
     storage.data.set('cocon-grocery-ticks', JSON.stringify([old, theirs]));
     const { ticks, save } = setup([], { storage });
-    await ticks.resume('me');
+    await ticks.resume(ME);
     expect(ticks.pending()).toEqual([]);
     expect(save).not.toHaveBeenCalled();
   });
@@ -166,7 +171,16 @@ describe('grocery ticks', () => {
 
   it('only overlays the family’s own list', () => {
     const { ticks } = setup([], { online: false });
-    void ticks.tick(apples, true, { familyId: 'other', userId: 'me' });
-    expect(checkedOf(shown(ticks), 'apples')).toBe(false);
+    void ticks.tick(apples, true, { familyId: '00000000-0000-4000-8000-0000000000ff', userId: ME });
+    expect(checkedOf(shown(ticks), APPLES)).toBe(false);
+  });
+
+  it('ignores what was kept on the device if it isn’t a tick list', async () => {
+    const storage = memoryStorage();
+    storage.data.set('cocon-grocery-ticks', JSON.stringify([{ id: APPLES, familyId: FAM, userId: ME, checked: true, at: 'x") or (1', savedAt: null }]));
+    const { ticks, save } = setup([], { storage });
+    await ticks.resume(ME);
+    expect(ticks.pending()).toEqual([]);
+    expect(save).not.toHaveBeenCalled();
   });
 });

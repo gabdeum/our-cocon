@@ -345,6 +345,18 @@ export async function addItem(client: Pick<Db, 'from' | 'rpc'>, writer: GroceryW
 export const setChecked = (client: Pick<Db, 'from'>, ids: string | readonly string[], checked: boolean) =>
   typeof ids === 'string' ? client.from('grocery_items').update({ checked }).eq('id', ids) : client.from('grocery_items').update({ checked }).in('id', [...ids]);
 
+/**
+ * A late tick (the app's offline ticks, apps/app/lib/grocery-ticks.ts): saved only if nobody else
+ * changed the item since `since`, when it was tapped. Returns the rows it changed (none: superseded).
+ */
+export const setCheckedUnlessChanged = (client: Pick<Db, 'from'>, id: string, checked: boolean, since: Date, me: string) =>
+  client
+    .from('grocery_items')
+    .update({ checked })
+    .eq('id', id)
+    .or(`updated_at.lte."${since.toISOString()}",updated_by.eq.${me}`)
+    .select('id');
+
 /** "Clear done items" and "Remove": hidden at once, kept a day for Undo (then the nightly purge). Never deleted. */
 export async function clearItems(client: Pick<Db, 'from'>, ids: readonly string[]): Promise<boolean> {
   if (ids.length === 0) return true;
