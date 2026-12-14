@@ -332,7 +332,8 @@ export default function RootLayout() {
                   <Stack.Screen name="settings/admin-checkins" options={settingsPage} />
                   <Stack.Screen name="settings/plan" options={settingsPage} />
                   <Stack.Screen name="settings/admin-free-plans" options={settingsPage} />
-                  <Stack.Screen name="plan/subscribe" options={card(presentation.fullScreen)} />
+                  <Stack.Screen name="plan/index" options={card(presentation.fullScreen)} />
+                  <Stack.Screen name="plan/subscribe" options={presentation.stack} />
                   <Stack.Screen name="dev/gallery" options={presentation.stack} />
                   <Stack.Screen name="dev/sheet" options={presentation.sheet} />
                   <Stack.Screen name="dev/modal" options={presentation.fullScreen} />

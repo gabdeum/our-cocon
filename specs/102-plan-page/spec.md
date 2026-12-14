@@ -43,3 +43,12 @@ The Plan page and the paywall become one page: status, price, Subscribe (Apple's
 ## Changelog
 
 - 2026-12-13: First version, from the cocon-menu-settings handoff.
+- 2026-12-14: Built. One `PlanPage` for `/settings/plan` (pushed; beside the Menu pane from 960, 760 wide with the price card to the right) and `/plan` (the sheet a refused write opens: a card from 600, full screen on a phone); `/plan/subscribe` redirects to `/settings/plan`, keeping `?source=`. `Paywall.tsx` and `PlanSettings.tsx` removed, their cases in `PlanPage.test.tsx`. New `packages/ui` `PlanStatusCard` and `PriceCard` (PlanCards README) and token `layout-plan` (760). Events: `surface` on `paywall_viewed` (optional: the MCP server's `assistant` has none) and `restore_purchases_tapped`; new `plan_manage_opened`. Decisions and deviations:
+  - Manage subscription keeps expo-iap's `deepLinkToSubscriptions`: on iOS it calls StoreKit's `AppStore.showManageSubscriptions(in:)`, Apple's sheet in the app (build plan Q8).
+  - On the page, every purchase outcome is a toast and the page stays; in the sheet, every outcome but a cancel closes it first, then the toast (spec 095: a toast under a full-screen layer stays hidden).
+  - `paywall_viewed` fires once, when the price card shows (free time or ended, and the family can buy).
+  - Price: StoreKit's on the iPhone, "Loading the price…" while it loads (Subscribe disabled); `PLAN_PRICE_USD` on the web or if the App Store doesn't answer. Subscription rows read "{price} a month · renews {date}" with that price.
+  - The days-left bar is the share of a 30-day free month left (a founder's longer free time shows full until its last month).
+  - Grace and "both subscribed" are the status card's body (warn and sage); the card's title is "Subscribed".
+  - The note under Manage subscription shows only to the subscriber, with it. Restore purchases is hidden on the web (no StoreKit there).
+  - Founders' circle: `sparkle` icon on a soft tile (no star icon exists); "Leave the circle" is a danger row in the card, disabled offline as on Family. Its strings moved from `settings.family` to `plan`; `paywall.title` removed.

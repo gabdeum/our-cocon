@@ -13,14 +13,15 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   return <PlanStateProvider value={plan.data ? { plan: plan.data, openPaywall } : null}>{children}</PlanStateProvider>;
 }
 
-/** FR-014: a refused write closes any open sheet and opens the paywall, on the iPhone and the web (which shows its own copy). */
+/** FR-014: a refused write closes any open sheet and opens the Plan sheet (spec 102), on the iPhone and the web (which shows its own copy). */
 export function PaywallGate() {
   const pathname = usePathname();
   useEffect(
     () =>
       onReadOnly(() => {
-        if (pathname.startsWith('/plan/subscribe')) return;
-        // The sheet or dialog the save came from would hide the paywall: close it first.
+        // Already showing the plan.
+        if (pathname === '/plan' || pathname.startsWith('/settings/plan')) return;
+        // The sheet or dialog the save came from would hide the Plan sheet: close it first.
         dismissOverlays();
         openPaywall('blocked_write');
       }),

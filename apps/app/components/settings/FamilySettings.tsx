@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { BottomSheet, Button, ColorSwatch, Dialog, Link, ListGroup, ListRow, SheetFooter, Text, TextField } from '@cocon/ui';
-import { DisplayName, FamilyName, isFounder, memberInitials, memberKind, nextMemberColor, type InviteLink, type MemberColor, type Tracker } from '@cocon/schemas';
+import { DisplayName, FamilyName, memberInitials, memberKind, nextMemberColor, type InviteLink, type MemberColor, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { useToast } from '../../lib/toast';
 import type { FamilyApi } from '../../lib/family';
@@ -30,7 +30,6 @@ export interface FamilySettingsProps {
 type Confirm =
   | { kind: 'remove' | 'owner'; member: AccountMember }
   | { kind: 'removeManaged'; member: Member; upcoming: number }
-  | { kind: 'leaveFounders' }
   | null;
 
 /** Spec 086: the invite being shown (the family's, or one member's without the app); `link` once it's in. */
@@ -54,7 +53,7 @@ export function FamilyPage({ onBack, ...props }: FamilySettingsProps & { onBack:
 
 /**
  * The family name, then the members (specs 003, 033 and 086). Your account and my color are on
- * Your account since spec 100; the Founders' circle stays here until the Plan page (spec 102).
+ * Your account since spec 100; the Founders' circle on Plan since spec 102.
  */
 export function FamilySettings({ me, family, members, api, tracker, onChanged, shareDeps = systemShare, readOnly = false }: FamilySettingsProps) {
   const isOwner = me.role === 'owner';
@@ -174,8 +173,6 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, s
         return void run(() => api.removeManagedMember(confirm.member.id), () => tracker.track('member_removed', {}));
       case 'owner':
         return void run(() => api.makeOwner(confirm.member.user_id));
-      case 'leaveFounders':
-        return void run(api.leaveFoundersCircle, (days) => tracker.track('founders_left', { days_in_circle: days }));
     }
   }
 
@@ -213,8 +210,6 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, s
         };
       case 'owner':
         return { icon: 'warning' as const, title: f.ownerTitle(confirm.member.display_name), body: f.ownerBody, confirmLabel: f.ownerConfirm, cancelLabel: f.ownerCancel };
-      case 'leaveFounders':
-        return { icon: 'warning' as const, title: f.foundersLeaveTitle, body: f.foundersLeaveBody, confirmLabel: f.foundersLeaveConfirm, cancelLabel: f.foundersStay };
       default:
         return null;
     }
@@ -270,18 +265,6 @@ export function FamilySettings({ me, family, members, api, tracker, onChanged, s
           </Text>
         </View>
 
-        {/* Spec 080 FR-008: founders only (build plan Q9); gone once they leave. */}
-        {isFounder(family) ? (
-          <View className="gap-8">
-            <Text variant="overline" color="ink-muted" uppercase role="heading" aria-level={2} className="px-4">
-              {f.foundersHeading}
-            </Text>
-            <ListGroup>
-              <ListRow title={f.foundersTitle} sub={f.foundersSub} leading={{ kind: 'icon', icon: 'chat' }} last />
-            </ListGroup>
-            <Link label={f.foundersLeave} tone="danger" disabled={readOnly} onPress={() => setConfirm({ kind: 'leaveFounders' })} />
-          </View>
-        ) : null}
       </SettingsFlow>
 
       <BottomSheet visible={selected !== null} onClose={() => setSelected(null)} title={selected?.display_name ?? ''} closeLabel={f.close}>

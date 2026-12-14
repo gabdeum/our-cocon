@@ -8,7 +8,7 @@ export type PlanBannerScreen = 'home' | 'calendar' | 'recipes' | 'groceries';
 
 /**
  * Spec 095 FR-013: Home says when the free time ends, from 5 days before (honey); once the family is
- * read-only, Home, Calendar, Recipes and Groceries say so (warn-soft). Tapping opens the paywall.
+ * read-only, Home, Calendar, Recipes and Groceries say so (warn-soft). Tapping opens the Plan page (spec 102).
  * Free plans and subscriptions see nothing. Shown in OfflineBanner's place when online (never two).
  */
 export function PlanBanner({ screen, now = new Date() }: { screen: PlanBannerScreen; now?: Date }) {
