@@ -1936,6 +1936,8 @@ export const es: Strings = {
   },
   sync: {
     offline: 'No tienes conexión. Puedes leer, pero para hacer cambios necesitas conexión.',
+    offlineGroceries: 'No tienes conexión. Lo que marques se guardará cuando vuelvas a tener conexión.',
+    loading: 'Cargando',
     recipeChanged: (name: string) => `${name} acaba de cambiar esta receta`,
     reload: 'Recargar',
   },

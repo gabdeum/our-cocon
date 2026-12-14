@@ -19,12 +19,14 @@ import {
   Nunito_900Black_Italic,
 } from '@expo-google-fonts/nunito';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { AppFrame, ThemeProvider, theme, useLayoutTier } from '@cocon/ui';
-import { tracker } from '../lib/tracker';
+import { AppFrame, LoadingScreen, ThemeProvider, theme, useLayoutTier } from '@cocon/ui';
+import { config, tracker } from '../lib/tracker';
 import { trackAppOpened } from '../lib/app-opened';
 import { useLayoutAnalytics } from '../lib/layout-analytics';
 import { presentation } from '../lib/navigation';
-import { supabase } from '../lib/supabase';
+import { forgetStoredSession, storedSession, supabase } from '../lib/supabase';
+import { GroceryTicksProvider } from '../lib/grocery-ticks-context';
+import { STORAGE_KEY as GROCERY_TICKS_KEY } from '../lib/grocery-ticks';
 import { gateCovers, gateRedirect, onboardingStep, openedPath, SessionProvider, useSession } from '../lib/session';
 import { createQueryClient, persistMaxAge, queryPersister, shouldPersistQuery } from '../lib/query';
 import { watchConnection } from '../lib/online';
@@ -71,7 +73,12 @@ function SessionGate() {
   useEffect(() => {
     if (target) router.replace(target as Href);
   }, [target]);
-  return gateCovers(state.status, segments, target) ? <View testID="session-gate-cover" className="absolute inset-0 bg-surface-page" /> : null;
+  // The Peapod loading mark, where the splash (iPhone) or the page's own mark (web) left it.
+  return gateCovers(state.status, segments, target) ? (
+    <View testID="session-gate-cover" className="absolute inset-0 bg-surface-page">
+      <LoadingScreen label={strings.sync.loading} />
+    </View>
+  ) : null;
 }
 
 /** Live changes for the signed-in family (spec 004), once they have one. */
@@ -193,6 +200,8 @@ const clearDevice = async (userId: string) => {
   await clearTimers(AsyncStorage, userId);
   await clearPrefs(AsyncStorage, userId);
   await clearPendingSave();
+  // Grocery ticks still waiting to be saved (lib/grocery-ticks.ts).
+  await AsyncStorage.removeItem(GROCERY_TICKS_KEY).catch(() => undefined);
 };
 // Spec 046: while still signed in, so reminders stop reaching this phone. The phone's own token goes
 // too, so Expo refuses it even if the server never heard (offline); the next sign-in gets a new one.
@@ -243,6 +252,11 @@ export default function RootLayout() {
   // Spec 076: providers above the screens (toasts, timer banners) read their words again.
   useLanguageChange();
   useEffect(() => watchConnection(), []);
+  // Web, staging and prod: the app is kept on the device, so it opens offline (public/sw.js). Not
+  // in local dev, where the bundler serves files that change on every save.
+  useEffect(() => {
+    if (Platform.OS === 'web' && config.env !== 'local' && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  }, []);
   // Before app_opened, so it carries them too (spec 063).
   useLayoutAnalytics(tracker);
 
@@ -256,7 +270,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (!ready) return;
     void SplashScreen.hideAsync();
-    // On web, the loading screen is in public/index.html.
+    // On web, the first loading screen is in public/index.html; the session gate's (the same mark)
+    // takes over until the app knows who is signed in.
     if (Platform.OS === 'web') document.getElementById('loading')?.remove();
   }, [ready]);
 
@@ -270,7 +285,8 @@ export default function RootLayout() {
         onSuccess={() => cacheRestored()}
         onError={() => cacheRestored()}
       >
-        <SessionProvider client={supabase} tracker={tracker} persister={queryPersister} restored={restored} clearDevice={clearDevice} beforeSignOut={beforeSignOut}>
+        <SessionProvider client={supabase} tracker={tracker} persister={queryPersister} restored={restored} clearDevice={clearDevice} beforeSignOut={beforeSignOut} storedSession={storedSession} forgetStoredSession={forgetStoredSession}>
+          <GroceryTicksProvider client={supabase} storage={AsyncStorage}>
           <FamilySync>
             <AppFrame>
               <ToastProvider tracker={tracker}>
@@ -351,6 +367,7 @@ export default function RootLayout() {
               </ToastProvider>
             </AppFrame>
           </FamilySync>
+          </GroceryTicksProvider>
         </SessionProvider>
       </PersistQueryClientProvider>
     </ThemeProvider>

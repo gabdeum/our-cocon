@@ -340,16 +340,17 @@ describe('Groceries', () => {
     expect(props.onRestore).toHaveBeenCalledWith(['cream', 'cheese']);
   });
 
-  it('offline: the list stays readable, nothing can be changed', async () => {
+  it('offline: ticking still works (saved later); nothing else can be changed', async () => {
     const { props } = setup();
     act(() => onlineManager.setOnline(false));
-    expect(screen.getByText("You're offline. You can read, but changes need a connection.")).toBeTruthy();
+    expect(screen.getByText("You're offline. Ticks are saved when you're back online.")).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add item' }).getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByRole('button', { name: 'Clear done items' }).getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(row('Apples'));
+    await flush();
+    expect(props.onToggle).toHaveBeenCalledWith(expect.objectContaining({ name: 'Apples' }), true);
     fireEvent.contextMenu(row('Apples'));
     await flush();
-    expect(props.onToggle).not.toHaveBeenCalled();
     expect(screen.queryByRole('link', { name: /Move to…/ })).toBeNull();
     // A recipe card still opens its recipe; changing it waits for the connection.
     fireEvent.click(screen.getByRole('link', { name: 'Open Leek & bacon quiche' }));

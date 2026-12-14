@@ -113,7 +113,8 @@ function useClock(fixed: number | undefined): number {
 
 /**
  * /groceries (spec 020, OC-Groceries): the family's one list, by aisle, live. Typing "2 lemons"
- * adds or merges; ticking is optimistic and reverts on failure; ticked items stay struck through
+ * adds or merges; a tick shows at once and holds on a bad connection or offline, saving in the
+ * background (lib/grocery-ticks.ts); ticked items stay struck through
  * until "Clear done items" (decision 28). Long-press or swipe a row for Edit, Move to… and Remove.
  * Spec 021: each row says what to buy where the family shops, beside its name ("Heavy cream:
  * 2 × 20 cl (need 300 ml)"); the settings button beside the title opens where you shop and round up.
@@ -284,7 +285,7 @@ export function GroceryList(props: GroceryListProps) {
     return (
       <TabScreen>
         {header}
-        <OfflineBanner screen="groceries" tracker={tracker} />
+        <OfflineBanner screen="groceries" tracker={tracker} message={strings.sync.offlineGroceries} />
         {/* A failed first load is a toast with Try again (spec 053 FR-015). */}
         <View role="progressbar" aria-label={g.loading} aria-busy />
       </TabScreen>
@@ -342,8 +343,8 @@ export function GroceryList(props: GroceryListProps) {
                 disabled: !online,
                 expanded: menu?.id === row.id && menu.anchored === true && menuAs === 'popover',
               }}
+              // Ticking works offline too: it's saved once the connection is back.
               onPress={() => void toggle(row)}
-              disabled={!online}
               onLongPress={openMenu}
               onSwipeLeft={openMenu}
               actions={online ? menuActions(row) : undefined}
@@ -376,7 +377,7 @@ export function GroceryList(props: GroceryListProps) {
         </View>
       }
     >
-      <OfflineBanner screen="groceries" tracker={tracker} />
+      <OfflineBanner screen="groceries" tracker={tracker} message={strings.sync.offlineGroceries} />
 
       {pending.map((add) => (
         <View key={`pending-${add.id}`} className="gap-10">

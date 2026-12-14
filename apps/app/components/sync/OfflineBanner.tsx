@@ -20,8 +20,9 @@ const PLAN_SCREENS: readonly OfflineScreen[] = ['home', 'calendar', 'recipes', '
 /**
  * "You're offline…" at the top of a screen's content (spec 004, Patterns.md › Offline); online, on
  * the four main tabs, the family's plan banner in its place (spec 095 FR-013: never two banners).
+ * `message`: a screen that can do more offline says so (groceries: ticks save later).
  */
-export function OfflineBanner({ screen, tracker }: { screen: OfflineScreen; tracker: Tracker }) {
+export function OfflineBanner({ screen, tracker, message }: { screen: OfflineScreen; tracker: Tracker; message?: string }) {
   const online = useOnline();
   // Once per screen per offline spell.
   useEffect(() => {
@@ -30,5 +31,5 @@ export function OfflineBanner({ screen, tracker }: { screen: OfflineScreen; trac
     tracker.track('offline_banner_shown', { screen });
   }, [online, screen, tracker]);
   if (online) return PLAN_SCREENS.includes(screen) ? <PlanBanner screen={screen as PlanBannerScreen} /> : null;
-  return <StatusBanner tone="warn" message={strings.sync.offline} />;
+  return <StatusBanner tone="warn" message={message ?? strings.sync.offline} />;
 }

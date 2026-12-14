@@ -245,7 +245,7 @@ export function shopper(
 export const addItem = (client: Pick<Client, 'from' | 'rpc'>, familyId: string, me: string, list: readonly GroceryItem[], text: string): Promise<AddResult> =>
   data.addItem(client, { familyId, userId: me, source: 'app' }, list, text, strings.groceries);
 
-/** FR-005: tick or untick. The screen shows it at once (optimisticWrite) and reverts on failure. */
+/** FR-005: tick or untick, as is. The list ticks through lib/grocery-ticks.ts, which holds on a bad connection. */
 export const setChecked = (client: Pick<Client, 'from'>, id: string, checked: boolean) => data.setChecked(client, id, checked);
 
 /** What the Edit field starts with, in the family's units (027): "2 Lemons", "300 ml Heavy cream", or just "Salt". */

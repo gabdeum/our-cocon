@@ -1936,6 +1936,8 @@ export const fr: Strings = {
   },
   sync: {
     offline: 'Vous êtes hors ligne. Vous pouvez consulter, mais les modifications nécessitent une connexion.',
+    offlineGroceries: 'Vous êtes hors ligne. Les articles cochés seront enregistrés au retour de la connexion.',
+    loading: 'Chargement',
     recipeChanged: (name: string) => `${name} vient de modifier cette recette`,
     reload: 'Recharger',
   },

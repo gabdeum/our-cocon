@@ -5,7 +5,8 @@ WORKDIR /repo
 RUN npm install -g pnpm@12.3.4
 COPY . .
 RUN pnpm install --frozen-lockfile --filter "@cocon/app..." \
- && pnpm --filter @cocon/app exec expo export -p web --output-dir /out
+ && pnpm --filter @cocon/app exec expo export -p web --output-dir /out \
+ && node scripts/web-files.mjs /out
 ARG COMMIT
 RUN test -n "$COMMIT" && printf '{"commit":"%s"}\n' "$COMMIT" > /out/version.json
 

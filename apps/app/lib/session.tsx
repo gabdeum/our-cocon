@@ -60,6 +60,8 @@ export function SessionProvider({
   restored = Promise.resolve(),
   clearDevice,
   beforeSignOut,
+  storedSession,
+  forgetStoredSession,
   children,
 }: {
   client: SessionContextValue['client'];
@@ -72,6 +74,10 @@ export function SessionProvider({
   clearDevice?: (userId: string) => Promise<void>;
   /** While still signed in: removes this phone's push registration, so reminders stop (spec 046). */
   beforeSignOut?: () => Promise<void>;
+  /** The session saved on the device, even expired (lib/supabase.ts): opens the app offline. */
+  storedSession?: () => Promise<Session | null>;
+  /** Removes that saved session: signing out offline must not leave it behind (lib/supabase.ts). */
+  forgetStoredSession?: () => Promise<void>;
   children: ReactNode;
 }) {
   const queryClient = useQueryClient();
@@ -80,8 +86,15 @@ export function SessionProvider({
   useEffect(() => {
     // Before anyone's data is read: if the cache belongs to someone else, or nobody is signed in
     // (signed out here, elsewhere, or while the app was closed), it is emptied.
-    const take = async (next: Session | null) => {
+    // Once Supabase has answered, the saved session read at start no longer counts.
+    let answered = false;
+    const take = async (next: Session | null, provisional = false) => {
+      if (!provisional) answered = true;
+      // "No session" while one is still saved on the device: offline with an expired token (the
+      // refresh couldn't reach the server), not signed out. Signing out removes the saved one.
+      if (!next && !provisional && storedSession) next = await storedSession();
       await restored;
+      if (provisional && answered) return;
       const person = next?.user.id ?? null;
       const owner = queryClient.getQueryData<string>(cacheOwnerKey);
       if (owner !== undefined && owner !== person) queryClient.clear();
@@ -91,10 +104,13 @@ export function SessionProvider({
       if (next?.user.app_metadata?.review === true) tracker.pause();
       setSession(next);
     };
+    // At once from the device: with an expired token, getSession waits for a refresh (about half a
+    // minute of retries offline), and the app would stay blank meanwhile.
+    if (storedSession) void storedSession().then((saved) => saved && take(saved, true));
     void client.auth.getSession().then(({ data }) => take(data.session));
     const { data } = client.auth.onAuthStateChange((_event, next) => void take(next));
     return () => data.subscription.unsubscribe();
-  }, [client, queryClient, restored, tracker]);
+  }, [client, queryClient, restored, tracker, storedSession]);
 
   // Loaded once per person (not on every token refresh), and kept from the cache while offline:
   // an offline reload keeps the family instead of asking to set one up.
@@ -134,13 +150,17 @@ export function SessionProvider({
 
   const signOut = useCallback(async () => {
     await beforeSignOut?.().catch(() => undefined);
-    await client.auth.signOut();
+    await client.auth.signOut().catch(() => undefined);
+    // Offline with an expired token, Supabase's sign-out returns early and keeps the session on the
+    // device; it's removed here, so the next start doesn't sign this person back in.
+    await forgetStoredSession?.();
+    setSession(null);
     queryClient.clear();
     // The saved copy too, now: the cache is only written to the device every second or so.
     await persister?.removeClient();
     if (userId) await clearDevice?.(userId);
     tracker.reset();
-  }, [client, queryClient, persister, clearDevice, beforeSignOut, userId, tracker]);
+  }, [client, queryClient, persister, clearDevice, beforeSignOut, forgetStoredSession, userId, tracker]);
 
   const value = useMemo(() => ({ state, client, api, tracker, refresh, signOut }), [state, client, api, tracker, refresh, signOut]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
