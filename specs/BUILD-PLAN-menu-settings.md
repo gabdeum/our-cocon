@@ -53,7 +53,7 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
 | `contact` Edge Function | Website only: refuses any Origin but the site, `verify_jwt = false` | Q9 |
 | Next founders' check-in | No client-readable date: `checkin_due_families` works it out server-side from the last instance, the cadence (14 or `survey_overrides`) and pauses | Q10 |
 | App build number and device model | `expo-device` and `expo-constants` installed; `expo-application` (build number) not | Q11 |
-| `EXPO_PUBLIC_APP_STORE_URL` | Read by `lib/config.ts` (`appStoreUrl`); not in `env.example` by name | Added in 103 (FR-006) |
+| `EXPO_PUBLIC_APP_STORE_URL` | Read by `lib/config.ts` (`appStoreUrl`); in `env.example` since 103 | Added in 103 (FR-006) |
 | Terms / Privacy links | `TERMS_URL`, `PRIVACY_URL` in `@cocon/schemas` | Reuse (Menu footer, Plan legal) |
 | Split view precedent | `SplitView` + `RouteRail` on pushed screens (recipe, Reminders, Timers; specs 064/067) | 101 reuses it (no new layout primitive) |
 
@@ -182,7 +182,8 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
     - SC-003: Manage subscription only for the subscriber.
     - SC-004: one screen test per 095 state.
   - **Depends on:** PRs 1–2, 080, 095.
-- [ ] **PR 4: 103 Help & feedback.** Branch `103-help-and-feedback` from `main` (or PR 3's branch).
+- [x] **PR 4: 103 Help & feedback.** Branch `103-help-and-feedback` from `main`. Opened as https://github.com/gabdeum/our-cocon/pull/185.
+  - **Decisions while building:** no build number in the footer or app details (L229); icons from the set (no star or external-link: `sparkle`, `gift`, `link`); app messages have their own limit key (`app:` + address) and CORS allows supabase-js's headers (security review); "Next check-in today/tomorrow" for 0–1 days, "Your family is a founder" while paused. Also, at Gabriel's request: settings pages and the Menu use the full width (tokens `layout-settings` and `layout-plan` removed).
   - **Adds:**
     - `/settings/help` and `/settings/help/write` (full-screen modal, centred card from 600).
     - `ContactAppMessage` in `packages/schemas/contact.ts`, copied to `_shared`.

@@ -3,14 +3,14 @@ import { deviceStorage, type ChoiceStorage } from './recipe-choices';
 
 /**
  * Spec 101: the Menu and its settings side by side from 960. These are the pages the panel can
- * show: every Menu row but Help & feedback, which opens the website until spec 103.
+ * show: every Menu row (Help & feedback too, since spec 103).
  */
-export type PanelPage = Exclude<SettingsPage, 'help'>;
+export type PanelPage = SettingsPage;
 
 const KEY = 'cocon.menu.lastPage';
 const ADMIN_PAGES: readonly PanelPage[] = ['admin', 'admin_free_plans'];
 
-const isPanelPage = (value: string | null): value is PanelPage => value !== null && value !== 'help' && value in SETTINGS_PAGES;
+const isPanelPage = (value: string | null): value is PanelPage => value !== null && value in SETTINGS_PAGES;
 
 /** FR-004: the last settings page opened on this device, or null (none yet, or unreadable). */
 export async function readLastPage(storage: ChoiceStorage = deviceStorage): Promise<PanelPage | null> {

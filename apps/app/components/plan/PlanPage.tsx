@@ -91,7 +91,7 @@ const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '?';
  * one page. The status card, then the price card (free time and ended) whose Subscribe opens Apple's
  * sheet right here, or the subscriptions with Manage subscription for the one who pays; the Founders'
  * circle for founders; Apple's terms last. Beside the Menu pane from 960, the price card sits to the
- * right of the rest (OC-MenuSplit-Plan, 760 wide). A refused write opens it as a sheet (`plan_sheet`).
+ * right of the rest (OC-MenuSplit-Plan). A refused write opens it as a sheet (`plan_sheet`).
  */
 export function PlanPage(props: PlanPageProps) {
   const { plan, loadFailed, surface, source, canBuy, price, onSubscribe, onRestore, onManage, founder, onLeaveFounders, members, offline = false, appStoreUrl, openUrl, onClose, tracker, now = new Date() } = props;
@@ -307,7 +307,7 @@ export function PlanPage(props: PlanPageProps) {
     );
   }
   return (
-    <SettingsPage title={s.title} scope="family" backLabel={s.back} onBack={onClose} wide>
+    <SettingsPage title={s.title} scope="family" backLabel={s.back} onBack={onClose}>
       {body}
       {overlays}
     </SettingsPage>

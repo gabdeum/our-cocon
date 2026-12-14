@@ -503,6 +503,11 @@ export const events = {
   restore_purchases_tapped: z.strictObject({ found: z.boolean(), surface: PlanSurface }),
   // Spec 102: Manage subscription tapped (the subscriber, on the iPhone).
   plan_manage_opened: z.strictObject({}),
+  // Spec 103: Help & feedback. `help_message_sent` once the function confirmed sending (never the
+  // message); `app_details`: "Include app details" was on.
+  help_opened: z.strictObject({}),
+  help_message_sent: z.strictObject({ topic: z.enum(['problem', 'idea', 'question']), app_details: z.boolean() }),
+  help_link_opened: z.strictObject({ link: z.enum(['connect', 'faq', 'data', 'rate']) }),
   trial_reminder_sent: z.strictObject({ track: z.enum(['standard', 'founders']) }),
   admin_free_plan_set: z.strictObject({ for_good: z.boolean(), removed: z.boolean() }),
 } as const;

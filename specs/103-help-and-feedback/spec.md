@@ -1,6 +1,6 @@
 # 103 — Help & feedback
 
-**Status**: Ready to build · **Depends on**: 090 (website, `contact` Edge Function), 080–083 (Founders' circle check-ins), 100 (Menu)
+**Status**: Built · **Depends on**: 090 (website, `contact` Edge Function), 080–083 (Founders' circle check-ins), 100 (Menu)
 
 A Help & feedback page in the Menu: write to us from the app, open the support pages, see the next founders' check-in, rate the app. Binding: `design/ui/OC-MenuSettings.md` › Help & feedback and Write to us; sources `OC-Help.dc.html`, `OC-HelpWrite.dc.html`.
 
@@ -45,3 +45,13 @@ A Help & feedback page in the Menu: write to us from the app, open the support p
 ## Changelog
 
 - 2026-12-13: First version, from the cocon-menu-settings handoff.
+- 2026-12-14: Built. `/settings/help` (`HelpPage`, beside the Menu pane from 960 like the other pages; the Menu row opens it instead of the website) and `/settings/help/write?topic=` (`HelpWrite`, full screen on a phone, a centred card from 600). The `contact` function takes a second path: a request with `Authorization: Bearer <member token>` (from any origin or none) is checked by Supabase Auth (never an assistant's token or the service key), parsed with `ContactAppMessage` (`packages/schemas/contact.ts`, copied to `_shared`), counted with the same `contact_attempt` limit on the account address's hash, and mailed reply-to the account's email with "From the app · {family id} · {member id}" and the app details when on. The site's path (Origin check, CORS, honeypot) is unchanged; a preflight asking for the `authorization` header gets the app's CORS answer (any origin). New `my_checkin_status()` (security definer, own household only, null for non-founders): `today`, `next_on` (the last check-in's home date + the cadence or the override's, else joining + 3 days; null while paused and for review households) and `open_instance_id` (an open check-in the member hasn't sent). Events: `help_opened`, `help_message_sent`, `help_link_opened`. `EXPO_PUBLIC_APP_STORE_URL` documented in `env.example`. Decisions and deviations:
+  - The footer reads "Our Cocon {version} · Copy app details": no build number (needs `expo-application`, 032-later L229). App details: version, platform, OS name and version (`expo-device`), device model, app language.
+  - Icons from the set: `warning` (problem), `sparkle` (idea, AI assistant, founders), `chat` (question), `list-bullet` (common questions), `lock` (your information), `gift` (Rate). The drawing's star and external-link icons aren't in the set: the external rows end with the `link` icon.
+  - Quick help rows have the drawing's subs ("Steps for Claude, ChatGPT and Gemini", "Private plans, invites, undo", "Get a copy, or delete it"); the UI doc lists only titles.
+  - "Next check-in today" / "tomorrow" for 0 and 1 days; paused check-ins show Plan's "Your family is a founder".
+  - The page's back link reads "Back to Menu" like every settings page (the drawing: "Menu"); the topic control's screen-reader name is "What it’s about"; Rate sits in its own untitled group with its hint, as drawn.
+  - The function checks the body's type, size and JSON before the token, so a bad token can get 415/413/400 before 401 (nothing is sent either way). It reads the token's claims with `_shared/apple.ts`'s `claimsOf`, as the `app-store` function does.
+  - Security review: the app's CORS allows the headers supabase-js sends (`apikey`, `x-client-info`); app messages are counted on their own key (`app:` + the address), so the public form can't use up a member's in-app messages; a made-up token costs one Auth check before its 401 (left to the server's rate limits). `next_on` being null tells a member check-ins are paused (as FR-005 shows it).
+  - Write to us: the reply-to note shows once the account email is read (from the session). Sent, failed and rate-limited are toasts; the text stays on failure.
+  - Asked by Gabriel with this build: settings pages and the Menu drop their width cap (600, Plan 760) and use the screen's or the panel's full width; tokens `layout-settings` and `layout-plan` removed (specs 100 and 101 updated).

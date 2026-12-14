@@ -1873,6 +1873,9 @@ isOneToOne: false
               "assistant": string,"client_id": string,"client_name": string,"granted_at": string,"last_used_at": string
             }[]
                            },
+"my_checkin_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_family_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
