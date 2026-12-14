@@ -10,7 +10,7 @@ export const THEMES: Record<string, readonly string[]> = {
   Calendar: ['calendar', 'travel'],
   Reminders: ['reminders'],
   Notes: ['notes'],
-  Settings: ['menu', 'settings', 'connectedCalendars', 'recentlyDeleted'],
+  Settings: ['menu', 'settings', 'connectedCalendars', 'recentlyDeleted', 'help'],
   Sharing: ['share', 'sharedView', 'groceryShare', 'sharedGroceries'],
   'AI assistants': ['aiConnections', 'assistants'],
   Notifications: ['notifications'],
