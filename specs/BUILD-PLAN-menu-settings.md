@@ -182,7 +182,8 @@ The Menu stops having one settings page per app. Settings are grouped by who a c
     - SC-003: Manage subscription only for the subscriber.
     - SC-004: one screen test per 095 state.
   - **Depends on:** PRs 1–2, 080, 095.
-- [ ] **PR 4: 103 Help & feedback.** Branch `103-help-and-feedback` from `main` (or PR 3's branch).
+- [x] **PR 4: 103 Help & feedback.** Branch `103-help-and-feedback` from `main`. Opened as https://github.com/gabdeum/our-cocon/pull/185.
+  - **Decisions while building:** no build number in the footer or app details (L229); icons from the set (no star or external-link: `sparkle`, `gift`, `link`); app messages have their own limit key (`app:` + address) and CORS allows supabase-js's headers (security review); "Next check-in today/tomorrow" for 0–1 days, "Your family is a founder" while paused. Also, at Gabriel's request: settings pages and the Menu use the full width (tokens `layout-settings` and `layout-plan` removed).
   - **Adds:**
     - `/settings/help` and `/settings/help/write` (full-screen modal, centred card from 600).
     - `ContactAppMessage` in `packages/schemas/contact.ts`, copied to `_shared`.
