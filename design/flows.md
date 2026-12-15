@@ -105,7 +105,7 @@ Removed (spec 100 FR-013): `/settings/calendar`, `/settings/recipes`, `/settings
 
 ## Lists (specs 105–110)
 
-Lists replaces the Groceries tab (spec 105); Groceries is pinned first inside it and opens as a pushed screen. Every list type uses the same tab, row ⋮ menu, List settings and share sheet (`design/ui/OC-Lists.md`). From 960 wide, the Lists column and the open list show side by side (spec 067 pattern).
+On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is pinned first inside it, opening as a pushed screen; from 600 Groceries keeps its own tab beside Lists. Every list type uses the same tab, row ⋮ menu, List settings and share sheet (`design/ui/OC-Lists.md`). From 960 wide, the Lists column and the open list show side by side (spec 067 pattern).
 
 | Screen | Route | Presentation | Spec |
 | --- | --- | --- | --- |
@@ -132,7 +132,7 @@ Lists replaces the Groceries tab (spec 105); Groceries is pinned first inside it
 | OC-PlacesShared · OC-PlacesTripShared | `/l/[token]` (places or one trip) | page | 110 |
 | Recently deleted (lists) | `/settings/deleted` | stack | 018, 105 |
 
-Retired when 105 ships: the Groceries **tab** (`/(tabs)/groceries`); OC-Groceries stays the screen's source.
+When 105 ships, the Groceries tab is hidden below 600 only; OC-Groceries stays the screen's source.
 
 ## Connected calendars (specs 097–099)
 

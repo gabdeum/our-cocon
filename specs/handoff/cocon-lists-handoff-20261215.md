@@ -2,7 +2,7 @@
 
 `cocon-lists-handoff-20261215` · branch `claude/project-thread-rqhktl` · design canvas "Our Cocon — Lists, final" (claude.ai artifact), drawn from main @ 5eafbb7
 
-A **Lists** tab replaces the Groceries tab and holds every list the family keeps: Groceries (unchanged, pinned first), classic lists (a Markdown note with checklists), gift lists with a public page where guests take a gift or chip in, Movies & series with a Watched button, and Places (photos and places on one map, with trips). Any list can be shared by link.
+A **Lists** tab (replacing Groceries in the phone's tab bar; both tabs from 600) holds every list the family keeps: Groceries (unchanged, pinned first), classic lists (a Markdown note with checklists), gift lists with a public page where guests take a gift or chip in, Movies & series with a Watched button, and Places (photos and places on one map, with trips). Any list can be shared by link.
 
 ## What's inside
 
@@ -36,7 +36,7 @@ Each ships alone as one reviewable PR, in build order. 105 is the foundation (ta
 
 | # | Decision | |
 | --- | --- | --- |
-| 1 | Lists replaces the Groceries tab; Groceries opens from inside Lists | chosen by Gabriel |
+| 1 | Phones: Lists replaces the Groceries tab (Groceries inside Lists and in Menu › Apps). From 600: both tabs | chosen by Gabriel |
 | 2 | Anyone in the family changes a family list's settings; Only me lists, their creator | default accepted |
 | 3 | Assistant tools for lists in spec 111, built last; same note format as Plans and To-dos; Places without photos | changed by Gabriel |
 | 4 | Lists' share links default to Until I stop | default accepted |
