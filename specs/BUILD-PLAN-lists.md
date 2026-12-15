@@ -1,0 +1,112 @@
+# Build plan: Lists (specs 105–111)
+
+From the hand-off `specs/handoff/cocon-lists-handoff-20261215.md`, planned against `main` @ 5ea684e on 2026-12-15.
+**Status: waiting for Gabriel's answers and approval.** No code until then.
+
+## Build order and PRs
+
+One PR per spec. Nothing gets merged during the run, so the PRs are **stacked**: each branches from the previous PR's branch and its PR targets that branch, so its diff shows only its own spec (GitHub retargets it to `main` when the one below merges). CI runs on every push and every PR, whatever the base. Each PR says what it's stacked on.
+
+Order: **105 → 106 → 107 → 108 → 110 → 111 → 109** (the hand-off's phasing; 110 before 109 as you asked; 109 last, after TMDB answers). 105–108 make a complete release on their own (JS only: an EAS update is enough).
+
+| # | Spec | Branch (base) | Stops before it |
+| --- | --- | --- | --- |
+| 1 | 105 Lists tab and classic lists | `claude/awesome-heisenberg-gzytw2` (main) | — |
+| 2 | 106 Share a list by link | `claude/lists-106-share` (1) | — |
+| 3 | 107 Gift lists | `claude/lists-107-gifts` (2) | — |
+| 4 | 108 Gift guest page | `claude/lists-108-gift-guests` (3) | — |
+| 5 | 110 Places | `claude/lists-110-places` (4) | **Stop**: reminder that it needs a new iPhone build, plus the Apple Maps ID and key to create |
+| 6 | 111 Lists assistant tools (without movies, see NC-2) | `claude/lists-111-mcp` (5) | — |
+| 7 | 109 Movies & series (+ its assistant tools) | `claude/lists-109-movies` (6) | **Stop** until you tell me TMDB's answer |
+
+After each PR (step 3e): I can't run `/compact` myself, so I'll stop, name the next PR, and wait for you to run it and say "continue".
+
+## What each PR touches
+
+### 1 · 105 Lists tab and classic lists
+- **Database** (`add-table` skill): `lists` (live, `visibility` family/private; RLS: private → `created_by` only), `list_pins` (per member; `groceries` key, missing row = pinned), `member_list_settings` (NC-6). A `can_see_list(list_id)` SQL function that every later child table's RLS reuses. Tick RPC `set_list_body(list, from, to)`: compare-and-set like `set_event_notes`, so two ticks at once never wipe each other. Recently deleted: lists join it (`lib/recently-deleted.ts`, `RecentlyDeleted.tsx`, `scripts/purge-deleted.ts`, 30-day restore rule as recipes).
+- **Schemas**: `packages/schemas/lists.ts` (List, ListType, per-type `settings` Zod, `LIST_BODY_MAX` 20 000 with the note parser reused, NC-8); analytics events `list_created`, `list_opened`, `list_searched`, `list_pinned`, `list_unpinned`, `list_edited`, `list_item_added`, `list_deleted`, `list_restored`.
+- **Data**: `packages/data/lists.ts` (reads, writes, search over names + bodies + grocery item names with `search.ts` normalisation; later specs add their fields).
+- **Navigation**: `lib/navigation.ts` (Lists tab; Groceries hidden from the compact tab bar, NC-1), `AppTabBar` (Lists selected while on Groceries on compact), `NavRail` items (Groceries then Lists), `lib/apps.ts` (Lists tile after Groceries), Menu detail "{n} lists".
+- **Screens**: `app/(tabs)/lists.tsx`, `app/lists/[id].tsx`, `app/lists/new.tsx` (sheet), `app/lists/[id]/settings.tsx` (sheet); `components/lists/*` (Lists screen, row ⋮ menu sheet, classic list page, editor, bottom bar). Wide: Lists column + list beside it with the existing `SplitView` (as `RecipeWithList`). Groceries gets "Back to Lists" on compact.
+- **New component**: `ListTypeIcon` (`add-component`). Everything else reuses `ListRow`, `BottomSheet`, `NoteText`, `NotesField`, `NoteFormattingToolbar`, `Dialog`, `Toast`.
+- **Copy**: `strings/en|fr|es.ts` (`translate`).
+- **Design/docs**: `TabBar.md`, `design/flows.md` (Groceries tab retired below 600), `design/ui/OC-Lists.md`, the 105 sources, `docs/CONTEXT.md`.
+- **Tests**: RLS (private list invisible to others, SC-002), tick compare-and-set, search inside bodies (SC-003), long-press vs tap (SC-005), restore with pins (SC-006), Groceries reachable from every old entry point (SC-001).
+
+### 2 · 106 Share a list by link
+- **Database**: `list_share_links` (from `grocery_share_links`: token by the database, one active link per list and per trip, stop one-way, 8-day cap; `share_list(...)` RPC), `list_share_guests` (NC-4), service-role RPCs for the public reads and ticks, 120 writes/link/hour. Switching a list to Only me stops its link (trigger).
+- **Edge Function** `shared-list` (handler/index split like `shared-groceries`, with handler tests per type; SC-002).
+- **App**: `ShareGroceriesSheet` generalised into one share sheet (Groceries keeps Today; lists default Until I stop; type switch); `/l/[token]` public page on `PublicScreen`, classic public view; realtime pings `list-share:<token>` + 15 s refetch; Share row/button shown on family lists.
+- **Universal Links**: NC-3.
+- **Events**: `list_share_created`, `list_share_changed`, `list_share_stopped`, `list_shared_opened` (server).
+- **Security review** (public endpoint, share links).
+
+### 3 · 107 Gift lists
+- **Database**: `gifts` (+ `family_id`, RLS through `can_see_list`), bucket `gift-photos` (family-scoped like recipe photos), `GiftListSettings` Zod.
+- **Edge Function** `gift-preview`: https only, port 443, DNS checked against private/loopback/link-local ranges on every redirect (max 3), 5 s, 2 MB, 30 calls/member/hour, JSON-LD → Open Graph → `<title>`. Tests for SC-002.
+- **Schemas**: `chipInLink(way, …)` and the payment apps list, unit-tested (SC-004).
+- **App**: gift list page (Boxes/List, filters, Surprise callout), Add/Edit a gift (link paste, photo strip, options card, note), Gift list settings (Date, layout, Surprise, chip-in, delivery), Ways to chip in + app picker. New components `GiftCard`, `ChipInWayRow`, `PhotoStrip`. "Taken" states read 108's views once they exist (nothing is taken before 108).
+- **Events**: `gift_added`, `gift_preview_failed`, `gift_list_settings_changed`, `chip_in_way_added`, `chip_in_way_removed`.
+- **Security review** (server fetching outside pages).
+
+### 4 · 108 Gift guest page
+- **Database**: `gift_claims`, `gift_chip_ins` (written only through `shared-list`), member views that hide names/contacts/messages while Surprise hides them, constraints for one active claim per gift and no claim with chip-ins (race test SC-001), 1-hour holds released on read, per-guest limits.
+- **Endpoint**: gift ops in `shared-list` (claim, confirm, release, chip in, tell).
+- **App**: guest page and the `OC-GiftGive` sheet (every kind/step/mode), new `AmountPills`; family side "Free this gift" / "Remove this part".
+- **Events** (server): `gift_claimed`, `gift_claim_confirmed`, `gift_claim_released`, `gift_chip_in_sent`, `gift_tell_sent`.
+- **Security review** (public writes).
+
+### 5 · 110 Places — **new iPhone build**
+- **Native** (needs `pnpm release:ios`, one of the 15 free EAS builds a month): `react-native-maps` (Apple provider), `expo-location` (new), location and photo-library permission strings in `app.json`. EXIF from `expo-image-picker` (`exif: true`) on iPhone, a small JS reader (`exifr`) on the web; files re-encoded with `expo-image-manipulator` at 2 048 px, which drops EXIF (SC-001 test).
+- **Database**: `place_trips`, `place_photos`, `places` (+ `family_id`, `can_see_list`), bucket `place-photos`; `list_share_links.trip_id` used.
+- **Edge Functions**: `places-search` (Apple Maps Server API, 30-day cache) and `mapkit-token` (NC-10).
+- **App**: `MapView` in `packages/ui` (native + web files), Places page, Add photos (found / missing), Add a place (search / pin), Trip page, public map and trip views, wide layout.
+- **Events**: `place_photos_added`, `place_added`, `places_filtered`, `place_directions_opened`.
+- **Security review** (photos, locations, public views).
+
+### 6 · 111 Lists assistant tools (classic, gifts, places)
+- `ai_permissions.lists` + AI assistants switch; `apps/mcp/tools/lists/`: `list_lists`, `get_list`, `create_list`, `update_list`, `get_gifts`, `add_gifts`, `update_gift`, `remove_gift`, `get_places`, `add_places`, `update_place`, `remove_place`. Note guidance shared with the event/reminder tools. AI activity + Undo (spec 026). `contract.json` regenerated (additive, no `mcp-breaking` label expected). Security review.
+
+### 7 · 109 Movies & series (after TMDB's answer)
+- `list_titles`, `title_watches`; Edge Function `titles` (TMDB, or TVmaze + Wikidata if you decline the licence); list page, title page, filters, `WatchedButton`, shared view, Help & feedback credit; movie tools for 111 (NC-2). Events per the spec.
+
+## Questions, conflicts and unclear points
+
+Each has the default I'll use if you just say "OK".
+
+- **NC-1 [NEEDS CLARIFICATION] Groceries' route on phones.** 105 FR-003 says Groceries becomes a *pushed* screen `/groceries` on compact while staying a *tab* from 600. Today `/groceries` *is* the tab (`app/(tabs)/groceries.tsx`), and Expo Router can't have the same URL as both a tab and a pushed screen. **Default:** keep one route, the tab, at every width. Below 600 it's hidden from the tab bar, shows a TopBar "Back to Lists", and the tab bar highlights Lists while you're on it. Every existing `/groceries` link (Home, notifications, Menu › Apps, recipes, offline banner…) keeps working untouched (SC-001). The only visible difference from the drawing: no slide-in animation when Groceries opens from Lists on a phone.
+- **NC-2 [NEEDS CLARIFICATION] 111 before 109.** 111 includes movie tools, but 109 is built after it. **Default:** 111 ships tools for classic lists, gifts and places (`create_list` without `movie`). 109's PR adds `get_titles`, `add_titles`, `mark_watched`, `remove_title` and `type: "movie"`, and both specs' changelogs say so.
+- **NC-3 [NEEDS CLARIFICATION] Universal Links for `/l/*`.** 106 FR-009 says "`/l/*` opens the web page, never the iPhone app, like `/g/*`". But `/g/*` *does* open the app today: `apple-app-site-association` only excludes `/oauth/*`, `/auth/callback`, `/dev/*` and files. **Default:** follow the spec's intent for lists only: exclude `/l/*`, so a family member tapping a gift link sees the guest page in Safari like guests do, and isn't treated as a guest inside the app. `/g/*` stays as it is. This file is served by the web server, so no iPhone build (iOS refreshes it within a few days).
+- **NC-4 [NEEDS CLARIFICATION] "Opened by" names vs Surprise mode.** 106 FR-003 needs somewhere to count guests, which the hand-off's table list doesn't have: I'll add `list_share_guests` (link, random guest id, first opened, name once given in 108). Conflict: the share sheet line "opened by Mamie Claire and 3 others" would show a guest's name while 108 FR-009 hides who took what under Surprise mode. A name alone doesn't say what they took, so it doesn't break the surprise. **Default:** show names as drawn, even with Surprise on.
+- **NC-5 Share row before 106.** 105 FR-006 says Share is "hidden on Only me lists until 106 ships". Before 106, Share can't work on any new list. **Default:** in 105, Share shows only on Groceries; 106 turns it on for family lists; it never shows on Only me lists (106 FR-004).
+- **NC-6 Where "edited a list once" is kept** (105 FR-013, per member, on every device). **Default:** a small `member_list_settings` table (one row per member, `edit_hint_done_at`), like `member_recipe_settings`.
+- **NC-7 [NEEDS CLARIFICATION] Groceries from the Lists column at 600–959 vs from 960.** 105 FR-003 says opening Groceries from Lists from 600 *selects the Groceries tab*; FR-015 says from 960 it *opens in the right pane* beside the Lists column (and `OC-Lists-Wide` draws that). **Default:** 600–959 switches to the Groceries tab; from 960 it opens in the right pane, with the rail still showing Lists selected.
+- **NC-8 Note length.** Lists use the exact note format of Plans and To-dos (same parser, renderer, toolbar), but their notes stop at 5 000 characters and a list body at 20 000 (105 FR-001). **Default:** same format, its own limit of 20 000.
+- **NC-9 [NEEDS CLARIFICATION] "Ticked via the shared link".** 106 FR-007 puts this "in the activity line". No spec adds list changes to Home's activity feed. **Default:** it's the list's own "Edited by …" line, which reads "Ticked via the shared link · 2 min ago"; Home's activity feed gets no list entries.
+- **NC-10 MapKit JS token (110).** MapKit JS needs a signed token, made with the same Apple private key as place search. The hand-off doesn't list a function for it. **Default:** a small Edge Function `mapkit-token` that signs a 30-minute token limited to our web addresses, so the private key never leaves the server.
+- **NC-11 Link address.** The sheet draws `ourcocon.com/l/{token}`. Grocery links today are built with `appUrl()` (the app's host, `app.ourcocon.com/g/…`). **Default:** lists do the same (`app.ourcocon.com/l/…`). The pill shows the link the way the grocery sheet does.
+- **NC-12 Child tables and privacy.** The specs list `gifts`, `list_titles`, `places`… without `family_id`. The `add-table` skill requires it, and a private list's contents must be as hidden as the list. **Default:** every child table gets `family_id`, and its RLS also checks `can_see_list(list_id)`, with a test per table that another member can't read a private list's rows.
+- **NC-13 New list types before their spec ships.** 105 offers only "List"; 107 adds Gift ideas, 110 Places, 109 Movies & series. With one type, the New list sheet still shows the single card (as drawn, just shorter).
+
+Nothing else conflicts: no existing table, bucket, function or route uses the new names (`places` is unrelated to `founders_places`); no `032-later` task names these specs; the offline fixes in CONTEXT's "In progress" are already on `main`.
+
+## For you along the way
+
+- **Before 110**: it needs a new App Store build (`pnpm release:ios`, one of the 15 free monthly EAS builds). In your Apple developer account: a Maps ID and a private key (MapKit JS + Apple Maps Server API), added as Supabase secrets. I'll walk you through it then.
+- **Before 109**: TMDB's answer. If you take the licence, a `TMDB_API_KEY` Supabase secret.
+- **106, 107, 108, 110, 111** each get the `security-reviewer` before the PR.
+
+## PR checklist
+
+- [ ] 1 · 105 Lists tab and classic lists
+- [ ] 2 · 106 Share a list by link
+- [ ] 3 · 107 Gift lists
+- [ ] 4 · 108 Gift guest page
+- [ ] 5 · 110 Places (stop first: new iPhone build, Apple keys)
+- [ ] 6 · 111 Lists assistant tools (classic, gifts, places)
+- [ ] 7 · 109 Movies & series (stop first: TMDB's answer)
+
+## Answers and decisions
+
+(Filled in once you've answered.)
