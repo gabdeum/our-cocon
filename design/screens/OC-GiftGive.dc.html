@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Give a gift — guest sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input,textarea{font-family:inherit;color:inherit}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #8C8268; color: #2A2414; font-family: 'Nunito', sans-serif; position: relative; overflow: hidden">
+  <div role="dialog" aria-label="{{dialogLabel}}" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 800px; overflow: auto; background: #FFF8E3; border-radius: 32px 32px 0 0; padding: 10px 20px 34px; display: flex; flex-direction: column; gap: 16px">
+    <div aria-hidden="true" style="width: 44px; height: 5px; border-radius: 3px; background: #D8CBA4; align-self: center"></div>
+
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div aria-hidden="true" style="width: 56px; height: 56px; flex: none; border-radius: 14px; background: {{gift.tone}}"></div>
+      <div style="flex: 1; min-width: 0">
+        <h2 style="margin: 0; font-size: 20px; line-height: 1.2; font-weight: 900">{{gift.title}}</h2>
+        <div style="font-size: 14px; font-weight: 700; color: #5A503A">{{gift.sub}}</div>
+      </div>
+      <button type="button" aria-label="Close" onClick="{{close}}" style="width: 44px; height: 44px; flex: none; border-radius: 50%; border: none; background: #FFF0C9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+
+    <sc-if value="{{showNote}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; background: #FFF0C9">
+        <div style="font-size: 12px; font-weight: 900; color: #5A503A; text-transform: uppercase; letter-spacing: 0.6px">Note from Gabriel &amp; Eva</div>
+        <div style="font-size: 15px; line-height: 1.45; font-weight: 600">{{gift.note}}</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showCountdown}}" hint-placeholder-val="{{false}}">
+      <div style="font-size: 15px; line-height: 1.45; font-weight: 600; color: #5A503A">You buy it yourself on lepetitatelier.com. It’s marked as yours now, so nobody doubles up. Come back here once you’ve ordered it.</div>
+    </sc-if>
+
+    <sc-if value="{{showChoice}}" hint-placeholder-val="{{true}}">
+      <div role="group" aria-label="How do you want to give it" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; background: #FFF0C9; border-radius: 14px; padding: 3px">
+        <button aria-pressed="{{buyOn}}" onClick="{{pickBuy}}" style="{{buyStyle}}">Buy it</button>
+        <button aria-pressed="{{chipOn}}" onClick="{{pickChip}}" style="{{chipStyle}}">Chip in</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showChip}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <sc-if value="{{hasRaised}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div aria-hidden="true" style="height: 10px; border-radius: 999px; background: #FFF0C9; overflow: hidden"><div style="width: 25%; height: 100%; border-radius: 999px; background: #5A6820"></div></div>
+            <div style="font-size: 14px; font-weight: 800; color: #5A503A">$45 of $180 · 2 people chipped in</div>
+          </div>
+        </sc-if>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+            <div style="font-size: 15px; font-weight: 800">How much?</div>
+            <div aria-live="polite"><span style="font-size: 28px; font-weight: 900; letter-spacing: -0.5px">{{amountShort}}</span> <span style="font-size: 14px; font-weight: 800; color: #5A503A">{{pctText}}</span></div>
+          </div>
+          <div role="group" aria-label="How much" style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{pills}}" as="a" hint-placeholder-count="5">
+              <button type="button" aria-pressed="{{a.on}}" onClick="{{a.pick}}" style="{{a.style}}">{{a.label}}</button>
+            </sc-for>
+          </div>
+          <sc-if value="{{otherOn}}" hint-placeholder-val="{{false}}">
+            <div style="display: flex; gap: 8px; align-items: center">
+              <label for="amt" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">{{otherLabel}}</label>
+              <input id="amt" inputmode="decimal" value="{{otherVal}}" onInput="{{onOther}}" style="flex: 1; min-width: 0; height: 54px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 2px solid #5A6820; background: #FFFFFF; font-size: 18px; font-weight: 800; outline: none">
+              <div role="group" aria-label="Amount or percent" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 104px; flex: none; background: #FFF0C9; border-radius: 14px; padding: 3px">
+                <button type="button" aria-pressed="{{unitD.on}}" onClick="{{unitD.pick}}" style="{{unitD.style}}">$</button>
+                <button type="button" aria-pressed="{{unitP.on}}" onClick="{{unitP.pick}}" style="{{unitP.style}}">%</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 15px; font-weight: 800">Send it with</div>
+          <div style="background: #FFFFFF; border-radius: 22px; padding: 4px 16px">
+            <div style="min-height: 60px; display: flex; align-items: center; gap: 10px">
+              <div style="flex: 1; min-width: 0"><div style="font-size: 13px; font-weight: 800; color: #5A503A">Venmo</div><div style="font-size: 16px; font-weight: 800">@gabriel-and-eva</div></div>
+              <a href="#" style="height: 40px; padding: 0 14px; border-radius: 999px; text-decoration: none; display: flex; align-items: center; font-size: 15px; font-weight: 900; flex: none; background: #5A6820; color: #FFFFFF">Open · {{amountShort}}</a>
+            </div>
+            <div style="min-height: 60px; display: flex; align-items: center; gap: 10px; border-top: 1.5px solid #F2E6C4">
+              <div style="flex: 1; min-width: 0"><div style="font-size: 13px; font-weight: 800; color: #5A503A">PayPal</div><div style="font-size: 16px; font-weight: 800">paypal.me/ourcocon</div></div>
+              <a href="#" style="height: 40px; padding: 0 14px; border-radius: 999px; text-decoration: none; display: flex; align-items: center; font-size: 15px; font-weight: 900; flex: none; background: #5A6820; color: #FFFFFF">Open · {{amountShort}}</a>
+            </div>
+            <div style="min-height: 60px; display: flex; align-items: center; gap: 10px; border-top: 1.5px solid #F2E6C4">
+              <div style="flex: 1; min-width: 0"><div style="font-size: 13px; font-weight: 800; color: #5A503A">Wero</div><div style="font-size: 16px; font-weight: 800">+33 6 12 34 56 78</div></div>
+              <button type="button" style="height: 40px; padding: 0 14px; border-radius: 999px; text-decoration: none; display: flex; align-items: center; font-size: 15px; font-weight: 900; flex: none; border: none; background: #FFF0C9; color: #2A2414">Copy</button>
+            </div>
+          </div>
+          <div style="font-size: 13px; line-height: 1.4; font-weight: 600; color: #5A503A">Venmo and PayPal open with {{amountShort}} and a note filled in. For Wero, send {{amountShort}} to this number from your bank’s app. Cocon never handles the money.</div>
+        </div>
+        <button type="button" onClick="{{sent}}" style="height: 54px; border-radius: 999px; border: none; background: #5A6820; color: #FFFFFF; font-size: 16px; font-weight: 900">I’ve sent {{amountShort}}</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showBuy}}" hint-placeholder-val="{{false}}">
+      <div style="font-size: 15px; line-height: 1.45; font-weight: 600; color: #5A503A">You buy it yourself on lepetitatelier.com. It’s marked as yours now, so nobody doubles up, and chipping in closes for this gift.</div>
+    </sc-if>
+
+    <sc-if value="{{showShip}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #FFFFFF; border-radius: 22px">
+        <div style="flex: 1; min-width: 0">
+          <div style="font-size: 13px; font-weight: 800; color: #5A503A">Delivery address</div>
+          <div style="font-size: 15px; line-height: 1.5; font-weight: 700">12 rue des Lilas<br>Apt 4B, 3rd floor<br>75011 Paris, France</div>
+        </div>
+        <button type="button" onClick="{{copyAddr}}" style="{{copyStyle}}">{{copyLabel}}</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showCountdown}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <button type="button" onClick="{{goNow}}" style="height: 54px; border-radius: 999px; border: none; background: #5A6820; color: #FFFFFF; font-size: 16px; font-weight: 900">Go to lepetitatelier.com</button>
+        <button type="button" onClick="{{release}}" style="height: 48px; border: none; background: transparent; font-size: 16px; font-weight: 800; color: #5A6820">Cancel, it’s not for me</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{showBuy}}" hint-placeholder-val="{{false}}">
+      <button type="button" onClick="{{goNow}}" style="height: 54px; border-radius: 999px; border: none; background: #5A6820; color: #FFFFFF; font-size: 16px; font-weight: 900">Go to lepetitatelier.com</button>
+    </sc-if>
+
+    <sc-if value="{{showBack}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div>
+          <div style="font-size: 22px; font-weight: 900">Welcome back!</div>
+          <div style="font-size: 15px; line-height: 1.45; font-weight: 600; color: #5A503A">Did you order it on lepetitatelier.com?</div>
+        </div>
+        <div style="background: #FFFFFF; border-radius: 22px; overflow: hidden">
+          <button type="button" aria-expanded="{{infoOpen}}" onClick="{{toggleInfo}}" style="width: 100%; min-height: 56px; padding: 0 16px; border: none; background: transparent; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 16px; font-weight: 800">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6820" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>
+            <span style="flex: 1">Delivery address &amp; phone</span>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8F866C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="{{chev}}"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <sc-if value="{{infoOn}}" hint-placeholder-val="{{true}}">
+            <div style="padding: 0 16px; border-top: 1.5px solid #F2E6C4">
+              <div style="min-height: 64px; padding: 14px 0; box-sizing: border-box; display: flex; align-items: center; gap: 12px">
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><div style="font-size: 13px; font-weight: 800; color: #5A503A">Name</div><div style="font-size: 15px; line-height: 1.4; font-weight: 700">Gabriel &amp; Eva Demange</div></div>
+                <button type="button" onClick="{{c_name.copy}}" style="{{c_name.style}}">{{c_name.label}}</button>
+              </div>
+              <div style="min-height: 64px; padding: 14px 0; box-sizing: border-box; display: flex; align-items: center; gap: 12px; border-top: 1.5px solid #F2E6C4">
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><div style="font-size: 13px; font-weight: 800; color: #5A503A">Address</div><div style="font-size: 15px; line-height: 1.5; font-weight: 700">12 rue des Lilas<br>Apt 4B, 3rd floor<br>75011 Paris, France</div></div>
+                <button type="button" onClick="{{c_addr.copy}}" style="{{c_addr.style}}">{{c_addr.label}}</button>
+              </div>
+              <div style="min-height: 64px; padding: 14px 0; box-sizing: border-box; display: flex; align-items: center; gap: 12px; border-top: 1.5px solid #F2E6C4">
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><div style="font-size: 13px; font-weight: 800; color: #5A503A">Phone</div><div style="font-size: 15px; line-height: 1.4; font-weight: 700">+33 6 12 34 56 78</div></div>
+                <button type="button" onClick="{{c_phone.copy}}" style="{{c_phone.style}}">{{c_phone.label}}</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+        <button type="button" onClick="{{ordered}}" style="height: 54px; border-radius: 999px; border: none; background: #5A6820; color: #FFFFFF; font-size: 16px; font-weight: 900">Yes, it’s ordered</button>
+        <button type="button" onClick="{{goNow}}" style="height: 54px; border-radius: 999px; border: none; background: #FFF0C9; font-size: 16px; font-weight: 900">Not yet, take me back</button>
+        <button type="button" onClick="{{release}}" style="height: 48px; border: none; background: transparent; font-size: 16px; font-weight: 800; color: #5A6820">I changed my mind</button>
+        <div style="font-size: 13px; line-height: 1.4; font-weight: 600; color: #5A503A; text-align: center">It stays yours for 1 hour until you confirm. After that, it’s free for others again.</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showTell}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div>
+          <div style="font-size: 22px; font-weight: 900">{{tellTitle}}</div>
+          <div style="font-size: 15px; line-height: 1.45; font-weight: 600; color: #5A503A">{{tellSub}}</div>
+        </div>
+        <sc-if value="{{tellShop}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="trk" style="font-size: 15px; font-weight: 800">Tracking link or number <span style="font-weight: 600; color: #5A503A">(optional)</span></label>
+            <input id="trk" placeholder="Paste it from the shop’s email" style="height: 54px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 2px solid #EEDFB5; background: #FFFFFF; font-size: 16px; font-weight: 700; outline: none">
+          </div>
+        </sc-if>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="nm" style="font-size: 15px; font-weight: 800">Your name</label>
+          <input id="nm" placeholder="So they can say thank you" style="height: 54px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 2px solid #EEDFB5; background: #FFFFFF; font-size: 16px; font-weight: 700; outline: none">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="ct" style="font-size: 15px; font-weight: 800">Email or phone <span style="font-weight: 600; color: #5A503A">(optional)</span></label>
+          <input id="ct" placeholder="Only Gabriel &amp; Eva see it" style="height: 54px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 2px solid #EEDFB5; background: #FFFFFF; font-size: 16px; font-weight: 700; outline: none">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="msg" style="font-size: 15px; font-weight: 800">A word for James <span style="font-weight: 600; color: #5A503A">(optional)</span></label>
+          <textarea id="msg" rows="2" placeholder="Happy 1st birthday!" style="box-sizing: border-box; padding: 14px 16px; border-radius: 16px; border: 2px solid #EEDFB5; background: #FFFFFF; font-size: 16px; font-weight: 700; outline: none; resize: none"></textarea>
+        </div>
+        <div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #FFF0C9; font-size: 13px; line-height: 1.45; font-weight: 700; color: #5A503A">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="3" y="8" width="18" height="4" rx="1"></rect><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path></svg>
+          To keep the surprise, they see who it’s from after 10 January.
+        </div>
+        <button type="button" onClick="{{send}}" style="height: 54px; border-radius: 999px; border: none; background: #5A6820; color: #FFFFFF; font-size: 16px; font-weight: 900">Send to Gabriel &amp; Eva</button>
+        <button type="button" onClick="{{send}}" style="height: 44px; margin-top: -8px; border: none; background: transparent; font-size: 16px; font-weight: 800; color: #5A6820">Skip</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showDone}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 0; text-align: center">
+        <div aria-hidden="true" style="width: 72px; height: 72px; border-radius: 50%; background: #D9E3A8; color: #424D17; display: flex; align-items: center; justify-content: center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <div style="font-size: 22px; font-weight: 900">Thank you!</div>
+        <div style="font-size: 15px; line-height: 1.45; font-weight: 600; color: #5A503A">{{doneSub}}</div>
+        <button type="button" onClick="{{close}}" style="align-self: stretch; margin-top: 6px; height: 54px; border-radius: 999px; border: none; background: #FFF0C9; font-size: 16px; font-weight: 900">Back to the list</button>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["shop","both","money"],"default":"both"},"step":{"editor":"enum","options":["start","back","tell","done"],"default":"start"},"mode":{"editor":"enum","options":["buy","chip"],"default":"buy"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pct: null, other: false, unit: '$', oval: '20', info: true, copiedKey: null, step: null, mode: null, amt: 0, copied: false, via: null };
+  }
+  vals() {
+    var p = this.props, s = this.state;
+    return { kind: p.kind || 'both', step: s.step || p.step || 'start', mode: s.mode || p.mode || 'buy' };
+  }
+  renderVals() {
+    var self = this, s = this.state, v = this.vals();
+    var kind = v.kind, step = v.step, mode = v.mode;
+    var money = kind === 'money';
+    var gift = money
+      ? { title: 'Swimming lessons, 10 weeks', sub: '$180 · no shop link', tone: '#D9E3A8', note: 'Saturday mornings at the town pool, starting in March.' }
+      : { title: 'Wooden balance bike', sub: '$129 · lepetitatelier.com', tone: '#F5D9A8', note: 'Any natural wood one is fine, no need for this exact shop.' };
+    var price = money ? 180 : 129, left = money ? 135 : 129;
+    var maxPct = money ? 75 : 100;
+    var pct = s.pct == null ? 25 : s.pct;
+    var isOther = !!s.other;
+    var dollars = function (p) { return '$' + Math.round(price * p / 100); };
+    var ov = parseFloat(s.oval) || 0;
+    var otherDollars = Math.round(s.unit === '%' ? price * ov / 100 : ov);
+    var otherPct = Math.round(s.unit === '%' ? ov : ov / price * 100);
+    var unitBtn = function (u) {
+      var on = s.unit === u;
+      return { on: on ? 'true' : 'false', pick: function () { self.setState({ unit: u, oval: u === '%' ? String(otherPct) : String(otherDollars) }); },
+        style: on ? 'height: 44px; border: none; border-radius: 11px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(42,36,20,0.15); font-size: 16px; font-weight: 900'
+                  : 'height: 44px; border: none; border-radius: 11px; background: transparent; font-size: 16px; font-weight: 700; color: #5A503A' };
+    };
+    var pill = function (on) {
+      return 'height: 40px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: ' + (on ? '900; border: none; background: #2A2414; color: #FFFFFF' : '800; border: 2px solid #EEDFB5; background: #FFFFFF; color: #2A2414');
+    };
+    var pills = [25, 50, maxPct].map(function (p, i) {
+      var on = !isOther && pct === p;
+      return { label: i === 2 ? (money ? 'All that’s left' : 'Full') : p + '%', on: on ? 'true' : 'false', style: pill(on), pick: function () { self.setState({ pct: p, other: false }); } };
+    }).concat([{ label: 'Other', on: isOther ? 'true' : 'false', style: pill(isOther), pick: function () { self.setState({ other: true }); } }]);
+    var seg = function (on) {
+      return on ? 'height: 44px; border: none; border-radius: 11px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(42,36,20,0.15); font-size: 15px; font-weight: 900'
+                : 'height: 44px; border: none; border-radius: 11px; background: transparent; font-size: 15px; font-weight: 700; color: #5A503A';
+    };
+    var cp = function (k) {
+      var on = s.copiedKey === k;
+      return { label: on ? 'Copied' : 'Copy', copy: function () { self.setState({ copiedKey: k }); },
+        style: 'height: 40px; padding: 0 14px; flex: none; border-radius: 999px; border: none; font-size: 15px; font-weight: 900; ' + (on ? 'background: #D9E3A8; color: #424D17' : 'background: #FFF0C9') };
+    };
+    var start = step === 'start';
+    var chipMode = kind === 'money' || (kind === 'both' && mode === 'chip');
+    var via = s.via || (kind === 'shop' || (kind === 'both' && mode === 'buy') ? 'shop' : 'chip');
+    return {
+      gift: gift,
+      dialogLabel: gift.title,
+      showCountdown: start && kind === 'shop',
+      showChoice: start && kind === 'both',
+      chipOn: mode === 'chip' ? 'true' : 'false', buyOn: mode === 'buy' ? 'true' : 'false',
+      chipStyle: seg(mode === 'chip'), buyStyle: seg(mode === 'buy'),
+      pickChip: function () { self.setState({ mode: 'chip' }); },
+      pickBuy: function () { self.setState({ mode: 'buy' }); },
+      showChip: start && chipMode,
+      hasRaised: money,
+      pills: pills,
+      pctText: isOther ? otherPct + '% of $' + price : (pct === maxPct ? (money ? 'all that’s left' : 'the full price') : pct + '% of $' + price),
+      otherVal: s.oval, otherLabel: s.unit === '%' ? 'Percent of the price' : 'Amount in dollars',
+      onOther: function (e) { self.setState({ oval: e.target.value.replace(/[^0-9.]/g, '') }); },
+      unitD: unitBtn('$'), unitP: unitBtn('%'),
+      otherOn: isOther,
+      amountShort: isOther ? '$' + otherDollars : dollars(pct),
+      showBuy: start && kind === 'both' && mode === 'buy',
+      showShip: start && (kind === 'shop' || (kind === 'both' && mode === 'buy')),
+      copyLabel: s.copied ? 'Copied' : 'Copy',
+      copyStyle: 'height: 40px; padding: 0 14px; flex: none; border-radius: 999px; border: none; font-size: 15px; font-weight: 900; ' + (s.copied ? 'background: #D9E3A8; color: #424D17' : 'background: #FFF0C9'),
+      copyAddr: function () { self.setState({ copied: true }); },
+      goNow: function () { self.setState({ step: 'back', via: 'shop' }); },
+      release: function () { self.setState({ step: 'start', copied: false, mode: null, via: null }); },
+      showNote: start,
+      showBack: step === 'back',
+      infoOn: !!s.info, infoOpen: s.info ? 'true' : 'false',
+      chev: s.info ? 'transform: rotate(180deg)' : '',
+      toggleInfo: function () { self.setState({ info: !self.state.info }); },
+      c_name: cp('name'), c_addr: cp('addr'), c_phone: cp('phone'),
+      ordered: function () { self.setState({ step: 'tell', via: 'shop' }); },
+      sent: function () { self.setState({ step: 'tell', via: 'chip' }); },
+      showTell: step === 'tell',
+      tellShop: via === 'shop',
+      tellTitle: via === 'shop' ? 'Let them know it’s coming' : 'Thanks for chipping in!',
+      tellSub: via === 'shop' ? 'All optional. It helps them watch for the parcel.' : 'Add your name so they know who to thank.',
+      send: function () { self.setState({ step: 'done' }); },
+      showDone: step === 'done',
+      doneSub: via === 'shop' ? 'The balance bike is yours. Gabriel & Eva get your note after the birthday.' : 'Your part is counted on the gift. Gabriel & Eva get your note after the birthday.',
+      close: function () { self.setState({ step: 'start', copied: false, mode: null, via: null , pct: null, other: false, unit: '$', oval: '20' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

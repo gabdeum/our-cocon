@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Movie night</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;color:inherit}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="width: 390px; height: 960px; box-sizing: border-box; background: #FFF8E3; font-family: 'Nunito', sans-serif; color: #2A2414; position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 54px 20px 0 20px; gap: 14px">
+
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <a href="OC-Lists.dc.html" aria-label="Back to Lists" style="width: 40px; height: 40px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4px 14px rgba(42,36,20,0.18); display: flex; align-items: center; justify-content: center; color: #2A2414"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <a href="OC-ListShare.dc.html" aria-label="Share Movie night" style="width: 40px; height: 40px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4px 14px rgba(42,36,20,0.18); display: flex; align-items: center; justify-content: center; color: #2A2414"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v13"></path></svg></a>
+      <a href="OC-ListSettings.dc.html" aria-label="List settings" style="width: 40px; height: 40px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4px 14px rgba(42,36,20,0.18); display: flex; align-items: center; justify-content: center; color: #2A2414"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></a>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <div style="font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">Movies &amp; series</div>
+    <h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 900; letter-spacing: -0.5px">Movie night</h1>
+  </div>
+
+  <div style="display: flex; gap: 8px">
+    <div style="flex: 1; min-width: 0; height: 54px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 2px solid #EEDFB5; background: #FFFFFF; display: flex; align-items: center; gap: 8px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A503A" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <label for="msearch" style="position: absolute; left: -9999px">Search titles, actors, directors</label>
+      <input id="msearch" type="search" placeholder="Title, actor, director…" value="{{q}}" onInput="{{onQ}}" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-family: inherit; font-size: 16px; color: #2A2414">
+    </div>
+    <a href="OC-MovieFilters.dc.html" style="align-self: center; height: 40px; padding: 0 14px; border-radius: 999px; background: #2A2414; color: #FFFFFF; display: flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; font-weight: 800; flex: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters · 2</a>
+  </div>
+
+  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+      <button type="button" aria-pressed="{{c.sel}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+    </sc-for>
+  </div>
+
+  <div style="font-size: 13px; line-height: 1.3; font-weight: 800; color: #5A503A">{{countLine}}</div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 120px">
+    <sc-if value="{{isEmpty}}" hint-placeholder-val="{{false}}">
+      <div style="padding: 24px 16px; border-radius: 22px; background: #FFFFFF; text-align: center; font-size: 16px; font-weight: 600; color: #5A503A">Nothing matches. Try another name, or clear the filters.</div>
+    </sc-if>
+    <sc-for list="{{items}}" as="m" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px; background: #FFFFFF; border-radius: 22px">
+        <a href="OC-MovieDetail.dc.html" style="display: flex; gap: 12px; flex: 1; min-width: 0; text-decoration: none; color: #2A2414">
+          <div style="width: 60px; height: 90px; flex-shrink: 0; border-radius: 12px; background: {{m.tone}}; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900">{{m.initial}}</div>
+          <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+            <div style="font-size: 16px; line-height: 1.2; font-weight: 900">{{m.title}}</div>
+            <div style="font-size: 13px; line-height: 1.35; font-weight: 600; color: #5A503A">{{m.meta}}</div>
+            <div style="font-size: 13px; line-height: 1.35; font-weight: 600; color: #5A503A">{{m.castLine}}</div>
+            <sc-if value="{{m.watched}}" hint-placeholder-val="{{false}}">
+              <div style="align-self: flex-start; margin-top: 2px; padding: 2px 8px; border-radius: 999px; background: #D9E3A8; color: #424D17; font-size: 12px; font-weight: 900">{{m.lastWatched}}</div>
+            </sc-if>
+          </div>
+        </a>
+        <button type="button" aria-label="{{m.seenLabel}}" aria-disabled="{{m.seenToday}}" onClick="{{m.seen}}" style="{{m.seenStyle}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 20px 28px 20px; background: #FFF8E3">
+    <a href="#" style="height: 58px; border-radius: 999px; background: #2A2414; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-size: 17px; font-weight: 900">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      Add a movie or series
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: '', chip: 'all', watched: { paddington: '14 Nov 2026', inside: '15 Dec 2026' }, times: { paddington: 3, inside: 1 } }; }
+  renderVals() {
+    var self = this;
+    var all = [
+      { id: 'dune', title: 'Dune: Part Two', year: 2024, kind: 'Movie', len: '2 h 46', genres: 'Sci-fi', cast: ['Timothée Chalamet', 'Zendaya', 'Florence Pugh'], dir: 'Denis Villeneuve', tone: '#F5D9A8' },
+      { id: 'paddington', title: 'Paddington in Peru', year: 2024, kind: 'Movie', len: '1 h 46', genres: 'Family', cast: ['Ben Whishaw', 'Hugh Bonneville', 'Olivia Colman'], dir: 'Dougal Wilson', tone: '#FFCF5C' },
+      { id: 'bear', title: 'The Bear', year: 2022, kind: 'Series', len: '3 seasons', genres: 'Drama', cast: ['Jeremy Allen White', 'Ayo Edebiri'], dir: 'Christopher Storer', tone: '#D9E3A8' },
+      { id: 'oppen', title: 'Oppenheimer', year: 2023, kind: 'Movie', len: '3 h', genres: 'Drama', cast: ['Cillian Murphy', 'Emily Blunt', 'Florence Pugh'], dir: 'Christopher Nolan', tone: '#FFF0C9' },
+      { id: 'inside', title: 'Inside Out 2', year: 2024, kind: 'Movie', len: '1 h 36', genres: 'Animation', cast: ['Amy Poehler', 'Maya Hawke'], dir: 'Kelsey Mann', tone: '#F5D9A8' }
+    ];
+    var q = (this.state.q || '').toLowerCase().trim();
+    var w = this.state.watched;
+    var chip = this.state.chip;
+    var items = all.filter(function (m) {
+      var done = !!w[m.id];
+      if (chip === 'to' && done) return false;
+      if (chip === 'done' && !done) return false;
+      if (chip === 'series' && m.kind !== 'Series') return false;
+      if (!q) return true;
+      return (m.title + ' ' + m.cast.join(' ') + ' ' + m.dir + ' ' + m.genres + ' ' + m.year).toLowerCase().indexOf(q) !== -1;
+    }).map(function (m) {
+      var done = !!w[m.id];
+      var today = w[m.id] === '15 Dec 2026';
+      var t = (self.state.times || {})[m.id] || 0;
+      var hit = q ? m.cast.concat([m.dir]).filter(function (p) { return p.toLowerCase().indexOf(q) !== -1; })[0] : null;
+      return Object.assign({}, m, {
+        initial: m.title.charAt(0),
+        meta: m.year + ' · ' + m.kind + ' · ' + m.len + ' · ' + m.genres,
+        castLine: hit ? ('With ' + hit) : m.cast.slice(0, 2).join(', '),
+        watched: done, notWatched: !done,
+        lastWatched: done ? ((w[m.id] === '15 Dec 2026' ? 'Watched today' : 'Last watched ' + w[m.id]) + (t > 1 ? ' · ' + t + '×' : '')) : '',
+        seenToday: today ? 'true' : 'false',
+        seenLabel: today ? 'Already marked watched today' : 'Mark ' + m.title + ' as watched today',
+        seenStyle: 'width: 44px; height: 44px; flex-shrink: 0; border-radius: 999px; border: none; display: flex; align-items: center; justify-content: center; ' + (today ? 'background: #FFF0C9; color: #8F866C; opacity: 0.5; cursor: default' : 'background: #FFF0C9; color: #2A2414; cursor: pointer'),
+        seen: function () {
+          if (today) return;
+          var n = Object.assign({}, self.state.watched), c = Object.assign({}, self.state.times);
+          n[m.id] = '15 Dec 2026'; c[m.id] = (c[m.id] || 0) + 1;
+          self.setState({ watched: n, times: c });
+        }
+      });
+    });
+    var defs = [{ id: 'all', label: 'All' }, { id: 'to', label: 'To watch' }, { id: 'done', label: 'Watched' }, { id: 'series', label: 'Series' }];
+    var chips = defs.map(function (d) {
+      var sel = d.id === chip;
+      return {
+        label: d.label, sel: sel ? 'true' : 'false',
+        style: 'height: 40px; padding: 0 14px; border: none; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 800; ' + (sel ? 'background: #5A6820; color: #FFFFFF;' : 'background: #FFF0C9; color: #2A2414;'),
+        pick: function () { self.setState({ chip: d.id }); }
+      };
+    });
+    return {
+      q: this.state.q, onQ: function (e) { self.setState({ q: e.target.value }); },
+      items: items, chips: chips, isEmpty: items.length === 0,
+      countLine: items.length + ' shown · 2000s–now · Drama, Sci-fi, Family, Animation'
+    };
+  }
+}
+</script>
+</body>
+</html>

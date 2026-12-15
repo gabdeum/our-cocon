@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lists, expanded</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+button,input{font-family:inherit;color:inherit}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; box-sizing: border-box; background: #FFF8E3; color: #2A2414; font-family: 'Nunito', sans-serif; position: relative; overflow: hidden; display: flex">
+  <div style="width: 104px; flex: none; box-sizing: border-box; padding: 12px 0 12px 12px; display: flex">
+    <nav aria-label="Main" style="flex: 1; border-radius: 30px; background: #2A2414; padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(42,36,20,0.25)">
+      <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 12px; background: #FFCF5C; margin-bottom: 12px"></span>
+      <sc-for list="{{rail}}" as="r" hint-placeholder-count="7">
+        <a href="#" aria-label="{{r.label}}" style="{{r.style}}">
+          <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 7px; border: 2.2px solid {{r.color}}; box-sizing: border-box"></span>
+          <span aria-hidden="true" style="font-size: 13px; font-weight: {{r.weight}}; color: {{r.color}}">{{r.label}}</span>
+        </a>
+      </sc-for>
+    </nav>
+  </div>
+
+  <div style="width: 344px; flex: none; box-sizing: border-box; padding: 12px 0 24px 24px; display: flex; flex-direction: column; gap: 14px">
+    <div style="min-height: 44px; display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-size: 32px; font-weight: 900; letter-spacing: -0.6px">Lists</h1>
+      <a href="OC-ListNew.dc.html" style="height: 44px; padding: 0 16px; border-radius: 999px; background: #5A6820; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New</a>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; height: 54px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; background: #FFFFFF; border: 2px solid #EEDFB5">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A503A" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label for="qw" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search lists</label>
+      <input id="qw" placeholder="Search lists and what’s in them" style="flex: 1; min-width: 0; border: none; outline: none; background: none; font-size: 16px; color: #2A2414">
+    </div>
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="2">
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 4px 0 0; font-size: 13px; font-weight: 900; color: #5A503A; text-transform: uppercase; letter-spacing: 0.7px">{{s.title}}</h2>
+        <div style="background: #FFFFFF; border-radius: 22px; overflow: hidden">
+          <sc-for list="{{s.items}}" as="l" hint-placeholder-count="3">
+            <div style="{{l.style}}">
+              <a href="#" aria-current="{{l.current}}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0 10px 14px; text-decoration: none; color: #2A2414">
+                <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: {{l.tone}}"></span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-size: 16px; font-weight: 800">{{l.name}}</span>
+                  <span style="font-size: 13px; font-weight: 700; color: #5A503A">{{l.sub}}</span>
+                </span>
+              </a>
+              <button aria-label="{{l.menuLabel}}" aria-haspopup="dialog" style="width: 36px; height: 44px; flex: none; margin-right: 6px; border-radius: 12px; border: none; background: transparent; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#2A2414"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+
+  <div style="flex: 1; min-width: 0; margin: 12px 12px 0 24px; border-radius: 28px 28px 0 0; background: #FFFCF1; padding: 16px 32px 24px; display: flex; flex-direction: column; gap: 14px">
+    <div>
+      <div style="min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+        <h2 style="margin: 0; flex: 1; min-width: 0; font-size: 28px; font-weight: 900; letter-spacing: -0.5px">Groceries</h2>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; background: #D9E3A8; padding: 7px 12px; border-radius: 999px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #5A6820"></span>Eva is shopping</span>
+          <button aria-label="Share the grocery list" style="width: 40px; height: 40px; border-radius: 50%; border: none; background: #FFFFFF; box-shadow: 0 4px 14px rgba(42,36,20,0.18); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg></button>
+          <button aria-label="Grocery settings" style="width: 40px; height: 40px; border-radius: 50%; border: none; background: #FFFFFF; box-shadow: 0 4px 14px rgba(42,36,20,0.18); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+        </div>
+      </div>
+      <div style="font-size: 15px; font-weight: 700; color: #5A503A">12 items to buy · shared with family</div>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <label for="addw" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Add an item</label>
+      <input id="addw" placeholder="Add an item, e.g. 2 lemons" style="flex: 1; min-width: 0; height: 54px; box-sizing: border-box; border-radius: 16px; border: 2px solid #EEDFB5; background: #FFFFFF; padding: 0 16px; font-size: 16px">
+      <button aria-label="Add item" style="width: 54px; height: 54px; border-radius: 18px; border: none; background: #5A6820; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <div style="display: flex; flex-direction: column; gap: 14px"><section style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 4px 0 0; font-size: 13px; font-weight: 900; color: #5A503A; text-transform: uppercase; letter-spacing: 0.7px">Produce</h3><div style="background: #FFFFFF; border-radius: 22px; overflow: hidden"><div style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1.5px solid #F2E6C4;"><span style="width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid #A9B46A; box-sizing: border-box"></span><span style="font-size: 16px; font-weight: 800">Apple: 6 pieces</span></div><div style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1.5px solid #F2E6C4;"><span style="width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid #A9B46A; box-sizing: border-box"></span><span style="font-size: 16px; font-weight: 800">Leek: 2 pieces</span></div><div style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 14px;"><span style="width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid #A9B46A; box-sizing: border-box"></span><span style="font-size: 16px; font-weight: 800">Lemon: 3 pieces</span></div></div></section><section style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 4px 0 0; font-size: 13px; font-weight: 900; color: #5A503A; text-transform: uppercase; letter-spacing: 0.7px">Bakery</h3><div style="background: #FFFFFF; border-radius: 22px; overflow: hidden"><div style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 14px;"><span style="width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid #A9B46A; box-sizing: border-box"></span><span style="font-size: 16px; font-weight: 800">Sourdough loaf: 1 piece</span></div></div></section></div>
+      <div style="display: flex; flex-direction: column; gap: 14px"><section style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 4px 0 0; font-size: 13px; font-weight: 900; color: #5A503A; text-transform: uppercase; letter-spacing: 0.7px">Dairy &amp; eggs</h3><div style="background: #FFFFFF; border-radius: 22px; overflow: hidden"><div style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1.5px solid #F2E6C4;"><span style="width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid #A9B46A; box-sizing: border-box"></span><span style="font-size: 16px; font-weight: 800">Butter: 1 pack · 4 sticks</span></div><div style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1.5px solid #F2E6C4;"><span style="width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid #A9B46A; box-sizing: border-box"></span><span style="font-size: 16px; font-weight: 800">Heavy cream: 1 pint carton</span></div><div style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 14px;"><span style="width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid #A9B46A; box-sizing: border-box"></span><span style="font-size: 16px; font-weight: 800">Eggs: 12</span></div></div></section><section style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 4px 0 0; font-size: 13px; font-weight: 900; color: #5A503A; text-transform: uppercase; letter-spacing: 0.7px">Other</h3><div style="background: #FFFFFF; border-radius: 22px; overflow: hidden"><div style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 14px;"><span style="width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid #A9B46A; box-sizing: border-box"></span><span style="font-size: 16px; font-weight: 800">Coffee beans: 1 bag</span></div></div></section></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var rail = ['Home', 'Calendar', 'Recipes', 'Lists', 'To-dos', 'Timers', 'Menu'].map(function (l) {
+      var on = l === 'Lists';
+      return { label: l, color: on ? '#2A2414' : '#E6DFC9', weight: on ? '900' : '700',
+        style: 'width: 76px; height: 64px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; ' + (on ? 'background: #FFCF5C' : '') };
+    });
+    function row(name, sub, tone, cur) {
+      return { name: name, sub: sub, tone: tone, current: cur ? 'page' : 'false', menuLabel: 'More for ' + name,
+        style: 'display: flex; align-items: center; min-height: 64px; border-bottom: 1.5px solid #F2E6C4; ' + (cur ? 'background: #FFF0C9' : '') };
+    }
+    return { rail: rail, sections: [
+      { title: 'Pinned', items: [row('Groceries', '12 items to buy', '#FFCF5C', true), row('James’s 1st birthday', '8 ideas · 3 taken', '#F5D9A8')] },
+      { title: 'All lists', items: [row('Weekend jobs', '3 of 7 done', '#D9E3A8'), row('Movie night', '14 to watch', '#FFF0C9'), row('Our places', '128 photos · 4 trips', '#D9E3A8'), row('Packing for Brittany', '18 items · only you', '#FFF0C9')] }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

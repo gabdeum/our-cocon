@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gift list — guest view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;color:inherit}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="width: 390px; height: 980px; box-sizing: border-box; background: #FFF8E3; font-family: 'Nunito', sans-serif; color: #2A2414; position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 24px 20px 0 20px; gap: 14px">
+
+  <div style="height: 34px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; background: #FFF0C9; font-size: 13px; font-weight: 700; color: #5A503A">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+    ourcocon.com/l/k7Hq2m
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px">
+    <div style="font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">Shared by Gabriel &amp; Eva</div>
+    <h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 900; letter-spacing: -0.5px">James’s 1st birthday</h1>
+    <div style="font-size: 15px; line-height: 1.45; font-weight: 600; color: #5A503A">Saturday 10 January</div>
+  </div>
+
+  <div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #D9E3A8; color: #424D17; font-size: 15px; line-height: 1.45; font-weight: 700">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="3" y="8" width="18" height="4" rx="1"></rect><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path></svg>
+    {{banner}}
+  </div>
+
+  <sc-if value="{{asBoxes}}" hint-placeholder-val="{{true}}">
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <sc-for list="{{items}}" as="g" hint-placeholder-count="4">
+      <div style="display: flex; flex-direction: column; background: #FFFFFF; border-radius: 22px; overflow: hidden; opacity: {{g.opacity}}">
+        <div style="height: 118px; background: {{g.tone}}"></div>
+        <div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px">
+          <div style="font-size: 15px; line-height: 1.25; font-weight: 900">{{g.title}}</div>
+          <div style="font-size: 13px; font-weight: 600; color: #5A503A">{{g.price}}<sc-if value="{{g.store}}" hint-placeholder-val="{{true}}"> · <a href="#">{{g.store}}</a></sc-if></div>
+          <sc-if value="{{g.raised}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="margin-top: 2px; height: 8px; border-radius: 999px; background: #FFF0C9; overflow: hidden"><div style="width: 25%; height: 100%; background: #5A6820"></div></div></sc-if>
+          <sc-if value="{{g.open}}" hint-placeholder-val="{{true}}"><a href="{{g.href}}" onClick="{{g.tap}}" style="margin-top: 4px; height: 40px; border-radius: 999px; background: #5A6820; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900">{{g.cta}}</a></sc-if>
+          <sc-if value="{{g.mine}}" hint-placeholder-val="{{false}}"><button onClick="{{g.toggle}}" style="margin-top: 4px; height: 40px; border-radius: 999px; border: none; background: #D9E3A8; color: #424D17; font-size: 14px; font-weight: 900">You’re getting it · Undo</button></sc-if>
+          <sc-if value="{{g.other}}" hint-placeholder-val="{{false}}"><div style="margin-top: 4px; font-size: 14px; font-weight: 800; color: #5A503A">Taken by {{g.by}}</div></sc-if>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  </sc-if>
+  <sc-if value="{{asList}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{items}}" as="g" hint-placeholder-count="4">
+      <div style="display: flex; gap: 12px; padding: 12px; background: #FFFFFF; border-radius: 22px; opacity: {{g.opacity}}">
+        <div style="width: 84px; height: 84px; border-radius: 16px; background: {{g.tone}}; flex-shrink: 0"></div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+          <div style="font-size: 16px; line-height: 1.25; font-weight: 900">{{g.title}}</div>
+          <div style="font-size: 13px; line-height: 1.35; font-weight: 600; color: #5A503A">{{g.price}}<sc-if value="{{g.store}}" hint-placeholder-val="{{true}}"> · <a href="#">{{g.store}}</a></sc-if></div>
+          <sc-if value="{{g.raised}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="margin-top: 2px; height: 8px; border-radius: 999px; background: #FFF0C9; overflow: hidden"><div style="width: 25%; height: 100%; background: #5A6820"></div></div></sc-if>
+          <sc-if value="{{g.open}}" hint-placeholder-val="{{true}}">
+            <a href="{{g.href}}" onClick="{{g.tap}}" style="align-self: flex-start; margin-top: 4px; height: 40px; padding: 0 14px; border-radius: 999px; background: #5A6820; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; font-size: 15px; font-weight: 900">{{g.cta}}</a>
+          </sc-if>
+          <sc-if value="{{g.mine}}" hint-placeholder-val="{{false}}">
+            <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px">
+              <span style="display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 999px; background: #D9E3A8; color: #424D17; font-size: 15px; font-weight: 900"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>You’re getting it</span>
+              <button type="button" onClick="{{g.toggle}}" style="height: 40px; padding: 0 4px; border: none; background: transparent; font-family: inherit; font-size: 15px; font-weight: 800; color: #5A6820">Undo</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{g.other}}" hint-placeholder-val="{{false}}">
+            <div style="margin-top: 4px; font-size: 15px; font-weight: 800; color: #5A503A">Taken by {{g.by}}</div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"chipIn":{"editor":"boolean","default":true},"layout":{"editor":"enum","options":["boxes","list"],"default":"boxes"},"$preview":{"width":390,"height":980}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mine: {} }; }
+  renderVals() {
+    var self = this;
+    var all = [
+      { id: 'bike', title: 'Wooden balance bike', store: 'lepetitatelier.com', price: '$129', tone: '#F5D9A8' },
+      { id: 'books', title: 'Board books, set of 4', store: 'bookshop.org', price: '$32', tone: '#FFCF5C' },
+      { id: 'stack', title: 'Rainbow stacker', store: 'woodtoys.co', price: '$64', tone: '#D9E3A8', by: 'Mamie Claire' },
+      { id: 'swim', title: 'Swimming lessons, 10 weeks', store: '', price: '$180 · $45 chipped in', tone: '#FFF0C9', raised: true }
+    ];
+    var m = this.state.mine;
+    var chip = this.props.chipIn !== false;
+    var items = all.map(function (g) {
+      var mine = !!m[g.id], other = !!g.by;
+      return Object.assign({}, g, {
+        mine: mine, other: other, open: !mine && !other,
+        opacity: other ? '0.7' : '1',
+        raised: !!g.raised && !other,
+        cta: !chip ? 'I’m getting this' : (g.store ? 'Buy or chip in' : 'Chip in'),
+        href: !chip ? (g.store ? 'OC-GiftGiveShop.dc.html' : '#') : (g.store ? 'OC-GiftGive.dc.html' : 'OC-GiftGiveMoney.dc.html'),
+        tap: function (e) { if (!chip && !g.store) { e.preventDefault(); var n = Object.assign({}, self.state.mine); n[g.id] = true; self.setState({ mine: n }); } },
+        toggle: function () { var n = Object.assign({}, self.state.mine); n[g.id] = !n[g.id]; self.setState({ mine: n }); }
+      });
+    });
+    var asList = (this.props.layout || 'boxes') === 'list';
+    return { items: items, asList: asList, asBoxes: !asList,
+      banner: chip ? 'Buy a gift or chip in towards one. Gabriel and Eva won’t see who.' : 'Tap “I’m getting this” so nobody doubles up. Gabriel and Eva won’t see who.' };
+  }
+}
+</script>
+</body>
+</html>

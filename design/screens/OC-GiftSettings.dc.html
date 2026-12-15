@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gift list settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 1140px; box-sizing: border-box; background: #8C8268; color: #2A2414; font-family: 'Nunito', sans-serif; position: relative; overflow: hidden">
+  <div role="dialog" aria-label="List settings" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFF8E3; border-radius: 32px 32px 0 0; padding: 10px 20px 34px; display: flex; flex-direction: column; gap: 16px">
+    <div aria-hidden="true" style="width: 44px; height: 5px; border-radius: 3px; background: #D8CBA4; align-self: center"></div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 900">List settings</h2>
+      <a href="OC-Gifts.dc.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 50%; background: #FFF0C9; color: #2A2414; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="ln" style="font-size: 15px; font-weight: 800">Name</label>
+      <input id="ln" value="James’s 1st birthday" style="height: 54px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 2px solid #EEDFB5; background: #FFFFFF; font-size: 16px; font-weight: 700; outline: none">
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 15px; font-weight: 800">Who sees it</div>
+      <div role="group" aria-label="Who sees it" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; background: #FFF0C9; border-radius: 14px; padding: 3px">
+        <button aria-pressed="{{famOn}}" onClick="{{pickFam}}" style="{{famStyle}}">The family</button>
+        <button aria-pressed="{{meOn}}" onClick="{{pickMe}}" style="{{meStyle}}">Only me</button>
+      </div>
+      <div style="font-size: 13px; font-weight: 600; color: #5A503A">{{whoHint}}</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 15px; font-weight: 800">Show gifts as</div>
+      <div role="group" aria-label="Show gifts as" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; background: #FFF0C9; border-radius: 14px; padding: 3px">
+        <button aria-pressed="{{boxOn}}" onClick="{{pickBox}}" style="{{boxStyle}}">Boxes</button>
+        <button aria-pressed="{{rowOn}}" onClick="{{pickRow}}" style="{{rowStyle}}">List</button>
+      </div>
+      <div style="font-size: 13px; font-weight: 600; color: #5A503A">The family and people with the link see it this way</div>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 4px 16px">
+      <div style="min-height: 60px; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 800">Surprise mode</span><span style="display: block; font-size: 13px; font-weight: 600; color: #5A503A">The family sees “Taken”, not who’s getting it</span></span>
+        <button role="switch" aria-checked="true" aria-label="Surprise mode" style="width: 52px; height: 32px; flex: none; border-radius: 999px; border: none; padding: 3px; display: flex; background: #5A6820; justify-content: flex-end"><span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(42,36,20,0.25)"></span></button>
+      </div>
+      <div style="min-height: 72px; display: flex; align-items: center; gap: 12px; border-top: 1.5px solid #F2E6C4">
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 800">Let guests chip in</span><span style="display: block; font-size: 13px; font-weight: 600; color: #5A503A">Guests can pay part of a gift instead of buying it. Each gift can change this. <a href="OC-GiftChipInWays.dc.html" style="font-weight: 800">2 ways to chip in</a></span></span>
+        <button role="switch" aria-checked="{{chipOn}}" aria-label="Let guests chip in" onClick="{{toggleChip}}" style="{{chipSwitch}}"><span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(42,36,20,0.25)"></span></button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="addr" style="font-size: 15px; font-weight: 800">Delivery address <span style="font-weight: 600; color: #5A503A">(optional)</span></label>
+      <textarea id="addr" rows="2" style="box-sizing: border-box; padding: 14px 16px; border-radius: 16px; border: 2px solid #EEDFB5; background: #FFFFFF; font-size: 16px; font-weight: 700; outline: none; resize: none" value="Gabriel &amp; Eva Demange&#10;12 rue des Lilas, 75011 Paris"></textarea>
+      <label for="ph" style="margin-top: 6px; font-size: 15px; font-weight: 800">Phone for the delivery <span style="font-weight: 600; color: #5A503A">(optional)</span></label>
+      <input id="ph" value="+33 6 12 34 56 78" style="height: 54px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 2px solid #EEDFB5; background: #FFFFFF; font-size: 16px; font-weight: 700; outline: none">
+      <div style="font-size: 13px; font-weight: 600; color: #5A503A">Shown only to a guest who’s buying a gift, with Copy buttons</div>
+    </div>
+
+    <button style="height: 54px; border-radius: 999px; border: 2px solid #9A3412; background: #FFFFFF; color: #9A3412; font-size: 16px; font-weight: 800">Delete list</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1140}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { me: false, rows: false }; }
+  renderVals() {
+    var self = this, me = this.state.me;
+    var on = 'height: 44px; border: none; border-radius: 11px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(42,36,20,0.15); font-size: 15px; font-weight: 900';
+    var off = 'height: 44px; border: none; border-radius: 11px; background: transparent; font-size: 15px; font-weight: 700; color: #5A503A';
+    var chip = this.state.chip !== false;
+    var chipSwitch = 'width: 52px; height: 32px; flex: none; border-radius: 999px; border: none; padding: 3px; display: flex; ' + (chip ? 'background: #5A6820; justify-content: flex-end' : 'background: #D8CBA4; justify-content: flex-start');
+    return {
+      chipOn: chip ? 'true' : 'false', chipSwitch: chipSwitch,
+      toggleChip: function () { self.setState({ chip: !chip }); },
+      famOn: me ? 'false' : 'true', meOn: me ? 'true' : 'false',
+      famStyle: me ? off : on, meStyle: me ? on : off,
+      whoHint: me ? 'Only you see it. Its share link stops working.' : 'Everyone in the family can see and change it',
+      boxOn: self.state.rows ? 'false' : 'true', rowOn: self.state.rows ? 'true' : 'false',
+      boxStyle: self.state.rows ? off : on, rowStyle: self.state.rows ? on : off,
+      pickBox: function () { self.setState({ rows: false }); },
+      pickRow: function () { self.setState({ rows: true }); },
+      pickFam: function () { self.setState({ me: false }); },
+      pickMe: function () { self.setState({ me: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

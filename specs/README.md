@@ -141,6 +141,12 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 100 | 102 Plan page with the subscription on it (paywall merged in) | 095, 080, 100 | OC-Plan, OC-PlanSubscribed, OC-PlanEnded |
 | 101 | 103 Help & feedback (in-app "Write to us", support links, rate) | 090, 082, 100 | OC-Help, OC-HelpWrite |
 | 102 | 104 Several reminders at once, as one notification | 046, 049, 059, 076 | none (OC-Notifications.md) |
+| 103 | 105 Lists tab and classic lists (Lists replaces the Groceries tab, row ⋮ menu, New list, List settings, classic list as a Markdown note) | 018, 020, 036, 050, 063–067, 073–075, 076 | OC-Lists, OC-ListsRowMenu, OC-Lists-Medium, OC-ListsRowMenu-Medium, OC-Lists-Wide, OC-ListNew, OC-ListSettings, OC-ListClassic, OC-ListClassicSeveral, OC-ListClassicNone, OC-ListClassicEdit, OC-ListClassic-Wide (UI doc: OC-Lists.md) |
+| 104 | 106 Share a list by link (`/l/[token]`, `shared-list` endpoint, classic list public view) | 105, 072, 054, 063 | OC-ListShare (UI doc: OC-Lists.md) |
+| 105 | 107 Gift lists (gifts, add from a link, photo pick, settings, ways to chip in) | 105, 106, 014, 065 | OC-Gifts, OC-GiftAdd, OC-GiftSettings, OC-GiftChipInWays, OC-GiftChipInAdd |
+| 106 | 108 Gift guest page (getting a gift, chipping in, notes after the event) | 106, 107 | OC-GiftGuest, OC-GiftGive, OC-GiftGiveShop, OC-GiftGiveShopBack, OC-GiftGiveShopTell, OC-GiftGiveChip, OC-GiftGiveMoney, OC-GiftGiveMoneyTell |
+| 107 | 109 Movies & series lists (TMDB, Watched eye, filters; needs the TMDB licence first) | 105, 106, 065, 103 | OC-Movies, OC-Movies-Medium, OC-MovieDetail, OC-MovieFilters |
+| 108 | 110 Places: photos and places on a map (MapLibre, Apple Maps search, trips; new iPhone build) | 105, 106, 014, 065, 067 | OC-Places, OC-Places-Wide, OC-PlacesAddPhotos, OC-PlacesAddPhotosMissing, OC-PlaceAdd, OC-PlaceAddPin, OC-PlacesTrip, OC-PlacesShared, OC-PlacesTripShared |
 | — | 032 Later: deferred tasks, by priority | — | — |
 
 Specs 001–027 finish recipes and groceries. The calendar (033–044) comes next; Home (028), the Menu (029) and the accessibility pass (030) are built last because they span every module. Phone notifications (046–049) follow, in that order, then the top bar (050) across every pushed screen.
@@ -234,3 +240,4 @@ These have no drawn screen; their UI spec is the source of truth: sign-in, set u
 - 2026-12-10: Build order row 94: Home v2, spec 096, from the Home v2 design handoff (cocon-home-v2-handoff-20261210, one spec replacing the six-part draft).
 - 2026-12-13: Build order rows 95–97: send Plans to other calendars, specs 097–099 (data and selection rules, the .ics feed, the screens), from the calendar outbound handoff (cocon-calendar-outbound-handoff-20261213). Build plan: `specs/BUILD-PLAN-calendar-outbound.md`.
 - 2026-12-13: Build order rows 98–101: Menu and settings by who they affect, specs 100–103 (Menu and settings pages, split view, Plan page, Help & feedback), from the menu settings handoff (cocon-menu-settings-handoff-20261213). Hand-off note: `specs/handoff/cocon-menu-settings-handoff-20261213.md`.
+- 2026-12-15: Build order rows 103–108: Lists, specs 105–110 (Lists tab and classic lists, sharing by link, gift lists, the gift guest page, Movies & series, Places), from the Lists design hand-off (cocon-lists-handoff-20261215). Hand-off note: `specs/handoff/cocon-lists-handoff-20261215.md`. Decision C12 changes when 105 ships: the 4th tab is Lists.

@@ -1,0 +1,62 @@
+# 107 — Gift lists
+
+**Status**: Ready · **Depends on**: 105 (lists), 106 (share links), 014 (photo upload and bucket pattern), 065 (sheets on larger screens)
+
+A **Gift ideas** list: gifts with a photo, name, price, shop link and a note, added by pasting a shop link. The family sees what's taken (without names in Surprise mode). This spec is the family side: the list, adding and editing gifts, the list's settings, and the ways guests can chip in. The guest page is spec 108. Layout and copy: `design/ui/OC-Lists.md` § Gifts (binding), sources `OC-Gifts`, `OC-GiftAdd`, `OC-GiftSettings`, `OC-GiftChipInWays`, `OC-GiftChipInAdd`.
+
+## Functional requirements
+
+- **FR-001 Gifts table.** New table `gifts` (`add-table` skill): `list_id`, `name` (1–120), `price_cents` (nullable), `currency` (ISO 4217, nullable), `shop_url` (nullable, https only), `shop_name`, `photo_path` (nullable, storage), `note` (Markdown, ≤ 1 000), `most_wanted` boolean, `chip_in` boolean, `position`, `deleted_at`, usual stamps. Claims and chip-ins are spec 108's tables.
+- **FR-002 Gift list settings** (`settings` of the list, Zod `GiftListSettings`): `event_date` (optional date), `layout` (`boxes` default | `list`), `surprise` (default **true**), `chip_in` (default true, only effective once at least one way exists), `ways` (FR-008), `delivery` (`name`, `address` multi-line, `phone`, all optional).
+- **FR-003 Gift list page.** Per `OC-Gifts`: TopBar (back, Share, List settings), eyebrow "Gift ideas", title, a line "{date} · {n} ideas · {n} taken", a Surprise mode callout "Surprise mode: you won’t see who took what." when on, filter chips All · Still needed, then gifts as **Boxes** (2-column cards: photo, Most wanted tag, Taken tag, name, price) or **List** (rows), as set in settings; "Add a gift" button. Taken gifts show "Taken" (Surprise on) or "Taken by {name}" (off), and chip-in progress ("$45 of $180") when guests chipped in.
+- **FR-004 Add a gift from a link.** Per `OC-GiftAdd`: "Link to the product" field; pasting a link calls a new Edge Function `gift-preview` that fetches the page and returns name, price, currency, shop name and up to 8 image URLs (from JSON-LD `Product`/`Offer`, then Open Graph, then `<title>`). While it runs: "Looking at the page for the photo and price…" with skeletons; then the callout "Filled in from the shop. Check it looks right." Every field stays editable. Typing a gift by hand without a link works too.
+- **FR-005 Photo.** One big photo, then a strip: an "Upload" tile first (photo library or camera, existing `PhotoField`/`PhotoCrop` flow), then the shop's photos. Tapping one selects it (olive border, ✓) and shows it big ("From the shop" / "Your photo"). On save, only the picked photo is copied into the family's `gift-photos` bucket (resized like recipe photos); the others are dropped. Hint: "Tap a photo from the shop to use it, or add your own. Only the one you pick is kept."
+- **FR-006 Gift options.** One white card: **Most wanted** switch ("Shown first, with a tag") and **Let guests chip in** switch, starting from the list's setting; hint "Same as the list (on). Guests can pay part of it." or, when changed, "Only this gift. Guests can pay part of it." / "Only this gift: guests can only buy it." Then "Note for guests" (Markdown, shown to guests on the gift, 108).
+- **FR-007 Gift list settings sheet.** Per `OC-GiftSettings`: Name, Who sees it, **Date** (optional, new: the canvas showed the date but no field; place it under Name), Show gifts as (Boxes · List, hint "The family and people with the link see it this way"), Surprise mode switch ("The family sees “Taken”, not who’s getting it"), Let guests chip in switch ("Guests can pay part of a gift instead of buying it. Each gift can change this.") with a row "{n} ways to chip in" → Ways to chip in, Delivery address (textarea, optional), Phone for the delivery (optional), hint "Shown only to a guest who’s buying a gift, with Copy buttons", Delete list. The chip-in switch is disabled with "Add a way to chip in first" until a way exists.
+- **FR-008 Ways to chip in.** Page per `OC-GiftChipInWays`; "Add another way" opens a sheet per `OC-GiftChipInAdd` grouped in three kinds. Each way stores `{ app, value }`; the app decides the kind, the field label, placeholder and hint:
+  1. **Amount filled in**: PayPal (PayPal.Me name → `https://paypal.me/{name}/{amount}{CUR}`), Venmo, United States (username → `https://venmo.com/{name}?txn=pay&amount={amount}&note={note}`).
+  2. **Opens your pay link**: Revolut (`revolut.me/…`), Lydia, Mercado Pago, Another app (any https link). Guests type the amount.
+  3. **Guests copy your number**: Wero, Bizum, Zelle (phone or email).
+  An app is offered once (except Another app); added ones show "Added". Validation: PayPal and Venmo names `[A-Za-z0-9_.-]{1,40}`, links https only, phone/email checked by format. Footer: "Cocon never handles the money. Only share what you’re happy for anyone with the link to see."
+- **FR-009 Link builders in one place.** `packages/schemas` (or `packages/data`) exports `chipInLink(way, { amount, currency, note })` and the app list, used by the app and the `shared-list` endpoint; unit-tested per app. Note text: "For {list name}: {gift name}".
+- **FR-010 `gift-preview` safety.** Fetches only `https` URLs on ports 443, resolves DNS and refuses private, loopback and link-local addresses (and re-checks on redirects, max 3), 5 s timeout, 2 MB cap, a plain User-Agent "OurCocon/1.0 (+https://ourcocon.com)", 30 calls per member per hour. Returns text fields and image URLs only; never stores the page. Security review required (CLAUDE.md).
+- **FR-011 Medium and expanded.** Boxes: 3 columns from 600, 4 in the expanded right pane. Sheets per spec 065.
+- **FR-012 Copy and languages.** All copy in en/fr/es. App names are not translated.
+
+## Success criteria
+
+- **SC-001** Pasting a product link from three common shops (one with JSON-LD, one with only Open Graph, one with neither) fills what the page has and leaves the rest empty, in under 5 s.
+- **SC-002** `gift-preview` refuses `http://169.254.169.254`, `https://localhost`, a redirect to a private IP and a 10 MB page (tests).
+- **SC-003** With Surprise mode on, no family screen, search result or MCP read shows who took a gift.
+- **SC-004** `chipInLink` builds the right link for each app and amount (unit tests), and Copy-kind apps return no link.
+- **SC-005** Only the picked photo exists in storage after saving.
+
+## Tracking (PostHog)
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `gift_added` | Save a new gift | `from_link` (bool), `filled` (array: photo, name, price), `photo` (shop, own, none) |
+| `gift_preview_failed` | `gift-preview` returns nothing usable | `reason` (timeout, blocked, no_data) |
+| `gift_list_settings_changed` | any setting | `field` |
+| `chip_in_way_added` / `chip_in_way_removed` | Ways to chip in | `app`, `kind` |
+
+No shop URLs, gift names or payment handles are sent.
+
+## Warnings and errors
+
+- Link not readable: callout "We couldn't read that page. Add the details yourself." and the fields stay empty.
+- Not a link: "That doesn't look like a link."
+- Photo upload fails: the existing photo error toast; the gift saves without a photo.
+
+## Decisions
+
+- The event date is an optional field on gift lists. *(default accepted)*
+- Surprise mode is on by default for every gift list. *(default accepted)*
+- Our own server reads the shop page; no outside service. *(default accepted)*
+- Currency comes from the shop page; chip-in amounts use the gift's currency, else the device region's. *(default accepted)*
+- No colour or size options from the shop: preferences go in the note. *(changed by Gabriel on the canvas)*
+- The Venmo link format is undocumented: if it stops working, Venmo falls back to Copy (kind 3) with no other change. *(design call)*
+
+## Changelog
+
+- 2026-12-15: Written from the Lists design hand-off (cocon-lists-handoff-20261215).

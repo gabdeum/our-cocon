@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Movie filters</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;color:inherit}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFF8E3; font-family: 'Nunito', sans-serif; color: #2A2414; position: relative; overflow: hidden">
+  <div style="padding: 54px 20px 0 20px"><div style="font-size: 28px; line-height: 1.1; font-weight: 900">Movie night</div></div>
+  <div style="position: absolute; inset: 0; background: #8C8268"></div>
+
+  <div role="dialog" aria-label="Filters" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFF8E3; border-radius: 32px 32px 0 0; padding: 12px 20px 28px 20px; display: flex; flex-direction: column; gap: 16px">
+    <div style="width: 44px; height: 5px; border-radius: 999px; background: #D8CBA4; align-self: center"></div>
+    <h2 style="margin: 0; font-size: 24px; line-height: 1.2; font-weight: 900">Filters</h2>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 15px; font-weight: 800">Type</div>
+      <div role="tablist" style="display: flex; gap: 4px; padding: 4px; background: #FFF0C9; border-radius: 14px">
+        <button type="button" role="tab" aria-selected="true" style="flex: 1; height: 44px; border: none; border-radius: 11px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(42, 36, 20, 0.15); font-family: inherit; font-size: 15px; font-weight: 900; color: #2A2414">Both</button>
+        <button type="button" role="tab" aria-selected="false" style="flex: 1; height: 44px; border: none; border-radius: 11px; background: transparent; font-family: inherit; font-size: 15px; font-weight: 800; color: #5A503A">Movies</button>
+        <button type="button" role="tab" aria-selected="false" style="flex: 1; height: 44px; border: none; border-radius: 11px; background: transparent; font-family: inherit; font-size: 15px; font-weight: 800; color: #5A503A">Series</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 15px; font-weight: 800">Release year</div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <sc-for list="{{decades}}" as="d" hint-placeholder-count="5">
+          <button type="button" aria-pressed="{{d.sel}}" onClick="{{d.pick}}" style="{{d.style}}">{{d.label}}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <label for="yfrom" style="font-size: 15px; font-weight: 700; color: #5A503A">From</label>
+        <input id="yfrom" type="text" inputmode="numeric" value="{{from}}" style="width: 84px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px solid #EEDFB5; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #2A2414; font-variant-numeric: tabular-nums">
+        <label for="yto" style="font-size: 15px; font-weight: 700; color: #5A503A">to</label>
+        <input id="yto" type="text" inputmode="numeric" value="2026" style="width: 84px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px solid #EEDFB5; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #2A2414; font-variant-numeric: tabular-nums">
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 15px; font-weight: 800">Genre <span style="font-weight: 600; color: #5A503A">· pick any</span></div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <sc-for list="{{genres}}" as="g" hint-placeholder-count="9">
+          <button type="button" aria-pressed="{{g.sel}}" onClick="{{g.pick}}" style="{{g.style}}">{{g.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 15px; font-weight: 800">Sort by</div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" aria-pressed="true" style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #5A6820; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 800">Recently added</button>
+        <button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #FFF0C9; color: #2A2414; font-family: inherit; font-size: 15px; font-weight: 800">Last watched</button>
+        <button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #FFF0C9; color: #2A2414; font-family: inherit; font-size: 15px; font-weight: 800">Year</button>
+        <button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #FFF0C9; color: #2A2414; font-family: inherit; font-size: 15px; font-weight: 800">A–Z</button>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 10px">
+      <button type="button" onClick="{{clear}}" style="width: 110px; height: 58px; border-radius: 999px; border: none; background: #FFF0C9; font-family: inherit; font-size: 17px; font-weight: 900; color: #2A2414">Clear</button>
+      <a href="OC-Movies.dc.html" style="flex: 1; height: 58px; border-radius: 999px; background: #2A2414; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 17px; font-weight: 900">Show {{count}} titles</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { dec: { '2020s': true, '2010s': true }, gen: { 'Sci-fi': true, 'Family': true } }; }
+  renderVals() {
+    var self = this;
+    function pill(sel) { return 'height: 40px; padding: 0 14px; border: none; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 800; ' + (sel ? 'background: #5A6820; color: #FFFFFF;' : 'background: #FFF0C9; color: #2A2414;'); }
+    function multi(key, list) {
+      return list.map(function (l) {
+        var sel = !!self.state[key][l];
+        return { label: l, sel: sel ? 'true' : 'false', style: pill(sel), pick: function () { var n = Object.assign({}, self.state[key]); n[l] = !n[l]; var u = {}; u[key] = n; self.setState(u); } };
+      });
+    }
+    var decList = ['2020s', '2010s', '2000s', '1990s', 'Older'];
+    var decades = multi('dec', decList);
+    var starts = { '2020s': 2020, '2010s': 2010, '2000s': 2000, '1990s': 1990, 'Older': 1900 };
+    var from = 2026;
+    decList.forEach(function (d) { if (self.state.dec[d] && starts[d] < from) from = starts[d]; });
+    var genres = multi('gen', ['Action', 'Animation', 'Comedy', 'Documentary', 'Drama', 'Family', 'Romance', 'Sci-fi', 'Thriller']);
+    var nG = Object.keys(this.state.gen).filter(function (k) { return self.state.gen[k]; }).length;
+    var nD = Object.keys(this.state.dec).filter(function (k) { return self.state.dec[k]; }).length;
+    return {
+      decades: decades, genres: genres, from: from === 2026 ? 'Any' : from,
+      count: Math.max(1, 14 - nG - nD * 2),
+      clear: function () { self.setState({ dec: {}, gen: {} }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
