@@ -145,8 +145,8 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 104 | 106 Share a list by link (`/l/[token]`, `shared-list` endpoint, classic list public view) | 105, 072, 054, 063 | OC-ListShare (UI doc: OC-Lists.md) |
 | 105 | 107 Gift lists (gifts, add from a link, photo pick, settings, ways to chip in) | 105, 106, 014, 065 | OC-Gifts, OC-GiftAdd, OC-GiftSettings, OC-GiftChipInWays, OC-GiftChipInAdd |
 | 106 | 108 Gift guest page (getting a gift, chipping in, notes after the event) | 106, 107 | OC-GiftGuest, OC-GiftGive, OC-GiftGiveShop, OC-GiftGiveShopBack, OC-GiftGiveShopTell, OC-GiftGiveChip, OC-GiftGiveMoney, OC-GiftGiveMoneyTell |
-| 107 | 109 Movies & series lists (TMDB, Watched eye, filters; needs the TMDB licence first) | 105, 106, 065, 103 | OC-Movies, OC-Movies-Medium, OC-MovieDetail, OC-MovieFilters |
-| 108 | 110 Places: photos and places on a map (MapLibre, Apple Maps search, trips; new iPhone build) | 105, 106, 014, 065, 067 | OC-Places, OC-Places-Wide, OC-PlacesAddPhotos, OC-PlacesAddPhotosMissing, OC-PlaceAdd, OC-PlaceAddPin, OC-PlacesTrip, OC-PlacesShared, OC-PlacesTripShared |
+| 107 | 109 Movies & series lists (TMDB, Watched eye, filters; build last, after TMDB's answer) | 105, 106, 065, 103 | OC-Movies, OC-Movies-Medium, OC-MovieDetail, OC-MovieFilters |
+| 108 | 110 Places: photos and places on a map (Apple map and search, trips; new iPhone build) | 105, 106, 014, 065, 067 | OC-Places, OC-Places-Wide, OC-PlacesAddPhotos, OC-PlacesAddPhotosMissing, OC-PlaceAdd, OC-PlaceAddPin, OC-PlacesTrip, OC-PlacesShared, OC-PlacesTripShared |
 | 109 | 111 Lists in AI assistants (read and write tools for classic lists, gifts, movies, places; no photos) | 105–110, 024, 025, 026, 055, 073 | — |
 | — | 032 Later: deferred tasks, by priority | — | — |
 

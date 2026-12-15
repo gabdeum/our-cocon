@@ -1,6 +1,6 @@
 # 109 — Movies & series lists
 
-**Status**: Ready (blocked on the TMDB licence, see Decisions) · **Depends on**: 105 (lists, search), 106 (share links), 065 (sheets and popovers), 103 (Help & feedback, for the credit)
+**Status**: Ready, built last (waits for TMDB's answer, see Decisions) · **Depends on**: 105 (lists, search), 106 (share links), 065 (sheets and popovers), 103 (Help & feedback, for the credit)
 
 A **Movies & series** list: titles with posters, year, genres, cast and director filled in from a film database (TMDB). The family marks what they watched with an eye button, which logs each watch instead of ticking the title off. Layout and copy: `design/ui/OC-Lists.md` § Movies (binding), sources `OC-Movies`, `OC-Movies-Medium`, `OC-MovieDetail`, `OC-MovieFilters`.
 
@@ -42,7 +42,7 @@ A **Movies & series** list: titles with posters, year, genres, cast and director
 
 ## Decisions
 
-- Before this spec is built, Gabriel asks TMDB for a commercial licence (TMDB's free key is for non-commercial apps; Our Cocon has a paid plan). If refused, the spec swaps the source, nothing else. *(default accepted)*
+- TMDB's free key is for non-commercial apps and Our Cocon is paid, so the free key is not used. Gabriel asks TMDB for a small-app price (email drafted 2026-12-16; a third party reports $149/month for companies under $1M revenue). Build 109 only once TMDB has answered. If the licence is too expensive, swap the source before building: TVmaze for series (free, credit required, CC BY-SA) and Wikidata for movies (CC0), accepting few movie posters and no trailer button; FR-002 changes, the screens don't. *(Gabriel, 2026-12-16)*
 - A series is one title; no per-episode tracking. *(default accepted)*
 - "Seen" is called "Watched" everywhere. *(changed by Gabriel on the canvas)*
 

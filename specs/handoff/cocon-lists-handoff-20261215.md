@@ -13,7 +13,7 @@ A **Lists** tab (replacing Groceries in the phone's tab bar; both tabs from 600)
 | `specs/107-gift-lists/spec.md` | Gifts, Add a gift from a link (`gift-preview`), photo pick, gift list settings, ways to chip in |
 | `specs/108-gift-guest-page/spec.md` | The guest page and sheet: getting a gift, chipping in, notes after the event |
 | `specs/109-movies-and-series/spec.md` | Movies & series via TMDB, Watched eye and log, filters, trailer |
-| `specs/110-places/spec.md` | Places map (MapLibre + OpenFreeMap), photos with EXIF, place search (Apple Maps), trips, shared views |
+| `specs/110-places/spec.md` | Places map and place search from Apple (MapKit on iPhone, MapKit JS on the web), photos with EXIF, trips, shared views |
 | `specs/111-lists-assistant-tools/spec.md` | MCP tools: read and write classic lists (same note format as Plans and To-dos), bulk-add and read gifts, titles and places; no photos |
 | `design/ui/OC-Lists.md` | Binding layout, copy and states for all six, the screen source list and the design system check |
 | `design/screens/OC-List*.dc.html`, `OC-Gift*.dc.html`, `OC-Movie*.dc.html`, `OC-Place*.dc.html` | 39 new sources (none overwritten) |
@@ -22,17 +22,17 @@ A **Lists** tab (replacing Groceries in the phone's tab bar; both tabs from 600)
 
 ## Why seven specs
 
-Each ships alone as one reviewable PR, in build order. 105 is the foundation (table, tab, screens) and already useful on its own. 106 adds a public endpoint and page, which needs its own security review. 107 and 108 split gifts along the family/guest seam: 107 adds a server that fetches outside pages, 108 a public write path with races to handle. 109 and 110 each bring a third-party service (TMDB; MapLibre and Apple Maps) and 110 a native module that needs a new iPhone build. 111 adds every list's assistant tools in one place once all types exist. **Phasing**: 105 → 108 make a complete release; 109 waits for the TMDB licence; 110 for a new build.
+Each ships alone as one reviewable PR, in build order. 105 is the foundation (table, tab, screens) and already useful on its own. 106 adds a public endpoint and page, which needs its own security review. 107 and 108 split gifts along the family/guest seam: 107 adds a server that fetches outside pages, 108 a public write path with races to handle. 109 and 110 each bring a third-party service (TMDB; Apple Maps) and 110 a native module that needs a new iPhone build. 111 adds every list's assistant tools in one place once all types exist. **Phasing**: 105 → 108 make a complete release; then 110 (new iPhone build), 111, and 109 last, once TMDB has answered.
 
 ## Design system check
 
 - Existing, unchanged: TopBar, BottomSheet (`menu` and `flow`), ListRow (⋮ action as on grocery rows), Button, Dialog, Toast with Undo, Switch, SegmentedControl, Pill, TextField, LinkField, ShareTile, Callout, PhotoField/PhotoCrop, NoteText, NoteFormattingToolbar, NotesField, PublicScreen, IconButton.
 - Existing, changed: tab bar and rail (Lists replaces Groceries), the grocery share sheet generalised to lists, Groceries as a pushed screen.
-- New: `ListTypeIcon`, `GiftCard`, `ChipInWayRow`, `AmountPills`, `WatchedButton`, `MapView` (MapLibre wrapper and pins), `PhotoStrip`.
+- New: `ListTypeIcon`, `GiftCard`, `ChipInWayRow`, `AmountPills`, `WatchedButton`, `MapView` (Apple map wrapper and pins), `PhotoStrip`.
 - Drift settled (code wins): the 1 Dec canvas's tab order, 44 px three-action headers, raw Markdown box, full-screen share page and pill search are replaced by the code's patterns. The canvas's first ⋮ dropdown became the menu sheet (Gabriel).
 - Name clashes: none. New tables `lists`, `list_pins`, `list_share_links`, `gifts`, `gift_claims`, `gift_chip_ins`, `list_titles`, `title_watches`, `place_trips`, `place_photos`, `places`; buckets `gift-photos`, `place-photos`; Edge Functions `shared-list`, `gift-preview`, `titles`, `places-search`; routes `/lists…`, `/l/[token]`. None exist today.
 
-## Decisions (confirmed with Gabriel, 2026-12-15)
+## Decisions (confirmed with Gabriel, 2026-12-15 and 16)
 
 | # | Decision | |
 | --- | --- | --- |
@@ -47,17 +47,17 @@ Each ships alone as one reviewable PR, in build order. 105 is the foundation (ta
 | 9 | Currency from the shop page | default accepted |
 | 10 | Guest name optional, asked at the end | default accepted |
 | 11 | No event date → the family sees guest notes right away | default accepted |
-| 12 | TMDB commercial licence before 109 | default accepted |
+| 12 | No free TMDB key in a paid app; ask TMDB for a small-app price; 109 built last, after their answer; else TVmaze + Wikidata | changed by Gabriel |
 | 13 | A series is one title | default accepted |
-| 14 | MapLibre + OpenFreeMap; new iPhone build | default accepted |
+| 14 | Apple map on iPhone and web behind one `MapView` (Google inside it for a future Android app); new iPhone build | changed by Gabriel |
 | 15 | Apple Maps Server API for place search | default accepted |
 | 16 | Photos 2 048 px, EXIF stripped, date and place kept in the database | default accepted |
 
 ## For Gabriel (Claude Code will remind you at the right spec)
 
 - **107**: nothing to set up. `gift-preview` and `shared-list` touch share links and a public endpoint: Claude Code runs the security review.
-- **109**: email TMDB (sales, via developer.themoviedb.org) for a commercial licence; then create an API key and add it as the Supabase secret `TMDB_API_KEY` (a "secret" is a password the server keeps; the app never sees it).
-- **110**: in your Apple developer account, create a Maps ID and private key for the Apple Maps Server API, and add them as Supabase secrets. 110 adds native code, so it ships in a new App Store build (`pnpm release:ios`), not an update.
+- **109**: send the drafted email to TMDB and wait for their answer before building. If you take the licence, create an API key and add it as the Supabase secret `TMDB_API_KEY` (a "secret" is a password the server keeps; the app never sees it).
+- **110**: in your Apple developer account, create a Maps ID and a private key (MapKit JS for the web map, Apple Maps Server API for search), and add them as Supabase secrets; Claude Code will walk you through it. 110 adds native code, so it ships in a new App Store build (`pnpm release:ios`), not an update.
 
 ## Closing the loop (for every spec)
 
@@ -83,5 +83,5 @@ Decisions in the specs are already confirmed; don't reopen them.
    e. /compact before the next PR, then carry on from the build plan. If you can't run /compact yourself, stop, tell me the next PR, and I'll run it and say "continue".
 4. Stop and ask if a PR needs a decision the plan didn't cover. Don't merge anything.
 5. After each spec: update its design/screens and design/ui files to match what was built, set its Status to Built, and mark replaced sources as retired in design/flows.md.
-6. Stop before 109 until I confirm the TMDB licence, and before 110 to remind me it needs a new iPhone build.
+6. Build 110 before 109. Stop before 110 to remind me it needs a new iPhone build, and before 109 until I tell you TMDB's answer.
 ```
