@@ -61,7 +61,7 @@ Each ships alone as one reviewable PR, in build order. 105 is the foundation (ta
 
 ## Closing the loop (for every spec)
 
-Once a spec is built: update its `design/screens` and `design/ui` files to match what shipped, set the spec's Status to Built, and mark replaced sources as retired in `design/flows.md` (105 retires the Groceries tab).
+Once a spec is built: update its `design/screens` and `design/ui` files to match what shipped, set the spec's Status to Built, and mark replaced sources as retired in `design/flows.md` (105 hides the Groceries tab below 600).
 
 ## Claude Code prompt
 
