@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lisbon and Sintra trip</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;color:inherit}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="width: 390px; height: 960px; box-sizing: border-box; background: #FFF8E3; font-family: 'Nunito', sans-serif; color: #2A2414; position: relative; overflow: hidden; display: flex; flex-direction: column">
+
+  <div style="height: 240px; background: #EAF0CF; position: relative; flex-shrink: 0; overflow: hidden">
+    <svg width="390" height="240" viewBox="0 0 390 240" aria-hidden="true" style="position: absolute; inset: 0">
+      <path d="M0 0 H250 Q236 60 250 110 Q270 150 240 190 Q226 220 236 240 H0z" fill="#D9E3A8"></path>
+      <path d="M0 150 Q60 140 120 150 Q170 158 206 140" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"></path>
+      <path d="M96 104 L150 130 L172 150 L198 168" fill="none" stroke="#5A6820" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"></path>
+    </svg>
+    <span style="position: absolute; left: 82px; top: 90px; width: 28px; height: 28px; border-radius: 999px; background: #5A6820; color: #FFFFFF; border: 3px solid #FFFFFF; box-sizing: border-box; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center">1</span>
+    <span style="position: absolute; left: 136px; top: 116px; width: 28px; height: 28px; border-radius: 999px; background: #5A6820; color: #FFFFFF; border: 3px solid #FFFFFF; box-sizing: border-box; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center">2</span>
+    <span style="position: absolute; left: 158px; top: 136px; width: 28px; height: 28px; border-radius: 999px; background: #5A6820; color: #FFFFFF; border: 3px solid #FFFFFF; box-sizing: border-box; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center">3</span>
+    <span style="position: absolute; left: 184px; top: 154px; width: 28px; height: 28px; border-radius: 999px; background: #5A6820; color: #FFFFFF; border: 3px solid #FFFFFF; box-sizing: border-box; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center">4</span>
+    <sc-if value="{{isOwner}}" hint-placeholder-val="{{true}}">
+    <a href="OC-Places.dc.html" aria-label="Back to map" style="position: absolute; top: 58px; left: 16px; width: 40px; height: 40px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4px 14px rgba(42,36,20,0.18); display: flex; align-items: center; justify-content: center; color: #2A2414"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <div style="position: absolute; top: 58px; right: 16px; display: flex; gap: 8px">
+      <a href="OC-ListShare.dc.html" aria-label="Share Lisbon &amp; Sintra" style="width: 40px; height: 40px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4px 14px rgba(42,36,20,0.18); display: flex; align-items: center; justify-content: center; color: #2A2414"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg></a>
+      <a href="OC-ListSettings.dc.html" aria-label="Trip settings" style="width: 40px; height: 40px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4px 14px rgba(42,36,20,0.18); display: flex; align-items: center; justify-content: center; color: #2A2414"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></a>
+    </div>
+    </sc-if>
+    <sc-if value="{{isGuest}}" hint-placeholder-val="{{false}}">
+      <div style="position: absolute; top: 16px; left: 16px; right: 16px"><div style="height: 34px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; background: #FFF0C9; font-size: 13px; font-weight: 700; color: #5A503A"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>ourcocon.com/l/p8Xk2r</div></div>
+    </sc-if>
+  </div>
+
+  <div style="margin-top: -30px; border-radius: 30px 30px 0 0; background: #FFF8E3; padding: 22px 20px 0 20px; display: flex; flex-direction: column; gap: 14px; position: relative">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">{{eyebrow}}</div>
+      <h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 900; letter-spacing: -0.5px">Lisbon &amp; Sintra</h1>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span style="font-size: 15px; line-height: 1.45; font-weight: 600; color: #5A503A">12–19 Oct 2026 · 30 photos · 6 places</span><sc-if value="{{isOwner}}" hint-placeholder-val="{{true}}"><span style="padding: 3px 9px; border-radius: 999px; background: #D9E3A8; color: #424D17; font-size: 12px; font-weight: 900">Shared by link</span></sc-if></div>
+    </div>
+
+    <div role="tablist" aria-label="View" style="display: flex; gap: 4px; padding: 4px; background: #FFF0C9; border-radius: 14px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+        <button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{byPlace}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 110px">
+        <sc-for list="{{places}}" as="p" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <span style="width: 24px; height: 24px; border-radius: 999px; background: #5A6820; color: #FFFFFF; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{p.n}}</span>
+              <span style="font-size: 17px; font-weight: 900">{{p.name}}</span>
+              <span style="font-size: 13px; font-weight: 700; color: #5A503A">{{p.when}}</span>
+              <sc-if value="{{p.guest}}" hint-placeholder-val="{{false}}"><a href="#" style="margin-left: auto; font-size: 14px; font-weight: 800">Directions</a></sc-if>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+              <span style="aspect-ratio: 1; border-radius: 14px; background: {{p.tone}}"></span>
+              <span style="aspect-ratio: 1; border-radius: 14px; background: #FFF0C9"></span>
+              <span style="aspect-ratio: 1; border-radius: 14px; background: {{p.tone}}"></span>
+              <span style="aspect-ratio: 1; border-radius: 14px; background: #FFF0C9; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900">{{p.more}}</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{allPhotos}}" hint-placeholder-val="{{false}}">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-bottom: 110px">
+        <sc-for list="{{grid}}" as="g" hint-placeholder-count="12">
+          <span style="aspect-ratio: 1; border-radius: 14px; background: {{g}}"></span>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{isOwner}}" hint-placeholder-val="{{true}}">
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 20px 28px 20px; background: #FFF8E3">
+    <a href="OC-PlacesAddPhotos.dc.html" style="height: 58px; border-radius: 999px; background: #2A2414; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-size: 17px; font-weight: 900">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      Add photos to this trip
+    </a>
+  </div>
+  </sc-if>
+  <sc-if value="{{isGuest}}" hint-placeholder-val="{{false}}">
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 20px 28px; background: #FFF8E3; text-align: center; font-size: 13px; line-height: 1.45; font-weight: 700; color: #5A503A">View only · shared until 31 Dec · <a href="#" style="font-weight: 800">Made with Our Cocon</a></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"guest":{"editor":"boolean","default":false},"$preview":{"width":390,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: 'place' }; }
+  renderVals() {
+    var self = this;
+    var v = this.state.view;
+    var tabs = [{ id: 'place', label: 'By place' }, { id: 'all', label: 'All photos' }].map(function (d) {
+      var sel = d.id === v;
+      return {
+        label: d.label, sel: sel ? 'true' : 'false',
+        style: 'flex: 1; height: 44px; border: none; border-radius: 11px; font-family: inherit; font-size: 15px; ' + (sel ? 'background: #FFFFFF; box-shadow: 0 1px 3px rgba(42, 36, 20, 0.15); font-weight: 900; color: #2A2414;' : 'background: transparent; font-weight: 800; color: #5A503A;'),
+        pick: function () { self.setState({ view: d.id }); }
+      };
+    });
+    var places = [
+      { n: 1, name: 'Alfama', when: 'Mon 12 Oct', tone: '#F5D9A8', more: '+5' },
+      { n: 2, name: 'Belém', when: 'Tue 13 Oct', tone: '#FFCF5C', more: '+3' },
+      { n: 3, name: 'Sintra — Pena Palace', when: 'Thu 15 Oct', tone: '#D9E3A8', more: '+8' }
+    ];
+    var tones = ['#F5D9A8', '#FFF0C9', '#FFCF5C', '#D9E3A8', '#FFF0C9', '#F5D9A8', '#D9E3A8', '#FFCF5C', '#FFF0C9', '#F5D9A8', '#FFF0C9', '#D9E3A8'];
+    var guest = !!this.props.guest;
+    places = places.map(function (p) { return Object.assign({}, p, { guest: guest }); });
+    return { isGuest: guest, isOwner: !guest, eyebrow: guest ? 'Shared by Gabriel & Eva' : 'Trip', tabs: tabs, places: places, grid: tones, byPlace: v === 'place', allPhotos: v === 'all' };
+  }
+}
+</script>
+</body>
+</html>

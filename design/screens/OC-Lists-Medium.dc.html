@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lists, medium</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+button,input{font-family:inherit;color:inherit}
+</style>
+</helmet>
+<div style="width: 768px; height: 1024px; box-sizing: border-box; background: #FFF8E3; color: #2A2414; font-family: 'Nunito', sans-serif; position: relative; overflow: hidden">
+  <div style="padding: 36px 24px 180px; display: flex; flex-direction: column; gap: 14px">
+    <div style="min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+      <h1 style="margin: 0; font-size: 32px; font-weight: 900; letter-spacing: -0.6px">Lists</h1>
+      <a href="OC-ListNew.dc.html" style="height: 44px; padding: 0 16px; border-radius: 999px; background: #5A6820; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New</a>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1 1 320px; display: flex; align-items: center; gap: 10px; height: 54px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; background: #FFFFFF; border: 2px solid #EEDFB5">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A503A" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label for="qm" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search lists</label>
+        <input id="qm" placeholder="Search lists and what’s in them" style="flex: 1; min-width: 0; border: none; outline: none; background: none; font-size: 16px; color: #2A2414">
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button aria-pressed="true" style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #2A2414; color: #FFFFFF; font-size: 14px; font-weight: 800">All</button>
+        <button style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #FFF0C9; font-size: 14px; font-weight: 700">Lists</button>
+        <button style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #FFF0C9; font-size: 14px; font-weight: 700">Gifts</button>
+        <button style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #FFF0C9; font-size: 14px; font-weight: 700">Movies</button>
+        <button style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #FFF0C9; font-size: 14px; font-weight: 700">Places</button>
+        <button style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #FFF0C9; font-size: 14px; font-weight: 700">Shared</button>
+      </div>
+    </div>
+
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="2">
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 4px 0 0; font-size: 13px; font-weight: 900; color: #5A503A; text-transform: uppercase; letter-spacing: 0.7px">{{s.title}}</h2>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <sc-for list="{{s.items}}" as="l" hint-placeholder-count="2">
+            <div style="{{l.rowStyle}}">
+              <a href="#" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 0 12px 14px; text-decoration: none; color: #2A2414">
+                <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: {{l.tone}}"></span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-size: 16px; font-weight: 800">{{l.name}}</span>
+                  <span style="font-size: 13px; font-weight: 700; color: #5A503A">{{l.sub}}</span>
+                </span>
+              </a>
+              <button aria-label="{{l.menuLabel}}" aria-haspopup="dialog" aria-expanded="{{l.openStr}}" style="width: 36px; height: 44px; flex: none; margin-right: 8px; border-radius: 12px; border: none; background: {{l.dotsBg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#2A2414"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+              <sc-if value="{{l.open}}" hint-placeholder-val="{{false}}">
+                <div role="dialog" aria-label="{{l.name}}" style="position: absolute; top: calc(100% + 12px); right: 0; width: 360px; box-sizing: border-box; padding: 16px; border-radius: 22px; background: #FFF8E3; border: 1.5px solid #F2E6C4; box-shadow: 0 6px 20px rgba(42, 36, 20, 0.22); display: flex; flex-direction: column; gap: 14px">
+                  <span aria-hidden="true" style="position: absolute; top: -8px; right: 19px; width: 14px; height: 14px; background: #FFF8E3; border-left: 1.5px solid #F2E6C4; border-top: 1.5px solid #F2E6C4; transform: rotate(45deg)"></span>
+                  <h2 style="margin: 0; font-size: 18px; font-weight: 900">{{l.name}}</h2>
+                  <div style="background: #FFFFFF; border-radius: 22px; overflow: hidden">
+                    <a href="OC-ListShare.dc.html" style="min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1.5px solid #F2E6C4; text-decoration: none; color: #2A2414; font-size: 16px; font-weight: 800">
+                      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6820" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+                      <span style="flex: 1">Share</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8F866C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                    </a>
+                    <button onClick="#" style="width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border: none; border-bottom: 1.5px solid #F2E6C4; background: transparent; color: #2A2414; font-size: 16px; font-weight: 800">
+                      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6820" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 17v4"/></svg>
+                      <span style="flex: 1; text-align: left">Unpin</span>
+                    </button>
+                    <sc-if value="{{ true }}" hint-placeholder-val="{{true}}">
+                      <a href="OC-ListSettings.dc.html" style="min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; text-decoration: none; color: #2A2414; font-size: 16px; font-weight: 800">
+                        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6820" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+                        <span style="flex: 1">List settings</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8F866C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                      </a>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ true }}" hint-placeholder-val="{{true}}">
+                    <button style="height: 54px; border-radius: 999px; border: 2px solid #9A3412; background: #FFFFFF; color: #9A3412; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>Delete list</button>
+                  </sc-if>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 124px; width: 520px; bottom: 26px">
+    <nav aria-label="Main" style="height: 68px; border-radius: 34px; background: #2A2414; display: flex; gap: 4px; padding: 8px; box-sizing: border-box; box-shadow: 0 8px 24px rgba(42,36,20,0.25)">
+      <a href="#" aria-label="Home" style="flex: 1 1 0; min-width: 44px; color: #E6DFC9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg></a>
+      <a href="#" aria-label="Calendar" style="flex: 1 1 0; min-width: 44px; color: #E6DFC9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a>
+      <a href="#" aria-label="Recipes" style="flex: 1 1 0; min-width: 44px; color: #E6DFC9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2Z"/><path d="M8 7h6M8 11h6"/></svg></a>
+      <a href="#" aria-current="page" style="flex: 0 0 132px; width: 132px; border-radius: 26px; background: #FFCF5C; color: #2A2414; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; font-size: 15px; font-weight: 800"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg>Lists</a>
+      <a href="#" aria-label="Menu" style="flex: 1 1 0; min-width: 44px; color: #E6DFC9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>
+    </nav>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"menuOpen":{"editor":"boolean","default":false,"section":"Prototype"},"$preview":{"width":768,"height":1024}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var self = this;
+    function row(name, sub, tone, pinned) {
+      var open = !!(self.props.menuOpen && name === 'James’s 1st birthday');
+      return { name: name, sub: sub, tone: tone, menuLabel: 'More for ' + name, open: open, openStr: open ? 'true' : 'false', dotsBg: open ? '#FFCF5C' : 'transparent',
+        rowStyle: 'position: relative; display: flex; align-items: center; min-height: 72px; background: #FFFFFF; border-radius: 22px; ' + (open ? 'z-index: 5' : '') };
+    }
+    return { sections: [
+      { title: 'Pinned', items: [row('Groceries', '12 items to buy · Eva is shopping', '#FFCF5C', true), row('James’s 1st birthday', '8 ideas · 3 taken · shared by link', '#F5D9A8', true)] },
+      { title: 'All lists', items: [row('Weekend jobs', '3 of 7 done', '#D9E3A8'), row('Movie night', '14 to watch · 9 watched', '#FFF0C9'), row('Our places', '128 photos · 4 trips', '#D9E3A8'), row('Packing for Brittany', '18 items · only you', '#FFF0C9'), row('Christmas ideas for Mamie', '5 ideas', '#F5D9A8')] }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

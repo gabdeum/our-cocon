@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lists</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+button,input{font-family:inherit;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 960px; box-sizing: border-box; background: #FFF8E3; color: #2A2414; font-family: 'Nunito', sans-serif; position: relative; overflow: hidden">
+  <div style="padding: 54px 20px 180px; display: flex; flex-direction: column; gap: 14px">
+    <div style="min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+      <h1 style="margin: 0; font-size: 32px; font-weight: 900; letter-spacing: -0.6px">Lists</h1>
+      <a href="OC-ListNew.dc.html" style="height: 44px; padding: 0 16px; border-radius: 999px; background: #5A6820; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New
+      </a>
+    </div>
+
+    <sc-if value="{{showTools}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div>
+          <label for="q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search lists</label>
+          <div style="display: flex; align-items: center; gap: 10px; height: 54px; box-sizing: border-box; padding: 0 6px 0 16px; border-radius: 16px; background: #FFFFFF; border: 2px solid {{searchBorder}}">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A503A" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" type="search" placeholder="Search lists and what’s in them" value="{{q}}" onInput="{{onQ}}" style="flex: 1; min-width: 0; border: none; outline: none; background: none; font-size: 16px; color: #2A2414">
+            <sc-if value="{{hasQ}}" hint-placeholder-val="{{false}}">
+              <button aria-label="Clear search" onClick="{{clearQ}}" style="width: 40px; height: 40px; flex: none; border-radius: 50%; border: none; background: #FFF0C9; color: #2A2414; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </sc-if>
+          </div>
+          <div style="font-size: 13px; font-weight: 600; color: #5A503A; margin: 6px 4px 0">Try “Pugh” or “tap washer”</div>
+        </div>
+        <div style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 0 20px">
+          <sc-for list="{{chips}}" as="c" hint-placeholder-count="6">
+            <button aria-pressed="{{c.sel}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{searching}}" hint-placeholder-val="{{false}}">
+      <div style="font-size: 13px; font-weight: 900; color: #5A503A; text-transform: uppercase; letter-spacing: 0.7px">{{resultLine}}</div>
+    </sc-if>
+
+    <sc-if value="{{isEmpty}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 16px; border-radius: 22px; background: #FFFFFF; text-align: center">
+        <div style="font-size: 16px; font-weight: 600; color: #5A503A">Nothing matches “{{q}}”. Try another word, or clear the search.</div>
+        <button onClick="{{clearAll}}" style="height: 44px; padding: 0 18px; border-radius: 999px; border: none; background: #FFF0C9; font-size: 15px; font-weight: 800; color: #2A2414">Clear search</button>
+      </div>
+    </sc-if>
+
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="2">
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <sc-if value="{{s.title}}" hint-placeholder-val="{{true}}">
+          <h2 style="margin: 4px 0 0; font-size: 13px; font-weight: 900; color: #5A503A; text-transform: uppercase; letter-spacing: 0.7px">{{s.title}}</h2>
+        </sc-if>
+        <div style="background: #FFFFFF; border-radius: 22px">
+          <sc-for list="{{s.items}}" as="l" hint-placeholder-count="3">
+            <div style="{{l.rowStyle}}">
+              <a href="{{l.href}}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0 10px 14px; text-decoration: none; color: #2A2414">
+                <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: {{l.tone}}; display: flex; align-items: center; justify-content: center; align-self: flex-start">
+                  <sc-if value="{{l.isGrocery}}" hint-placeholder-val="{{true}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></sc-if>
+                  <sc-if value="{{l.isList}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></sc-if>
+                  <sc-if value="{{l.isGift}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></sc-if>
+                  <sc-if value="{{l.isMovie}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4l2 5M14 4l2 5"/></svg></sc-if>
+                  <sc-if value="{{l.isPlace}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></sc-if>
+                </span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-size: 16px; font-weight: 800">{{l.name}}</span>
+                  <span style="font-size: 13px; font-weight: 700; color: #5A503A">{{l.sub}}</span>
+                  <sc-for list="{{l.hits}}" as="h" hint-placeholder-count="0">
+                    <span style="margin-top: 2px; font-size: 15px; font-weight: 600">{{h.pre}}<mark style="background: #FFCF5C; color: #2A2414; border-radius: 6px; padding: 0 3px; font-weight: 800">{{h.hit}}</mark>{{h.post}}</span>
+                  </sc-for>
+                  <sc-if value="{{l.more}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; font-weight: 700; color: #5A503A">{{l.more}}</span></sc-if>
+                </span>
+              </a>
+              <button aria-label="{{l.menuLabel}}" aria-haspopup="dialog" aria-expanded="{{l.menuExpanded}}" onClick="{{l.toggleMenu}}" style="{{l.dotsStyle}}">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#2A2414"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+              </button>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 26px">
+    <nav aria-label="Main" style="height: 68px; border-radius: 34px; background: #2A2414; display: flex; gap: 4px; padding: 8px; box-sizing: border-box; box-shadow: 0 8px 24px rgba(42,36,20,0.25)">
+      <a href="#" aria-label="Home" style="flex: 1 1 0; min-width: 44px; border-radius: 26px; color: #E6DFC9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg></a>
+      <a href="#" aria-label="Calendar" style="flex: 1 1 0; min-width: 44px; border-radius: 26px; color: #E6DFC9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a>
+      <a href="#" aria-label="Recipes" style="flex: 1 1 0; min-width: 44px; border-radius: 26px; color: #E6DFC9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2Z"/><path d="M8 7h6M8 11h6"/></svg></a>
+      <a href="#" aria-current="page" style="flex: 0 0 132px; width: 132px; padding: 0 16px; box-sizing: border-box; border-radius: 26px; background: #FFCF5C; color: #2A2414; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; font-size: 15px; font-weight: 800; white-space: nowrap"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg>Lists</a>
+      <a href="#" aria-label="Menu" style="flex: 1 1 0; min-width: 44px; border-radius: 26px; color: #E6DFC9; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>
+    </nav>
+  </div>
+  <sc-if value="{{sheetOn}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20; background: rgba(42, 36, 20, 0.55)">
+      <button aria-label="Close" onClick="{{closeMenu}}" style="position: absolute; inset: 0; width: 100%; border: none; background: transparent"></button>
+      <div role="dialog" aria-label="{{sheetName}}" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFF8E3; border-radius: 32px 32px 0 0; padding: 10px 20px 34px; display: flex; flex-direction: column; gap: 16px">
+        <div aria-hidden="true" style="width: 44px; height: 5px; border-radius: 3px; background: #D8CBA4; align-self: center"></div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+          <h2 style="margin: 0; font-size: 22px; font-weight: 900">{{sheetName}}</h2>
+          <button aria-label="Close" onClick="{{closeMenu}}" style="width: 44px; height: 44px; flex: none; border-radius: 50%; border: none; background: #FFF0C9; color: #2A2414; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div style="background: #FFFFFF; border-radius: 22px; overflow: hidden">
+          <a href="OC-ListShare.dc.html" style="min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1.5px solid #F2E6C4; text-decoration: none; color: #2A2414; font-size: 16px; font-weight: 800">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6820" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+            <span style="flex: 1">Share</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8F866C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+          <button onClick="{{togglePinM}}" style="{{pinRowStyle}}">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6820" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 17v4"/></svg>
+            <span style="flex: 1; text-align: left">{{pinText}}</span>
+          </button>
+          <sc-if value="{{notGrocery}}" hint-placeholder-val="{{true}}">
+            <a href="OC-ListSettings.dc.html" style="min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; text-decoration: none; color: #2A2414; font-size: 16px; font-weight: 800">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6820" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+              <span style="flex: 1">List settings</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8F866C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+          </sc-if>
+        </div>
+        <sc-if value="{{notGrocery}}" hint-placeholder-val="{{true}}">
+          <button style="height: 54px; border-radius: 999px; border: 2px solid #9A3412; background: #FFFFFF; color: #9A3412; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>Delete list</button>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"fewLists":{"editor":"boolean","default":false,"section":"Prototype"},"menuOpen":{"editor":"boolean","default":false,"section":"Prototype"},"$preview":{"width":390,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: '', filter: 'all', pins: ['groceries', 'james'], menu: props.menuOpen ? 'james' : '' };
+  }
+  renderVals() {
+    var self = this;
+    var all = [
+      { id: 'groceries', type: 'grocery', name: 'Groceries', sub: '12 items to buy · Eva is shopping', tone: '#FFCF5C', href: 'OC-Groceries.dc.html', shared: false,
+        items: ['Whole milk', 'Leeks', 'Eggs', 'Coffee beans', 'Gruyère', 'Bananas'] },
+      { id: 'weekend', type: 'list', name: 'Weekend jobs', sub: '3 of 7 done', tone: '#D9E3A8', href: 'OC-ListClassic.dc.html', shared: false,
+        items: ['Clear the gutters', 'Change the hallway bulbs', 'Fix the dripping bathroom tap', 'Tap washer, 15 mm', 'Put up James’s shelf'] },
+      { id: 'james', type: 'gift', name: 'James’s 1st birthday', sub: '8 ideas · 3 taken · shared by link', tone: '#F5D9A8', href: 'OC-Gifts.dc.html', shared: true,
+        items: ['Wooden balance bike', 'Rainbow stacker', 'Board books, set of 4', 'Rain suit, 18–24 m', 'Activity table'] },
+      { id: 'movies', type: 'movie', name: 'Movie night', sub: '14 to watch · 9 watched', tone: '#FFF0C9', href: 'OC-Movies.dc.html', shared: false,
+        items: ['Dune: Part Two · Timothée Chalamet, Zendaya, Florence Pugh', 'Paddington in Peru · Ben Whishaw, Olivia Colman', 'Oppenheimer · Cillian Murphy, Florence Pugh', 'The Bear · Jeremy Allen White'] },
+      { id: 'places', type: 'place', name: 'Our places', sub: '128 photos · 4 trips', tone: '#D9E3A8', href: 'OC-Places.dc.html', shared: true,
+        items: ['Lisbon & Sintra · Pena Palace', 'Alfama, Lisbon', 'Brittany summer · Saint-Malo beach', 'Kyoto · Fushimi Inari'] },
+      { id: 'packing', type: 'list', name: 'Packing for Brittany', sub: '18 items · only you', tone: '#FFF0C9', href: 'OC-ListClassic.dc.html', shared: false,
+        items: ['Rain jackets for everyone', 'James’s sun hat', 'Bucket and spade', 'Phone chargers'] },
+      { id: 'mamie', type: 'gift', name: 'Christmas ideas for Mamie', sub: '5 ideas', tone: '#F5D9A8', href: 'OC-Gifts.dc.html', shared: false,
+        items: ['Cashmere scarf', 'Photo book of James', 'Portuguese cookbook', 'Theatre tickets'] }
+    ];
+    if (this.props.fewLists) all = all.slice(0, 4);
+    var showTools = all.length > 5;
+    var q = showTools ? (this.state.q || '').trim() : '';
+    var ql = q.toLowerCase();
+    var f = showTools ? this.state.filter : 'all';
+    var pins = this.state.pins;
+    function typeOk(l) {
+      if (f === 'all') return true;
+      if (f === 'list') return l.type === 'list';
+      if (f === 'shared') return l.shared;
+      return l.type === f;
+    }
+    function decorate(l) {
+      var hits = [], total = 0;
+      if (ql) l.items.forEach(function (it) {
+        var i = it.toLowerCase().indexOf(ql);
+        if (i !== -1) { total++; if (hits.length < 2) hits.push({ pre: it.slice(0, i), hit: it.slice(i, i + q.length), post: it.slice(i + q.length) }); }
+      });
+      var pinned = pins.indexOf(l.id) !== -1;
+      return Object.assign({}, l, {
+        hits: hits, hitCount: total, more: total > 2 ? ('+' + (total - 2) + ' more in this list') : '',
+        nameHit: ql ? l.name.toLowerCase().indexOf(ql) !== -1 : false,
+        isGrocery: l.type === 'grocery', isList: l.type === 'list', isGift: l.type === 'gift', isMovie: l.type === 'movie', isPlace: l.type === 'place',
+        pinned: pinned, menuOn: self.state.menu === l.id, menuExpanded: self.state.menu === l.id ? 'true' : 'false',
+        menuLabel: 'More for ' + l.name,
+        dotsStyle: 'width: 36px; height: 44px; flex: none; margin: 8px 6px 0 0; align-self: flex-start; border-radius: 12px; border: none; display: flex; align-items: center; justify-content: center; background: ' + (self.state.menu === l.id ? '#FFF0C9' : 'transparent'),
+        toggleMenu: function () { self.setState({ menu: l.id }); }
+      });
+    }
+    var openL = all.filter(function (l) { return l.id === self.state.menu; })[0];
+    var visible = all.filter(typeOk).map(decorate).filter(function (l) { return !ql || l.nameHit || l.hitCount > 0; });
+    var sections;
+    if (ql) {
+      sections = visible.length ? [{ title: '', items: visible }] : [];
+    } else {
+      var pinnedL = pins.map(function (id) { return visible.filter(function (l) { return l.id === id; })[0]; }).filter(Boolean);
+      var rest = visible.filter(function (l) { return !l.pinned; });
+      sections = [];
+      if (pinnedL.length) sections.push({ title: 'Pinned', items: pinnedL });
+      if (rest.length) sections.push({ title: pinnedL.length ? 'All lists' : '', items: rest });
+    }
+    sections.forEach(function (s) { s.items.forEach(function (l, i) { l.rowStyle = 'display: flex; align-items: center; min-height: 60px; ' + (i < s.items.length - 1 ? 'border-bottom: 1.5px solid #F2E6C4' : ''); }); });
+    var itemHits = visible.reduce(function (n, l) { return n + l.hitCount; }, 0);
+    var defs = [{ id: 'all', label: 'All' }, { id: 'list', label: 'Lists' }, { id: 'gift', label: 'Gifts' }, { id: 'movie', label: 'Movies' }, { id: 'place', label: 'Places' }, { id: 'shared', label: 'Shared' }];
+    var chips = defs.map(function (d) {
+      var sel = d.id === f;
+      return { label: d.label, sel: sel ? 'true' : 'false',
+        style: 'height: 40px; padding: 0 14px; border: none; border-radius: 999px; font-size: 14px; flex: none; ' + (sel ? 'background: #2A2414; color: #FFFFFF; font-weight: 800' : 'background: #FFF0C9; color: #2A2414; font-weight: 700'),
+        pick: function () { self.setState({ filter: d.id }); } };
+    });
+    return {
+      showTools: showTools,
+      sheetOn: !!openL, sheetName: openL ? openL.name : '', notGrocery: openL ? openL.type !== 'grocery' : true,
+      pinText: openL && pins.indexOf(openL.id) !== -1 ? 'Unpin' : 'Pin to top',
+      pinRowStyle: 'width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border: none; background: transparent; color: #2A2414; font-size: 16px; font-weight: 800; ' + (openL && openL.type !== 'grocery' ? 'border-bottom: 1.5px solid #F2E6C4' : ''),
+      closeMenu: function () { self.setState({ menu: '' }); },
+      togglePinM: function () { var p = self.state.pins.slice(), k = p.indexOf(openL.id); if (k === -1) p.push(openL.id); else p.splice(k, 1); self.setState({ pins: p, menu: '' }); }, q: this.state.q, hasQ: !!q, searchBorder: q ? '#5A6820' : '#EEDFB5',
+      onQ: function (e) { self.setState({ q: e.target.value }); },
+      clearQ: function () { self.setState({ q: '' }); },
+      clearAll: function () { self.setState({ q: '', filter: 'all' }); },
+      chips: chips, sections: sections, searching: !!ql && visible.length > 0, isEmpty: visible.length === 0,
+      resultLine: visible.length + (visible.length === 1 ? ' list' : ' lists') + ' · ' + itemHits + (itemHits === 1 ? ' item matches' : ' items match')
+    };
+  }
+}
+</script>
+</body>
+</html>

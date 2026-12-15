@@ -22,7 +22,7 @@
 | OC-EditVariants | `…/edit?section=variants` | same modal | 017 |
 | OC-Delete | dialog over the edit modal | dialog | 018 |
 | OC-AddGroceries | `/recipes/[id]/add-to-groceries` | sheet | 022 |
-| OC-Groceries | `/groceries` | tab | 020, 021 |
+| OC-Groceries | `/groceries` (tab until spec 105; then a pushed screen from Lists, see Lists below) | tab | 020, 021, 105 |
 | OC-ShareGroceries | `/groceries/share` | sheet | 072 |
 | OC-SharedGroceries | `/g/[token]` (public, no tab bar) | page | 072 |
 | OC-Menu (layout retired by 100: OC-MenuV2 below; its Recently deleted copy stays) | `/menu` | tab | 029 |
@@ -102,6 +102,37 @@ Settings are grouped by who they affect (`design/ui/OC-MenuSettings.md`). From 9
 | Family check-ins · Free plans (admins) | `/settings/admin-checkins` · `/settings/admin-free-plans` | stack | 083, 095 |
 
 Removed (spec 100 FR-013): `/settings/calendar`, `/settings/recipes`, `/settings/groceries`.
+
+## Lists (specs 105–110)
+
+On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is pinned first inside it, opening as a pushed screen; from 600 Groceries keeps its own tab beside Lists. Every list type uses the same tab, row ⋮ menu, List settings and share sheet (`design/ui/OC-Lists.md`). From 960 wide, the Lists column and the open list show side by side (spec 067 pattern).
+
+| Screen | Route | Presentation | Spec |
+| --- | --- | --- | --- |
+| OC-Lists · OC-Lists-Medium · OC-Lists-Wide | `/lists` (tab) | tab | 105 |
+| OC-ListsRowMenu · OC-ListsRowMenu-Medium | over `/lists`, from a row's ⋮ | sheet (popover from 600) | 105 |
+| OC-Groceries | `/groceries` (from Lists; Home's To buy row and button) | stack | 020, 105 |
+| OC-ListNew | `/lists/new` | sheet | 105 |
+| OC-ListClassic · OC-ListClassicSeveral · OC-ListClassicNone · OC-ListClassic-Wide | `/lists/[id]` (classic) | stack | 105 |
+| OC-ListClassicEdit | `/lists/[id]?edit=1` (same screen, editing) | stack | 105 |
+| OC-ListSettings · OC-GiftSettings | `/lists/[id]/settings` | sheet | 105, 107 |
+| OC-ListShare | `/lists/[id]/share` (`?trip=` for a trip) | sheet (centred card from 600) | 106 |
+| Shared list (classic, gifts, movies, places, trip) | `/l/[token]` (public, no tab bar) | page | 106, 108, 109, 110 |
+| OC-Gifts | `/lists/[id]` (gift) | stack | 107 |
+| OC-GiftAdd | `/lists/[id]/gifts/new` · `/lists/[id]/gifts/[giftId]` | full-screen modal | 107 |
+| OC-GiftChipInWays · OC-GiftChipInAdd | `/lists/[id]/chip-in` (picker as a sheet over it) | stack / sheet | 107 |
+| OC-GiftGuest + OC-GiftGive (all steps) | `/l/[token]` (gift list), the sheet over it | page / sheet | 108 |
+| OC-Movies · OC-Movies-Medium | `/lists/[id]` (movies) | stack | 109 |
+| OC-MovieDetail | `/lists/[id]/titles/[titleId]` | stack | 109 |
+| OC-MovieFilters | over the movies list | sheet (popover from 600) | 109 |
+| OC-Places · OC-Places-Wide | `/lists/[id]` (places) | stack | 110 |
+| OC-PlacesAddPhotos · OC-PlacesAddPhotosMissing | `/lists/[id]/photos/new` | full-screen modal | 110 |
+| OC-PlaceAdd · OC-PlaceAddPin | `/lists/[id]/places/new` | full-screen modal | 110 |
+| OC-PlacesTrip | `/lists/[id]/trips/[tripId]` | stack | 110 |
+| OC-PlacesShared · OC-PlacesTripShared | `/l/[token]` (places or one trip) | page | 110 |
+| Recently deleted (lists) | `/settings/deleted` | stack | 018, 105 |
+
+When 105 ships, the Groceries tab is hidden below 600 only; OC-Groceries stays the screen's source.
 
 ## Connected calendars (specs 097–099)
 
