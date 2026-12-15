@@ -14,14 +14,15 @@ A **Lists** tab replaces the Groceries tab and holds every list the family keeps
 | `specs/108-gift-guest-page/spec.md` | The guest page and sheet: getting a gift, chipping in, notes after the event |
 | `specs/109-movies-and-series/spec.md` | Movies & series via TMDB, Watched eye and log, filters, trailer |
 | `specs/110-places/spec.md` | Places map (MapLibre + OpenFreeMap), photos with EXIF, place search (Apple Maps), trips, shared views |
+| `specs/111-lists-assistant-tools/spec.md` | MCP tools: read and write classic lists (same note format as Plans and To-dos), bulk-add and read gifts, titles and places; no photos |
 | `design/ui/OC-Lists.md` | Binding layout, copy and states for all six, the screen source list and the design system check |
 | `design/screens/OC-List*.dc.html`, `OC-Gift*.dc.html`, `OC-Movie*.dc.html`, `OC-Place*.dc.html` | 39 new sources (none overwritten) |
 
-`specs/README.md` (build order rows 103–108, changelog), `design/flows.md` (new "Lists" section, Groceries route) and `specs/032-later/spec.md` (L232, assistant tools for Lists) are updated.
+`specs/README.md` (build order rows 103–109, changelog), `design/flows.md` (new "Lists" section, Groceries route) are updated.
 
-## Why six specs
+## Why seven specs
 
-Each ships alone as one reviewable PR, in build order. 105 is the foundation (table, tab, screens) and already useful on its own. 106 adds a public endpoint and page, which needs its own security review. 107 and 108 split gifts along the family/guest seam: 107 adds a server that fetches outside pages, 108 a public write path with races to handle. 109 and 110 each bring a third-party service (TMDB; MapLibre and Apple Maps) and 110 a native module that needs a new iPhone build. **Phasing**: 105 → 108 make a complete release; 109 waits for the TMDB licence; 110 for a new build.
+Each ships alone as one reviewable PR, in build order. 105 is the foundation (table, tab, screens) and already useful on its own. 106 adds a public endpoint and page, which needs its own security review. 107 and 108 split gifts along the family/guest seam: 107 adds a server that fetches outside pages, 108 a public write path with races to handle. 109 and 110 each bring a third-party service (TMDB; MapLibre and Apple Maps) and 110 a native module that needs a new iPhone build. 111 adds every list's assistant tools in one place once all types exist. **Phasing**: 105 → 108 make a complete release; 109 waits for the TMDB licence; 110 for a new build.
 
 ## Design system check
 
@@ -37,7 +38,7 @@ Each ships alone as one reviewable PR, in build order. 105 is the foundation (ta
 | --- | --- | --- |
 | 1 | Lists replaces the Groceries tab; Groceries opens from inside Lists | chosen by Gabriel |
 | 2 | Anyone in the family changes a family list's settings; Only me lists, their creator | default accepted |
-| 3 | Assistant tools for lists later (032 L232) | default accepted |
+| 3 | Assistant tools for lists in spec 111, built last; same note format as Plans and To-dos; Places without photos | changed by Gabriel |
 | 4 | Lists' share links default to Until I stop | default accepted |
 | 5 | Shared classic list: read, and tick when editing is on | default accepted |
 | 6 | Optional event date on gift lists | default accepted |
@@ -65,7 +66,7 @@ Once a spec is built: update its `design/screens` and `design/ui` files to match
 ## Claude Code prompt
 
 ```
-Build the Lists hand-off: specs 105–110 (see specs/handoff/cocon-lists-handoff-20261215.md).
+Build the Lists hand-off: specs 105–111 (see specs/handoff/cocon-lists-handoff-20261215.md).
 Decisions in the specs are already confirmed; don't reopen them.
 
 1. Read the hand-off note, the specs and design/ui/OC-Lists.md.

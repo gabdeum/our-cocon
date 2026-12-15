@@ -160,7 +160,6 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 | L229 | P2 | **The build number in the Menu footer.** Menu › footer reads "Our Cocon {version}"; the UI doc also shows the build ("1.4 (212)"). Add `expo-application` (native: needs a build) and show `nativeBuildVersion`, also in Help & feedback's footer and its app details (`AppDetails.build`, already optional in the schema and the email). | 100 | none (next iOS build) |
 | L230 | P3 | **An inline title for the pages that draw their own bar, beside the Menu pane.** From 960 (spec 101) pages built on `SettingsPage` show their title 28/900 in the panel; Recently deleted and the two admin pages keep their small bar title (no back link). Move them onto `SettingsPage` (Recently deleted's sheet and dialog stay outside the content). Plan moved onto `SettingsPage` in 102. | 101 | none |
 | L231 | P3 | **The Menu pane keeps its scroll between pages.** Each `/settings/*` route draws its own pane (spec 101), so opening a page from far down the pane starts the new pane at the top. A shared settings layout (a nested Stack under `app/settings`) would keep one pane mounted; it also changes how New calendar (full screen) is presented, so it wasn't done here. | 101 | none |
-| L232 | P2 | **Assistant tools for Lists.** Specs 105–110 add lists with no MCP tools (Gabriel, 2026-12-15: later). Read and add for classic lists (append to the one checklist), gifts (add from a link), titles and places, behind a new permission like 015's; Surprise mode and guest data never returned. | 105–110 | a new spec |
 
 ## Changelog
 - 2026-10-19: Created. Seeded with the open items from the Needs your attention sections of 003, 004 and 006.
@@ -271,4 +270,3 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-12-14: 101 built (Menu split view). No task done. Added L230 (inline titles for Recently deleted and the admin pages in the panel) and L231 (the pane's scroll between pages).
 - 2026-12-14: 102 built (Plan page with the subscription on it). No task done. L230 no longer lists Plan (it is on `SettingsPage` now).
 - 2026-12-14: 103 built (Help & feedback). No task done. L229 now also covers Help & feedback's footer and app details.
-- 2026-12-15: Added L232 (assistant tools for Lists), from the Lists hand-off.
