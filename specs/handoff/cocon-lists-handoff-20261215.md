@@ -35,7 +35,7 @@ Each ships alone as one reviewable PR, in build order. 105 is the foundation (ta
 
 | # | Decision | |
 | --- | --- | --- |
-| 1 | Lists replaces the Groceries tab; Groceries opens from inside Lists | default accepted |
+| 1 | Lists replaces the Groceries tab; Groceries opens from inside Lists | chosen by Gabriel |
 | 2 | Anyone in the family changes a family list's settings; Only me lists, their creator | default accepted |
 | 3 | Assistant tools for lists later (032 L232) | default accepted |
 | 4 | Lists' share links default to Until I stop | default accepted |

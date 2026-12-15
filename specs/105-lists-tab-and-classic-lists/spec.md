@@ -53,7 +53,7 @@ No list names or contents are sent.
 
 ## Decisions
 
-- Lists replaces the Groceries tab; Groceries is pinned first inside Lists and opens as a pushed screen. *(default accepted)*
+- Lists replaces the Groceries tab; Groceries is pinned first inside Lists and opens as a pushed screen. *(chosen by Gabriel)*
 - Anyone in the family changes a family list's settings; an Only me list, only its creator. *(default accepted)*
 - Assistant (MCP) tools for lists come later: a row in `specs/032-later/spec.md`. *(default accepted)*
 - A classic list is a Markdown note with the existing renderer and toolbar, not a new editor. *(design call)*
