@@ -3,6 +3,7 @@
 Source `screens/OC-Groceries.dc.html` (US store), `screens/OC-GroceriesEU.dc.html` (European store), `screens/OC-GroceryRecipeMenu.dc.html` · Route `/groceries` · Specs 020, 021, 031, 051, 052
 
 ## Layout
+0. Below 600 only (spec 105): a round "Back to Lists" button (back icon) above the title; it opens the Lists tab, which stays selected in the tab bar while Groceries is open. From 600 Groceries is its own tab and has no back button.
 1. ScreenHeader "Groceries"; sub-line "{n} items to buy · shared with family" ("1 item"); right: presence "{name} is shopping" (when someone else ticked in the last 10 min; never yourself).
 2. Add row: input (hidden label "Add an item", placeholder "Add an item, e.g. 2 lemons") + olive square "Add item". No hint under the input. Pinned: it sticks under the status bar once it reaches it, with the TopBar's hairline and shadow; the title scrolls away (spec 050 FR-007).
    - "Grocery settings": IconButton `--round` (settings icon) at the title's right, after the Presence pill when someone is shopping; it opens the Grocery settings sheet (spec 050 FR-007).
@@ -68,6 +69,7 @@ A standard BottomSheet, laid out like Edit item (close label "Close"):
 - 2026-11-12 (052 FR-004–FR-008): rows with no pack known show the amount in store units; the recipe card's body opens the recipe and its "…" opens the menu; "Clear done" and "Clear all" (red outline) at the same size; the recipe card menu redrawn (`OC-GroceryRecipeMenu`) with Cancel and Save from the start, without "Open recipe". `OC-GroceriesEU` added.
 - 2026-11-25: a recipe being added from Add to groceries shows at the top: its card (no "…") with "Adding {n} items…" and up to 3 skeleton rows (`ListRowSkeleton`), until its items are in. The empty state waits for it.
 
+- 2026-12-16 (105): below 600, "Back to Lists" above the title (Groceries opens from Lists there); from 960 it also opens beside the Lists column.
 ## Ticking on a bad connection
 
 A tick shows at once and stays, as if you were the only one shopping: it is saved in the background, again and again while the connection is bad or missing, and kept on the phone until it is (closing the app doesn't lose it; a tick never saved within a day is dropped). Nothing loaded meanwhile (a refetch, a live change) unticks it. It gives way only to someone else's change to that item made after the tap, or when the save is refused (the item was removed, the family is read-only): then the row shows the list as it is, with "Couldn't update. Try again." for a refusal. Code: `apps/app/lib/grocery-ticks.ts`.

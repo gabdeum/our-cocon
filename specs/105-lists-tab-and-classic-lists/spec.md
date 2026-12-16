@@ -1,6 +1,6 @@
 # 105 — Lists tab and classic lists
 
-**Status**: Ready · **Depends on**: 018 (Recently deleted), 020 (Groceries), 036 (tab bar), 050 (top bar), 063–067 (tiers, rail, sheets on larger screens, list beside detail), 073–075 (note rendering, toolbar, ticking), 076 (languages)
+**Status**: Built 2026-12-16 · **Depends on**: 018 (Recently deleted), 020 (Groceries), 036 (tab bar), 050 (top bar), 063–067 (tiers, rail, sheets on larger screens, list beside detail), 073–075 (note rendering, toolbar, ticking), 076 (languages)
 
 A new **Lists** tab holds every list the family keeps: Groceries (unchanged, now opened from here) and new lists. This spec adds the lists data, the tab at every width, the row menu, New list, List settings, Recently deleted for lists, and the first type: the **classic list**, a Markdown note with checklists. Gift lists (107), Movies & series (109) and Places (110) plug into the same table and screens. Layout, copy and states: `design/ui/OC-Lists.md` (binding) and the sources it lists.
 
@@ -64,3 +64,4 @@ No list names or contents are sent.
 ## Changelog
 
 - 2026-12-15: Written from the Lists design hand-off (cocon-lists-handoff-20261215).
+- 2026-12-16: Built. Tables `lists`, `list_pins`, `member_list_settings` (RLS; Only me lists seen and changed by their maker only; ticks and adds through `set_list_body`, the editor through `save_list`), the Lists tab with search inside lists, the ⋮ menu, New list, List settings, Recently deleted for lists, and the classic list page and editor. New component `ListTypeIcon`; `ListRow` gains `leading.kind: 'list'` and search `hits`. Deviations (build plan): Groceries keeps its `(tabs)` route, hidden from the bar below 600 with "Back to Lists" and Lists selected (NC-1); Share only on Groceries until 106 (NC-5); New list offers only List (NC-13). Offline, a list's boxes are greyed rather than queued (032-later L232).

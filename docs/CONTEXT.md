@@ -1,14 +1,15 @@
 # Our Cocon — context
 
-Last updated: 14 Dec 2026 (main @ 833f413).
+Last updated: 16 Dec 2026 (main @ 5ea684e).
 
 This is the living, one-page summary of Our Cocon. Design handoffs update it (decisions, open items, in-progress work, new canvases) and Claude Code builds update it (what's built). Keep it short: replace stale lines rather than adding history. The repo holds the full detail and wins over this file: `CLAUDE.md`, `specs/constitution.md`, `specs/README.md` (build order and decision log), `design/README.md`, `design/flows.md`.
 
 ## Product
 - Our Cocon is a family household app for non-technical families of every age. It's used daily by Gabriel, Eva and their son James.
-- **Built:** recipes and cooking mode (timers, Live Activities), groceries (US and EU store profiles), the shared calendar ("Plans": private and surprise plans, travel and time zones, repeating plans), To-dos (reminders: snooze, rollover, quiet hours), Home v2 and the activity feed, Markdown notes, notifications, layouts for larger screens (iPad and laptop), languages (EN/FR/ES), outbound calendar feeds (.ics), the AI assistant connection through MCP, the App Store release with a subscription and free period, and Menu and settings grouped by who they affect, with the Plan page and Help & feedback (specs 100–103). Spec 104: 4+ reminders due at once on one phone arrive as one summary notification.
+- **Built:** recipes and cooking mode (timers, Live Activities), groceries (US and EU store profiles), the shared calendar ("Plans": private and surprise plans, travel and time zones, repeating plans), To-dos (reminders: snooze, rollover, quiet hours), Home v2 and the activity feed, Markdown notes, notifications, layouts for larger screens (iPad and laptop), languages (EN/FR/ES), outbound calendar feeds (.ics), the AI assistant connection through MCP, the App Store release with a subscription and free period, and Menu and settings grouped by who they affect, with the Plan page and Help & feedback (specs 100–103). Spec 104: 4+ reminders due at once on one phone arrive as one summary notification. Spec 105 (on its PR): the Lists tab and classic lists (Markdown notes with checklists); Groceries opens from Lists on phones.
 - **In progress (as of 14 Dec):** offline fixes (branch `claude/funny-ptolemy-lkovac`): grocery ticks hold on a bad connection and work offline, the app opens offline (expired sign-in token; a web service worker), and the bobbing Peapod loader shows until the app is ready.
-- **Designed but not in the repo yet:** Lists (classic Markdown lists, gift lists, movie and series watchlists, photo trips on a map). This lives only on the "Our Cocon — Lists" canvas. Also designed outside the repo: inbound calendar sync (V2/V3), the iPad and laptop onboarding screens (`OC-Onboarding-Wide-*`, which no spec references), and feedback surveys.
+- **In progress (Lists, specs 105–111):** built one stacked PR at a time from `specs/BUILD-PLAN-lists.md`: sharing a list (106), gift lists and their guest page (107, 108), Places (110, needs a new iPhone build), the assistant's list tools (111), then Movies & series (109, waiting on TMDB).
+- **Designed outside the repo:** inbound calendar sync (V2/V3), the iPad and laptop onboarding screens (`OC-Onboarding-Wide-*`, which no spec references), and feedback surveys.
 - **Naming in the app:** Events are "Plans", Reminders are "To-dos", Home is "Today".
 - **Positioning:** "your assistant knows you best". The main assistant examples are adding plans, adding to-dos and creating recipes.
 - **Marketing priority:** family plans, then to-dos, then cooking, then shared lists (coming soon). Copy is very plain.
@@ -54,7 +55,7 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 | Cocon — Markdown notes | 33cef988-ad08-4d75-b6b5-607430605a50 | Specs 073–074, built |
 | Our Cocon — Onboarding | 03d7197e-821b-4e16-bd9b-afb60bed71c7 | Specs 084–089 |
 | Our Cocon — Feedback survey mockups | e792e4eb-bba9-4c0a-a9af-b802a3087b72 | Specs 080–083 |
-| Our Cocon — Lists | d82b9ea9-6410-4bc3-8dde-079b21a3dd83 | **Not built.** The latest Lists design |
+| Our Cocon — Lists | d82b9ea9-6410-4bc3-8dde-079b21a3dd83 | Specs 105–111; 105 built, the rest in progress |
 | Cocon — Lists & Movie Watchlist | 2bed6960-f156-47a9-8b06-d89edfdb2529 | Earlier Lists exploration |
 | Cocon — Reminders | 158246bb-31ca-4883-a206-9c471ca1c187 | Specs 056–060 and Home v2 (096), built |
 | Our Cocon — Home redesign | c2f6a375-5f42-41bc-9c0f-7ba976d971a0 | Home v2 explorations |
@@ -65,7 +66,6 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 
 ## Open items from past chats
 - **Calendar:** who can edit shared calendars, whether kids can connect a calendar, and inbound sync (V2 needs Google and Microsoft app review, plus a privacy policy).
-- **Lists:** fully designed, waiting to be specced from the current code.
 - **Onboarding:** iPad and laptop screens are designed but no spec references them.
 - **Travel time zones (071):** repeating to-dos are worked out on the family's zone (app, notifier and MCP alike); a member's own timed to-dos while away can drift by an hour in the weeks when the two zones' daylight saving differs.
 - **Outbound calendar defaults to confirm:** the calendar name "Cocon – {family name}", a "Kids" chip only when the app knows who the children are, and the provider guide defaulting to Apple on iOS and Google elsewhere.
