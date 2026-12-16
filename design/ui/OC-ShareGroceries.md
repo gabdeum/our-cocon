@@ -1,6 +1,6 @@
 # OC-ShareGroceries — Share the grocery list (sheet)
 
-Not drawn · Route `/groceries/share` · Spec 072 · Built like OC-Share (a centred card from 600)
+Not drawn · Route `/groceries/share` · Spec 072 · Built like OC-Share (a centred card from 600). Since spec 106 the same sheet (`ShareLinkSheet`) shares every list, with its own words (`design/ui/OC-Lists.md` › Sharing).
 
 ## Layout
 1. Title "Share the grocery list".

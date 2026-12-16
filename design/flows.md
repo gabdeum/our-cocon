@@ -49,10 +49,10 @@
 4. **Scale or convert.** Recipe → "…" next to Servings → panel → "Scale by an ingredient" (ScaleIng → "Apply to recipe" → Recipe) or "Unit converter" (Units → close → Recipe).
 5. **Create.** Recipes → "New" → EditBasics → "Next: Ingredients" → EditIngredients → "Next: Steps" → EditSteps → "Next: Variants" → EditVariants → "Save recipe" → Recipe.
 6. **Edit and delete.** Recipe → "Edit recipe" (pencil in the top bar) → Edit modal at Details → … → Save. To delete: Details › This recipe → "Delete recipe" → Delete dialog → "Delete recipe" → Recipes, with a StatusBanner "Recipe deleted · Undo". The recipe's own settings (screen, scale, thermometer) are in This recipe too; units are each member's (Menu › Language & display).
-7. **Share.** Recipe → share icon → Share → "Copy link" → friend opens `/r/[token]` → SharedView. The grocery list: Groceries → share icon → ShareGroceries → "Create link" → friend opens `/g/[token]` → SharedGroceries.
+7. **Share.** Recipe → share icon → Share → "Copy link" → friend opens `/r/[token]` → SharedView. The grocery list: Groceries → share icon → ShareGroceries → "Create link" → friend opens `/g/[token]` → SharedGroceries. A list (spec 106): Lists → row ⋮ → Share, or the list's share icon → Share “{name}” → "Create link" → friend opens `/l/[token]` → the shared list.
 8. **Connect AI.** Menu → "AI assistants" → Connect → "Connect" on an assistant → guided sheet (spec 025). In the assistant, adding Our Cocon opens Approve access (`/oauth/consent`; signed out, sign in first and come back) → "Allow" → back to the assistant.
 9. **Start and invite.** Sign in → (first time) onboarding (see Onboarding below) → Home. Menu → "Family" → "Invite someone" → share sheet → the invitee opens `/join/[token]` → signs in → "Join {family}" → Home.
-   Signed out, every page except Sign in, the sign-in link, Join, a shared recipe, a shared list and Approve access goes to Sign in.
+   Signed out, every page except Sign in, the sign-in link, Join, a shared recipe, event, grocery list or list (`/r`, `/e`, `/g`, `/l`) and Approve access goes to Sign in.
 
 ## Entry points not drawn on the canvas
 
@@ -116,8 +116,8 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-ListClassic · OC-ListClassicSeveral · OC-ListClassicNone · OC-ListClassic-Wide | `/lists/[id]` (classic) | stack | 105 |
 | OC-ListClassicEdit | `/lists/[id]` (same screen, editing; `?edit=settings` from List settings) | stack | 105 |
 | OC-ListSettings · OC-GiftSettings | `/lists/[id]/settings` | sheet | 105, 107 |
-| OC-ListShare | `/lists/[id]/share` (`?trip=` for a trip) | sheet (centred card from 600) | 106 |
-| Shared list (classic, gifts, movies, places, trip) | `/l/[token]` (public, no tab bar) | page | 106, 108, 109, 110 |
+| OC-ListShare | `/lists/[id]/share` (`?trip=` for a trip, 110) | sheet (centred card from 600) | 106 (built) |
+| Shared list (classic, gifts, movies, places, trip) | `/l/[token]` (public, no tab bar, never the iPhone app) | page | 106 (classic, built), 108, 109, 110 |
 | OC-Gifts | `/lists/[id]` (gift) | stack | 107 |
 | OC-GiftAdd | `/lists/[id]/gifts/new` · `/lists/[id]/gifts/[giftId]` | full-screen modal | 107 |
 | OC-GiftChipInWays · OC-GiftChipInAdd | `/lists/[id]/chip-in` (picker as a sheet over it) | stack / sheet | 107 |
