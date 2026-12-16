@@ -6,6 +6,7 @@ import { Avatar, type AvatarColor } from './Avatar';
 import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 import { IconTile, type IconTileTone } from './IconTile';
+import { ListTypeIcon, type ListTypeIconKind } from './ListTypeIcon';
 import { Tag, type TagTone } from './Tag';
 import { Link } from './Button';
 import { DetailText, Text } from './Text';
@@ -101,7 +102,9 @@ export type ListRowLeading =
   /** An assistant's letters in a 40 px square (Settings › AI assistants, spec 025). */
   | { kind: 'tile'; letters: string; tone: IconTileTone }
   /** A 36 px `surface-soft` tile with a 20 px ink icon (the Menu's settings rows, spec 029). */
-  | { kind: 'icon'; icon: IconName };
+  | { kind: 'icon'; icon: IconName }
+  /** Spec 105: a list's kind, in its 40 tile (ListTypeIcon). */
+  | { kind: 'list'; list: ListTypeIconKind };
 
 export type ListRowTrailing =
   /** `olive`: a setting that's on, in olive-deep ("Allowed", OC-Connect). */
@@ -159,6 +162,11 @@ export interface ListRowProps {
   /** Shown as it is but can't be pressed (offline: a grocery row keeps its tick, read-only). */
   disabled?: boolean;
   /**
+   * Spec 105, a search in Lists: lines found inside the row's list, each with the matched word in a
+   * honey mark, then a quiet "+2 more in this list".
+   */
+  hits?: { lines: readonly { pre: string; hit: string; post: string }[]; more?: string };
+  /**
    * A 44 × 44 icon button at the end of the row, centred, beside the row rather than inside it
    * (grocery rows: the vertical "…" that opens Edit). `accessibilityLabel` names what it acts on:
    * "Edit Heavy cream".
@@ -211,6 +219,7 @@ export function ListRow({
   actions,
   disabled,
   action,
+  hits,
 }: ListRowProps) {
   const swipe = useSwipeLeft(onSwipeLeft);
   const inList = useContext(InList);
@@ -223,6 +232,7 @@ export function ListRow({
     <>
       {leading?.kind === 'avatar' ? <Avatar initial={leading.initial} color={leading.color} size="lg" /> : null}
       {leading?.kind === 'tile' ? <IconTile letters={leading.letters} tone={leading.tone} /> : null}
+      {leading?.kind === 'list' ? <ListTypeIcon kind={leading.list} size={compact ? 'xs' : 'md'} /> : null}
       {leading?.kind === 'icon' ? <IconTile icon={leading.icon} tone={selected ? 'card' : 'soft'} size={compact ? 'xs' : 'sm'} /> : null}
       {isCheck ? <Mark kind={leading.kind} checked={leading.checked} /> : null}
       <View className="min-w-0 flex-1">
@@ -240,6 +250,22 @@ export function ListRow({
         {sub && subTone !== 'soft' ? (
           <Text variant="caption" weight={subTone === 'muted' ? '600' : '700'} color={subTone === 'warn' ? 'warn' : subTone === 'olive' ? 'olive-deep' : 'ink-muted'} className="mt-[1px]">
             {sub}
+          </Text>
+        ) : null}
+        {hits?.lines.map((h, i) => (
+          <Text key={i} variant="caption" weight="600" color="ink-muted" className="mt-[2px]" numberOfLines={1}>
+            {h.pre}
+            {h.hit ? (
+              <Text variant="caption" weight="800" className="rounded-[6px] bg-honey px-[3px]">
+                {h.hit}
+              </Text>
+            ) : null}
+            {h.post}
+          </Text>
+        ))}
+        {hits?.more ? (
+          <Text variant="caption" weight="700" color="ink-faint" className="mt-[2px]">
+            {hits.more}
           </Text>
         ) : null}
       </View>

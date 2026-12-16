@@ -85,8 +85,15 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
       [familyId],
     );
     await db.query("insert into public.reminder_occurrences (family_id, reminder_id, due_at, status) select family_id, id, due_at - interval '7 days', 'done' from public.reminders where family_id = $1", [familyId]);
+    // Spec 105: a list deleted 31 days ago, with a pin, and one deleted yesterday.
+    const lists = await db.query<{ id: string }>(
+      `insert into public.lists (family_id, type, name, deleted_at) values
+         ($1, 'classic', 'Old jobs', now() - interval '31 days'), ($1, 'classic', 'Recent jobs', now() - interval '1 day') returning id`,
+      [familyId],
+    );
     // Spec 049 (L118): sends and reminder deliveries 91 days and 1 day old.
     const member = await db.query<{ id: string }>("insert into public.members (family_id, role, display_name, color) values ($1, 'editor', 'James', 'sky') returning id", [familyId]);
+    await db.query('insert into public.list_pins (family_id, member_id, list_key, pinned_at) select $1, $2, l.id::text, now() from unnest($3::uuid[]) l(id)', [familyId, member.rows[0]?.id, lists.rows.map((l) => l.id)]);
     await db.query(
       `insert into public.notification_log (family_id, kind, ref, status, sent_at) values
          ($1, 'reminder', 'purge-old', 'delivered', now() - interval '91 days'), ($1, 'reminder', 'purge-recent', 'sent', now() - interval '1 day')`,
@@ -165,6 +172,13 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
     expect(rows).toEqual([{ title: 'Recent bins' }]);
     const history = await db.query('select 1 from public.reminder_occurrences where family_id = $1', [familyId]);
     expect(history.rowCount).toBe(1);
+  });
+
+  it('removes lists deleted more than 30 days ago, with their pins (spec 105)', async () => {
+    const { rows } = await db.query<{ name: string }>('select name from public.lists where family_id = $1', [familyId]);
+    expect(rows).toEqual([{ name: 'Recent jobs' }]);
+    const pins = await db.query('select 1 from public.list_pins where family_id = $1', [familyId]);
+    expect(pins.rowCount).toBe(1);
   });
 
   it('removes notification records over 90 days old (spec 049, 032-later L118)', async () => {

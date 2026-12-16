@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Linking } from 'react-native';
-import type { Tracker } from '@cocon/schemas';
+import type { NoteEntity, Tracker } from '@cocon/schemas';
+import type { z } from 'zod';
 import { NoteText } from '@cocon/ui';
 import { useNoteChecklist, type NoteChecklistSave } from '../../lib/note-checklist';
 import { linkScheme, noteFormats, openNoteLink, readNotes } from '../../lib/notes';
@@ -9,7 +10,7 @@ import { strings } from '../../strings';
 
 export interface NotesProps {
   notes: string;
-  entity: 'event' | 'reminder';
+  entity: z.infer<typeof NoteEntity>;
   /** The event or reminder: `note_viewed_formatted` goes once per one opened. */
   itemId: string;
   tracker: Tracker;

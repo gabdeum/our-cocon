@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { InputAccessoryView, Keyboard, Platform, View } from 'react-native';
-import { NOTES_MAX, type Tracker } from '@cocon/schemas';
+import type { z } from 'zod';
+import { NOTES_MAX, type NoteEntity, type Tracker } from '@cocon/schemas';
 import { FieldWarning, NoteFormattingToolbar, Text, TextField, type NoteToolbarFormat } from '@cocon/ui';
 import { insertLink, type Selection } from '../../lib/note-editing';
 import { useNoteEditing } from '../../lib/use-note-editing';
@@ -18,9 +19,13 @@ export interface NotesFieldProps {
   placeholder: string;
   value: string;
   onChange: (notes: string) => void;
-  entity: 'event' | 'reminder';
+  entity: z.infer<typeof NoteEntity>;
   tracker?: Tracker;
   autoFocus?: boolean;
+  /** The longest note (NOTES_MAX); a list's body is longer (spec 105). */
+  max?: number;
+  /** What `tooLong` says, when it isn't the notes' limit. */
+  tooLongText?: string;
 }
 
 /**
@@ -28,10 +33,10 @@ export interface NotesFieldProps {
  * field stays plain text showing the markers. iPhone: the toolbar rides on the keyboard while this
  * field has focus. Web: it sits between the label and the field, always there.
  */
-export function NotesField({ label, optionalLabel, placeholder, value, onChange, entity, tracker, autoFocus }: NotesFieldProps) {
+export function NotesField({ label, optionalLabel, placeholder, value, onChange, entity, tracker, autoFocus, max = NOTES_MAX, tooLongText }: NotesFieldProps) {
   const accessoryId = `notes-toolbar-${useId().replace(/\W/g, '')}`;
   const ios = Platform.OS === 'ios';
-  const { inputRef, inputProps, tooLong, active, selection, format, apply } = useNoteEditing({ value, onChange, onApplied: (format, action) => tracker?.track('note_format_applied', { entity, format, action }) });
+  const { inputRef, inputProps, tooLong, active, selection, format, apply } = useNoteEditing({ value, onChange, max, onApplied: (format, action) => tracker?.track('note_format_applied', { entity, format, action }) });
   // Where the link goes: the selection when Link was tapped (the field loses it to the sheet).
   const [linkAt, setLinkAt] = useState<Selection | null>(null);
   const refocus = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -65,13 +70,13 @@ export function NotesField({ label, optionalLabel, placeholder, value, onChange,
         label={label}
         labelHidden
         placeholder={placeholder}
-        maxLength={NOTES_MAX}
+        maxLength={max}
         multiline
         autoFocus={autoFocus}
         inputAccessoryViewID={ios ? accessoryId : undefined}
         {...inputProps}
       />
-      {tooLong ? <FieldWarning text={n.tooLong} /> : null}
+      {tooLong ? <FieldWarning text={tooLongText ?? n.tooLong} /> : null}
       {linkAt ? (
         <AddLinkSheet
           initialText={value.slice(linkAt.start, linkAt.end)}

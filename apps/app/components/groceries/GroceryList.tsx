@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { View, type HostInstance } from 'react-native';
 import {
   BottomSheet,
@@ -22,6 +22,7 @@ import {
 } from '@cocon/ui';
 import type { Aisle, FamilySettings, FamilySettingsUpdate, Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
+import { useClock } from '../../lib/use-clock';
 import {
   aisleColumns,
   byName,
@@ -89,6 +90,8 @@ export interface GroceryListProps {
   onSavePacks: (item: GroceryItem, text: string | null) => Promise<'saved' | 'invalid' | 'failed'>;
   /** Spec 072: opens Share the grocery list. */
   onShare?: () => void;
+  /** Spec 105 FR-003: below 600 Groceries opens from Lists, so it has a way back there. */
+  onBack?: () => void;
   /** For tests; otherwise the clock, read again every 30 s so "is shopping" goes away. */
   now?: number;
 }
@@ -98,17 +101,6 @@ function pairs<T>(list: readonly T[]): [T, ...T[]][] {
   const out: [T, ...T[]][] = [];
   for (let i = 0; i < list.length; i += 2) out.push(list.slice(i, i + 2) as [T, ...T[]]);
   return out;
-}
-
-/** Re-renders every 30 s, so presence ends 10 minutes after the last tick without a change. */
-function useClock(fixed: number | undefined): number {
-  const [now, setNow] = useState(() => fixed ?? Date.now());
-  useEffect(() => {
-    if (fixed !== undefined) return;
-    const id = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(id);
-  }, [fixed]);
-  return fixed ?? now;
 }
 
 /**
@@ -163,24 +155,31 @@ export function GroceryList(props: GroceryListProps) {
   const menuItem = menuRow ? rowItem(menuRow, packs) : null;
 
   const header = (
-    <TabHeader
-      title={g.title}
-      sub={items ? g.toBuy(toBuyCount(rows)) : undefined}
-      action={
-        <View className="flex-row items-center gap-8">
-          {shopping ? <Presence label={g.shopping(shopping)} /> : null}
-          {props.onShare ? <IconButton icon="share" label={g.shareButton} variant="round" onPress={props.onShare} /> : null}
-          <IconButton
-            ref={settingsButton}
-            icon="settings"
-            label={g.settingsButton}
-            variant="round"
-            expanded={settingsOpen && menuAs === 'popover'}
-            onPress={() => setSettingsOpen(true)}
-          />
+    <View className="gap-12">
+      {props.onBack ? (
+        <View className="flex-row">
+          <IconButton icon="back" label={strings.lists.classic.back} variant="round" onPress={props.onBack} />
         </View>
-      }
-    />
+      ) : null}
+      <TabHeader
+        title={g.title}
+        sub={items ? g.toBuy(toBuyCount(rows)) : undefined}
+        action={
+          <View className="flex-row items-center gap-8">
+            {shopping ? <Presence label={g.shopping(shopping)} /> : null}
+            {props.onShare ? <IconButton icon="share" label={g.shareButton} variant="round" onPress={props.onShare} /> : null}
+            <IconButton
+              ref={settingsButton}
+              icon="settings"
+              label={g.settingsButton}
+              variant="round"
+              expanded={settingsOpen && menuAs === 'popover'}
+              onPress={() => setSettingsOpen(true)}
+            />
+          </View>
+        }
+      />
+    </View>
   );
 
   const add = async () => {

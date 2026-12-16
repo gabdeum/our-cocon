@@ -1,0 +1,138 @@
+import { checklistCounts, GROCERIES_LIST_KEY, searchList, type ListFilter, type ListKind, type ListSearchHit } from '@cocon/schemas';
+import type { ListPin, StoredList } from '@cocon/data';
+import { strings } from '../strings';
+import type { Member } from './session';
+
+const l = strings.lists;
+
+// Spec 105: the Lists tab's model. Query keys start with `lists`, so a live change to a list (the
+// `lists` table, lib/sync.tsx) refetches the tab, the list page and the pins.
+
+export const listsKey = (familyId: string) => ['lists', familyId] as const;
+export const listKey = (familyId: string, id: string) => ['lists', familyId, 'one', id] as const;
+export const listPinsKey = (familyId: string) => ['lists', familyId, 'pins'] as const;
+export const listHintKey = (familyId: string) => ['lists', familyId, 'edit-hint'] as const;
+export const deletedListsKey = (familyId: string) => ['lists', familyId, 'deleted'] as const;
+
+/** From this many lists (Groceries counts) the tab shows search and chips (FR-005, as Recipes). */
+export const SEARCH_FROM = 6;
+
+/** What the Lists tab needs to know about Groceries (spec 020): items left, and who's shopping. */
+export interface GroceriesSummary {
+  /** Undefined while the grocery list loads. */
+  toBuy: number | undefined;
+  /** Every item's name, for search. */
+  names: readonly string[];
+  /** "Eva is shopping" (lib/groceries.ts › shopper). */
+  shopper: string | null;
+}
+
+/** One row of the Lists tab: Groceries or a list. */
+export interface ListEntry {
+  key: string;
+  kind: ListKind;
+  name: string;
+  /** The detail line under the name. */
+  sub: string;
+  list: StoredList | null;
+  pinned: boolean;
+  /** Search: up to two matched lines, and how many more. */
+  hits: ListSearchHit[];
+  more: number;
+}
+
+const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
+
+/** FR-004: "3 of 7 done", else "Edited by Eva · 2 h ago"; "only you" on an Only me list. */
+export function listDetail(list: StoredList, members: readonly Pick<Member, 'user_id' | 'display_name'>[], me: string, now: number): string {
+  const parts: string[] = [];
+  const { total, checked } = checklistCounts(list.body);
+  if (list.type === 'classic' && total > 0) parts.push(l.progress(checked, total));
+  else parts.push(editedLine(list, members, me, now));
+  if (list.visibility === 'private') parts.push(l.onlyYou);
+  return parts.join(l.join);
+}
+
+/** "Edited by Eva · 2 h ago" ("Edited 2 h ago" when that person has left). The page's line too. */
+export function editedLine(list: Pick<StoredList, 'edited_by' | 'edited_at'>, members: readonly Pick<Member, 'user_id' | 'display_name'>[], me: string, now: number): string {
+  const ago = strings.time.ago(minutesSince(list.edited_at, now));
+  if (list.edited_by === me) return l.editedByYou(ago);
+  const name = members.find((m) => m.user_id === list.edited_by)?.display_name;
+  return name ? l.editedBy(name, ago) : l.edited(ago);
+}
+
+export function groceriesDetail(g: GroceriesSummary): string {
+  if (g.toBuy === undefined) return '';
+  return [l.groceriesToBuy(g.toBuy), g.shopper ? l.shopping(g.shopper) : ''].filter(Boolean).join(l.join);
+}
+
+/** Whether a key is pinned: Groceries is, until the member unpins it (FR-002). */
+export function isPinned(pins: readonly ListPin[], key: string): boolean {
+  const pin = pins.find((p) => p.list_key === key);
+  return pin ? pin.pinned_at !== null : key === GROCERIES_LIST_KEY;
+}
+
+/** The pinned keys in the order they were pinned; Groceries' default pin comes first. */
+function pinOrder(pins: readonly ListPin[], key: string): number {
+  const pin = pins.find((p) => p.list_key === key);
+  return pin?.pinned_at ? Date.parse(pin.pinned_at) : Number.NEGATIVE_INFINITY;
+}
+
+export interface ListSections {
+  /** Headings show only when something is pinned (FR-004); search results have none. */
+  sections: { title: string; entries: ListEntry[] }[];
+  /** Search: how many lists and items matched. */
+  count: { lists: number; items: number } | null;
+}
+
+/**
+ * The Lists tab (FR-004, FR-005): Groceries and the lists, filtered by the chip and the search,
+ * then Pinned / All lists. A search matches names and what's inside, two lines shown per list.
+ */
+export function arrangeLists(
+  lists: readonly StoredList[],
+  groceries: GroceriesSummary,
+  pins: readonly ListPin[],
+  opts: { query: string; filter: ListFilter; members: readonly Pick<Member, 'user_id' | 'display_name'>[]; me: string; now: number; shared?: ReadonlySet<string> },
+): ListSections {
+  const all: (Omit<ListEntry, 'hits' | 'more'> & { lines: readonly string[] })[] = [
+    { key: GROCERIES_LIST_KEY, kind: 'groceries', name: l.groceries, sub: groceriesDetail(groceries), list: null, pinned: isPinned(pins, GROCERIES_LIST_KEY), lines: groceries.names },
+    ...lists.map((list) => ({
+      key: list.id,
+      kind: list.type,
+      name: list.name,
+      sub: listDetail(list, opts.members, opts.me, opts.now),
+      list,
+      pinned: isPinned(pins, list.id),
+      lines: list.body.split(/\r?\n/),
+    })),
+  ];
+  const kept = all.filter((e) =>
+    opts.filter === 'all' ? true : opts.filter === 'shared' ? (opts.shared?.has(e.key) ?? false) : e.kind === opts.filter,
+  );
+  const query = opts.query.trim();
+  if (query) {
+    let items = 0;
+    const found = kept.flatMap((e) => {
+      const r = searchList(e.name, e.lines, query);
+      items += r.count;
+      return r.name || r.count > 0 ? [{ ...e, hits: r.hits, more: Math.max(0, r.count - r.hits.length) }] : [];
+    });
+    return { sections: found.length ? [{ title: '', entries: found }] : [], count: { lists: found.length, items } };
+  }
+  const entries = kept.map((e) => ({ ...e, hits: [], more: 0 }));
+  const pinned = entries.filter((e) => e.pinned).sort((a, b) => pinOrder(pins, a.key) - pinOrder(pins, b.key));
+  const rest = entries.filter((e) => !e.pinned);
+  const sections: ListSections['sections'] = [];
+  if (pinned.length) sections.push({ title: l.pinned, entries: pinned });
+  if (rest.length) sections.push({ title: pinned.length ? l.allLists : '', entries: rest });
+  return { sections, count: null };
+}
+
+/** The chips worth showing (FR-005): a type's only when the family has one; Shared only with a link. */
+export function listFilters(lists: readonly StoredList[], shared: ReadonlySet<string> = new Set()): ListFilter[] {
+  const types = new Set(lists.map((x) => x.type));
+  return (['all', 'classic', 'gift', 'movie', 'place', 'shared'] as const).filter((f) =>
+    f === 'all' ? true : f === 'shared' ? shared.size > 0 : types.has(f),
+  );
+}

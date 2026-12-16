@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { todayIn } from '@cocon/calendar';
 import { memberInitials } from '@cocon/schemas';
-import { isAppAdmin, loadAssistants, loadCalendarSettings, loadEvents, loadRemindersHome } from '@cocon/data';
+import { isAppAdmin, loadAssistants, loadCalendarSettings, loadEvents, loadLists, loadRemindersHome } from '@cocon/data';
 import type { MenuScreenProps } from './MenuScreen';
 import { aiConnectionsKey } from '../../lib/assistants';
 import { isBirthday } from '../../lib/calendar-day';
@@ -18,6 +18,7 @@ import { usePlan } from '../../lib/plan';
 import { planDetail } from '../../lib/plan-words';
 import { combineRows, groceryListKey, loadGroceryList, toBuyCount } from '../../lib/groceries';
 import { cardWindow } from '../../lib/home';
+import { listsKey } from '../../lib/lists';
 import { loadRecipeList, recipeListKey } from '../../lib/recipes';
 import { remindersHomeKey } from '../../lib/reminders';
 import { useDeletedItems } from '../../lib/recently-deleted';
@@ -48,6 +49,7 @@ export function useMenuProps(): { props: Omit<MenuScreenProps, 'onNavigate' | 'f
   const events = useQuery({ queryKey: eventsKey(familyId ?? '', from, to), queryFn: () => loadEvents(client, from, to), enabled });
   const recipes = useQuery({ queryKey: recipeListKey(familyId ?? ''), queryFn: () => loadRecipeList(client), enabled });
   const groceries = useQuery({ queryKey: groceryListKey(familyId ?? ''), queryFn: () => loadGroceryList(client), enabled });
+  const lists = useQuery({ queryKey: listsKey(familyId ?? ''), queryFn: () => loadLists(client), enabled });
   const reminders = useQuery({ queryKey: remindersHomeKey(familyId ?? '', tz), queryFn: () => loadRemindersHome(client, familyTimeZone(settings.data)), enabled: enabled && (settings.data !== undefined || settings.isError) });
   const assistants = useQuery({ queryKey: aiConnectionsKey(userId), queryFn: () => loadAssistants(client), enabled: userId !== '' });
   // The same queries as Recently deleted, so the count and the list agree.
@@ -76,6 +78,8 @@ export function useMenuProps(): { props: Omit<MenuScreenProps, 'onNavigate' | 'f
       calendar: todays && m.today(todays.length),
       recipes: recipes.data && m.recipeCount(recipes.data.length),
       groceries: groceries.data && m.toBuy(toBuyCount(combineRows(groceries.data))),
+      // Spec 105: the rows of the Lists tab, Groceries included.
+      lists: lists.data && m.listCount(lists.data.length + 1),
       timers: m.timersDetail(running, paused),
       reminders: reminders.data && m.toDo(reminders.data.rows.length + reminders.data.moreToday),
     },

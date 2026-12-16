@@ -691,6 +691,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"list_pins": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"family_id": string,"id": string,"list_key": string,"member_id": string,"pinned_at": string | null,"source": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"id"?: string,"list_key": string,"member_id": string,"pinned_at"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"id"?: string,"list_key"?: string,"member_id"?: string,"pinned_at"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "list_pins_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "list_pins_member_id_family_id_fkey"
+      columns: ["member_id","family_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id","family_id"]
+    }
+                  ]
+                },"lists": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"edited_at": string,"edited_by": string | null,"family_id": string,"id": string,"name": string,"settings": NonNullable<Json>,"source": string,"type": string,"updated_at": string,"updated_by": string | null,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"family_id": string,"id"?: string,"name": string,"settings"?: NonNullable<Json>,"source"?: string,"type": string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"family_id"?: string,"id"?: string,"name"?: string,"settings"?: NonNullable<Json>,"source"?: string,"type"?: string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lists_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"member_calendar_settings": {
                   Row: {
                     "asked_time_zone": string | null,"away_time_zone": string | null,"created_at": string,"created_by": string | null,"default_reminder": string,"fade_past": boolean,"family_id": string,"id": string,"month_hint_seen": boolean,"opens_on": string,"quiet_enabled": boolean,"quiet_from": string,"quiet_to": string,"show_birthdays": boolean,"source": string,"time_format": string,"updated_at": string,"updated_by": string | null,"user_id": string,"week_start": string
@@ -709,6 +755,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "families"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"member_list_settings": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"edit_hint_done_at": string | null,"family_id": string,"id": string,"member_id": string,"source": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"edit_hint_done_at"?: string | null,"family_id": string,"id"?: string,"member_id": string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"edit_hint_done_at"?: string | null,"family_id"?: string,"id"?: string,"member_id"?: string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_list_settings_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_list_settings_member_id_family_id_fkey"
+      columns: ["member_id","family_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id","family_id"]
     }
                   ]
                 },"member_recipe_settings": {
@@ -1645,6 +1717,11 @@ isOneToOne: false
                            } |
 { Args: { "creator": string,"eid": string,"vis": string }; Returns: boolean
                            },
+"_sees_list":
+{ Args: { "lid": string }; Returns: boolean
+                           } |
+{ Args: { "creator": string,"vis": string }; Returns: boolean
+                           },
 "_sees_logged_app_event":
 { Args: { "actor": string,"eid": string,"secret": boolean,"surprise": boolean }; Returns: boolean
                            },
@@ -1897,6 +1974,9 @@ isOneToOne: false
 "purge_deleted_events":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"purge_deleted_lists":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "purge_deleted_recipes":
 { Args: { "ids": (string)[] }; Returns: number
                            },
@@ -1973,6 +2053,9 @@ isOneToOne: false
 "save_event":
 { Args: { "p_event": Json,"p_id"?: string,"p_members": Json,"p_surprise"?: Json }; Returns: string
                            },
+"save_list":
+{ Args: { "p_body": string,"p_list": string,"p_name": string,"p_seen": string }; Returns: string
+                           },
 "save_onboarding_settings":
 { Args: { "store_profile"?: Database["public"]['Enums']["store_profile"],"time_format": string,"units": Database["public"]['Enums']["unit_system"],"week_start": string }; Returns: undefined
                            },
@@ -1996,6 +2079,9 @@ isOneToOne: false
                            },
 "set_home_time_zone":
 { Args: { "tz": string }; Returns: undefined
+                           },
+"set_list_body":
+{ Args: { "p_from": string,"p_list": string,"p_to": string }; Returns: boolean
                            },
 "set_member_color":
 { Args: { "member_id": string,"pick": Database["public"]['Enums']["member_color"] }; Returns: undefined

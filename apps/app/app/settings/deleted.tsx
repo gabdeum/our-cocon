@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { deleteEventNow, deleteReminder, deleteReminderNow, restoreEvent } from '@cocon/data';
+import { deleteEventNow, deleteList, deleteListNow, deleteReminder, deleteReminderNow, restoreEvent } from '@cocon/data';
 import { RecentlyDeleted } from '../../components/settings/RecentlyDeleted';
 import { deleteNow, restoreRecipe } from '../../lib/recipe-delete';
-import { useDeletedItems } from '../../lib/recently-deleted';
+import { useDeletedItems, type DeletedItem } from '../../lib/recently-deleted';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 import { SettingsShell } from '../../components/settings/SettingsShell';
 
-/** /settings/deleted (spec 018; events since 042, reminders since 057): Recently deleted, pushed from the Menu. */
+/** /settings/deleted (spec 018; events since 042, reminders since 057, lists since 105): Recently deleted, pushed from the Menu. */
 function RecentlyDeletedRouteContent() {
   const { state, client, tracker } = useSession();
   const online = useOnline();
@@ -16,8 +16,21 @@ function RecentlyDeletedRouteContent() {
   const familyId = state.status === 'ready' ? state.family.id : null;
   const myMemberId = state.status === 'ready' ? (state.members.find((m) => m.user_id === state.userId)?.id ?? state.me.id) : null;
   const list = useDeletedItems(client, familyId, myMemberId);
-  // Every recipe, event and reminder query starts with [table, family], so the lists, the calendar and Settings' count refetch.
-  const refresh = (kind: 'recipe' | 'event' | 'reminder') => queryClient.invalidateQueries({ queryKey: [kind === 'recipe' ? 'recipes' : kind === 'event' ? 'events' : 'reminders', familyId] });
+  // Every recipe, event, reminder and list query starts with [table, family], so the lists, the calendar and Settings' count refetch.
+  const tables = { recipe: 'recipes', event: 'events', reminder: 'reminders', list: 'lists' } as const;
+  const refresh = (kind: keyof typeof tables) => queryClient.invalidateQueries({ queryKey: [tables[kind], familyId] });
+  const restore = (item: DeletedItem) => {
+    if (item.kind === 'recipe') return restoreRecipe(client, item.id);
+    if (item.kind === 'event') return restoreEvent(client, item.id);
+    if (item.kind === 'list') return deleteList(client, item.id, false);
+    return deleteReminder(client, item.id, false);
+  };
+  const forever = (item: DeletedItem) => {
+    if (item.kind === 'recipe') return deleteNow(client, familyId ?? '', item.id);
+    if (item.kind === 'event') return deleteEventNow(client, item.id);
+    if (item.kind === 'list') return deleteListNow(client, item.id);
+    return deleteReminderNow(client, item.id);
+  };
   if (state.status !== 'ready') return null;
   return (
     <RecentlyDeleted
@@ -28,11 +41,11 @@ function RecentlyDeletedRouteContent() {
       onRetry={() => void list.refetch()}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/menu'))}
       onRestore={async (item) => {
-        await (item.kind === 'recipe' ? restoreRecipe(client, item.id) : item.kind === 'event' ? restoreEvent(client, item.id) : deleteReminder(client, item.id, false));
+        await restore(item);
         await refresh(item.kind);
       }}
       onDeleteNow={async (item) => {
-        await (item.kind === 'recipe' ? deleteNow(client, state.family.id, item.id) : item.kind === 'event' ? deleteEventNow(client, item.id) : deleteReminderNow(client, item.id));
+        await forever(item);
         await refresh(item.kind);
       }}
       readOnly={!online}
