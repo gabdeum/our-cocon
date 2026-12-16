@@ -207,7 +207,7 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
 
   it('while the page is read: the callout, the photo skeleton, Save waits', async () => {
     let answer: (r: Awaited<ReturnType<GiftFormIO['preview']>>) => void = () => undefined;
-    setup({ io: io({ preview: vi.fn(() => new Promise((resolve) => (answer = resolve))) }) });
+    setup({ io: io({ preview: vi.fn(() => new Promise<Awaited<ReturnType<GiftFormIO['preview']>>>((resolve) => (answer = resolve))) }) });
     fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/1' } });
     expect(screen.getByText('Looking at the page for the photo and price…')).toBeTruthy();
     expect(screen.getByTestId('gift-photo-skeleton')).toBeTruthy();

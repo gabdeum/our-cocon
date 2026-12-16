@@ -35,7 +35,7 @@ function ipv4(text: string): number[] | null {
   return n.every((x) => x >= 0 && x <= 255) ? n : null;
 }
 
-function privateV4([a, b, c]: number[]): boolean {
+function privateV4([a = 0, b = 0, c = 0]: number[]): boolean {
   return (
     a === 0 || a === 10 || a === 127 || a >= 224 || // this network, private, loopback, multicast and reserved
     (a === 100 && b >= 64 && b <= 127) || // carrier-grade NAT

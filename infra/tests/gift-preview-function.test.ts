@@ -122,7 +122,7 @@ describe('gift-preview: safety (FR-010, SC-002)', () => {
 
   it('a redirect to a public page is followed', async () => {
     const d = deps({ 'https://shop.example/short': () => new Response(null, { status: 301, headers: { Location: '/bike' } }), 'https://shop.example/bike': () => html(product) });
-    expect((await (await handle(preview('https://shop.example/short'), d)).json()).status).toBe('ok');
+    expect(((await (await handle(preview('https://shop.example/short'), d)).json()) as { status: string }).status).toBe('ok');
   });
 
   it('refuses a 10 MB page, said or streamed', async () => {
