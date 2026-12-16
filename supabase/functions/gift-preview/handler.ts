@@ -76,10 +76,14 @@ function privateV6(g: number[]): boolean {
     // IPv4-mapped (::ffff:a.b.c.d) is judged by its IPv4; ::, ::1 and the rest of ::/80 are refused.
     return g5 === 0xffff ? privateV4(v4) : true;
   }
+  // IPv4-translated (::ffff:0:a.b.c.d) is judged by its IPv4 too.
+  if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0xffff && g5 === 0) return privateV4(v4);
+  if (g0 === 0x64 && g1 === 0xff9b && g2 === 1) return true; // local-use NAT64
   if (g0 === 0x64 && g1 === 0xff9b) return privateV4(v4); // NAT64
   return (
     (g0 & 0xfe00) === 0xfc00 || // unique local
     (g0 & 0xffc0) === 0xfe80 || // link-local
+    (g0 & 0xffc0) === 0xfec0 || // site-local (deprecated)
     (g0 & 0xff00) === 0xff00 || // multicast
     (g0 === 0x2001 && g1 === 0x0db8) || // documentation
     (g0 === 0x2001 && g1 < 0x0200) || // Teredo, benchmarking and other special ones

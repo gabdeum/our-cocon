@@ -36,9 +36,9 @@ on conflict (user_id) do update set window_start = now(), pages = 30;
 -- D. Puts C back: the count starts again.
 delete from public.gift_preview_calls c using auth.users u where u.email = 'gabriel@cocon.local' and c.user_id = u.id;
 
--- E. Delete and Undo after the day is up: a gift deleted 2 days ago, so tonight's purge (or
+-- E. After the 30 days: a gift deleted 31 days ago, so tonight's purge (or
 --    `pnpm purge` locally) removes it for good. Run on a gift named "Swimming goggles" (block A).
-update public.gifts g set deleted_at = now() - interval '2 days'
+update public.gifts g set deleted_at = now() - interval '31 days'
 from public.members m join auth.users u on u.id = m.user_id
 where u.email = 'gabriel@cocon.local' and g.family_id = m.family_id and g.name = 'Swimming goggles' and g.note = 'dev-107';
 

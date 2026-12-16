@@ -17,7 +17,7 @@ const f = strings.lists.gifts.form;
 /**
  * /lists/[id]/gifts/new and /lists/[id]/gifts/[giftId] (spec 107 FR-004–FR-006): Add a gift and
  * Edit gift, full screen on a phone and a centred card from 600. Delete is soft, with Undo; the
- * nightly job removes it (and its photo) a day later.
+ * nightly job removes it (and its photo) 30 days later.
  */
 export function GiftFormScreen({ listId, giftId }: { listId: string | null; giftId?: string | null }) {
   const { state, client, tracker } = useSession();

@@ -3,7 +3,7 @@
 -- list's folder; deletes are soft; settings merge one field at a time; gift-preview's limit of 30
 -- calls per member per hour (FR-010).
 begin;
-select plan(39);
+select plan(49);
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -106,8 +106,11 @@ select pg_temp.login('00000000-0000-0000-0000-00000000107b');
 update public.gifts set deleted_at = null where id = pg_temp.id('books');
 select pg_temp.server();
 select is((select deleted_at from public.gifts where id = pg_temp.id('books')), null, 'Undo brings it back');
-update public.gifts set deleted_at = now() - interval '2 days' where id = pg_temp.id('books');
-select is(public.purge_deleted_gifts(), 1, 'the purge removes gifts deleted over a day ago');
+update public.gifts set deleted_at = now() - interval '29 days' where id = pg_temp.id('books');
+select is(public.purge_deleted_gifts(), 0, 'a deleted gift is kept 30 days');
+update public.gifts set deleted_at = null where id = pg_temp.id('books');
+update public.gifts set deleted_at = now() - interval '31 days' where id = pg_temp.id('books');
+select is(public.purge_deleted_gifts(), 1, 'then the purge removes it');
 select is((select count(*)::int from public.gifts where id = pg_temp.id('books')), 0, 'for good');
 
 -- --- Settings (FR-002) ------------------------------------------------------------------------------
@@ -116,6 +119,32 @@ select ok(public.set_list_settings(pg_temp.id('james'), '{"chip_in": false}'), '
 select is((select settings from public.lists where id = pg_temp.id('james')), '{"surprise": true, "layout": "boxes", "chip_in": false}'::jsonb, 'merged into the others');
 select ok(not public.set_list_settings(pg_temp.id('foreva'), '{"chip_in": false}'), 'not on an Only me list someone else made');
 select throws_ok(format($$ select public.set_list_settings(%L, '[1]') $$, pg_temp.id('james')), '22023', 'bad_settings', 'settings are an object');
+select throws_ok(format($$ select public.set_list_settings(%L, '{"admin": true}') $$, pg_temp.id('james')), '22023', 'bad_settings', 'only a gift list''s keys');
+select ok(not public.set_list_settings(pg_temp.id('jobs'), '{"chip_in": false}'), 'not on a classic list');
+select ok(not public.set_list_settings(pg_temp.id('ninas'), '{"chip_in": false}'), 'not on another family''s list');
+select pg_temp.login(null);
+select throws_ok(format($$ select public.set_list_settings(%L, '{"chip_in": false}') $$, pg_temp.id('james')), '42501', null, 'not signed out');
+
+-- --- Another family ---------------------------------------------------------------------------------
+select pg_temp.login('00000000-0000-0000-0000-00000000107c');
+update public.gifts set name = 'Mine now' where id = pg_temp.id('bike');
+delete from public.gifts where id = pg_temp.id('bike');
+select pg_temp.server();
+select is((select name from public.gifts where id = pg_temp.id('bike')), 'Wooden balance bike', 'another family can''t change or remove a gift');
+select pg_temp.login('00000000-0000-0000-0000-00000000107c');
+select ok(not public._gift_folder(pg_temp.id('demanges')::text || '/' || pg_temp.id('james')::text || '/' || gen_random_uuid()::text || '.jpg', true), 'nor store photos in its folder');
+
+-- --- One gift per photo, and no gifts on a deleted list ---------------------------------------------
+select pg_temp.server();
+insert into ids values ('photo', gen_random_uuid());
+update public.gifts set photo_path = pg_temp.id('demanges') || '/' || pg_temp.id('james') || '/' || pg_temp.id('photo') || '.jpg' where id = pg_temp.id('bike');
+with x as (insert into public.gifts (family_id, list_id, name) values (pg_temp.id('demanges'), pg_temp.id('james'), 'Rattle') returning id) insert into ids select 'rattle', id from x;
+select throws_ok(format($$ update public.gifts set photo_path = %L where id = %L $$, pg_temp.id('demanges') || '/' || pg_temp.id('james') || '/' || pg_temp.id('photo') || '.jpg', pg_temp.id('rattle')), '23505', null, 'two gifts can''t share a photo');
+with x as (insert into public.lists (family_id, type, name, deleted_at) values (pg_temp.id('demanges'), 'gift', 'Gone', now()) returning id) insert into ids select 'gone', id from x;
+select pg_temp.login('00000000-0000-0000-0000-00000000107a');
+select throws_ok(format($$ insert into public.gifts (list_id, name) values (%L, 'Late') $$, pg_temp.id('gone')), '23514', 'not_a_gift_list', 'no gift on a deleted list');
+select ok(not public._gift_folder(pg_temp.id('demanges')::text || '/' || pg_temp.id('gone')::text || '/' || gen_random_uuid()::text || '.jpg', true), 'nor a photo');
+select pg_temp.login('00000000-0000-0000-0000-00000000107b');
 
 -- --- Photos (FR-005) --------------------------------------------------------------------------------
 select ok(public._gift_folder(pg_temp.id('demanges')::text || '/' || pg_temp.id('james')::text || '/' || gen_random_uuid()::text || '.jpg', true), 'the family stores a family gift list''s photos');

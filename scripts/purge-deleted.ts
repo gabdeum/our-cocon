@@ -4,7 +4,7 @@
  * Spec 035: and the events deleted more than 30 days ago, with everything about them.
  * Spec 056: and the reminders deleted more than 30 days ago, with their history.
  * Spec 105: and the lists deleted more than 30 days ago, with what's in them and their pins.
- * Spec 107: and the gifts deleted more than a day ago (kept until then for Undo), then the gift
+ * Spec 107: and the gifts deleted more than 30 days ago (kept until then for Undo), then the gift
  * photos no gift uses any more (a replaced photo, a deleted gift's or list's, an abandoned upload).
  * Spec 049 (032-later L118): and the notification sends and reminder deliveries over 90 days old.
  * Spec 079 FR-006: and the days each feature was used, over 120 days old.
@@ -130,7 +130,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (events > 0) console.log(`Removed ${events} event(s) deleted over 30 days ago.`);
       if (reminders > 0) console.log(`Removed ${reminders} reminder(s) deleted over 30 days ago.`);
       if (lists > 0) console.log(`Removed ${lists} list(s) deleted over 30 days ago.`);
-      if (gifts > 0) console.log(`Removed ${gifts} gift(s) deleted over a day ago.`);
+      if (gifts > 0) console.log(`Removed ${gifts} gift(s) deleted over 30 days ago.`);
       if (giftPhotos > 0) console.log(`Removed ${giftPhotos} gift photo(s) no gift uses.`);
       if (notifications > 0) console.log(`Removed ${notifications} notification record(s) over 90 days old.`);
       if (usage > 0) console.log(`Removed ${usage} feature use day(s) over 120 days old.`);

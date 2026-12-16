@@ -5,11 +5,16 @@ import { handle } from './handler.ts';
 const url = Deno.env.get('SUPABASE_URL')!;
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 
+/**
+ * A name with no records of this type gives none; any other failure (SERVFAIL, a timeout) throws,
+ * so the page is refused: an answer we couldn't check must not leave fetch's own lookup free.
+ */
 async function lookup(hostname: string, type: 'A' | 'AAAA'): Promise<string[]> {
   try {
     return await Deno.resolveDns(hostname, type);
-  } catch {
-    return [];
+  } catch (error) {
+    if (error instanceof Deno.errors.NotFound) return [];
+    throw error;
   }
 }
 

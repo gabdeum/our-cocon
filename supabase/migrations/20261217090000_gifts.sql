@@ -68,11 +68,11 @@ grant insert (family_id, list_id, name, price_cents, currency, shop_url, shop_na
 grant update (name, price_cents, currency, shop_url, shop_name, photo_path, note, most_wanted, chip_in, position, deleted_at)
   on public.gifts to authenticated;
 
--- Gifts only go on a gift list, and a new one goes last.
+-- Gifts only go on a gift list that isn't deleted, and a new one goes last.
 create function public._gift_on_gift_list() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not exists (select 1 from public.lists l where l.id = new.list_id and l.type = 'gift') then
+  if not exists (select 1 from public.lists l where l.id = new.list_id and l.type = 'gift' and l.deleted_at is null) then
     raise exception 'not_a_gift_list' using errcode = '23514';
   end if;
   if tg_op = 'INSERT' then
@@ -81,11 +81,15 @@ begin
   return new;
 end;
 $$;
+-- One gift per photo: replacing a gift's photo removes the old file, which no other gift may use.
+create unique index gifts_photo_path_key on public.gifts (photo_path) where photo_path is not null;
+
 create trigger gifts_on_gift_list before insert on public.gifts
   for each row execute function public._gift_on_gift_list();
 
 -- FR-002: a list's settings change one field at a time (a merge), so two people changing
--- different settings at once both keep theirs. The app checks the shape (GiftListSettings).
+-- different settings at once both keep theirs. Gift lists only, and only their keys; the values'
+-- shape is checked by whoever reads them (giftListSettings in the app and, spec 108, the server).
 create function public.set_list_settings(p_list uuid, p_patch jsonb) returns boolean
 language plpgsql set search_path = '' as $$
 declare
@@ -94,7 +98,10 @@ begin
   if p_patch is null or jsonb_typeof(p_patch) <> 'object' then
     raise exception 'bad_settings' using errcode = '22023';
   end if;
-  update public.lists l set settings = l.settings || p_patch where l.id = p_list and l.deleted_at is null;
+  if exists (select 1 from jsonb_object_keys(p_patch) k where k not in ('event_date', 'layout', 'surprise', 'chip_in', 'ways', 'delivery')) then
+    raise exception 'bad_settings' using errcode = '22023';
+  end if;
+  update public.lists l set settings = l.settings || p_patch where l.id = p_list and l.type = 'gift' and l.deleted_at is null;
   get diagnostics n = row_count;
   return n > 0;
 end;
@@ -129,15 +136,15 @@ create policy "members add gift photos to lists they see" on storage.objects for
 create policy "members remove gift photos of lists they see" on storage.objects for delete to authenticated using (
   bucket_id = 'gift-photos' and public._gift_folder(name, false) and public.my_family_writable());
 
--- The nightly job (scripts/purge-deleted.ts): gifts deleted over a day ago (kept until then for
--- Undo), then the photos no gift uses any more (a replaced or removed photo, a cancelled form, a
+-- The nightly job (scripts/purge-deleted.ts): gifts deleted over 30 days ago (constitution VI:
+-- kept for Undo and, spec 111, an assistant's undo), then the photos no gift uses any more (a replaced or removed photo, a cancelled form, a
 -- gift or list removed for good), once a day old so a form still open keeps its upload.
 create function public.purge_deleted_gifts() returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
   n integer;
 begin
-  delete from public.gifts g where g.deleted_at is not null and g.deleted_at < now() - interval '1 day';
+  delete from public.gifts g where g.deleted_at is not null and g.deleted_at < now() - interval '30 days';
   get diagnostics n = row_count;
   return n;
 end;

@@ -91,12 +91,12 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
          ($1, 'classic', 'Old jobs', now() - interval '31 days'), ($1, 'classic', 'Recent jobs', now() - interval '1 day') returning id`,
       [familyId],
     );
-    // Spec 107: on a gift list, a gift deleted 2 days ago, one deleted an hour ago (Undo still
+    // Spec 107: on a gift list, a gift deleted 31 days ago, one deleted 29 days ago (Undo still
     // offered) and one kept.
     await db.query(
       `with l as (insert into public.lists (family_id, type, name) values ($1, 'gift', 'Birthday') returning id)
        insert into public.gifts (family_id, list_id, name, deleted_at) select $1, l.id, g.name, g.at from l,
-         (values ('Old gift', now() - interval '2 days'), ('Recent gift', now() - interval '1 hour'), ('Live gift', null::timestamptz)) g(name, at)`,
+         (values ('Old gift', now() - interval '31 days'), ('Recent gift', now() - interval '29 days'), ('Live gift', null::timestamptz)) g(name, at)`,
       [familyId],
     );
     // Spec 049 (L118): sends and reminder deliveries 91 days and 1 day old.
@@ -182,7 +182,7 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
     expect(history.rowCount).toBe(1);
   });
 
-  it('removes gifts deleted more than a day ago (spec 107)', async () => {
+  it('removes gifts deleted more than 30 days ago (spec 107)', async () => {
     const { rows } = await db.query<{ name: string }>('select name from public.gifts where family_id = $1 order by name', [familyId]);
     expect(rows).toEqual([{ name: 'Live gift' }, { name: 'Recent gift' }]);
   });

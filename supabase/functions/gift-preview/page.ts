@@ -73,10 +73,37 @@ function imageUrl(value: unknown, base: URL): string | null {
 const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
 const isType = (node: Record<string, unknown>, type: string) => asArray(node['@type']).some((t) => typeof t === 'string' && t.toLowerCase() === type.toLowerCase());
 
+/** The text between `open` (a tag's start, case-insensitive) and `close`, found with indexOf so a
+ * page full of unclosed tags costs one pass, never a regex's backtracking; at most `max` blocks. */
+function blocks(html: string, open: RegExp, close: string, max: number): { tag: string; body: string }[] {
+  const lower = html.toLowerCase();
+  const out: { tag: string; body: string }[] = [];
+  let from = 0;
+  while (out.length < max) {
+    open.lastIndex = from;
+    const m = open.exec(html);
+    if (!m) break;
+    const tagEnd = html.indexOf('>', m.index);
+    if (tagEnd < 0) break;
+    const end = lower.indexOf(close, tagEnd + 1);
+    if (end < 0) break;
+    out.push({ tag: html.slice(m.index, tagEnd + 1), body: html.slice(tagEnd + 1, end) });
+    from = end + close.length;
+  }
+  return out;
+}
+
+const LD_SCRIPTS_MAX = 20;
+const ldScripts = (html: string) =>
+  blocks(html, /<script\b/gi, '</script>', 200)
+    .filter((b) => /type\s*=\s*["']?application\/ld\+json/i.test(b.tag))
+    .slice(0, LD_SCRIPTS_MAX)
+    .map((b) => b.body);
+
 /** Every JSON object in the page's `application/ld+json` scripts, `@graph`s and nesting opened up. */
 function ldNodes(html: string): Record<string, unknown>[] {
   const nodes: Record<string, unknown>[] = [];
-  const scripts = html.matchAll(/<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi);
+  const scripts = ldScripts(html);
   const walk = (v: unknown, depth: number) => {
     if (depth > 6 || nodes.length > 200) return;
     if (Array.isArray(v)) return v.forEach((x) => walk(x, depth + 1));
@@ -87,7 +114,7 @@ function ldNodes(html: string): Record<string, unknown>[] {
     // A ProductGroup's variants are Products too.
     if (o.hasVariant) walk(o.hasVariant, depth + 1);
   };
-  for (const [, body] of scripts) {
+  for (const body of scripts) {
     try {
       walk(JSON.parse(decode((body ?? '').trim().replace(/^<!--|-->$/g, ''))), 0);
     } catch {
@@ -127,7 +154,16 @@ function fromJsonLd(html: string, base: URL): Partial<PagePreview> {
 /** `<meta property|name="key" content="…">`, every one, in the page's order. */
 function metas(html: string): { key: string; content: string }[] {
   const out: { key: string; content: string }[] = [];
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+  // indexOf, not a regex: an unclosed `<meta` stops the scan instead of rescanning the page.
+  const open = /<meta\b/gi;
+  const tags: string[] = [];
+  for (let m = open.exec(html); m && tags.length < 500; m = open.exec(html)) {
+    const end = html.indexOf('>', m.index);
+    if (end < 0) break;
+    tags.push(html.slice(m.index, end + 1));
+    open.lastIndex = end + 1;
+  }
+  for (const tag of tags) {
     const attr = (name: string) => new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag);
     const key = attr('property') ?? attr('name') ?? attr('itemprop');
     const content = attr('content');
@@ -156,7 +192,7 @@ function fromOpenGraph(html: string, base: URL): Partial<PagePreview> {
 }
 
 function fromTitle(html: string): Partial<PagePreview> {
-  const title = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
+  const title = blocks(html, /<title\b/gi, '</title>', 1)[0]?.body;
   return { name: clean(title, NAME_MAX) };
 }
 

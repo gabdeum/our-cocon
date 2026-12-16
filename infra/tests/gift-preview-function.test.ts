@@ -191,3 +191,20 @@ describe('gift-preview: the picked photo (FR-005)', () => {
     expect(await (await handle(call({ op: 'photo', url: 'https://cdn.shop.example/x' }), d)).json()).toEqual({ status: 'failed', reason: 'no_data' });
   });
 });
+
+describe('gift-preview: hardening after the security review', () => {
+  it('refuses site-local, IPv4-translated and local-use NAT64 addresses', () => {
+    expect(isPrivateAddress('fec0::1')).toBe(true);
+    expect(isPrivateAddress('::ffff:0:10.0.0.1')).toBe(true);
+    expect(isPrivateAddress('::ffff:0:8.8.8.8')).toBe(false);
+    expect(isPrivateAddress('64:ff9b:1::8.8.8.8')).toBe(true);
+  });
+
+  it('a page of unclosed scripts and titles reads fast', () => {
+    const html = '<script type="application/ld+json">'.repeat(40_000) + '<title>'.repeat(40_000) + '<meta property="og:title"'.repeat(40_000);
+    const started = performance.now();
+    const page = readPage(html, new URL('https://shop.example/p'));
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(page.name).toBeNull();
+  });
+});
