@@ -1,7 +1,7 @@
 # Build plan: Lists (specs 105–111)
 
 From the hand-off `specs/handoff/cocon-lists-handoff-20261215.md`, planned against `main` @ 5ea684e on 2026-12-15.
-**Status: waiting for Gabriel's answers and approval.** No code until then.
+**Status: approved by Gabriel on 2026-12-16, with every default below accepted.** Building in order.
 
 ## Build order and PRs
 
@@ -109,4 +109,4 @@ Nothing else conflicts: no existing table, bucket, function or route uses the ne
 
 ## Answers and decisions
 
-(Filled in once you've answered.)
+- 2026-12-16: Gabriel accepted the plan and every default (NC-1 to NC-13) as written above.
