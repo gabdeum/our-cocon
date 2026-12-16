@@ -7,7 +7,7 @@ export const THEMES: Record<string, readonly string[]> = {
   Recipes: ['recipes', 'filters', 'recipePage', 'scaleSheet', 'convertSheet', 'recipeForm', 'deleteRecipe', 'recipeSettings', 'cuisines', 'recipe', 'cupsOf'],
   'Cooking & timers': ['cook', 'cookDone', 'timers', 'timerPill', 'timersScreen', 'liveTimer'],
   Groceries: ['groceries', 'addGroceries', 'aisles'],
-  Lists: ['lists'],
+  Lists: ['lists', 'listShare', 'sharedList'],
   Calendar: ['calendar', 'travel'],
   Reminders: ['reminders'],
   Notes: ['notes'],

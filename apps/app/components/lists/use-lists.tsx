@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteList, loadListPins, loadLists, setListPin, type StoredList } from '@cocon/data';
 import { router, type Href } from 'expo-router';
-import type { Tracker } from '@cocon/schemas';
+import { GROCERIES_LIST_KEY, type Tracker } from '@cocon/schemas';
 import { Dialog, type LayoutTier } from '@cocon/ui';
 import { combineRows, groceryListKey, loadGroceryList, shopper, toBuyCount } from '../../lib/groceries';
+import { groceryShareKey, loadGroceryShare } from '../../lib/grocery-share';
+import { loadSharedListIds, sharedListIdsKey } from '../../lib/list-share';
 import { listPinsKey, listsKey, markListOpened, type GroceriesSummary, type ListEntry } from '../../lib/lists';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
@@ -26,7 +28,7 @@ export function useMyMemberId(): string | null {
  * this member's pins and Groceries' count, each from the same query as its own screen, so they agree
  * and follow live changes.
  */
-export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin'> {
+export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared'> {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -38,6 +40,14 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
   const lists = useQuery({ queryKey: listsKey(familyId ?? ''), queryFn: () => loadLists(client), enabled });
   const pins = useQuery({ queryKey: listPinsKey(familyId ?? ''), queryFn: () => loadListPins(client), enabled });
   const grocery = useQuery({ queryKey: groceryListKey(familyId ?? ''), queryFn: () => loadGroceryList(client), enabled });
+  // Spec 106: which lists have a live link, Groceries included, for the "Shared" chip.
+  const sharedLists = useQuery({ queryKey: sharedListIdsKey(familyId ?? ''), queryFn: () => loadSharedListIds(client), enabled });
+  const groceryShare = useQuery({ queryKey: groceryShareKey(familyId ?? ''), queryFn: () => loadGroceryShare(client), enabled });
+  const shared = useMemo(() => {
+    const keys = new Set(sharedLists.data ?? []);
+    if (groceryShare.data) keys.add(GROCERIES_LIST_KEY);
+    return keys;
+  }, [sharedLists.data, groceryShare.data]);
   const now = useClock();
   const groceries = useMemo<GroceriesSummary>(() => {
     const items = grocery.data;
@@ -48,6 +58,7 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
   return {
     lists: lists.data,
     groceries,
+    shared,
     pins: pins.data ?? [],
     members,
     me,
@@ -120,6 +131,11 @@ export function listHref(entry: Pick<ListEntry, 'key' | 'kind'>, tier: LayoutTie
   // Below 960 Groceries is its own screen (the tab from 600); from 960 it opens beside the Lists column.
   if (entry.kind === 'groceries' && tier !== 'expanded') return '/groceries' as Href;
   return `/lists/${entry.key}` as Href;
+}
+
+/** Spec 106: a list's share sheet, the grocery list's own for Groceries (spec 072). */
+export function shareHref(entry: Pick<ListEntry, 'key' | 'kind'>): Href {
+  return (entry.kind === 'groceries' ? '/groceries/share' : `/lists/${entry.key}/share`) as Href;
 }
 
 /** Opens a list from the Lists tab, the search or Home, and says so (`list_opened`). */

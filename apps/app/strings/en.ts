@@ -1651,6 +1651,8 @@ export const strings = {
     editedBy: (name: string, ago: string) => `Edited by ${name} · ${ago}`,
     editedByYou: (ago: string) => `Edited by you · ${ago}`,
     edited: (ago: string) => `Edited ${ago}`,
+    /** NC-9: a guest's tick through the shared link (spec 106). */
+    tickedViaLink: (ago: string) => `Ticked via the shared link · ${ago}`,
     onlyYou: 'only you',
     groceriesToBuy: (n: number) => (n === 0 ? 'Nothing to buy' : `${n === 1 ? '1 item' : `${n} items`} to buy`),
     shopping: (name: string) => `${name} is shopping`,
@@ -1735,6 +1737,55 @@ export const strings = {
       discard: 'Discard',
       keepEditing: 'Keep editing',
     },
+  },
+  // design/ui/OC-Lists.md › Sharing (spec 106): a list's share sheet (the grocery sheet's other words).
+  listShare: {
+    title: (name: string) => `Share “${name}”`,
+    info: (canEdit: boolean) =>
+      canEdit
+        ? 'Anyone with the link can see the list as it changes, without an account. They can tick boxes.'
+        : 'Anyone with the link can see the list as it changes, without an account.',
+    canEdit: 'Let people edit it',
+    canEditHint: 'They can tick boxes',
+    /** What Message, Email and More send. */
+    shareText: (name: string, url: string) => `${name} — ${url}`,
+    textCopied: 'List copied',
+    nothingToCopy: 'Nothing on the list yet.',
+    /** After the end, FR-003: who opened the link. A name is one a guest gave (spec 108). */
+    opened: (count: number, names: readonly string[]) => {
+      if (count === 0) return 'Not opened yet';
+      const [first] = names;
+      if (!first) return count === 1 ? 'opened by 1 person' : `opened by ${count} people`;
+      const others = count - 1;
+      return others === 0 ? `opened by ${first}` : `opened by ${first} and ${others === 1 ? '1 other' : `${others} others`}`;
+    },
+  },
+  // The public page of a shared list, /l/[token] (spec 106).
+  sharedList: {
+    loading: 'Loading the list',
+    /** The address pill at the top, read by screen readers. */
+    address: (url: string) => `Page address: ${url}`,
+    sharedBy: (names: readonly string[]) => {
+      if (names.length === 0) return 'Shared with you';
+      const last = names[names.length - 1] ?? '';
+      return `Shared by ${names.length === 1 ? last : `${names.slice(0, -1).join(', ')} & ${last}`}`;
+    },
+    viewOnly: 'View only',
+    /** When the link ends, as the footer says it. */
+    untilToday: (time: string) => `today at ${time}`,
+    untilOn: (day: string, time: string) => `${day} at ${time}`,
+    footer: (viewOnly: boolean, until: string | null) =>
+      [viewOnly ? 'View only' : null, until ? `${viewOnly ? 'shared' : 'Shared'} until ${until}` : null, 'Made with Our Cocon'].filter(Boolean).join(' · '),
+    empty: 'The list is empty.',
+    stoppedTitle: 'This list is no longer shared.',
+    stoppedBody: 'Ask the person who sent it for a new link.',
+    loadFailedTitle: "We couldn't open this list.",
+    loadFailedBody: 'Check your connection and try again.',
+    retry: 'Try again',
+    readOnly: 'The list is view only now.',
+    tooMany: 'Too many changes for now. Try again later.',
+    moved: 'The list just changed. Tick again.',
+    failed: "Couldn't update. Try again.",
   },
   // design/ui/OC-Groceries.md (spec 020; the store row and Buy lines come with 021)
   groceries: {

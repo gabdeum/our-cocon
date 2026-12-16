@@ -260,9 +260,9 @@ export default function RootLayout() {
   // Before app_opened, so it carries them too (spec 063).
   useLayoutAnalytics(tracker);
 
-  // Opened straight onto a shared recipe, event or list, nothing identified is sent (constitution VI, specs 019, 042 and 072).
+  // Opened straight onto a shared recipe, event or list, nothing identified is sent (constitution VI, specs 019, 042, 072 and 106).
   const [firstSegment] = useSegments();
-  const openedOnShared = useRef(['r', 'e', 'g'].includes(firstSegment ?? ''));
+  const openedOnShared = useRef(['r', 'e', 'g', 'l'].includes(firstSegment ?? ''));
   useEffect(() => {
     if (!openedOnShared.current) trackAppOpened(tracker, Platform.OS, Constants.expoConfig?.version ?? '0.0.0');
   }, []);
@@ -310,6 +310,7 @@ export default function RootLayout() {
                   <Stack.Screen name="r/[token]" />
                   <Stack.Screen name="e/[token]" />
                   <Stack.Screen name="g/[token]" />
+                  <Stack.Screen name="l/[token]" />
                   <Stack.Screen name="oauth/consent" />
                   <Stack.Screen name="recipes/filters" options={presentation.sheet} />
                   <Stack.Screen name="recipes/new" options={card(presentation.fullScreen)} />
@@ -324,6 +325,7 @@ export default function RootLayout() {
                   <Stack.Screen name="lists/new" options={presentation.sheet} />
                   <Stack.Screen name="lists/[id]/index" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
                   <Stack.Screen name="lists/[id]/settings" options={presentation.sheet} />
+                  <Stack.Screen name="lists/[id]/share" options={presentation.sheet} />
                   <Stack.Screen name="recipes/[id]/edit" options={card(presentation.fullScreen)} />
                   <Stack.Screen name="recipes/[id]/settings" options={presentation.stack} />
                   <Stack.Screen name="calendar/new" options={presentation.sheet} />

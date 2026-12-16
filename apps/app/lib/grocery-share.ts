@@ -70,7 +70,7 @@ export async function createGroceryShare(
   const { data, error } = await client.rpc('share_groceries', {
     p_duration: duration,
     // A null end is "Until I stop" (the types don't know an argument can be null).
-    p_expires_at: expiresAtFor(duration, now)?.toISOString() as string,
+    p_expires_at: (expiresAtFor(duration, now)?.toISOString() ?? null) as string,
     p_can_edit: canEdit,
   });
   if (error) throw error;

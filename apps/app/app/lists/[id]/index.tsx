@@ -9,7 +9,7 @@ import { RouteRail } from '../../../components/RouteRail';
 import { GroceriesScreen } from '../../../components/groceries/GroceriesScreen';
 import { ClassicList } from '../../../components/lists/ClassicList';
 import { ListsScreen } from '../../../components/lists/ListsScreen';
-import { useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
+import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
 import { listHintKey, listKey, listsKey, markListOpened, takeListOpened } from '../../../lib/lists';
 import { useOnline } from '../../../lib/online';
 import { useSession } from '../../../lib/session';
@@ -58,9 +58,7 @@ export default function ListRoute() {
         router.setParams({ id: entry.key, edit: undefined });
       }}
       onNew={() => router.push('/lists/new' as Href)}
-      onShare={(entry) => {
-        if (entry.kind === 'groceries') router.push('/groceries/share' as Href);
-      }}
+      onShare={(entry) => router.push(shareHref(entry))}
       onSettings={(entry) => router.push(`/lists/${entry.key}/settings` as Href)}
       onDelete={(entry) => {
         if (entry.list) del.ask(entry.list);
@@ -88,6 +86,8 @@ export default function ListRoute() {
           onSettings={() => {
             if (id) router.push(`/lists/${id}/settings?from=page` as Href);
           }}
+          // Spec 106 FR-004: Share on family lists only.
+          onShare={id && list.data?.visibility === 'family' ? () => router.push(`/lists/${id}/share` as Href) : undefined}
           checklist={{
             save: async (from, to) => ((await setListBody(client, id ?? '', from, to)) ? 'saved' : 'changed'),
             reload: async () => (id ? ((await loadList(client, id))?.body ?? null) : null),

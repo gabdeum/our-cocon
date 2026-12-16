@@ -20,6 +20,7 @@ const list: StoredList = {
   settings: {},
   edited_by: gabriel.user_id,
   edited_at: '2026-12-16T10:00:00Z',
+  edited_via_link: false,
   created_by: gabriel.user_id,
   created_at: '2026-12-15T10:00:00Z',
   source: 'app',

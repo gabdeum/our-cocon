@@ -1613,6 +1613,8 @@ export const es: Strings = {
     editedBy: (name: string, ago: string) => `Editada por: ${name} · ${ago}`,
     editedByYou: (ago: string) => `Editada por ti · ${ago}`,
     edited: (ago: string) => `Editada ${ago}`,
+    /** NC-9: a guest's tick through the shared link (spec 106). */
+    tickedViaLink: (ago: string) => `Marcada desde el enlace compartido · ${ago}`,
     onlyYou: 'solo tú',
     groceriesToBuy: (n: number) => (n === 0 ? 'Nada que comprar' : `${n === 1 ? '1 artículo' : `${n} artículos`} por comprar`),
     shopping: (name: string) => `${name} está comprando`,
@@ -1697,6 +1699,55 @@ export const es: Strings = {
       discard: 'Descartar',
       keepEditing: 'Seguir editando',
     },
+  },
+  // design/ui/OC-Lists.md › Sharing (spec 106): a list's share sheet (the grocery sheet's other words).
+  listShare: {
+    title: (name: string) => `Compartir «${name}»`,
+    info: (canEdit: boolean) =>
+      canEdit
+        ? 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta. Puede marcar casillas.'
+        : 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta.',
+    canEdit: 'Permitir que la editen',
+    canEditHint: 'Pueden marcar casillas',
+    /** What Message, Email and More send. */
+    shareText: (name: string, url: string) => `${name} — ${url}`,
+    textCopied: 'Lista copiada',
+    nothingToCopy: 'Todavía no hay nada en la lista.',
+    /** After the end, FR-003: who opened the link. A name is one a guest gave (spec 108). */
+    opened: (count: number, names: readonly string[]) => {
+      if (count === 0) return 'Aún no se ha abierto';
+      const [first] = names;
+      if (!first) return count === 1 ? 'abierto por 1 persona' : `abierto por ${count} personas`;
+      const others = count - 1;
+      return others === 0 ? `abierto por ${first}` : `abierto por ${first} y ${others === 1 ? '1 persona más' : `${others} personas más`}`;
+    },
+  },
+  // The public page of a shared list, /l/[token] (spec 106).
+  sharedList: {
+    loading: 'Cargando la lista',
+    /** The address pill at the top, read by screen readers. */
+    address: (url: string) => `Dirección de la página: ${url}`,
+    sharedBy: (names: readonly string[]) => {
+      if (names.length === 0) return 'Compartida contigo';
+      const last = names[names.length - 1] ?? '';
+      return `Compartida por ${names.length === 1 ? last : `${names.slice(0, -1).join(', ')} y ${last}`}`;
+    },
+    viewOnly: 'Solo lectura',
+    /** When the link ends, as the footer says it. */
+    untilToday: (time: string) => `hoy a las ${time}`,
+    untilOn: (day: string, time: string) => `el ${day} a las ${time}`,
+    footer: (viewOnly: boolean, until: string | null) =>
+      [viewOnly ? 'Solo lectura' : null, until ? `${viewOnly ? 'compartida' : 'Compartida'} hasta ${until}` : null, 'Hecho con Our Cocon'].filter(Boolean).join(' · '),
+    empty: 'La lista está vacía.',
+    stoppedTitle: 'Esta lista ya no se comparte.',
+    stoppedBody: 'Pide un enlace nuevo a quien te la envió.',
+    loadFailedTitle: 'No hemos podido abrir esta lista.',
+    loadFailedBody: 'Revisa tu conexión e inténtalo de nuevo.',
+    retry: 'Reintentar',
+    readOnly: 'Ahora la lista es de solo lectura.',
+    tooMany: 'Demasiados cambios por ahora. Inténtalo más tarde.',
+    moved: 'La lista acaba de cambiar. Vuelve a marcarla.',
+    failed: 'No se pudo actualizar. Inténtalo de nuevo.',
   },
   groceries: {
     title: 'Compra',

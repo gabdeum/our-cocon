@@ -14,7 +14,7 @@ const PLACES_STALE_MS = 5 * 60 * 1000;
 export const foundersPlacesKey = ['founders', 'placesLeft'] as const;
 
 /** Pages the invite never covers: cooking mode (FR-005), shared pages, sign-in and joining. */
-const AWAY = ['r', 'e', 'g', 'oauth', 'join', 'auth', 'welcome'];
+const AWAY = ['r', 'e', 'g', 'l', 'oauth', 'join', 'auth', 'welcome'];
 const cooking = (pathname: string) => /^\/recipes\/[^/]+\/cook\/?$/.test(pathname);
 
 /**
