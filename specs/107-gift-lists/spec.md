@@ -1,6 +1,6 @@
 # 107 — Gift lists
 
-**Status**: Ready · **Depends on**: 105 (lists), 106 (share links), 014 (photo upload and bucket pattern), 065 (sheets on larger screens)
+**Status**: Built 2026-12-16 · **Depends on**: 105 (lists), 106 (share links), 014 (photo upload and bucket pattern), 065 (sheets on larger screens)
 
 A **Gift ideas** list: gifts with a photo, name, price, shop link and a note, added by pasting a shop link. The family sees what's taken (without names in Surprise mode). This spec is the family side: the list, adding and editing gifts, the list's settings, and the ways guests can chip in. The guest page is spec 108. Layout and copy: `design/ui/OC-Lists.md` § Gifts (binding), sources `OC-Gifts`, `OC-GiftAdd`, `OC-GiftSettings`, `OC-GiftChipInWays`, `OC-GiftChipInAdd`.
 
@@ -60,3 +60,4 @@ No shop URLs, gift names or payment handles are sent.
 ## Changelog
 
 - 2026-12-15: Written from the Lists design hand-off (cocon-lists-handoff-20261215).
+- 2026-12-16: Built. `gifts` table (soft delete, kept a day for Undo), private `gift-photos` bucket with storage RLS by list, `set_list_settings` (merges into the list's settings), the `gift-preview` Edge Function (pages and the picked shop photo, 30 of each per member per hour, behind the Caddy allowlist; infra VERSION 22), the gift list page, Add a gift / Edit gift, gift List settings and Ways to chip in. New components `GiftCard`, `PhotoStrip`, `ChipInWayRow`; Tag's `ink` tone; PhotoCrop's `aspect`; size token `gift-photo`. Deviations: the shop photo is copied when the gift is saved (the server fetches its bytes, the app resizes and stores it, FR-005); "{n} taken", the Taken tag and Still needed's filtering wait for 108's claims; the ways count is a link under the switches card, not inside the hint; Ways to chip in is a full-screen page; the note for guests is a plain multi-line field (Markdown typed in it still shows); the gift's chip-in hint has an off state the canvas lacks ("Same as the list (off). Guests can only buy it.", on purpose); the nightly purge removes deleted gifts and unused gift photos.

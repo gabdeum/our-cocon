@@ -161,10 +161,11 @@ function GiftSettings({ list, gift, online }: { list: StoredList; gift: GiftSett
       undo();
       toast.show({ text: s.saveFailed, tone: 'warn' });
     });
-  const saveDelivery = (field: 'delivery_address' | 'delivery_phone') => {
+  const saveDelivery = () => {
     const next = { ...saved.delivery, address: address.trim() || undefined, phone: phone.trim() || undefined };
-    if ((next.address ?? '') === (saved.delivery.address ?? '') && (next.phone ?? '') === (saved.delivery.phone ?? '')) return;
-    void save({ delivery: next }, field, () => {
+    const addressChanged = (next.address ?? '') !== (saved.delivery.address ?? '');
+    if (!addressChanged && (next.phone ?? '') === (saved.delivery.phone ?? '')) return;
+    void save({ delivery: next }, addressChanged ? 'delivery_address' : 'delivery_phone', () => {
       setAddress(saved.delivery.address ?? '');
       setPhone(saved.delivery.phone ?? '');
     });
@@ -221,7 +222,7 @@ function GiftSettings({ list, gift, online }: { list: StoredList; gift: GiftSett
         optionalLabel={gs.optional}
         value={address}
         onChangeText={setAddress}
-        onBlur={() => saveDelivery('delivery_address')}
+        onBlur={saveDelivery}
         multiline
         maxLength={300}
         editable={online}
@@ -232,8 +233,8 @@ function GiftSettings({ list, gift, online }: { list: StoredList; gift: GiftSett
         hint={gs.deliveryHint}
         value={phone}
         onChangeText={setPhone}
-        onBlur={() => saveDelivery('delivery_phone')}
-        onSubmitEditing={() => saveDelivery('delivery_phone')}
+        onBlur={saveDelivery}
+        onSubmitEditing={saveDelivery}
         keyboardType="phone-pad"
         maxLength={40}
         returnKeyType="done"

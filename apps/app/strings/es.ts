@@ -1801,6 +1801,7 @@ export const es: Strings = {
         footer: 'Cocon nunca toca el dinero. Comparte solo lo que no te importe que vea cualquiera con el enlace.',
         saveFailed: 'No se pudo guardar. Inténtalo de nuevo.',
         notFound: 'Esta lista ya no está.',
+        loading: 'Cargando las formas de participar',
         errors: {
           empty: 'Rellena esto, o quita esta forma.',
           username: 'Usa letras, números, puntos, guiones o guiones bajos, 40 como máximo.',

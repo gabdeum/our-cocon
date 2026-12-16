@@ -99,6 +99,21 @@ describe('Gift list page (spec 107 FR-003)', () => {
     expect(screen.queryByRole('button', { name: 'Still needed' })).toBeNull();
   });
 
+  it('List layout: rows; offline: Add a gift and List settings are off; loading and not found', () => {
+    const props = setup({ list: list({ layout: 'list' }), online: false });
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Add a gift' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'List settings' }).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a gift' }));
+    expect(props.onAdd).not.toHaveBeenCalled();
+    cleanup();
+    setup({ gifts: undefined });
+    expect(screen.getByRole('progressbar', { name: 'Loading the gifts' })).toBeTruthy();
+    cleanup();
+    setup({ list: null });
+    expect(screen.getByText('This list isn’t here any more.')).toBeTruthy();
+  });
+
   it('the gifts fail to load: Try again', () => {
     const onRetry = vi.fn();
     setup({ gifts: undefined, failed: true, onRetry });
@@ -190,6 +205,23 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
     expect(tracker.track).toHaveBeenCalledWith('gift_added', { from_link: true, filled: [], photo: 'none' });
   });
 
+  it('while the page is read: the callout, the photo skeleton, Save waits', async () => {
+    let answer: (r: Awaited<ReturnType<GiftFormIO['preview']>>) => void = () => undefined;
+    setup({ io: io({ preview: vi.fn(() => new Promise((resolve) => (answer = resolve))) }) });
+    fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/1' } });
+    expect(screen.getByText('Looking at the page for the photo and price…')).toBeTruthy();
+    expect(screen.getByTestId('gift-photo-skeleton')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
+    answer({ ok: false, reason: 'timeout' });
+    await waitFor(() => expect(screen.queryByTestId('gift-photo-skeleton')).toBeNull());
+  });
+
+  it('offline: Save and Upload are off', () => {
+    setup({ online: false });
+    expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Add your own photo' }).getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('not a link; a name is needed; a bad price is refused', async () => {
     const { props } = setup();
     fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'lego' } });
@@ -263,3 +295,19 @@ describe('Ways to chip in (spec 107 FR-008)', () => {
     await expectAccessible();
   });
 });
+
+describe('Ways to chip in: states', () => {
+  it('loading, gone, and offline', () => {
+    const base = { online: true, tracker: fakeTracker(), onBack: vi.fn(), save: vi.fn(async () => undefined) };
+    render(<ChipInWays {...base} list={undefined} />, { wrapper: ToastProvider });
+    expect(screen.getByRole('progressbar', { name: 'Loading the ways to chip in' })).toBeTruthy();
+    cleanup();
+    render(<ChipInWays {...base} list={null} />, { wrapper: ToastProvider });
+    expect(screen.getByText('This list isn’t here any more.')).toBeTruthy();
+    cleanup();
+    render(<ChipInWays {...base} online={false} list={list({ ways: [{ id: '00000000-0000-4000-8000-0000000000aa', app: 'bizum', value: '612345678' }] })} />, { wrapper: ToastProvider });
+    expect(screen.getByRole('button', { name: 'Add another way' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Remove Bizum' }).getAttribute('aria-disabled')).toBe('true');
+  });
+});
+

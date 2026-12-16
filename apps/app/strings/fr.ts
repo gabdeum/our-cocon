@@ -1801,6 +1801,7 @@ export const fr: Strings = {
         footer: 'Cocon ne touche jamais à l’argent. Ne partagez que ce que vous acceptez de montrer à toute personne qui a le lien.',
         saveFailed: 'Impossible d’enregistrer. Réessayez.',
         notFound: 'Cette liste n’est plus là.',
+        loading: 'Chargement des moyens de participer',
         errors: {
           empty: 'Remplissez ce champ, ou retirez ce moyen.',
           username: 'Utilisez des lettres, des chiffres, des points, des tirets ou des tirets bas, 40 au plus.',

@@ -6,6 +6,7 @@ import type { StoredList } from '@cocon/data';
 import { BottomSheet, Button, ChipInAppBadge, ChipInWayRow, cn, focusRing, PushedScreen, Tag, Text, TopBarHeading, type ChipInWayTone } from '@cocon/ui';
 
 import { useToast } from '../../lib/toast';
+import { OfflineBanner } from '../sync/OfflineBanner';
 import { strings } from '../../strings';
 
 const w = strings.lists.gifts.ways;
@@ -63,7 +64,7 @@ export function ChipInWays({ list, online, tracker, onBack, save }: ChipInWaysPr
             {w.notFound}
           </Text>
         ) : (
-          <View role="progressbar" aria-busy className="h-control-md" />
+          <View role="progressbar" aria-label={w.loading} aria-busy className="h-control-md" />
         )}
       </PushedScreen>
     );
@@ -115,6 +116,7 @@ export function ChipInWays({ list, online, tracker, onBack, save }: ChipInWaysPr
     <>
       <PushedScreen topBar={{ back, title: w.title, titleMode: 'onScroll' }}>
         <View className="gap-16">
+          <OfflineBanner screen="list" tracker={tracker} />
           <TopBarHeading className="gap-6">
             <Text variant="displayLg" role="heading" aria-level={1}>
               {w.title}

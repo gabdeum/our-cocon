@@ -60,7 +60,10 @@ export type PreviewResult = { ok: true; preview: Preview } | { ok: false; reason
 export async function fetchGiftPreview(client: Functions, url: string): Promise<PreviewResult> {
   try {
     const { data, error } = await client.functions.invoke('gift-preview', { body: { op: 'preview', url } });
-    if (error || !data || typeof data !== 'object') return { ok: false, reason: 'blocked' };
+    // No answer at all (offline, the request cut off) reads as a timeout; an answer that isn't ok
+    // (the hourly limit, a refused call) as blocked.
+    if (error) return { ok: false, reason: (error as { name?: string }).name === 'FunctionsHttpError' ? 'blocked' : 'timeout' };
+    if (!data || typeof data !== 'object') return { ok: false, reason: 'no_data' };
     const answer = data as { status?: unknown; preview?: unknown; reason?: unknown };
     if (answer.status === 'ok') {
       const preview = GiftPreview.safeParse(answer.preview);

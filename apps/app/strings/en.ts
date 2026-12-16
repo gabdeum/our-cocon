@@ -1839,6 +1839,7 @@ export const strings = {
         footer: 'Cocon never handles the money. Only share what you’re happy for anyone with the link to see.',
         saveFailed: "Couldn't save. Try again.",
         notFound: 'This list isn’t here any more.',
+        loading: 'Loading the ways to chip in',
         errors: {
           empty: 'Fill this in, or remove this way.',
           username: 'Use letters, numbers, dots, dashes or underscores, up to 40.',
