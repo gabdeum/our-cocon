@@ -3,6 +3,7 @@ import { CalendarDate, ClockTime, EventOverride, Recurrence, SlotKey, SlotTimes,
 import { StoreProfile } from './catalog';
 import { UnitSystem } from './family';
 import { Aisle } from './groceries';
+import { ListBody } from './lists';
 import { CatalogKey, PhotoPath, SizeWord, Unit, VariantKind, type IngredientRow, type StepRow } from './recipes';
 import { parseVariantChanges, type RecipeVariant } from './variants';
 
@@ -212,3 +213,32 @@ export const SharedGroceryWrite = z.discriminatedUnion('op', [
   z.object({ op: z.literal('restore'), ids: ItemIds }),
 ]);
 export type SharedGroceryWrite = z.infer<typeof SharedGroceryWrite>;
+
+/**
+ * Spec 106 FR-005: what the list share endpoint returns for a live link: the list's name and type,
+ * the family's first names ("Shared by Gabriel & Eva"), the link's terms, and a classic list's body
+ * with its `version`, which a tick sends back. Never a member id, an email, or who did what (SC-002).
+ */
+export const SharedListResponse = z.object({
+  type: z.literal('classic'),
+  name: z.string().max(80),
+  shared_by: z.array(z.string()).max(4),
+  can_edit: z.boolean(),
+  duration: ShareDuration,
+  expires_at: z.string().nullable(),
+  body: ListBody,
+  version: z.string().regex(/^[0-9a-f]{32}$/),
+});
+export type SharedListResponse = z.infer<typeof SharedListResponse>;
+
+/**
+ * Spec 106 FR-007: a guest's tick, as the page sends it: the line (from 0, as the note parser
+ * counts) and the body's version it was made on. The endpoint checks the same shape by hand.
+ */
+export const SharedListWrite = z.object({
+  op: z.literal('tick'),
+  line: z.int().min(0).max(20000),
+  checked: z.boolean(),
+  version: z.string().regex(/^[0-9a-f]{32}$/),
+});
+export type SharedListWrite = z.infer<typeof SharedListWrite>;

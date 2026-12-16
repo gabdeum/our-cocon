@@ -524,6 +524,12 @@ export const events = {
   list_item_added: z.strictObject({ type: ListType }),
   list_deleted: z.strictObject({ type: ListType }),
   list_restored: z.strictObject({ type: ListType }),
+  // Spec 106: a list shared by link (never its name or what's in it). `list_shared_opened` is sent by
+  // the share endpoint, once per guest (a random id their browser keeps), with no person.
+  list_share_created: z.strictObject({ type: ListType, duration: z.enum(['1h', 'today', 'week', 'none']), can_edit: z.boolean(), presentation: SheetPresentation }),
+  list_share_changed: z.strictObject({ type: ListType, duration: z.enum(['1h', 'today', 'week', 'none']).optional(), can_edit: z.boolean().optional() }),
+  list_share_stopped: z.strictObject({ type: ListType, hours_active: z.int().min(0) }),
+  list_shared_opened: z.strictObject({ type: ListType }),
 } as const;
 
 export type EventName = keyof typeof events;

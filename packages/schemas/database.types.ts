@@ -717,16 +717,94 @@ isOneToOne: false
       referencedColumns: ["id","family_id"]
     }
                   ]
-                },"lists": {
+                },"list_share_guests": {
                   Row: {
-                    "body": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"edited_at": string,"edited_by": string | null,"family_id": string,"id": string,"name": string,"settings": NonNullable<Json>,"source": string,"type": string,"updated_at": string,"updated_by": string | null,"visibility": string
+                    "created_at": string,"created_by": string | null,"family_id": string,"guest": string,"id": string,"link_id": string,"list_id": string,"name": string | null,"source": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"family_id": string,"id"?: string,"name": string,"settings"?: NonNullable<Json>,"source"?: string,"type": string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
+                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"guest": string,"id"?: string,"link_id": string,"list_id": string,"name"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"family_id"?: string,"id"?: string,"name"?: string,"settings"?: NonNullable<Json>,"source"?: string,"type"?: string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
+                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"guest"?: string,"id"?: string,"link_id"?: string,"list_id"?: string,"name"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "list_share_guests_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "list_share_guests_link_id_family_id_fkey"
+      columns: ["link_id","family_id"]
+isOneToOne: false
+      referencedRelation: "list_share_links"
+      referencedColumns: ["id","family_id"]
+    },{
+      foreignKeyName: "list_share_guests_list_id_family_id_fkey"
+      columns: ["list_id","family_id"]
+isOneToOne: false
+      referencedRelation: "lists"
+      referencedColumns: ["id","family_id"]
+    }
+                  ]
+                },"list_share_links": {
+                  Row: {
+                    "can_edit": boolean,"created_at": string,"created_by": string | null,"duration": string,"expires_at": string | null,"family_id": string,"id": string,"list_id": string,"source": string,"stopped_at": string | null,"stopped_by": string | null,"stopped_source": string | null,"token": string,"trip_id": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "can_edit"?: boolean,"created_at"?: string,"created_by"?: string | null,"duration"?: string,"expires_at"?: string | null,"family_id": string,"id"?: string,"list_id": string,"source"?: string,"stopped_at"?: string | null,"stopped_by"?: string | null,"stopped_source"?: string | null,"token": string,"trip_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "can_edit"?: boolean,"created_at"?: string,"created_by"?: string | null,"duration"?: string,"expires_at"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"source"?: string,"stopped_at"?: string | null,"stopped_by"?: string | null,"stopped_source"?: string | null,"token"?: string,"trip_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "list_share_links_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "list_share_links_list_id_family_id_fkey"
+      columns: ["list_id","family_id"]
+isOneToOne: false
+      referencedRelation: "lists"
+      referencedColumns: ["id","family_id"]
+    }
+                  ]
+                },"list_share_writes": {
+                  Row: {
+                    "link_id": string,"window_start": string,"writes": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "link_id": string,"window_start"?: string,"writes"?: number
+                  }
+                  Update: {
+                    "link_id"?: string,"window_start"?: string,"writes"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "list_share_writes_link_id_fkey"
+      columns: ["link_id"]
+isOneToOne: true
+      referencedRelation: "list_share_links"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lists": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"edited_at": string,"edited_by": string | null,"edited_via_link": boolean,"family_id": string,"id": string,"name": string,"settings": NonNullable<Json>,"source": string,"type": string,"updated_at": string,"updated_by": string | null,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"edited_via_link"?: boolean,"family_id": string,"id"?: string,"name": string,"settings"?: NonNullable<Json>,"source"?: string,"type": string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"edited_via_link"?: boolean,"family_id"?: string,"id"?: string,"name"?: string,"settings"?: NonNullable<Json>,"source"?: string,"type"?: string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -1537,6 +1615,34 @@ isOneToOne: false
 "_leaving":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"_list_share_count_write":
+{ Args: { "p_link": string }; Returns: undefined
+                           },
+"_list_share_link":
+{ Args: { "p_token": string,"p_write": boolean }; Returns: {
+              "can_edit": boolean,
+"created_at": string,
+"created_by": string | null,
+"duration": string,
+"expires_at": string | null,
+"family_id": string,
+"id": string,
+"list_id": string,
+"source": string,
+"stopped_at": string | null,
+"stopped_by": string | null,
+"stopped_source": string | null,
+"token": string,
+"trip_id": string | null,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "list_share_links"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "_load_catalog":
 { Args: { "data": Json }; Returns: undefined
                            },
@@ -2108,6 +2214,11 @@ isOneToOne: false
               "can_edit": boolean,"created": boolean,"created_at": string,"duration": string,"expires_at": string,"token": string
             }[]
                            },
+"share_list":
+{ Args: { "p_can_edit": boolean,"p_duration": string,"p_expires_at": string,"p_list": string }; Returns: {
+              "can_edit": boolean,"created": boolean,"created_at": string,"duration": string,"expires_at": string,"token": string
+            }[]
+                           },
 "share_recipe":
 { Args: { "p_recipe_id": string }; Returns: {
               "created": boolean,"created_at": string,"include_tips": boolean,"include_variants": boolean,"token": string
@@ -2130,6 +2241,15 @@ isOneToOne: false
                            },
 "shared_grocery_restore":
 { Args: { "p_ids": (string)[],"p_token": string }; Returns: number
+                           },
+"shared_list":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"shared_list_opened":
+{ Args: { "p_guest": string,"p_token": string }; Returns: Json
+                           },
+"shared_list_tick":
+{ Args: { "p_checked": boolean,"p_line": number,"p_token": string,"p_version": string }; Returns: string
                            },
 "shared_recipe":
 { Args: { "p_token": string }; Returns: Json
