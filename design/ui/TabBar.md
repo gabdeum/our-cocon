@@ -1,9 +1,11 @@
 # TabBar — tab bar v2
 
-Source `screens/TabBar.dc.html` · Specs 002, 036
+Source `screens/TabBar.dc.html` · Specs 002, 036, 105
 
 ## Layout
-Five destinations in this order: Home · Calendar · Recipes · Groceries · Menu. Icons: home, calendar, recipes, groceries, menu (three equal bars). Accessible names = the labels.
+Below 600: five destinations in this order: Home · Calendar · Recipes · Lists · Menu. From 600 (medium bar, and the rail from 960): six, Home · Calendar · Recipes · Groceries · Lists · Menu (spec 105). Icons: home, calendar, recipes, groceries, lists, menu (three equal bars). Accessible names = the labels.
+
+Below 600 Groceries isn't in the bar: it opens from Lists (pinned first there), with a round "Back to Lists" button above its title, and **Lists stays the selected tab** while it's open. Its route is still `/groceries`, so Home's To buy, notifications and links reach it as before.
 
 ## Sizes
 - Bar 68 tall, radius 34, ink, padding 8, gap 4.

@@ -12,6 +12,8 @@ export const APPS = [
   { key: 'reminders', icon: 'check', name: strings.menu.reminders, href: '/reminders' },
   { key: 'recipes', icon: 'recipes', name: strings.menu.recipes, href: '/recipes' },
   { key: 'groceries', icon: 'groceries', name: strings.menu.groceries, href: '/groceries' },
+  // Spec 105 FR-003: after Groceries, which keeps its own tile.
+  { key: 'lists', icon: 'lists', name: strings.menu.lists, href: '/lists' },
   { key: 'timers', icon: 'timer', name: strings.menu.timers, href: '/timers' },
 ] as const satisfies readonly { key: string; icon: IconName; name: string; href: string }[];
 

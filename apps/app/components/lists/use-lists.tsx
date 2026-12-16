@@ -1,0 +1,132 @@
+import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { deleteList, loadListPins, loadLists, setListPin, type StoredList } from '@cocon/data';
+import { router, type Href } from 'expo-router';
+import type { Tracker } from '@cocon/schemas';
+import { Dialog, type LayoutTier } from '@cocon/ui';
+import { combineRows, groceryListKey, loadGroceryList, shopper, toBuyCount } from '../../lib/groceries';
+import { listPinsKey, listsKey, markListOpened, type GroceriesSummary, type ListEntry } from '../../lib/lists';
+import { useSession } from '../../lib/session';
+import { useToast } from '../../lib/toast';
+import { useClock } from '../../lib/use-clock';
+import { strings } from '../../strings';
+import type { ListsScreenProps } from './ListsScreen';
+
+const l = strings.lists;
+
+/** The signed-in member's row id, for their pins and hint. */
+export function useMyMemberId(): string | null {
+  const { state } = useSession();
+  if (state.status !== 'ready') return null;
+  return state.members.find((m) => m.user_id === state.userId)?.id ?? state.me.id;
+}
+
+/**
+ * What the Lists tab and the Lists column beside a list show (spec 105 FR-004, FR-015): the lists,
+ * this member's pins and Groceries' count, each from the same query as its own screen, so they agree
+ * and follow live changes.
+ */
+export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin'> {
+  const { state, client, tracker } = useSession();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const familyId = state.status === 'ready' ? state.family.id : null;
+  const memberId = useMyMemberId();
+  const enabled = familyId !== null;
+  const me = state.status === 'ready' ? state.userId : '';
+  const members = useMemo(() => (state.status === 'ready' ? state.members : []), [state]);
+  const lists = useQuery({ queryKey: listsKey(familyId ?? ''), queryFn: () => loadLists(client), enabled });
+  const pins = useQuery({ queryKey: listPinsKey(familyId ?? ''), queryFn: () => loadListPins(client), enabled });
+  const grocery = useQuery({ queryKey: groceryListKey(familyId ?? ''), queryFn: () => loadGroceryList(client), enabled });
+  const now = useClock();
+  const groceries = useMemo<GroceriesSummary>(() => {
+    const items = grocery.data;
+    if (!items) return { toBuy: undefined, names: [], shopper: null };
+    return { toBuy: toBuyCount(combineRows(items)), names: items.map((i) => i.name), shopper: shopper(items, me, members, now) };
+  }, [grocery.data, me, members, now]);
+
+  return {
+    lists: lists.data,
+    groceries,
+    pins: pins.data ?? [],
+    members,
+    me,
+    tracker,
+    failed: lists.isError,
+    onRetry: () => void lists.refetch(),
+    onPin: (entry: ListEntry, pinned: boolean) => {
+      if (!familyId || !memberId) return;
+      tracker.track(pinned ? 'list_pinned' : 'list_unpinned', { type: entry.kind });
+      void setListPin(client, familyId, memberId, entry.key, pinned)
+        .catch(() => toast.show({ text: l.menu.pinFailed, tone: 'warn' }))
+        .finally(() => void queryClient.invalidateQueries({ queryKey: listPinsKey(familyId) }));
+    },
+  };
+}
+
+/**
+ * FR-009: Delete list asks first, then "List deleted · Undo" for 5 s (decision C13); it waits in
+ * Recently deleted for 30 days. `onDeleted`: the list page goes back to Lists.
+ */
+export function useDeleteList(onDeleted?: (list: Pick<StoredList, 'id'>) => void) {
+  const { state, client, tracker } = useSession();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const familyId = state.status === 'ready' ? state.family.id : '';
+  const [asking, setAsking] = useState<Pick<StoredList, 'id' | 'name' | 'type'> | null>(null);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(familyId) });
+
+  const confirm = async () => {
+    const list = asking;
+    setAsking(null);
+    if (!list) return;
+    try {
+      await deleteList(client, list.id);
+    } catch {
+      toast.show({ text: l.deleteFailed, tone: 'warn' });
+      return;
+    }
+    tracker.track('list_deleted', { type: list.type });
+    onDeleted?.(list);
+    void refresh();
+    toast.show({
+      text: l.deleted,
+      undoFailed: l.undoFailed,
+      onUndo: async () => {
+        await deleteList(client, list.id, false);
+        tracker.track('list_restored', { type: list.type });
+        await refresh();
+      },
+    });
+  };
+
+  const dialog = (
+    <Dialog
+      visible={asking !== null}
+      title={l.deleteTitle(asking?.name ?? '')}
+      body={l.deleteBody}
+      emphasis={strings.recentlyDeleted.title}
+      confirmLabel={l.deleteConfirm}
+      onConfirm={() => void confirm()}
+      cancelLabel={l.cancel}
+      onCancel={() => setAsking(null)}
+    />
+  );
+  return { ask: setAsking, dialog };
+}
+
+/** Where a row of the Lists tab goes (FR-003, FR-015; build plan NC-7). */
+export function listHref(entry: Pick<ListEntry, 'key' | 'kind'>, tier: LayoutTier): Href {
+  // Below 960 Groceries is its own screen (the tab from 600); from 960 it opens beside the Lists column.
+  if (entry.kind === 'groceries' && tier !== 'expanded') return '/groceries' as Href;
+  return `/lists/${entry.key}` as Href;
+}
+
+/** Opens a list from the Lists tab, the search or Home, and says so (`list_opened`). */
+export function openList(entry: Pick<ListEntry, 'key' | 'kind'>, tier: LayoutTier, from: 'tab' | 'search' | 'home', tracker: Tracker) {
+  tracker.track('list_opened', { type: entry.kind, from });
+  markListOpened(entry.key);
+  const href = listHref(entry, tier);
+  if (entry.kind === 'groceries' && tier !== 'expanded') router.navigate(href);
+  else router.push(href);
+}

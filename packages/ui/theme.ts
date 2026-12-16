@@ -246,6 +246,7 @@ export const theme = {
     "stepListMax": 300,
     "panelMax": 380,
     "reading": 960,
+    "listBody": 720,
     "rail": 104,
     "popover": 360,
     "card": 540,

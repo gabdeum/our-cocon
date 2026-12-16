@@ -58,6 +58,19 @@ For specs 105–110. Designed on the claude.ai canvas "Our Cocon — Lists, fina
 - Hint at the end of the body, 13/600 ink-faint, centred: "Press and hold the text to edit it" (touch) / "Double-click the text to edit it" (pointer); only in the one-checklist case, until the member has edited a list once.
 - Editor: TopBar with back and a ✓ round button (check icon, olive), "List name" field, body field with the formatting bar above the keyboard.
 
+## As built (105, 2026-12-16)
+
+What shipped, where it differs from the sources above or fills in what they leave open:
+
+- ⋮ menu: Share shows on Groceries only until spec 106 shares lists (build plan NC-5); on a classic list the menu is Pin to top / Unpin, List settings, Delete list. Icons: `pushpin` for Pin/Unpin, `settings` for List settings (no sliders icon in the set).
+- Classic list top bar: List settings only until 106 adds Share. Progress is a sage Meta chip with a check icon. The bottom bar sits on the page colour with the TopBar's shadow, no hairline.
+- New list: only "List" is offered until 107, 109 and 110 ship their types (NC-13); the selected card ends with an olive check.
+- List settings: the name saves when the field is left; Who sees it saves at once. On someone else's family list, Only me is off with the hint "Only the person who made this list can make it Only me." (the database refuses it too).
+- Editor: back with changes asks "Discard your changes?" (Discard / Keep editing). A save that fails keeps the editor open.
+- Search: when the whole query is in a line ("tap washer"), all of it is marked; otherwise its first word.
+- Groceries below 600: the tab route `/groceries` is kept, hidden from the bar, with a round "Back to Lists" button above the title and Lists selected (NC-1). From 600 to 959 tapping Groceries in Lists switches to the Groceries tab; from 960 it opens beside the Lists column (NC-7).
+- Lists column from 960: 380 wide (`layout-panel-max`). Body cap from 600: 720 (`layout-list-body`).
+
 ## Sharing (106)
 
 - Sheet title "Share “{name}”". How long pills as 072; **Until I stop** preselected for lists.

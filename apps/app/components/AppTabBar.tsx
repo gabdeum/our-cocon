@@ -1,7 +1,7 @@
 import { NavRail, TabBar, navFor, useLayoutTier } from '@cocon/ui';
 import type { Tracker } from '@cocon/schemas';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RAIL_ITEMS, TABS, type RailKey, type TabKey } from '../lib/navigation';
+import { barActive, barTabs, RAIL_ITEMS, TABS, type RailKey, type TabKey } from '../lib/navigation';
 import { strings } from '../strings';
 import { AppTimerPill, useHasTimers } from './timers/AppTimerPill';
 
@@ -29,7 +29,8 @@ export function AppTabBar({
   onOpenPage,
 }: TabNavigationProps & { tracker: Tracker; onOpenTimers: () => void; onOpenPage: (key: 'reminders' | 'timers') => void }) {
   const insets = useSafeAreaInsets();
-  const nav = navFor(useLayoutTier().tier);
+  const { tier } = useLayoutTier();
+  const nav = navFor(tier);
   const hasTimers = useHasTimers();
   const current = state.routes[state.index]?.name;
   const active = TABS.find((t) => t.route === current)?.key ?? 'home';
@@ -67,8 +68,8 @@ export function AppTabBar({
   return (
     <TabBar
       label={strings.tabBar.label}
-      items={[...TABS]}
-      active={active}
+      items={barTabs(tier)}
+      active={barActive(tier, active)}
       onSelect={select}
       bottomInset={insets.bottom}
       // The TimerPill above the bar while any timer exists (spec 011 US1).

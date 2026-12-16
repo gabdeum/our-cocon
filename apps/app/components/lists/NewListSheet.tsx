@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { ListName, OFFERED_LIST_TYPES, type ListType, type ListVisibility, type NewList } from '@cocon/schemas';
+import { BottomSheet, Button, Icon, ListGroup, ListRow, SegmentedControl, Text, TextField } from '@cocon/ui';
+import { useToast } from '../../lib/toast';
+import { strings } from '../../strings';
+
+const n = strings.lists.newList;
+
+/**
+ * New list (spec 105 FR-007, OC-ListNew): the kind, the name, who sees it. A kind is offered once
+ * its spec has shipped (build plan NC-13). "Create list" stays off until there's a name.
+ */
+export function NewListSheet({ onCreate, onClose, online }: { onCreate: (list: NewList) => Promise<void>; onClose: () => void; online: boolean }) {
+  const toast = useToast();
+  const [type, setType] = useState<ListType>(OFFERED_LIST_TYPES[0]);
+  const [name, setName] = useState('');
+  const [visibility, setVisibility] = useState<ListVisibility>('family');
+  const [saving, setSaving] = useState(false);
+  const valid = ListName.safeParse(name).success;
+
+  const create = async () => {
+    if (!valid || saving) return;
+    setSaving(true);
+    try {
+      await onCreate({ type, name: name.trim(), visibility });
+    } catch {
+      toast.show({ text: n.failed, tone: 'warn' });
+      setSaving(false);
+    }
+  };
+
+  return (
+    <BottomSheet
+      visible
+      kind="flow"
+      title={n.title}
+      onClose={onClose}
+      closeLabel={strings.lists.menu.close}
+      dirty={name.trim() !== ''}
+      footer={<Button label={n.create} variant="olive" block onPress={() => void create()} disabled={!valid || saving || !online} />}
+    >
+      <View className="gap-6">
+        <Text size={15} weight="900" role="heading">
+          {n.kind}
+        </Text>
+        <ListGroup>
+          {OFFERED_LIST_TYPES.map((t, i) => (
+            <ListRow
+              key={t}
+              title={strings.lists.types[t].name}
+              sub={strings.lists.types[t].hint}
+              leading={{ kind: 'list', list: t }}
+              trailing={t === type ? { kind: 'node', node: <Icon name="check" size={22} color="olive" /> } : undefined}
+              selected={t === type}
+              onPress={() => setType(t)}
+              last={i === OFFERED_LIST_TYPES.length - 1}
+            />
+          ))}
+        </ListGroup>
+      </View>
+      <TextField label={n.name} value={name} onChangeText={setName} maxLength={80} autoFocus returnKeyType="done" onSubmitEditing={() => void create()} />
+      <VisibilityField value={visibility} onChange={setVisibility} label={n.who} hint={n.whoHint} />
+    </BottomSheet>
+  );
+}
+
+/** Who sees it: The family · Only me (FR-007, FR-008). */
+export function VisibilityField({
+  value,
+  onChange,
+  label,
+  hint,
+  disabled,
+}: {
+  value: ListVisibility;
+  onChange: (v: ListVisibility) => void;
+  label: string;
+  hint?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <View className="gap-6">
+      <Text size={15} weight="900" aria-hidden>
+        {label}
+      </Text>
+      <SegmentedControl
+        label={label}
+        variant="light"
+        segments={[
+          { key: 'family', label: strings.lists.newList.family },
+          { key: 'private', label: strings.lists.newList.me },
+        ]}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+      />
+      {hint ? (
+        <Text variant="caption" weight="600" color="ink-muted">
+          {hint}
+        </Text>
+      ) : null}
+    </View>
+  );
+}

@@ -4,7 +4,8 @@
 // same item, otherwise the latest notes show (FR-003).
 import { useEffect, useRef, useState } from 'react';
 import { checklistCounts, checklistItemAt, toggleChecklistLine } from '@cocon/schemas';
-import type { Tracker } from '@cocon/schemas';
+import type { NoteEntity, Tracker } from '@cocon/schemas';
+import type { z } from 'zod';
 import { useToast } from './toast';
 import { strings } from '../strings';
 
@@ -54,7 +55,7 @@ export async function toggleAndSave(notes: string, line: number, io: Pick<NoteCh
  * The notes to show and the tap handler. Taps save one at a time, each on the notes the one before
  * left; new notes from the screen (a refetch) replace what's shown once nothing is saving.
  */
-export function useNoteChecklist(notes: string, entity: 'event' | 'reminder', tracker: Tracker, io: NoteChecklistSave | undefined) {
+export function useNoteChecklist(notes: string, entity: z.infer<typeof NoteEntity>, tracker: Tracker, io: NoteChecklistSave | undefined) {
   const toast = useToast();
   const [shown, show] = useState(notes);
   const latest = useRef(notes);

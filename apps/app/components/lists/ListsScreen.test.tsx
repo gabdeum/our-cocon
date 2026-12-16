@@ -1,0 +1,144 @@
+// Spec 105 on the Lists tab (OC-Lists): Pinned / All lists (FR-004), search and chips from 6 lists
+// with the matched words (FR-005, SC-003), the row's ⋮ menu (FR-006) and two columns from 600
+// (FR-014). The model is in lib/lists.test.ts.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import type { StoredList } from '@cocon/data';
+import { alex, fakeTracker, gabriel } from '../../test/fakes';
+import { render } from '../../test/render';
+import { expectAccessible } from '../../test/axe';
+
+const dims = vi.hoisted(() => ({ width: 390, height: 844 }));
+vi.mock('react-native', async (actual) => ({ ...(await actual<typeof import('react-native')>()), useWindowDimensions: () => ({ ...dims, scale: 2, fontScale: 1 }) }));
+
+const { ListsScreen, LIST_SEARCH_DEBOUNCE_MS, LIST_SEARCH_TRACK_MS } = await import('./ListsScreen');
+type Props = Parameters<typeof ListsScreen>[0];
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  dims.width = 390;
+});
+
+const now = Date.parse('2026-12-16T12:00:00Z');
+let n = 0;
+function list(over: Partial<StoredList> = {}): StoredList {
+  n += 1;
+  return {
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    type: 'classic',
+    name: `List ${n}`,
+    visibility: 'family',
+    body: '',
+    settings: {},
+    edited_by: alex.user_id,
+    edited_at: new Date(now - 2 * 3_600_000).toISOString(),
+    created_by: gabriel.user_id,
+    created_at: new Date(now - n * 60_000).toISOString(),
+    source: 'app',
+    ...over,
+  };
+}
+
+const jobs = list({ name: 'Weekend jobs', body: '- [x] Clear the gutters\n- [ ] Fix the tap washer\n- [ ] Pump the tyres' });
+const packing = list({ name: 'Packing for Brittany', body: 'Sun cream\nThe Pugh book' });
+
+function setup(over: Partial<Props> = {}) {
+  const tracker = fakeTracker();
+  const props: Props = {
+    lists: [jobs, packing],
+    groceries: { toBuy: 7, names: ['Milk'], shopper: null },
+    pins: [],
+    members: [gabriel, alex],
+    me: gabriel.user_id,
+    tracker,
+    onOpen: vi.fn(),
+    onNew: vi.fn(),
+    onPin: vi.fn(),
+    onShare: vi.fn(),
+    onSettings: vi.fn(),
+    onDelete: vi.fn(),
+    now,
+    ...over,
+  };
+  render(<ListsScreen {...props} />);
+  return { props, tracker };
+}
+
+const rows = () => screen.getAllByRole('button').filter((b) => b.getAttribute('aria-label') === null && b.textContent !== 'New');
+
+describe('Lists tab (spec 105)', () => {
+  it('FR-004: Groceries pinned first, then All lists, each with its detail line', async () => {
+    setup();
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Lists', 'Pinned', 'All lists']);
+    expect(screen.getByText('7 items to buy')).toBeTruthy();
+    expect(screen.getByText('1 of 3 done')).toBeTruthy();
+    expect(screen.getByText('Edited by Alex · 2 h ago')).toBeTruthy();
+    // Under 6 lists, no search.
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByLabelText('Search lists')).toBeNull();
+    await expectAccessible();
+  });
+
+  it('FR-007: New opens New list; a row opens its list', () => {
+    const { props } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'New list' }));
+    expect(props.onNew).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText('Weekend jobs'));
+    expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ key: jobs.id, kind: 'classic' }), 'tab');
+    expect(rows().length).toBeGreaterThan(0);
+  });
+
+  it('FR-006: the ⋮ menu: Pin to top, List settings, Delete list; Groceries: Share and Unpin', () => {
+    const { props } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'More for Weekend jobs' }));
+    const sheet = screen.getByRole('dialog', { name: 'Weekend jobs' });
+    expect(within(sheet).queryByText('Share')).toBeNull();
+    fireEvent.click(within(sheet).getByText('Pin to top'));
+    expect(props.onPin).toHaveBeenCalledWith(expect.objectContaining({ key: jobs.id }), true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'More for Weekend jobs' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Weekend jobs' })).getByRole('button', { name: 'Delete list' }));
+    expect(props.onDelete).toHaveBeenCalledWith(expect.objectContaining({ key: jobs.id }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    const g = screen.getByRole('dialog', { name: 'Groceries' });
+    expect(within(g).getByText('Share')).toBeTruthy();
+    expect(within(g).getByText('Unpin')).toBeTruthy();
+    expect(within(g).queryByText('List settings')).toBeNull();
+    expect(within(g).queryByRole('button', { name: 'Delete list' })).toBeNull();
+    fireEvent.click(within(g).getByText('Unpin'));
+    expect(props.onPin).toHaveBeenCalledWith(expect.objectContaining({ key: 'groceries' }), false);
+  });
+
+  it('FR-005, SC-003: from 6 lists, search finds a word inside a list, marks it, and says how many', async () => {
+    vi.useFakeTimers();
+    const many = [jobs, packing, list(), list(), list()];
+    const { tracker } = setup({ lists: many });
+    // Only the Lists chip besides All: the family has no other type yet.
+    expect(screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent)).toContain('Lists');
+    expect(screen.queryByText('Gifts')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Search lists'), { target: { value: 'tap' } });
+    await act(async () => void vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MS));
+    expect(screen.getByText('1 list · 1 item matches')).toBeTruthy();
+    expect(screen.getByText('tap')).toBeTruthy();
+    expect(screen.queryByText('Packing for Brittany')).toBeNull();
+    await act(async () => void vi.advanceTimersByTime(LIST_SEARCH_TRACK_MS));
+    expect(tracker.track).toHaveBeenCalledWith('list_searched', { results: 1, filter: 'all' });
+    expect(JSON.stringify(tracker.track.mock.calls)).not.toContain('tap');
+
+    fireEvent.change(screen.getByLabelText('Search lists'), { target: { value: 'zebra' } });
+    await act(async () => void vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MS));
+    expect(screen.getByText('Nothing matches “zebra”. Try another word, or clear the search.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByText('Weekend jobs')).toBeTruthy();
+  });
+
+  it('FR-014: two columns of the same rows from 600', () => {
+    dims.width = 768;
+    setup({ pins: [{ list_key: 'groceries', pinned_at: null }] });
+    expect(screen.getByText('Weekend jobs')).toBeTruthy();
+    expect(screen.getByText('Groceries')).toBeTruthy();
+  });
+});

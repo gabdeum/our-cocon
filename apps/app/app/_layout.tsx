@@ -320,6 +320,10 @@ export default function RootLayout() {
                   <Stack.Screen name="recipes/[id]/share" options={presentation.sheet} />
                   <Stack.Screen name="recipes/[id]/add-to-groceries" options={presentation.sheet} />
                   <Stack.Screen name="groceries/share" options={presentation.sheet} />
+                  {/* Spec 105: a list beside the Lists column from 960, as a recipe beside Recipes. */}
+                  <Stack.Screen name="lists/new" options={presentation.sheet} />
+                  <Stack.Screen name="lists/[id]/index" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
+                  <Stack.Screen name="lists/[id]/settings" options={presentation.sheet} />
                   <Stack.Screen name="recipes/[id]/edit" options={card(presentation.fullScreen)} />
                   <Stack.Screen name="recipes/[id]/settings" options={presentation.stack} />
                   <Stack.Screen name="calendar/new" options={presentation.sheet} />

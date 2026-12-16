@@ -72,7 +72,7 @@ beforeEach(() => {
     chmodSync(join(dir, 'stubs', name), 0o755);
   }
   mkdirSync(join(dir, 'creds'));
-  writeFileSync(join(dir, 'creds/staging-supabase.env.cred'), 'POSTGRES_PASSWORD=pw\nSERVICE_ROLE_KEY=service-key\nSMTP_SENDER_NAME=Our Cocon\n');
+  writeFileSync(join(dir, 'creds/staging-supabase.env.cred'), 'POSTGRES_PASSWORD=fake-db-password-7\nSERVICE_ROLE_KEY=service-key\nSMTP_SENDER_NAME=Our Cocon\n');
   writeFileSync(join(dir, 'creds/staging-app.env.cred'), 'SUPABASE_URL=https://api-staging.example.com\n');
   // OLD is live.
   mkdirSync(join(dir, 'srv/staging'), { recursive: true });
@@ -103,7 +103,8 @@ describe('cocon-deploy', () => {
 
   it('keeps the database password off the command line and locks secrets again', () => {
     deploy(['staging', NEW]);
-    expect(calls()).not.toContain('pw');
+    // A distinctive value: a short one ("pw") also matched random temp folder names (tmp.q6pwFYnJuN).
+    expect(calls()).not.toContain('fake-db-password-7');
     expect(existsSync(join(dir, 'run/staging/supabase.env'))).toBe(false);
     expect(existsSync(join(dir, 'run/staging/migrate.env'))).toBe(false);
   });

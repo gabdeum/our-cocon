@@ -14,6 +14,7 @@ export * from './notifications';
 export * from './outgoing-calendars';
 export * from './plan';
 export * from './language';
+export * from './lists';
 export * from './recipe-filters';
 export * from './recipes';
 export * from './reminders';

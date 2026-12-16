@@ -6,6 +6,7 @@ import { AiPermission, CookingSetting, MemberColor, SignInMethod } from './famil
 import { NotificationKind, TodoAction } from './notifications';
 import { AppLanguage, LanguageSetting } from './language';
 import { FilterKey } from './recipe-filters';
+import { ListFilter, ListKind, ListType, ListVisibility } from './lists';
 import { ReminderActionSource, ReminderNotificationKind, ReminderRollover, ReminderSection, ReminderSnoozeOption } from './reminders';
 import { ConnectionAssistant, KnownAssistant, WriteSource } from './sources';
 
@@ -16,7 +17,7 @@ const ConverterUnitEvent = z.enum(converterUnits);
 export const RecipeFormSection = z.enum(['details', 'ingredients', 'steps', 'variants']);
 export type RecipeFormSection = z.infer<typeof RecipeFormSection>;
 /** Spec 073: whose notes. */
-export const NoteEntity = z.enum(['event', 'reminder']);
+export const NoteEntity = z.enum(['event', 'reminder', 'list']);
 /** What an event edit changed (spec 041 `event_updated`): field names only, never their values. */
 export const EventField = z.enum(['title', 'type', 'place', 'notes', 'date', 'time', 'who', 'responsible', 'repeat', 'reminder']);
 export type EventField = z.infer<typeof EventField>;
@@ -65,10 +66,10 @@ export const events = {
     app_version: z.string().min(1),
   }),
   // Spec 002: a tab in the floating tab bar was tapped (sent only when it changes the tab).
-  // Spec 036 adds Calendar and renames Settings to Menu. Spec 064: `nav` is the bar (below 960 wide)
+  // Spec 036 adds Calendar and renames Settings to Menu; spec 105 adds Lists. Spec 064: `nav` is the bar (below 960 wide)
   // or the side rail (from 960), which also has Reminders and Timers (2026-11-20).
   tab_selected: z.strictObject({
-    tab: z.enum(['home', 'calendar', 'recipes', 'groceries', 'reminders', 'timers', 'menu']),
+    tab: z.enum(['home', 'calendar', 'recipes', 'groceries', 'lists', 'reminders', 'timers', 'menu']),
     nav: z.enum(['bar', 'rail']),
   }),
   // Spec 003: accounts and family.
@@ -91,7 +92,7 @@ export const events = {
   member_color_changed: z.strictObject({ color: MemberColor }),
   managed_member_linked: z.strictObject({ days_since_added: z.int().min(0) }),
   // Spec 029: the Menu tab. A tile in Apps, and signing out (Your account since spec 100).
-  menu_app_opened: z.strictObject({ app: z.enum(['calendar', 'recipes', 'groceries', 'timers', 'reminders']) }),
+  menu_app_opened: z.strictObject({ app: z.enum(['calendar', 'recipes', 'groceries', 'lists', 'timers', 'reminders']) }),
   // Spec 100 FR-001: a settings row on the Menu, and who it changes (`other`: Plan, Help, Recently deleted, the admin rows).
   // Spec 101: `layout` split from the Menu pane beside a page (960+), stack from the Menu tab.
   menu_row_opened: z.strictObject({
@@ -109,7 +110,7 @@ export const events = {
     value: z.enum([...CalendarView.options, 'automatic', 'sunday', 'monday', '24h', '12h', ...SlotKey.options, 'on', 'off']),
   }),
   // Spec 004: the offline banner appeared on a screen (once per offline spell). Later screens join the enum.
-  offline_banner_shown: z.strictObject({ screen: z.enum(['home', 'calendar', 'recipes', 'recipe', 'recipe_form', 'groceries', 'settings', 'menu']) }),
+  offline_banner_shown: z.strictObject({ screen: z.enum(['home', 'calendar', 'recipes', 'recipe', 'recipe_form', 'groceries', 'lists', 'list', 'settings', 'menu']) }),
   // Spec 031: an ingredient that matched nothing in the catalog was saved. One event each, never
   // its text: the count tells us where the catalog needs to grow.
   ingredient_unmatched: z.strictObject({}),
@@ -512,6 +513,17 @@ export const events = {
   help_link_opened: z.strictObject({ link: z.enum(['connect', 'faq', 'data', 'rate']) }),
   trial_reminder_sent: z.strictObject({ track: z.enum(['standard', 'founders']) }),
   admin_free_plan_set: z.strictObject({ for_good: z.boolean(), removed: z.boolean() }),
+  // Spec 105: Lists. Never a list's name or what's in it. `list_searched` once the search settles
+  // (800 ms), with how many lists it found; `list_edited` when the editor's ✓ saves a classic list.
+  list_created: z.strictObject({ type: ListType, visibility: ListVisibility }),
+  list_opened: z.strictObject({ type: ListKind, from: z.enum(['tab', 'search', 'home', 'link']) }),
+  list_searched: z.strictObject({ results: z.int().min(0), filter: ListFilter }),
+  list_pinned: z.strictObject({ type: ListKind }),
+  list_unpinned: z.strictObject({ type: ListKind }),
+  list_edited: z.strictObject({ from: z.enum(['long_press', 'settings', 'edit_bar']), checklists: z.enum(['0', '1', 'many']) }),
+  list_item_added: z.strictObject({ type: ListType }),
+  list_deleted: z.strictObject({ type: ListType }),
+  list_restored: z.strictObject({ type: ListType }),
 } as const;
 
 export type EventName = keyof typeof events;

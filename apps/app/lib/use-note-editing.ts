@@ -9,6 +9,8 @@ export interface NoteEditingOptions {
   onChange: (value: string) => void;
   /** A toolbar change was made: `note_format_applied`. */
   onApplied?: (format: NoteFormat, action: 'add' | 'remove') => void;
+  /** The longest note: NOTES_MAX for Plans and To-dos, LIST_BODY_MAX for a list (spec 105). */
+  max?: number;
 }
 
 type Change = { text: string; selection: Selection };
@@ -24,9 +26,9 @@ function changedRange(prev: string, next: string) {
 
 /**
  * FR-001: holds the notes input's selection and makes the toolbar's changes (FR-003–FR-005) and
- * Enter's (FR-006). A change past NOTES_MAX isn't made: `tooLong` says so until the next edit.
+ * Enter's (FR-006). A change past `max` (NOTES_MAX) isn't made: `tooLong` says so until the next edit.
  */
-export function useNoteEditing({ value, onChange, onApplied }: NoteEditingOptions) {
+export function useNoteEditing({ value, onChange, onApplied, max = NOTES_MAX }: NoteEditingOptions) {
   const inputRef = useRef<TextInputInstance>(null);
   const [selection, setSelection] = useState<Selection>({ start: value.length, end: value.length });
   // Set only after a change of ours, so the caret lands where it should; typing moves it freely.
@@ -69,7 +71,7 @@ export function useNoteEditing({ value, onChange, onApplied }: NoteEditingOption
   };
 
   const apply = (edit: NoteEdit) => {
-    if (edit.text.length > NOTES_MAX) {
+    if (edit.text.length > max) {
       setTooLong(true);
       return;
     }
@@ -87,7 +89,7 @@ export function useNoteEditing({ value, onChange, onApplied }: NoteEditingOption
     }
     setTooLong(false);
     const listed = continueList(value, next, selection);
-    if (listed && listed.text.length <= NOTES_MAX) {
+    if (listed && listed.text.length <= max) {
       onChange(listed.text);
       place(listed.selection);
     } else onChange(next);
@@ -99,7 +101,7 @@ export function useNoteEditing({ value, onChange, onApplied }: NoteEditingOption
     if (Platform.OS !== 'web' || e.nativeEvent.key !== 'Enter' || e.shiftKey || (e.nativeEvent as { isComposing?: boolean }).isComposing) return;
     const typed = value.slice(0, selection.start) + '\n' + value.slice(selection.end);
     const listed = continueList(value, typed, selection);
-    if (!listed || listed.text.length > NOTES_MAX) return;
+    if (!listed || listed.text.length > max) return;
     e.preventDefault();
     setTooLong(false);
     write(listed);

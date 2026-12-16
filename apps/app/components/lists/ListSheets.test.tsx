@@ -1,0 +1,84 @@
+// Spec 105: New list (FR-007, OC-ListNew) and List settings (FR-008, OC-ListSettings).
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import type { StoredList } from '@cocon/data';
+import { alex, flush, gabriel } from '../../test/fakes';
+import { render } from '../../test/render';
+import { expectAccessible } from '../../test/axe';
+import { ToastProvider } from '../../lib/toast';
+import { ListSettingsSheet } from './ListSettingsSheet';
+import { NewListSheet } from './NewListSheet';
+
+afterEach(cleanup);
+
+const list: StoredList = {
+  id: '00000000-0000-4000-8000-000000000001',
+  type: 'classic',
+  name: 'Weekend jobs',
+  visibility: 'family',
+  body: '',
+  settings: {},
+  edited_by: gabriel.user_id,
+  edited_at: '2026-12-16T10:00:00Z',
+  created_by: gabriel.user_id,
+  created_at: '2026-12-15T10:00:00Z',
+  source: 'app',
+};
+
+describe('New list (spec 105 FR-007)', () => {
+  it('only the shipped kinds; Create list stays off until there is a name', async () => {
+    const onCreate = vi.fn(async () => undefined);
+    render(<NewListSheet online onCreate={onCreate} onClose={vi.fn()} />, { wrapper: ToastProvider });
+    expect(screen.getByText('Notes, checklists and links')).toBeTruthy();
+    expect(screen.queryByText('Gift ideas')).toBeNull();
+    expect(screen.getByText('You can change this later in the list’s menu')).toBeTruthy();
+    const create = screen.getByRole('button', { name: 'Create list' });
+    expect(create.getAttribute('aria-disabled')).toBe('true');
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: '  Birthday ideas ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Only me' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create list' }));
+    await flush();
+    expect(onCreate).toHaveBeenCalledWith({ type: 'classic', name: 'Birthday ideas', visibility: 'private' });
+    await expectAccessible();
+  });
+});
+
+describe('List settings (spec 105 FR-008)', () => {
+  const setup = (over: Partial<Parameters<typeof ListSettingsSheet>[0]> = {}) => {
+    const props = { list, me: gabriel.user_id, online: true, onClose: vi.fn(), onEdit: vi.fn(), onChange: vi.fn(async () => undefined), onDelete: vi.fn(), ...over };
+    render(<ListSettingsSheet {...props} />, { wrapper: ToastProvider });
+    return props;
+  };
+
+  it('Edit the list, Name, Who sees it (Only me stops the link), Delete list', async () => {
+    const props = setup();
+    fireEvent.click(screen.getByText('Edit the list'));
+    expect(props.onEdit).toHaveBeenCalledOnce();
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Saturday jobs' } });
+    fireEvent.blur(screen.getByLabelText('Name'));
+    expect(props.onChange).toHaveBeenCalledWith({ name: 'Saturday jobs' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Only me' }));
+    expect(props.onChange).toHaveBeenLastCalledWith({ visibility: 'private' });
+    expect(screen.getByText('Only you see it. Its share link stops working.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete list' }));
+    expect(props.onDelete).toHaveBeenCalledOnce();
+    await expectAccessible();
+  });
+
+  it('someone else’s family list: only its maker can make it Only me', () => {
+    setup({ me: alex.user_id });
+    expect(screen.getByText('Only the person who made this list can make it Only me.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Only me' }).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('a failed change says so and puts Who sees it back', async () => {
+    setup({ onChange: vi.fn(async () => Promise.reject(new Error('offline'))) });
+    fireEvent.click(screen.getByRole('button', { name: 'Only me' }));
+    expect(await screen.findByText("Couldn't save. Try again.")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'The family' }).getAttribute('aria-pressed')).toBe('true');
+  });
+});

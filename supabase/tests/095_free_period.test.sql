@@ -98,13 +98,13 @@ update public.recipes set deleted_at = null where id = pg_temp.id('recipe');
 select pg_temp.login('00000000-0000-0000-0000-00000000095b');
 select throws_ok($$ insert into public.family_ingredients (custom_name) values ('Sorrel') $$, '42501', null, 'the family''s own ingredients: refused');
 
--- Every family content table is guarded, for deletes too; only personal settings and cooking are not.
+-- Every family content table is guarded, for deletes too; only personal settings (pins included, spec 105) and cooking are not.
 select is((
   select string_agg(c.relname, ',' order by c.relname)
   from pg_trigger g join pg_class c on c.oid = g.tgrelid
   where g.tgfoid = 'public._stamp_row()'::regprocedure
     and not exists (select 1 from pg_trigger d where d.tgrelid = g.tgrelid and d.tgname = c.relname || '_read_only')
-), 'ai_permissions,cook_sessions,member_calendar_settings,member_recipe_settings', 'every other stamped table refuses deletes too');
+), 'ai_permissions,cook_sessions,list_pins,member_calendar_settings,member_list_settings,member_recipe_settings', 'every other stamped table refuses deletes too');
 
 -- Read-only never blocks: your own settings, the language, the server.
 select lives_ok($$ insert into public.member_recipe_settings (units) values ('metric') $$, 'your own units still save');

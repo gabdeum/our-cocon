@@ -9,7 +9,7 @@ A row inside a white list group: grocery items, picker items, settings links and
 | List group | surface-card, radius 22, overflow hidden; preceded by an `oc-overline` group label (13/900 uppercase ink-muted, 6 gap), optionally with a 12/700 ink-muted note on its right ("All ticked to start", OC-AddGroceries) |
 | Row | min 60 tall, padding 10 14, gap 12, 1.5 px `line` divider (none on the last row) |
 | Flush (`--flush`) | inside a card's padding: no side padding, min 52 tall (the recipe page's "…" panel) |
-| Leading | checkbox or radio 26 × 26 (olive), an avatar 40, an IconTile with letters (an assistant, OC-Connect), a 36 px `surface-soft` IconTile with a 20 px ink icon (the Menu's settings rows, OC-Menu: those rows are 64 tall), or nothing |
+| Leading | checkbox or radio 26 × 26 (olive), an avatar 40, an IconTile with letters (an assistant, OC-Connect), a 36 px `surface-soft` IconTile with a 20 px ink icon (the Menu's settings rows, OC-Menu: those rows are 64 tall), a list's ListTypeIcon 40 (`kind: 'list'`, the Lists tab and Recently deleted, spec 105), or nothing |
 | Title | 16/800 ink; done: line-through + `ink-faint`; dim (an unticked row in Add to groceries): `ink-muted`, no line-through, so it stays readable |
 | Disabled | unchanged look, not pressable, `aria-disabled` (offline grocery rows keep their tick) |
 | Sub-line | 13/600 ink-muted (source: "For Leek & bacon quiche", "Alex via ChatGPT"); warn 700 for merge notes ("Already on the list (100 ml) → will be 400 ml"); olive-deep 700 for a good status ("Connected · used 2 h ago", OC-Connect) |
@@ -25,6 +25,8 @@ A row inside a white list group: grocery items, picker items, settings links and
 | Week rows (`WeekEventGroup`, Home's CalCard "This week") | One group per day: day 13/900 ink-muted, 40 wide ("Tue"), once at the top of the group; rows min 44, gap 10, no lines inside a day, a 1.5 px `line` divider between days; 5 × 26 stripe in the member colors; one line with an ellipsis, title 15/800 then " · {when} · {who}" 15/700 ink-muted ("Morning run · 06:30 · Gabriel"). Each row is a link to the event |
 | Icon row (`IconRow`, OC-CalEvent, spec 042) | facts about an event in a `ListGroup inset` card (padding 4 16): olive icon 22, gap 12, title 16/800, optional sub-line 14/700 ink-muted, optional olive links at the end, 16 apart ("Copy", "Open in Maps"); a place wraps up to 3 lines, then ends with "…" (`titleLines`); min 56 tall, 60 with a sub-line or links; 1.5 px `line` divider. Not pressable; only its links are |
 | Compact icon row (`IconRow compact`, spec 050 FR-006) | min 52, one line (a place wraps up to 3 lines, then "…", the pills centred beside it): title 15/800 then " · " and the sub-line 15/700 ink-muted ("1 hour before · reminds Gabriel · 08:00"); the member dots (MemberStack) can stand in for the icon, an olive icon can end the row (car on the who row), and the links become soft pills 36 tall, padding 0 12, 14/800, 8 apart. An action with an icon is a soft round 44 IconButton instead, in both rows, 8 apart: the place's copy and directions, read as "Copy {place}" and "Open {place} in Google Maps" |
+
+| Search hits (`hits`, spec 105 FR-005) | under the sub-line, up to two matched lines 13/600 ink-muted, one line each with "…", the matched words in a honey mark (radius 6, padding 0 3, ink 800); then "+N more in this list" 13/600 ink-faint |
 
 ## Skeleton (`ListRowSkeleton`)
 

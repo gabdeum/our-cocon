@@ -12,7 +12,7 @@ afterEach(cleanup);
 
 function setup(over: Partial<MenuScreenProps> = {}) {
   const props: MenuScreenProps = {
-    details: { calendar: '3 today', recipes: '48 recipes', groceries: '7 to buy', timers: 'None running', reminders: '2 to do' },
+    details: { calendar: '3 today', recipes: '48 recipes', groceries: '7 to buy', lists: '4 lists', timers: 'None running', reminders: '2 to do' },
     me: { name: 'Gabriel', initial: 'G', color: 'sky' },
     othersWithApp: ['Eva'],
     familyName: 'The Demanges',
@@ -48,6 +48,7 @@ describe('Menu (spec 100, OC-MenuSettings)', () => {
       'To-dos, 2 to do',
       'Recipes, 48 recipes',
       'Groceries, 7 to buy',
+      'Lists, 4 lists',
       'Timers, None running',
     ]);
     expect(rows('Just for you')).toEqual([

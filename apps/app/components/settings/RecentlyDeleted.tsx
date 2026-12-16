@@ -32,6 +32,13 @@ export interface RecentlyDeletedProps {
  * 042) events, newest first, each with who deleted it, when, and how long it stays. "Restore" brings one back; tapping
  * a row also offers "Delete now", which removes it for good after a Dialog.
  */
+function restoredText(item: DeletedItem): string {
+  if (item.kind === 'recipe') return d.restored(item.name);
+  if (item.kind === 'event') return d.eventRestored(item.name);
+  if (item.kind === 'list') return d.listRestored(item.name);
+  return d.reminderRestored(item.name);
+}
+
 export function RecentlyDeleted({ items, members, tracker, failed, onRetry, onBack, onRestore, onDeleteNow, readOnly, now = new Date() }: RecentlyDeletedProps) {
   const [selected, setSelected] = useState<DeletedItem | null>(null);
   const [confirm, setConfirm] = useState<DeletedItem | null>(null);
@@ -47,7 +54,8 @@ export function RecentlyDeleted({ items, members, tracker, failed, onRetry, onBa
     try {
       await onRestore(item);
       if (item.kind === 'recipe') tracker.track('recipe_restored', { days_since_delete: daysSinceDelete(item.deleted_at) });
-      toast.show({ text: item.kind === 'recipe' ? d.restored(item.name) : item.kind === 'event' ? d.eventRestored(item.name) : d.reminderRestored(item.name) });
+      if (item.kind === 'list' && item.listType) tracker.track('list_restored', { type: item.listType });
+      toast.show({ text: restoredText(item) });
     } catch {
       toast.show({ text: d.restoreFailed, tone: 'warn' });
     } finally {
@@ -95,6 +103,7 @@ export function RecentlyDeleted({ items, members, tracker, failed, onRetry, onBa
           <ListRow
             key={`${item.kind}-${item.id}`}
             title={item.name}
+            leading={item.kind === 'list' && item.listType ? { kind: 'list', list: item.listType } : undefined}
             sub={d.sub(nameOf(item.deleted_by), daysSinceDelete(item.deleted_at, now), daysLeft(item.deleted_at, now))}
             onPress={off ? undefined : () => setSelected(item)}
             trailing={{
@@ -124,7 +133,7 @@ export function RecentlyDeleted({ items, members, tracker, failed, onRetry, onBa
       <Dialog
         visible={confirm !== null}
         title={d.deleteNowTitle(confirm?.name ?? '')}
-        body={confirm?.kind === 'recipe' ? d.deleteNowBody : d.eventDeleteNowBody}
+        body={confirm?.kind === 'recipe' ? d.deleteNowBody : confirm?.kind === 'list' ? d.listDeleteNowBody : d.eventDeleteNowBody}
         confirmLabel={d.deleteNow}
         onConfirm={() => {
           if (confirm) void deleteNow(confirm);
