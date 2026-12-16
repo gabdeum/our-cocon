@@ -3,7 +3,7 @@
 -- meanwhile (FR-012); pins are per member and survive a delete and restore (FR-002, SC-006); soft
 -- delete, 30 days, then the purge (FR-009); a read-only family keeps its pins (spec 095).
 begin;
-select plan(48);
+select plan(53);
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -75,6 +75,18 @@ select is(public._sees_list(pg_temp.id('packing')), false, '_sees_list agrees');
 update public.lists set name = 'Mine now' where id = pg_temp.id('packing');
 select is((select name from public.lists where id = pg_temp.id('packing')), null, 'Eva can''t change it either');
 select is(public.set_list_body(pg_temp.id('packing'), '- [ ] Hats', '- [x] Hats'), false, 'nor tick it');
+update public.lists set deleted_at = now() where id = pg_temp.id('packing');
+select throws_ok(format($$ select public.save_list(%L, 'Mine', '', now()) $$, pg_temp.id('packing')), 'P0002', null, 'nor save over it');
+select pg_temp.server();
+select is((select deleted_at from public.lists where id = pg_temp.id('packing')), null, 'nor delete it');
+update public.lists set deleted_at = now() where id = pg_temp.id('packing');
+select pg_temp.login('00000000-0000-0000-0000-00000000105b');
+select is((select count(*)::int from public.lists where id = pg_temp.id('packing') and deleted_at is not null), 0, 'and it isn''t in her Recently deleted');
+delete from public.lists where id = pg_temp.id('packing');
+select pg_temp.server();
+select is((select count(*)::int from public.lists where id = pg_temp.id('packing')), 1, 'nor can she delete it for good');
+update public.lists set deleted_at = null where id = pg_temp.id('packing');
+select pg_temp.login('00000000-0000-0000-0000-00000000105b');
 select throws_ok(format($$ update public.lists set visibility = 'private' where id = %L $$, pg_temp.id('jobs')), '42501', null, 'only the creator can make a list Only me');
 update public.lists set name = 'Weekend jobs!' where id = pg_temp.id('jobs');
 select is((select name from public.lists where id = pg_temp.id('jobs')), 'Weekend jobs!', 'anyone in the family changes a family list (FR-008)');
@@ -157,10 +169,13 @@ select throws_ok($$ insert into public.lists (type, name) values ('classic', 'Mo
 update public.list_pins set pinned_at = now() where list_key = 'groceries';
 select is((select count(*)::int from public.list_pins where list_key = 'groceries' and pinned_at is not null), 1, 'but pins still change: they''re a member''s own');
 
--- Removing a member turns the read-only check off for the rest of the transaction: last.
+-- Deleting an account turns the read-only check off for the rest of the transaction: last. The
+-- account's cascades (the member row, then lists.created_by set null) run in either order.
+select pg_temp.login('00000000-0000-0000-0000-00000000105b');
+select lives_ok($$ select public.delete_my_account() $$, 'Eva deletes her account');
 select pg_temp.server();
-delete from public.members where id = pg_temp.id('eva');
 select is((select count(*)::int from public.lists where id = pg_temp.id('evas')), 0, 'a member who leaves takes their Only me lists');
 select is((select count(*)::int from public.lists where id = pg_temp.id('packing')), 1, 'and nobody else''s');
+
 select * from finish();
 rollback;

@@ -218,6 +218,19 @@ $$;
 create trigger members_leave_lists before delete on public.members
   for each row execute function public._member_leaves_lists();
 
+-- Deleting an account also sets `created_by` to null (on delete set null), maybe before the member
+-- row goes: an Only me list left with no maker goes too, whichever cascade runs first.
+create function public._orphan_private_list() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.lists l where l.id = new.id;
+  return null;
+end;
+$$;
+create trigger lists_orphan_private after update of created_by on public.lists
+  for each row when (new.created_by is null and new.visibility = 'private')
+  execute function public._orphan_private_list();
+
 -- FR-009: the nightly job (server only, scripts/purge-deleted.ts) removes lists deleted over 30
 -- days ago, with everything in them (their child tables cascade) and their pins.
 create function public.purge_deleted_lists() returns integer
@@ -225,7 +238,9 @@ language plpgsql security definer set search_path = '' as $$
 declare
   n integer;
 begin
-  delete from public.lists l where l.deleted_at is not null and l.deleted_at < now() - interval '30 days';
+  delete from public.lists l
+  where (l.deleted_at is not null and l.deleted_at < now() - interval '30 days')
+     or (l.visibility = 'private' and l.created_by is null);
   get diagnostics n = row_count;
   return n;
 end;

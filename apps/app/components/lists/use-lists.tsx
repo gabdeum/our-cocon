@@ -5,7 +5,7 @@ import { router, type Href } from 'expo-router';
 import type { Tracker } from '@cocon/schemas';
 import { Dialog, type LayoutTier } from '@cocon/ui';
 import { combineRows, groceryListKey, loadGroceryList, shopper, toBuyCount } from '../../lib/groceries';
-import { listPinsKey, listsKey, type GroceriesSummary, type ListEntry } from '../../lib/lists';
+import { listPinsKey, listsKey, markListOpened, type GroceriesSummary, type ListEntry } from '../../lib/lists';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
 import { useClock } from '../../lib/use-clock';
@@ -125,6 +125,7 @@ export function listHref(entry: Pick<ListEntry, 'key' | 'kind'>, tier: LayoutTie
 /** Opens a list from the Lists tab, the search or Home, and says so (`list_opened`). */
 export function openList(entry: Pick<ListEntry, 'key' | 'kind'>, tier: LayoutTier, from: 'tab' | 'search' | 'home', tracker: Tracker) {
   tracker.track('list_opened', { type: entry.kind, from });
+  markListOpened(entry.key);
   const href = listHref(entry, tier);
   if (entry.kind === 'groceries' && tier !== 'expanded') router.navigate(href);
   else router.push(href);

@@ -103,7 +103,11 @@ export default function HomeTab() {
       navigate={{
         recipe: (id) => go(`/recipes/${id}`),
         newRecipe: () => go('/recipes/new'),
-        groceries: () => router.navigate('/groceries'),
+        groceries: () => {
+          // Spec 105: Groceries is a list now; Home's To buy row and button open it.
+          tracker.track('list_opened', { type: 'groceries', from: 'home' });
+          router.navigate('/groceries');
+        },
         family: () => go('/settings/family'),
         activity: () => go('/activity'),
         event: (id, date) => go(`/calendar/${id}?date=${date}`),

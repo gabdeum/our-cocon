@@ -14,6 +14,21 @@ export const listPinsKey = (familyId: string) => ['lists', familyId, 'pins'] as 
 export const listHintKey = (familyId: string) => ['lists', familyId, 'edit-hint'] as const;
 export const deletedListsKey = (familyId: string) => ['lists', familyId, 'deleted'] as const;
 
+/**
+ * `list_opened` (spec 105): in-app opens (tab, search, Home, the Lists column, New list) are sent
+ * where they happen and marked here, so the list page sends `from: 'link'` only for what's left: a
+ * notification or a link from outside.
+ */
+let openedInApp: string | null = null;
+export function markListOpened(key: string) {
+  openedInApp = key;
+}
+export function takeListOpened(key: string): boolean {
+  const mine = openedInApp === key;
+  openedInApp = null;
+  return mine;
+}
+
 /** From this many lists (Groceries counts) the tab shows search and chips (FR-005, as Recipes). */
 export const SEARCH_FROM = 6;
 

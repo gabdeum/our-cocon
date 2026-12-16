@@ -1,4 +1,4 @@
-import { ListBody, ListName, ListType, ListVisibility, NewList } from '@cocon/schemas';
+import { ListBody, ListName, ListPinKey, ListType, ListVisibility, NewList } from '@cocon/schemas';
 import { z } from 'zod';
 import type { Db } from './client';
 
@@ -137,7 +137,7 @@ export async function loadListPins(client: Pick<Db, 'from'>): Promise<ListPin[]>
 export async function setListPin(client: Pick<Db, 'from'>, familyId: string, memberId: string, key: string, pinned: boolean): Promise<void> {
   const { error } = await client
     .from('list_pins')
-    .upsert({ family_id: z.uuid().parse(familyId), member_id: z.uuid().parse(memberId), list_key: key, pinned_at: pinned ? new Date().toISOString() : null }, { onConflict: 'member_id,list_key' });
+    .upsert({ family_id: z.uuid().parse(familyId), member_id: z.uuid().parse(memberId), list_key: ListPinKey.parse(key), pinned_at: pinned ? new Date().toISOString() : null }, { onConflict: 'member_id,list_key' });
   if (error) throw error;
 }
 

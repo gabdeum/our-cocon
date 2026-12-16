@@ -2,7 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { createList } from '@cocon/data';
 import { NewListSheet } from '../../components/lists/NewListSheet';
-import { listsKey } from '../../lib/lists';
+import { listsKey, markListOpened } from '../../lib/lists';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 
@@ -20,6 +20,7 @@ export default function NewListRoute() {
         const list = await createList(client, state.family.id, input);
         tracker.track('list_created', { type: list.type, visibility: list.visibility });
         void queryClient.invalidateQueries({ queryKey: listsKey(state.family.id) });
+        markListOpened(list.id);
         router.replace(`/lists/${list.id}` as Href);
       }}
     />

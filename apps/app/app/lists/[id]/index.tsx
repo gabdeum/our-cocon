@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -9,7 +10,7 @@ import { GroceriesScreen } from '../../../components/groceries/GroceriesScreen';
 import { ClassicList } from '../../../components/lists/ClassicList';
 import { ListsScreen } from '../../../components/lists/ListsScreen';
 import { useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
-import { listHintKey, listKey, listsKey } from '../../../lib/lists';
+import { listHintKey, listKey, listsKey, markListOpened, takeListOpened } from '../../../lib/lists';
 import { useOnline } from '../../../lib/online';
 import { useSession } from '../../../lib/session';
 
@@ -36,6 +37,12 @@ export default function ListRoute() {
   const lists = useListsData();
   const del = useDeleteList(() => router.dismissTo('/lists' as Href));
   const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(familyId ?? '') });
+  // A list opened from outside the app (a notification, a link): `list_opened` from 'link', once.
+  const type = groceries ? 'groceries' : list.data?.type;
+  const key = groceries ? GROCERIES_LIST_KEY : id;
+  useEffect(() => {
+    if (key && type && !takeListOpened(key)) tracker.track('list_opened', { type, from: 'link' });
+  }, [key, type, tracker]);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/lists' as Href));
 
   if (groceries && !split) return <Redirect href={'/groceries' as Href} />;
@@ -47,6 +54,7 @@ export default function ListRoute() {
       currentKey={groceries ? GROCERIES_LIST_KEY : (id ?? undefined)}
       onOpen={(entry, from) => {
         tracker.track('list_opened', { type: entry.kind, from });
+        markListOpened(entry.key);
         router.setParams({ id: entry.key, edit: undefined });
       }}
       onNew={() => router.push('/lists/new' as Href)}

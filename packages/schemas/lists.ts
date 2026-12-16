@@ -18,6 +18,8 @@ export const OFFERED_LIST_TYPES = ['classic'] as const satisfies readonly ListTy
 
 /** Groceries' key in `list_pins` (FR-002): pinned for everyone until they unpin it. */
 export const GROCERIES_LIST_KEY = 'groceries';
+/** What a pin points at (FR-002): Groceries, or a list's id. */
+export const ListPinKey = z.union([z.literal(GROCERIES_LIST_KEY), z.uuid()]);
 
 export const LIST_NAME_MAX = 80;
 /** A list body is a note with its own limit (build plan NC-8). */
