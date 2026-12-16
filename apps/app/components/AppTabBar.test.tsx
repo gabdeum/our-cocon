@@ -18,7 +18,7 @@ afterEach(() => {
   dims.width = 390;
 });
 
-const routes = ['index', 'calendar', 'recipes', 'groceries', 'menu'].map((name) => ({ key: `${name}-key`, name }));
+const routes = ['index', 'calendar', 'recipes', 'groceries', 'lists', 'menu'].map((name) => ({ key: `${name}-key`, name }));
 
 const noStorage: ChoiceStorage = { getItem: async () => null, setItem: async () => undefined };
 
@@ -28,14 +28,16 @@ function Harness({
   store = createTimerStore({ storage: noStorage, userId: '', tracker: fakeTracker() }),
   onOpenTimers = vi.fn(),
   onOpenPage = vi.fn(),
+  initial = 'index',
 }: {
+  initial?: string;
   transport: AnalyticsTransport;
   emitPrevented?: boolean;
   store?: ReturnType<typeof createTimerStore>;
   onOpenTimers?: () => void;
   onOpenPage?: (key: 'reminders' | 'timers') => void;
 }) {
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => routes.findIndex((r) => r.name === initial));
   const emitter: TabNavigationProps['emitter'] = { emit: () => ({ defaultPrevented: emitPrevented }) };
   const navigateToTab = (key: string) => setIndex(routes.findIndex((r) => r.key === key));
   return (
@@ -56,20 +58,20 @@ describe('AppTabBar', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
 
-    fireEvent.click(within(nav).getByRole('link', { name: 'Groceries' }));
+    fireEvent.click(within(nav).getByRole('link', { name: 'Lists' }));
 
-    expect(within(nav).getByRole('link', { name: 'Groceries' }).getAttribute('aria-current')).toBe('page');
+    expect(within(nav).getByRole('link', { name: 'Lists' }).getAttribute('aria-current')).toBe('page');
     expect(within(nav).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBeNull();
-    expect(screen.getByText('Groceries')).toBeTruthy();
+    expect(screen.getByText('Lists')).toBeTruthy();
     expect(screen.queryByText('Home')).toBeNull();
-    expect(t.capture).toHaveBeenCalledExactlyOnceWith('tab_selected', { tab: 'groceries', nav: 'bar' });
+    expect(t.capture).toHaveBeenCalledExactlyOnceWith('tab_selected', { tab: 'lists', nav: 'bar' });
   });
 
-  it('spec 036 US1: Home · Calendar · Recipes · Groceries · Menu; Calendar and Menu open their screens', () => {
+  it('spec 105 FR-003: Home · Calendar · Recipes · Lists · Menu below 600; Calendar and Menu open their screens', () => {
     const t = transport();
     render(<Harness transport={t} />);
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual(['Home', 'Calendar', 'Recipes', 'Groceries', 'Menu']);
+    expect(within(nav).getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual(['Home', 'Calendar', 'Recipes', 'Lists', 'Menu']);
 
     fireEvent.click(within(nav).getByRole('link', { name: 'Calendar' }));
     expect(within(nav).getByRole('link', { name: 'Calendar' }).getAttribute('aria-current')).toBe('page');
@@ -116,6 +118,25 @@ describe('AppTabBar', () => {
     store.destroy();
   });
 
+  // Spec 105 FR-003 (build plan NC-1): below 600 Groceries opens from Lists, and Lists stays selected.
+  it('spec 105: while Groceries is open below 600, Lists is the selected tab', () => {
+    const t = transport();
+    render(<Harness transport={t} initial="groceries" />);
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).queryByRole('link', { name: 'Groceries' })).toBeNull();
+    expect(within(nav).getByRole('link', { name: 'Lists' }).getAttribute('aria-current')).toBe('page');
+    // Lists takes you back to the Lists screen.
+    fireEvent.click(within(nav).getByRole('link', { name: 'Lists' }));
+    expect(t.capture).toHaveBeenCalledExactlyOnceWith('tab_selected', { tab: 'lists', nav: 'bar' });
+  });
+
+  it('spec 105: from 600 the bar has both, Groceries then Lists', () => {
+    dims.width = 768;
+    render(<Harness transport={transport()} />);
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual(['Home', 'Calendar', 'Recipes', 'Groceries', 'Lists', 'Menu']);
+  });
+
   // Spec 064: the bar below 960, the side rail from 960, from the same tabs.
   describe('on larger windows', () => {
     it('SC-001: swaps bar and rail at 960 and keeps the current tab', () => {
@@ -131,7 +152,7 @@ describe('AppTabBar', () => {
       const rail = screen.getByRole('navigation', { name: 'Main' });
       expect(within(rail).getByRole('link', { name: 'Recipes' }).getAttribute('aria-current')).toBe('page');
       // The rail: every label, in the TabBar's order (SC-002), with Reminders and Timers before Menu.
-      expect(within(rail).getAllByRole('link').map((l) => l.textContent)).toEqual(['Home', 'Calendar', 'Recipes', 'Groceries', 'To-dos', 'Timers', 'Menu']);
+      expect(within(rail).getAllByRole('link').map((l) => l.textContent)).toEqual(['Home', 'Calendar', 'Recipes', 'Groceries', 'Lists', 'To-dos', 'Timers', 'Menu']);
 
       dims.width = 959;
       rerender(<Harness transport={t} />);

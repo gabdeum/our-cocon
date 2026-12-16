@@ -42,6 +42,7 @@ import {
   Icon,
   IconButton,
   IconTile,
+  ListTypeIcon,
   IngredientEditCard,
   IngredientRow,
   Link,
@@ -628,6 +629,27 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <IconTile icon="gift" tone="honey" round />
           <IconTile icon="sun" tone="soft" round />
         </PillRow>
+      </Section>
+
+      <Section group="Display" title="ListTypeIcon (spec 105)">
+        <PillRow>
+          <ListTypeIcon kind="groceries" />
+          <ListTypeIcon kind="classic" />
+          <ListTypeIcon kind="gift" />
+          <ListTypeIcon kind="movie" />
+          <ListTypeIcon kind="place" />
+        </PillRow>
+        <ListGroup>
+          <ListRow title="Groceries" sub="7 items to buy · Eva is shopping" leading={{ kind: 'list', list: 'groceries' }} action={{ icon: 'more-vertical', accessibilityLabel: 'More for Groceries', onPress: noop }} />
+          <ListRow
+            title="Weekend jobs"
+            sub="3 of 7 done"
+            leading={{ kind: 'list', list: 'classic' }}
+            hits={{ lines: [{ pre: 'Fix the ', hit: 'tap washer', post: ' in the bathroom' }], more: '+1 more in this list' }}
+            action={{ icon: 'more-vertical', accessibilityLabel: 'More for Weekend jobs', onPress: noop }}
+            last
+          />
+        </ListGroup>
       </Section>
 
       <Section group="Display" title="ActivityRow">

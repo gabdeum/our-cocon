@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { appendToChecklist, checklistCount, checklistCounts, LIST_BODY_MAX, ListName, type Tracker } from '@cocon/schemas';
 import type { StoredList } from '@cocon/data';
 import { Button, Dialog, IconButton, Meta, PushedScreen, Text, TextField, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
@@ -66,7 +66,8 @@ export function ClassicList(props: ClassicListProps) {
   const { list, members, me, tracker, online } = props;
   const now = useClock(props.now);
   const { tier } = useLayoutTier();
-  const insets = useSafeAreaInsets();
+  // The home indicator's room (none beside the Lists column, where SplitView clears it).
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const toast = useToast();
   const [editing, setEditing] = useState<ListEditFrom | null>(null);
   // List settings › Edit the list: open the editor once the list is here, then the route forgets it.
@@ -223,7 +224,7 @@ export function ClassicList(props: ClassicListProps) {
           ) : null}
         </View>
       </PushedScreen>
-      <View className="bg-surface-page px-20 pt-12" style={{ paddingBottom: Math.max(12, insets.bottom), boxShadow: theme.shadow.bar }}>
+      <View className="bg-surface-page px-20 pt-12" style={{ paddingBottom: Math.max(12, bottomInset), boxShadow: theme.shadow.bar }}>
         <View className="w-full self-center" style={wide ? { maxWidth: theme.layout.listBody } : undefined}>
           {bar}
         </View>

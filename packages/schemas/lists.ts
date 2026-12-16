@@ -117,8 +117,11 @@ export function searchList(name: string, lines: readonly string[], query: string
     return words.every((w) => n.includes(w));
   };
   const found = lines.map((l) => plainLine(l)).filter((l) => l !== '' && matches(l));
+  // The whole query when it's there as typed ("tap washer"), else its first word.
+  const phrase = words.join(' ');
   const first = words[0] ?? '';
-  return { name: matches(name), count: found.length, hits: found.slice(0, 2).map((l) => highlight(l, first)) };
+  const mark = (l: string) => (normalizeText(l).includes(phrase) ? highlight(l, phrase) : highlight(l, first));
+  return { name: matches(name), count: found.length, hits: found.slice(0, 2).map(mark) };
 }
 
 /** A body line as people read it: no checklist box, bullet, heading marks or link syntax. */

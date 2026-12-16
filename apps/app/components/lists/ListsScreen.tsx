@@ -209,8 +209,11 @@ export function ListsScreen({
     </>
   ) : undefined;
 
+  // A tab screen shows `header` only above `pinned`; without search the title is its first child.
+  const inBody = !column && !searchTools;
   return (
-    <Screen header={header} pinned={searchTools}>
+    <Screen header={inBody ? undefined : header} pinned={searchTools}>
+      {inBody ? header : null}
       <OfflineBanner screen="lists" tracker={tracker} />
       {arranged.count && arranged.count.lists > 0 ? (
         <Text variant="caption" weight="700" color="ink-muted">

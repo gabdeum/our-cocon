@@ -104,10 +104,23 @@ describe('Recently deleted', () => {
     expect(onDeleteNow).toHaveBeenCalledWith(music);
   });
 
+  it('lists deleted lists too, with their type, and brings one back (spec 105 FR-009, SC-006)', async () => {
+    const jobs: DeletedItem = { kind: 'list', listType: 'classic', id: 'l1', name: 'Weekend jobs', deleted_at: daysAgo(2), deleted_by: gabriel.user_id };
+    const { tracker, onRestore } = setup({ items: [jobs] });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Weekend jobs' }));
+    await flush();
+    expect(onRestore).toHaveBeenCalledWith(jobs);
+    expect(tracker.track).toHaveBeenCalledWith('list_restored', { type: 'classic' });
+    expect(screen.getByText('“Weekend jobs” is back in your lists.')).toBeTruthy();
+    fireEvent.click(screen.getByText('Weekend jobs'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete now' }));
+    expect(screen.getByRole('alertdialog', { name: 'Delete “Weekend jobs” for good?' }).textContent).toContain("What's in it goes with it.");
+  });
+
   it('says when there is nothing to bring back', () => {
     setup({ items: [] });
     expect(screen.getByText('Nothing here.')).toBeTruthy();
-    expect(screen.getByText('Recipes, plans and to-dos you delete stay here for 30 days.')).toBeTruthy();
+    expect(screen.getByText('Recipes, plans, to-dos and lists you delete stay here for 30 days.')).toBeTruthy();
   });
 
   it('offers Try again when the list could not load', () => {
