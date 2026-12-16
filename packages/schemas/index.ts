@@ -6,6 +6,7 @@ export * from './contact';
 export * from './cook';
 export * from './family';
 export * from './founders';
+export * from './gifts';
 export * from './groceries';
 export * from './ingredient-text';
 export * from './notes';

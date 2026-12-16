@@ -3,6 +3,7 @@ import { UndoKind } from './activity';
 import { CalendarView, DefaultReminder, Reminder, SlotKey, TimeType, Visibility } from './calendar';
 import { ContactTopic } from './contact';
 import { AiPermission, CookingSetting, MemberColor, SignInMethod } from './family';
+import { ChipInApp, GiftPreviewFailure } from './gifts';
 import { NotificationKind, TodoAction } from './notifications';
 import { AppLanguage, LanguageSetting } from './language';
 import { FilterKey } from './recipe-filters';
@@ -530,6 +531,12 @@ export const events = {
   list_share_changed: z.strictObject({ type: ListType, duration: z.enum(['1h', 'today', 'week', 'none']).optional(), can_edit: z.boolean().optional() }),
   list_share_stopped: z.strictObject({ type: ListType, hours_active: z.int().min(0) }),
   list_shared_opened: z.strictObject({ type: ListType }),
+  // Spec 107: gift lists (never a shop link, a gift's name or a payment handle).
+  gift_added: z.strictObject({ from_link: z.boolean(), filled: z.array(z.enum(['photo', 'name', 'price'])), photo: z.enum(['shop', 'own', 'none']) }),
+  gift_preview_failed: z.strictObject({ reason: GiftPreviewFailure }),
+  gift_list_settings_changed: z.strictObject({ field: z.enum(['name', 'visibility', 'event_date', 'layout', 'surprise', 'chip_in', 'delivery_address', 'delivery_phone']) }),
+  chip_in_way_added: z.strictObject({ app: ChipInApp, kind: z.enum(['fill', 'link', 'copy']) }),
+  chip_in_way_removed: z.strictObject({ app: ChipInApp, kind: z.enum(['fill', 'link', 'copy']) }),
 } as const;
 
 export type EventName = keyof typeof events;
