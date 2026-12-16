@@ -1737,7 +1737,7 @@ export const fr: Strings = {
     untilToday: (time: string) => `aujourd’hui à ${time}`,
     untilOn: (day: string, time: string) => `${day} à ${time}`,
     footer: (viewOnly: boolean, until: string | null) =>
-      [viewOnly ? 'Lecture seule' : null, until ? `${viewOnly ? 'partagée' : 'Partagée'} jusqu’à ${until}` : null, 'Fait avec Our Cocon'].filter(Boolean).join(' · '),
+      [viewOnly ? 'Lecture seule' : null, `${viewOnly ? 'partagée' : 'Partagée'} ${until ? `jusqu’à ${until}` : 'jusqu’à l’arrêt du partage'}`, 'Fait avec Our Cocon'].filter(Boolean).join(' · '),
     empty: 'La liste est vide.',
     stoppedTitle: 'Cette liste n’est plus partagée.',
     stoppedBody: 'Demandez un nouveau lien à la personne qui vous l’a envoyée.',

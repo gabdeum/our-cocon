@@ -47,19 +47,28 @@ export default function SharedListRoute() {
     };
   }, [queryClient, token]);
 
-  /** A tick, shown at once, then the list as the database has it. */
-  const tick = async (line: number, checked: boolean) => {
+  /**
+   * A tick, shown at once, then the list as the database has it. Ticks go one at a time, each with
+   * the version the one before left, so quick ticks don't read as "the list just changed".
+   */
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const tick = (line: number, checked: boolean) => {
     const current = queryClient.getQueryData<SharedListLoad>(key);
-    if (current?.kind !== 'shared') return 'failed' as const;
-    const { body, version } = current.list;
-    const next = toggleChecklistLine(body, line);
+    if (current?.kind !== 'shared') return Promise.resolve('failed' as const);
+    const next = toggleChecklistLine(current.list.body, line);
     if (next !== null) {
       const shown: SharedListLoad = { kind: 'shared', list: { ...current.list, body: next } };
       queryClient.setQueryData<SharedListLoad>(key, shown);
     }
-    const result = await tickSharedList(token, { line, checked, version }, endpoint);
-    await queryClient.invalidateQueries({ queryKey: key });
-    return result;
+    const run = queue.current.then(async () => {
+      const latest = queryClient.getQueryData<SharedListLoad>(key);
+      const version = latest?.kind === 'shared' ? latest.list.version : current.list.version;
+      const result = await tickSharedList(token, { line, checked, version }, endpoint);
+      await queryClient.invalidateQueries({ queryKey: key });
+      return result;
+    });
+    queue.current = run.catch(() => undefined);
+    return run;
   };
 
   return (

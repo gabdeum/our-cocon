@@ -1775,7 +1775,7 @@ export const strings = {
     untilToday: (time: string) => `today at ${time}`,
     untilOn: (day: string, time: string) => `${day} at ${time}`,
     footer: (viewOnly: boolean, until: string | null) =>
-      [viewOnly ? 'View only' : null, until ? `${viewOnly ? 'shared' : 'Shared'} until ${until}` : null, 'Made with Our Cocon'].filter(Boolean).join(' · '),
+      [viewOnly ? 'View only' : null, `${viewOnly ? 'shared' : 'Shared'} until ${until ?? 'they stop sharing'}`, 'Made with Our Cocon'].filter(Boolean).join(' · '),
     empty: 'The list is empty.',
     stoppedTitle: 'This list is no longer shared.',
     stoppedBody: 'Ask the person who sent it for a new link.',

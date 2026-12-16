@@ -1737,7 +1737,7 @@ export const es: Strings = {
     untilToday: (time: string) => `hoy a las ${time}`,
     untilOn: (day: string, time: string) => `el ${day} a las ${time}`,
     footer: (viewOnly: boolean, until: string | null) =>
-      [viewOnly ? 'Solo lectura' : null, until ? `${viewOnly ? 'compartida' : 'Compartida'} hasta ${until}` : null, 'Hecho con Our Cocon'].filter(Boolean).join(' · '),
+      [viewOnly ? 'Solo lectura' : null, `${viewOnly ? 'compartida' : 'Compartida'} hasta ${until ?? 'que dejen de compartirla'}`, 'Hecho con Our Cocon'].filter(Boolean).join(' · '),
     empty: 'La lista está vacía.',
     stoppedTitle: 'Esta lista ya no se comparte.',
     stoppedBody: 'Pide un enlace nuevo a quien te la envió.',

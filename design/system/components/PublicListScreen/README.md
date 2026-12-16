@@ -11,7 +11,7 @@ The frame of a shared list's public page, `/l/<token>` (spec 106 FR-006): what a
 | Eyebrow | overline, ink-muted: "Shared by Gabriel & Eva"; an optional sage Tag at its right ("View only") |
 | Title | titleLg (28/900), heading level 1; an optional sub-line 15/600 ink-muted under it |
 | Content | the list type's own view, gap 14 |
-| Footer | 13/700 ink-muted, centred, 8 above: "View only · shared until Sunday at 23:59 · Made with Our Cocon" |
+| Footer | 13/700 ink-muted, centred, 8 above: "View only · shared until Sunday at 23:59 · Made with Our Cocon"; with no end, "… shared until they stop sharing · …" |
 
 ## States
 

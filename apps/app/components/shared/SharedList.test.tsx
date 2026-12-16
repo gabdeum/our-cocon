@@ -44,7 +44,8 @@ describe('A shared list', () => {
     expect(screen.getByText('Shared by Gabriel & Eva')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Weekend jobs' })).toBeTruthy();
     expect(screen.getByText('Before Sunday')).toBeTruthy();
-    expect(screen.getByText('Made with Our Cocon')).toBeTruthy();
+    // Until I stop: no date, but still how long.
+    expect(screen.getByText('Shared until they stop sharing · Made with Our Cocon')).toBeTruthy();
     expect(screen.queryByText('View only')).toBeNull();
     await expectAccessible();
   });
