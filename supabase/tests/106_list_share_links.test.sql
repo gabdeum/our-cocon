@@ -4,7 +4,7 @@
 -- a guest ticks one box and nothing else (FR-007), counted per guest (FR-003), at most 120 writes
 -- an hour (FR-010).
 begin;
-select plan(43);
+select plan(53);
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -93,6 +93,7 @@ select pg_temp.server();
 select is(public.shared_list_tick(pg_temp.token('jobs'), 1, true, pg_temp.token('v1')), 'ok', 'a guest ticks a box');
 select is((select body from public.lists where id = pg_temp.id('jobs')), E'Jobs\n- [x] Gutters\r\n- [x] Bulbs', 'only that box changed (the line keeps its \r)');
 select ok((select edited_by is null and edited_via_link from public.lists where id = pg_temp.id('jobs')), 'NC-9: the list reads "Ticked via the shared link"');
+select is((select updated_by from public.lists where id = pg_temp.id('jobs')), null, 'and the family''s live message names no member');
 select is(public.shared_list_tick(pg_temp.token('jobs'), 2, false, pg_temp.token('v1')), 'moved', 'a tick made on an older body doesn''t land');
 insert into tokens select 'v2', public.shared_list(pg_temp.token('jobs')) ->> 'version';
 select is(public.shared_list_tick(pg_temp.token('jobs'), 2, false, pg_temp.token('v2')), 'ok', 'on the current body it does');
@@ -129,6 +130,36 @@ select is(public.shared_list(pg_temp.token('jobs')), null, 'SC-001: the page rea
 select throws_ok(format('select public.shared_list_tick(%L, 1, true, %L)', pg_temp.token('jobs'), 'x'), 'P0001', 'not_shared', 'and a write is refused');
 select pg_temp.login('00000000-0000-0000-0000-00000000106a');
 select throws_ok($$ update public.list_share_links set stopped_at = null $$, 'P0001', 'link_stopped', 'a stopped link stays stopped');
+
+-- --- Who can do what ---------------------------------------------------------------------------------
+select pg_temp.login('00000000-0000-0000-0000-00000000106a');
+with x as (insert into public.lists (type, name, body) values ('classic', 'Tools', '- [ ] Drill') returning id) insert into ids select 'tools', id from x;
+insert into tokens select 'tools', token from public.share_list(pg_temp.id('tools'), 'none', null, true);
+select throws_ok($$ update public.lists set edited_via_link = true $$, '42501', null, 'members can''t say a change came through the link');
+select throws_ok($$ select * from public.list_share_writes $$, '42501', null, 'members can''t read the write counts');
+select pg_temp.login('00000000-0000-0000-0000-00000000106c');
+update public.list_share_links set can_edit = false;
+select is(public.stop_list_share(pg_temp.token('tools')), false, 'another family can''t stop the link');
+select pg_temp.login('00000000-0000-0000-0000-00000000106a');
+select ok((select can_edit and stopped_at is null from public.list_share_links where token = pg_temp.token('tools')), 'nor change it');
+
+-- --- Read-only (spec 095): guests can't tick, members can still stop the link ------------------------
+reset role;
+update public.families set free_from = now() - interval '31 days' where id = (select family_id from public.lists where id = pg_temp.id('tools'));
+select pg_temp.server();
+select throws_ok(format('select public.shared_list_tick(%L, 0, true, %L)', pg_temp.token('tools'), md5('- [ ] Drill')), 'P0001', 'read_only', 'a read-only family''s list refuses guest ticks');
+select pg_temp.login('00000000-0000-0000-0000-00000000106b');
+select throws_ok($$ update public.list_share_links set can_edit = false $$, '42501', null, 'a read-only family can''t change a link');
+select is(public.stop_list_share(pg_temp.token('tools')), true, 'but can stop it');
+select ok((select stopped_at is not null and stopped_by = '00000000-0000-0000-0000-00000000106b' from public.list_share_links where token = pg_temp.token('tools')), 'stopped, by who did it');
+reset role;
+update public.families set free_from = now() where id = (select family_id from public.lists where id = pg_temp.id('tools'));
+
+-- --- Deleting a list stops its link (FR-004) ----------------------------------------------------------
+select pg_temp.login('00000000-0000-0000-0000-00000000106a');
+insert into tokens select 'tools2', token from public.share_list(pg_temp.id('tools'), 'none', null, true);
+update public.lists set deleted_at = now() where id = pg_temp.id('tools');
+select ok((select stopped_at is not null from public.list_share_links where token = pg_temp.token('tools2')), 'deleting the list stops its link');
 
 select * from finish();
 rollback;

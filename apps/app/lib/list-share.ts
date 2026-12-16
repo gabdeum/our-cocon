@@ -73,9 +73,9 @@ export async function setListShareOptions(
   return 'expires_at' in change ? { expires_at: change.expires_at ?? null } : null;
 }
 
-/** Stops the link for everyone at once. The database stamps when and who. */
-export async function stopListShare(client: Pick<Client, 'from'>, token: string): Promise<void> {
-  const { error } = await client.from('list_share_links').update({ stopped_at: new Date().toISOString() }).eq('token', token).is('stopped_at', null);
+/** Stops the link for everyone at once, also once the family is read-only. The database stamps when and who. */
+export async function stopListShare(client: Pick<Client, 'rpc'>, token: string): Promise<void> {
+  const { error } = await client.rpc('stop_list_share', { p_token: token });
   if (error) throw error;
 }
 

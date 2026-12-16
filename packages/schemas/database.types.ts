@@ -2260,6 +2260,9 @@ isOneToOne: false
 "split_event":
 { Args: { "p_before": Json,"p_event": Json,"p_from": string,"p_id": string,"p_members": Json,"p_surprise"?: Json }; Returns: string
                            },
+"stop_list_share":
+{ Args: { "p_token": string }; Returns: boolean
+                           },
 "submit_checkin":
 { Args: { "p_instance": string }; Returns: boolean
                            },

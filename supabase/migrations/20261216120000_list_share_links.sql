@@ -148,6 +148,26 @@ end;
 $$;
 grant execute on function public.share_list(uuid, text, timestamptz, boolean) to authenticated;
 
+-- "Stop sharing this link". Always allowed, also once the family is read-only (spec 095): a family
+-- that stopped paying can still take its list off the web. Only links of lists the caller sees.
+create function public.stop_list_share(p_token text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  n integer;
+begin
+  if auth.uid() is null then
+    raise exception 'not_signed_in' using errcode = '42501';
+  end if;
+  perform set_config('cocon.read_only_exempt', 'on', true);
+  update public.list_share_links s set stopped_at = now()
+  where s.token = p_token and s.stopped_at is null and s.family_id = public.my_family_id() and public._sees_list(s.list_id);
+  get diagnostics n = row_count;
+  perform set_config('cocon.read_only_exempt', '', true);
+  return n > 0;
+end;
+$$;
+grant execute on function public.stop_list_share(text) to authenticated;
+
 -- FR-003 (NC-4): who opened a link, one row per guest. Written only by the endpoint; members read
 -- them for the sheet's "opened by …" line. `name` is the one a guest gives on a gift (spec 108).
 create table public.list_share_guests (
@@ -332,7 +352,8 @@ $$;
 
 -- FR-003: a guest opened the link. True the first time this guest did (the endpoint then sends
 -- `list_shared_opened` with the type), false after; null when the link isn't live. At most 500
--- guests a link are counted, so a script can't fill the table.
+-- guests a link are counted, and 60 new ones an hour, so a script can't fill the table or the
+-- analytics.
 create function public.shared_list_opened(p_token text, p_guest uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -342,7 +363,8 @@ begin
   if link.id is null then
     return null;
   end if;
-  if (select count(*) from public.list_share_guests g where g.link_id = link.id) >= 500 then
+  if (select count(*) from public.list_share_guests g where g.link_id = link.id) >= 500
+    or (select count(*) from public.list_share_guests g where g.link_id = link.id and g.created_at > now() - interval '1 hour') >= 60 then
     return jsonb_build_object('type', (select l.type from public.lists l where l.id = link.list_id), 'first', false);
   end if;
   insert into public.list_share_guests (family_id, link_id, list_id, guest)
@@ -388,6 +410,13 @@ declare
   m text[];
 begin
   select * into l from public.lists x where x.id = link.list_id for update;
+  -- Checked again under the lock: the list may have gone Only me, been deleted, or its link
+  -- stopped while this tick waited for it.
+  if l.deleted_at is not null or l.visibility <> 'family' or not exists (
+    select 1 from public.list_share_links s where s.id = link.id and s.stopped_at is null and s.can_edit
+      and (s.expires_at is null or s.expires_at > now())) then
+    raise exception 'not_shared' using errcode = 'P0001';
+  end if;
   if l.type <> 'classic' then
     raise exception 'read_only' using errcode = 'P0001';
   end if;
@@ -408,7 +437,8 @@ begin
     return 'invalid';
   end if;
   lines[p_line + 1] := m[1] || case when p_checked then 'x' else ' ' end || ']' || m[3] || cr;
-  update public.lists x set body = array_to_string(lines, E'\n'), edited_by = null, edited_via_link = true
+  -- No member made it: the family's live message carries no one (`updated_by`).
+  update public.lists x set body = array_to_string(lines, E'\n'), edited_by = null, updated_by = null, edited_via_link = true
   where x.id = l.id;
   return 'ok';
 end;

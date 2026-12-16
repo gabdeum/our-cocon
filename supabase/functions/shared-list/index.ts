@@ -27,8 +27,10 @@ Deno.serve((request) =>
     track: async (event, properties) => {
       if (!posthogKey) return;
       // A guest is no one we know: an anonymous event, no person profile, no family (constitution VI).
+      // At most 2 s: the guest's page waits for this answer.
       await fetch(`${posthogHost}/capture/`, {
         method: 'POST',
+        signal: AbortSignal.timeout(2000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ api_key: posthogKey, event, distinct_id: 'shared-list', properties: { ...properties, $process_person_profile: false } }),
       });
