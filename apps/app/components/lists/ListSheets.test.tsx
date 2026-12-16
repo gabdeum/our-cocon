@@ -31,7 +31,9 @@ describe('New list (spec 105 FR-007)', () => {
     const onCreate = vi.fn(async () => undefined);
     render(<NewListSheet online onCreate={onCreate} onClose={vi.fn()} />, { wrapper: ToastProvider });
     expect(screen.getByText('Notes, checklists and links')).toBeTruthy();
-    expect(screen.queryByText('Gift ideas')).toBeNull();
+    // Spec 107 offers gift lists; movies (109), places (110) and trips (111) wait for their specs (NC-13).
+    expect(screen.getByText('Gift ideas')).toBeTruthy();
+    expect(screen.queryByText('Movies & series')).toBeNull();
     expect(screen.getByText('You can change this later in the list’s menu')).toBeTruthy();
     const create = screen.getByRole('button', { name: 'Create list' });
     expect(create.getAttribute('aria-disabled')).toBe('true');
@@ -81,5 +83,64 @@ describe('List settings (spec 105 FR-008)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Only me' }));
     expect(await screen.findByText("Couldn't save. Try again.")).toBeTruthy();
     expect(screen.getByRole('button', { name: 'The family' }).getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('Gift list settings (spec 107 FR-007)', () => {
+  const gift: StoredList = { ...list, type: 'gift', name: 'Léa’s 7th birthday', settings: { event_date: '2027-01-10', layout: 'boxes', surprise: true, chip_in: true, ways: [] } };
+  const setup = (settings: Record<string, unknown> = gift.settings) => {
+    const onGift = vi.fn(async () => undefined);
+    const onWays = vi.fn();
+    render(
+      <ListSettingsSheet
+        list={{ ...gift, settings }}
+        me={gabriel.user_id}
+        online
+        onClose={vi.fn()}
+        onEdit={vi.fn()}
+        onChange={vi.fn(async () => undefined)}
+        onDelete={vi.fn()}
+        gift={{ today: '2026-12-16', weekStartsOn: 1, onChange: onGift, onWays }}
+      />,
+      { wrapper: ToastProvider },
+    );
+    return { onGift, onWays };
+  };
+
+  it('Date, Show gifts as, Surprise mode; chip in waits for a way; delivery saves when left', async () => {
+    const { onGift, onWays } = setup();
+    expect(screen.queryByText('Edit the list')).toBeNull();
+    expect(screen.getByText('Sunday, Jan 10')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(onGift).toHaveBeenLastCalledWith({ layout: 'list' }, 'layout');
+    fireEvent.click(screen.getByRole('switch', { name: 'Surprise mode' }));
+    expect(onGift).toHaveBeenLastCalledWith({ surprise: false }, 'surprise');
+
+    const chip = screen.getByRole('switch', { name: 'Let guests chip in' });
+    expect(chip.getAttribute('aria-checked')).toBe('false');
+    expect(chip.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Add a way to chip in first')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a way to chip in' }));
+    expect(onWays).toHaveBeenCalledOnce();
+
+    fireEvent.change(screen.getByLabelText(/Phone for the delivery/), { target: { value: ' 06 12 34 56 78 ' } });
+    fireEvent.blur(screen.getByLabelText(/Phone for the delivery/));
+    expect(onGift).toHaveBeenLastCalledWith({ delivery: { phone: '06 12 34 56 78' } }, 'delivery_phone');
+    await expectAccessible();
+  });
+
+  it('with a way: the switch works and the row counts the ways', () => {
+    const { onGift } = setup({ ...gift.settings, ways: [{ id: '00000000-0000-4000-8000-0000000000aa', app: 'paypal', value: 'gabdem' }] });
+    expect(screen.getByRole('button', { name: '1 way to chip in' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: 'Let guests chip in' }));
+    expect(onGift).toHaveBeenLastCalledWith({ chip_in: false }, 'chip_in');
+  });
+
+  it('Date: picked from the month; No date clears it', async () => {
+    const { onGift } = setup();
+    fireEvent.click(screen.getByRole('button', { name: /Date/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'No date' }));
+    await flush();
+    expect(onGift).toHaveBeenLastCalledWith({ event_date: null }, 'event_date');
   });
 });

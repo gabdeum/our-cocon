@@ -3,13 +3,15 @@ import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { GROCERIES_LIST_KEY } from '@cocon/schemas';
-import { loadList, loadListEditHintDone, markListEditHintDone, saveList, setListBody } from '@cocon/data';
+import { loadGifts, loadList, loadListEditHintDone, markListEditHintDone, saveList, setListBody } from '@cocon/data';
 import { SplitView, theme, useLayoutTier } from '@cocon/ui';
 import { RouteRail } from '../../../components/RouteRail';
 import { GroceriesScreen } from '../../../components/groceries/GroceriesScreen';
 import { ClassicList } from '../../../components/lists/ClassicList';
+import { GiftList } from '../../../components/lists/GiftList';
 import { ListsScreen } from '../../../components/lists/ListsScreen';
 import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
+import { giftsKey, useGiftPhotoUrls } from '../../../lib/gifts';
 import { listHintKey, listKey, listsKey, markListOpened, takeListOpened } from '../../../lib/lists';
 import { useOnline } from '../../../lib/online';
 import { useSession } from '../../../lib/session';
@@ -34,6 +36,9 @@ export default function ListRoute() {
   const enabled = familyId !== null && id !== null;
   const list = useQuery({ queryKey: listKey(familyId ?? '', id ?? ''), queryFn: () => (id ? loadList(client, id) : null), enabled });
   const hint = useQuery({ queryKey: listHintKey(familyId ?? ''), queryFn: () => loadListEditHintDone(client), enabled: familyId !== null });
+  const gift = list.data?.type === 'gift';
+  const gifts = useQuery({ queryKey: giftsKey(familyId ?? '', id ?? ''), queryFn: () => loadGifts(client, id ?? ''), enabled: enabled && gift });
+  const photoUrls = useGiftPhotoUrls(client, familyId, gifts.data?.map((g) => g.photo_path) ?? []);
   const lists = useListsData();
   const del = useDeleteList(() => router.dismissTo('/lists' as Href));
   const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(familyId ?? '') });
@@ -70,6 +75,22 @@ export default function ListRoute() {
     <SplitView rail={split ? <RouteRail active="lists" tracker={tracker} onOpenTimers={() => router.push('/timers')} /> : undefined} list={column} listWidth={theme.layout.panelMax}>
       {groceries ? (
         <GroceriesScreen />
+      ) : gift && id ? (
+        <GiftList
+          key={id}
+          list={list.data}
+          gifts={gifts.data}
+          failed={gifts.isError && gifts.data === undefined}
+          onRetry={() => void gifts.refetch()}
+          photoUrls={photoUrls}
+          tracker={tracker}
+          online={online}
+          onBack={split ? undefined : back}
+          onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
+          onShare={list.data?.visibility === 'family' ? () => router.push(`/lists/${id}/share` as Href) : undefined}
+          onAdd={() => router.push(`/lists/${id}/gifts/new` as Href)}
+          onOpen={(g) => router.push(`/lists/${id}/gifts/${g.id}` as Href)}
+        />
       ) : (
         <ClassicList
           // Another list starts fresh: its own editor and field.

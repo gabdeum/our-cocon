@@ -83,3 +83,21 @@ describe('Lists tab model (spec 105)', () => {
     expect(r.sections.flatMap((s) => s.entries.map((e) => e.name))).toEqual(['Weekend jobs']);
   });
 });
+
+describe('Gift lists on the Lists tab (spec 107)', () => {
+  const birthday = list({ id: '00000000-0000-4000-8000-000000000009', type: 'gift', name: 'Léa’s 7th birthday', settings: { event_date: '2027-01-10' } });
+  const gifts = new Map([[birthday.id, ['LEGO Friends school', 'Roller skates']]]);
+
+  it('the date and the number of ideas, once the gifts are known', () => {
+    expect(listDetail(birthday, members, gabriel.user_id, now, ['a', 'b'])).toBe('Sun, Jan 10 · 2 ideas');
+    expect(listDetail({ ...birthday, settings: {} }, members, gabriel.user_id, now, ['a'])).toBe('1 idea');
+    expect(listDetail(birthday, members, gabriel.user_id, now)).toBe('Edited by Alex · 2 h ago');
+  });
+
+  it('search finds a gift by its name', () => {
+    const r = arrangeLists([birthday, packing], groceries, [], { ...opts, query: 'skates', gifts });
+    expect(r.count).toEqual({ lists: 1, items: 1 });
+    expect(r.sections[0]?.entries.map((e) => e.name)).toEqual(['Léa’s 7th birthday']);
+    expect(r.sections[0]?.entries[0]?.hits[0]).toEqual({ pre: 'Roller ', hit: 'skates', post: '' });
+  });
+});

@@ -43,6 +43,9 @@ import {
   IconButton,
   IconTile,
   ListTypeIcon,
+  GiftCard,
+  PhotoStrip,
+  ChipInWayRow,
   IngredientEditCard,
   IngredientRow,
   Link,
@@ -630,6 +633,40 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <IconTile icon="gift" tone="honey" round />
           <IconTile icon="sun" tone="soft" round />
         </PillRow>
+      </Section>
+
+      <Section group="Display" title="GiftCard (spec 107)">
+        <View className="flex-row gap-12">
+          <View className="flex-1">
+            <GiftCard layout="box" name="Wooden balance bike" shop="Le Petit Atelier" price="$129" mostWanted="Most wanted" onPress={noop} />
+          </View>
+          <View className="flex-1">
+            <GiftCard layout="box" name="Rainbow stacker" shop="woodtoys.co" price="$64" taken="Taken" progress="$45 of $64" onPress={noop} />
+          </View>
+        </View>
+        <GiftCard layout="row" name="Board books, set of 4" shop="bookshop.org" price="$32" mostWanted="Most wanted" onPress={noop} />
+        <GiftCard layout="row" name="Bath boats" shop={null} price={null} taken="Taken by Eva" onPress={noop} />
+      </Section>
+
+      <Section group="Inputs" title="PhotoStrip (spec 107)">
+        <GalleryPhotoStrip />
+      </Section>
+
+      <Section group="Inputs" title="ChipInWayRow (spec 107)">
+        <ChipInWayRow
+          app="PayPal"
+          tone="sky"
+          removeLabel="Remove PayPal"
+          onRemove={noop}
+          field={{ label: 'PayPal.Me name', value: 'ourcocon', placeholder: 'yourname', hint: 'Guests get a button that opens PayPal with the amount filled in.' }}
+        />
+        <ChipInWayRow
+          app="Wero"
+          tone="peach"
+          removeLabel="Remove Wero"
+          onRemove={noop}
+          field={{ label: 'Phone or email you use with Wero', value: '12', placeholder: 'Phone or email', warning: 'Enter a phone number or an email.' }}
+        />
       </Section>
 
       <Section group="Display" title="ListTypeIcon (spec 105)">
@@ -1633,3 +1670,23 @@ const galleryMiniMonth = Array.from({ length: 35 }, (_, i) => {
   const date = `2026-${day < 1 ? '09' : day > 31 ? '11' : '10'}-${String(num).padStart(2, '0')}`;
   return { date, num: String(num), label: date, selected: day === 27, today: day === 25, outside, hasEvents: [4, 11, 18, 25, 27, 28].includes(day) };
 });
+
+function GalleryPhotoStrip() {
+  const [picked, setPicked] = useState<string | null>('b');
+  const tile = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#F5D9A8"/></svg>');
+  return (
+    <PhotoStrip
+      label="Gift photo"
+      items={[
+        { key: 'a', uri: tile, label: 'Shop photo 1' },
+        { key: 'b', uri: tile, label: 'Shop photo 2' },
+        { key: 'c', uri: tile, label: 'Shop photo 3' },
+      ]}
+      selected={picked}
+      onSelect={setPicked}
+      uploadText="Upload"
+      uploadLabel="Add your own photo"
+      onUpload={noop}
+    />
+  );
+}

@@ -8,7 +8,7 @@ The step after picking a photo: the photo under a fixed 13:8 frame (the recipe h
 | --- | --- |
 | Screen | `surface-page`, padding 50 20 24, gap 18 |
 | Title | `titleLg`, then a caption hint in `ink-muted` |
-| Frame | full width, 13:8, radius 22, `ink` behind the photo |
+| Frame | full width, 13:8 (`aspect`; gifts use 1:1, spec 107), radius 22, `ink` behind the photo |
 | Zoom | two soft sm buttons side by side ("Zoom out", "Zoom in"), 1× to 3× in steps of 0.5 |
 | Footer | soft "Cancel" (110 wide) and olive "Use photo" (fills the rest), gap 10 |
 

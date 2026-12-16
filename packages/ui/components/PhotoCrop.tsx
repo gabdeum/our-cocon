@@ -92,13 +92,15 @@ export interface PhotoCropProps {
   onConfirm: (rect: CropRect) => void;
   cancelLabel: string;
   onCancel: () => void;
+  /** The frame's width ÷ height: recipes 13:8 (the default), gifts 1:1 (spec 107). */
+  aspect?: number;
 }
 
 /**
  * The crop step after picking a photo (PhotoCrop README; spec 014 FR-004): the photo under a fixed
  * 13:8 frame, dragged to place and zoomed with two buttons. Screen-reader users get it centred.
  */
-export function PhotoCrop({ source, image, title, hint, zoomInLabel, zoomOutLabel, confirmLabel, onConfirm, cancelLabel, onCancel }: PhotoCropProps) {
+export function PhotoCrop({ source, image, title, hint, zoomInLabel, zoomOutLabel, confirmLabel, onConfirm, cancelLabel, onCancel, aspect = PHOTO_ASPECT }: PhotoCropProps) {
   // One state, so the drag handlers (made once) always update from the latest values.
   const [view, setView] = useState<CropView | null>(null);
 
@@ -123,7 +125,7 @@ export function PhotoCrop({ source, image, title, hint, zoomInLabel, zoomOutLabe
   const onLayout = (e: LayoutChangeEvent) => {
     const width = e.nativeEvent.layout.width;
     if (view?.frame.width === width) return;
-    const frame = { width, height: width / PHOTO_ASPECT };
+    const frame = { width, height: width / aspect };
     const offset = centredOffset(image, frame, 1);
     setView({ frame, zoom: 1, offset, start: offset });
   };
@@ -150,7 +152,7 @@ export function PhotoCrop({ source, image, title, hint, zoomInLabel, zoomOutLabe
           {hint}
         </Text>
       </View>
-      <View onLayout={onLayout} className="w-full overflow-hidden rounded-[22px] bg-ink" style={{ aspectRatio: PHOTO_ASPECT }} {...pan.panHandlers}>
+      <View onLayout={onLayout} className="w-full overflow-hidden rounded-[22px] bg-ink" style={{ aspectRatio: aspect }} {...pan.panHandlers}>
         {view ? (
           <Image
             source={source}

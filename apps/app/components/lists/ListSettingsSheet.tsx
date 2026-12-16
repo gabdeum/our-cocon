@@ -1,13 +1,29 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { ListName, type ListVisibility } from '@cocon/schemas';
+import { dateLabel, type WeekStartsOn } from '@cocon/calendar';
+import { giftListSettings, ListName, type GiftSettingsPatch, type ListVisibility } from '@cocon/schemas';
 import type { StoredList } from '@cocon/data';
-import { BottomSheet, Button, ListGroup, ListRow, TextField } from '@cocon/ui';
+import { BottomSheet, Button, Card, DateGrid, Link, ListGroup, ListRow, PickerField, SegmentedControl, SettingRow, Text, TextField } from '@cocon/ui';
+import { weekdayLetters } from '../../lib/calendar-month';
+import { dateGridMonth, shiftMonth } from '../../lib/event-form';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { VisibilityField } from './NewListSheet';
 
 const s = strings.lists.settings;
+const gs = strings.lists.gifts.settings;
+
+/** What `gift_list_settings_changed` reports. */
+export type GiftSettingField = 'event_date' | 'layout' | 'surprise' | 'chip_in' | 'delivery_address' | 'delivery_phone';
+
+/** A gift list's extra settings (spec 107 FR-007). */
+export interface GiftSettingsProps {
+  today: string;
+  weekStartsOn: WeekStartsOn;
+  onChange: (patch: GiftSettingsPatch, field: GiftSettingField) => Promise<void>;
+  /** "{n} ways to chip in" → Ways to chip in. */
+  onWays: () => void;
+}
 
 /**
  * List settings (spec 105 FR-008, OC-ListSettings): "Edit the list" (classic lists), Name, Who
@@ -23,6 +39,7 @@ export function ListSettingsSheet({
   onEdit,
   onChange,
   onDelete,
+  gift,
 }: {
   list: StoredList;
   me: string;
@@ -31,6 +48,8 @@ export function ListSettingsSheet({
   onEdit: () => void;
   onChange: (change: { name?: string; visibility?: ListVisibility }) => Promise<void>;
   onDelete: () => void;
+  /** A gift list: Date, Show gifts as, Surprise mode, chip in and delivery (spec 107 FR-007). */
+  gift?: GiftSettingsProps;
 }) {
   const toast = useToast();
   const [name, setName] = useState(list.name);
@@ -60,6 +79,7 @@ export function ListSettingsSheet({
         </ListGroup>
       ) : null}
       <TextField label={s.name} value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} maxLength={80} returnKeyType="done" editable={online} />
+      {list.type === 'gift' && gift ? <GiftDate list={list} gift={gift} online={online} /> : null}
       <VisibilityField
         label={s.who}
         value={visibility}
@@ -70,9 +90,155 @@ export function ListSettingsSheet({
         hint={visibility === 'private' ? s.meHint : mine ? s.familyHint : s.notYours}
         disabled={!online || (!mine && visibility === 'family')}
       />
+      {list.type === 'gift' && gift ? <GiftSettings list={list} gift={gift} online={online} /> : null}
       <View className="pt-6">
         <Button label={s.delete} variant="danger-outline" icon="trash" block onPress={onDelete} disabled={!online} />
       </View>
     </BottomSheet>
+  );
+}
+
+/** FR-007: the gift list's Date, under Name, picked from a month (spec 041's DateGrid); "No date" clears it. */
+function GiftDate({ list, gift, online }: { list: StoredList; gift: GiftSettingsProps; online: boolean }) {
+  const toast = useToast();
+  const saved = giftListSettings(list.settings).event_date ?? null;
+  const [date, setDate] = useState<string | null>(saved);
+  const [month, setMonth] = useState<string | null>(null);
+  const grid = month ? dateGridMonth(month, gift.today, gift.weekStartsOn) : null;
+  const pick = (next: string | null) => {
+    setMonth(null);
+    if (next === date) return;
+    setDate(next);
+    gift.onChange({ event_date: next }, 'event_date').catch(() => {
+      setDate(date);
+      toast.show({ text: s.saveFailed, tone: 'warn' });
+    });
+  };
+  return (
+    <>
+      <PickerField
+        label={`${gs.date} ${gs.optional}`}
+        value={date ? dateLabel(date, 'long') : null}
+        placeholder={gs.noDate}
+        onPress={() => setMonth(`${(date ?? gift.today).slice(0, 7)}-01`)}
+        disabled={!online}
+      />
+      {month && grid ? (
+        <BottomSheet visible onClose={() => setMonth(null)} title={gs.pickDate} closeLabel={strings.lists.menu.close}>
+          <DateGrid
+            title={grid.title}
+            weekdays={weekdayLetters(gift.weekStartsOn)}
+            weeks={grid.weeks}
+            selected={date}
+            onSelect={pick}
+            previous={{ label: gs.previousMonth, onPress: () => setMonth(shiftMonth(month, -1)) }}
+            next={{ label: gs.nextMonth, onPress: () => setMonth(shiftMonth(month, 1)) }}
+          />
+          {date ? <Button label={gs.clearDate} variant="soft" block onPress={() => pick(null)} /> : null}
+        </BottomSheet>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * FR-007: Show gifts as, Surprise mode, Let guests chip in (off and disabled until a way exists)
+ * with its "{n} ways to chip in" row, then the delivery address and phone. Each saves on its own
+ * (a merge into the list's settings), at once or when the field is left.
+ */
+function GiftSettings({ list, gift, online }: { list: StoredList; gift: GiftSettingsProps; online: boolean }) {
+  const toast = useToast();
+  const saved = giftListSettings(list.settings);
+  const [layout, setLayout] = useState(saved.layout);
+  const [surprise, setSurprise] = useState(saved.surprise);
+  const [chipIn, setChipIn] = useState(saved.chip_in);
+  const [address, setAddress] = useState(saved.delivery.address ?? '');
+  const [phone, setPhone] = useState(saved.delivery.phone ?? '');
+  const ways = saved.ways.length;
+
+  const save = (patch: GiftSettingsPatch, field: GiftSettingField, undo: () => void) =>
+    gift.onChange(patch, field).catch(() => {
+      undo();
+      toast.show({ text: s.saveFailed, tone: 'warn' });
+    });
+  const saveDelivery = (field: 'delivery_address' | 'delivery_phone') => {
+    const next = { ...saved.delivery, address: address.trim() || undefined, phone: phone.trim() || undefined };
+    if ((next.address ?? '') === (saved.delivery.address ?? '') && (next.phone ?? '') === (saved.delivery.phone ?? '')) return;
+    void save({ delivery: next }, field, () => {
+      setAddress(saved.delivery.address ?? '');
+      setPhone(saved.delivery.phone ?? '');
+    });
+  };
+
+  return (
+    <>
+      <View className="gap-6">
+        <SegmentedControl
+          label={gs.layout}
+          value={layout}
+          onChange={(next) => {
+            const before = layout;
+            setLayout(next);
+            void save({ layout: next }, 'layout', () => setLayout(before));
+          }}
+          segments={[
+            { key: 'boxes', label: gs.boxes },
+            { key: 'list', label: gs.list },
+          ]}
+          disabled={!online}
+        />
+        <Text variant="caption" color="ink-muted">
+          {gs.layoutHint}
+        </Text>
+      </View>
+      <Card>
+        <SettingRow
+          label={gs.surprise}
+          hint={gs.surpriseHint}
+          value={surprise}
+          onValueChange={(next) => {
+            setSurprise(next);
+            void save({ surprise: next }, 'surprise', () => setSurprise(!next));
+          }}
+          disabled={!online}
+        />
+        <SettingRow
+          label={gs.chipIn}
+          hint={ways === 0 ? gs.chipInNeedsWay : gs.chipInHint}
+          value={ways > 0 && chipIn}
+          onValueChange={(next) => {
+            setChipIn(next);
+            void save({ chip_in: next }, 'chip_in', () => setChipIn(!next));
+          }}
+          disabled={!online || ways === 0}
+          last
+        />
+      </Card>
+      {/* The canvas puts it in the chip-in hint; a link of its own keeps the switch's tap target whole. */}
+      <Link label={gs.ways(ways)} icon={ways === 0 ? 'plus' : 'chevron-right'} onPress={gift.onWays} disabled={!online} className="-mt-8" />
+      <TextField
+        label={gs.address}
+        optionalLabel={gs.optional}
+        value={address}
+        onChangeText={setAddress}
+        onBlur={() => saveDelivery('delivery_address')}
+        multiline
+        maxLength={300}
+        editable={online}
+      />
+      <TextField
+        label={gs.phone}
+        optionalLabel={gs.optional}
+        hint={gs.deliveryHint}
+        value={phone}
+        onChangeText={setPhone}
+        onBlur={() => saveDelivery('delivery_phone')}
+        onSubmitEditing={() => saveDelivery('delivery_phone')}
+        keyboardType="phone-pad"
+        maxLength={40}
+        returnKeyType="done"
+        editable={online}
+      />
+    </>
   );
 }

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { WriteSource } from './sources';
 
-/** Tables that send their changes live (spec 004 FR-002; the calendar's, spec 035 FR-003; reminders, spec 056 FR-011; the family's plan, spec 095 FR-010; lists, spec 105 SC-004). */
-export const LiveTable = z.enum(['recipes', 'recipe_steps', 'cook_sessions', 'grocery_items', 'activity', 'events', 'event_members', 'event_exceptions', 'reminders', 'family_subscriptions', 'lists']);
+/** Tables that send their changes live (spec 004 FR-002; the calendar's, spec 035 FR-003; reminders, spec 056 FR-011; the family's plan, spec 095 FR-010; lists, spec 105 SC-004; gifts, spec 107). */
+export const LiveTable = z.enum(['recipes', 'recipe_steps', 'cook_sessions', 'grocery_items', 'activity', 'events', 'event_members', 'event_exceptions', 'reminders', 'family_subscriptions', 'lists', 'gifts']);
 export type LiveTable = z.infer<typeof LiveTable>;
 
 /**

@@ -1,0 +1,348 @@
+import { useRef, useState } from 'react';
+import { Image, View } from 'react-native';
+import { currencyDigits, GiftName, giftListSettings, chipInEffective, GIFT_NOTE_MAX, parsePrice, shopUrl, type GiftInput, type GiftPreview, type Tracker } from '@cocon/schemas';
+import type { StoredGift, StoredList } from '@cocon/data';
+import { Button, Callout, Card, Dialog, FormBar, FormScreen, Link, PhotoCrop, PhotoStrip, SettingRow, Tag, Text, TextField, type CropRect } from '@cocon/ui';
+import { deviceCurrency, type PreviewResult } from '../../lib/gifts';
+import type { PickedPhoto } from '../../lib/recipe-photo';
+import { useToast } from '../../lib/toast';
+import { strings } from '../../strings';
+import { OfflineBanner } from '../sync/OfflineBanner';
+
+const f = strings.lists.gifts.form;
+const crop = strings.recipeForm.crop;
+
+/** The device and server work the form does, passed in so tests can stand in for it. */
+export interface GiftFormIO {
+  preview: (url: string) => Promise<PreviewResult>;
+  /** The picked shop photo's JPEG bytes, through our server; null when it can't be had. */
+  shopPhoto: (url: string) => Promise<Uint8Array | null>;
+  pickPhoto: () => Promise<PickedPhoto | 'denied' | null>;
+  preparePhoto: (uri: string, rect: CropRect) => Promise<{ uri: string; bytes: Uint8Array }>;
+  /** A new path in the list's folder. */
+  newPath: () => string;
+  upload: (path: string, bytes: Uint8Array) => Promise<boolean>;
+  remove: (paths: readonly (string | null | undefined)[]) => Promise<void>;
+}
+
+export interface GiftFormProps {
+  list: StoredList;
+  /** Editing; left out to add one. */
+  gift?: StoredGift;
+  /** The gift's stored photo, signed. */
+  photoUri?: string;
+  io: GiftFormIO;
+  tracker: Tracker;
+  online: boolean;
+  save: (input: GiftInput) => Promise<void>;
+  onDelete?: () => void;
+  onClose: () => void;
+}
+
+type Look = 'idle' | 'looking' | 'filled' | 'failed' | 'notLink';
+/** Which photo shows big and is kept on save: a shop photo's URL, `own`, the gift's `saved` one, or none. */
+type Pick = string | null;
+const OWN = 'own';
+const SAVED = 'saved';
+
+const priceText = (cents: number | null, currency: string | null) => {
+  if (cents === null) return '';
+  if (currencyDigits(currency) === 0) return String(cents);
+  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+};
+
+/**
+ * Add or edit a gift (spec 107 FR-004–FR-006; OC-GiftAdd): the link, the big photo and its strip,
+ * Name, Price, Shop, the Most wanted and chip-in switches, the note for guests. Pasting a link
+ * fills what the shop's page gives; every field stays editable. Only the picked photo is stored.
+ */
+export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDelete, onClose }: GiftFormProps) {
+  const toast = useToast();
+  const settings = giftListSettings(list.settings);
+  const listChipIn = chipInEffective(settings);
+  const [link, setLink] = useState(gift?.shop_url ?? '');
+  const [look, setLook] = useState<Look>('idle');
+  const [images, setImages] = useState<readonly string[]>([]);
+  const [own, setOwn] = useState<{ uri: string; bytes: Uint8Array } | null>(null);
+  const [picked, setPicked] = useState<Pick>(gift?.photo_path ? SAVED : null);
+  const [name, setName] = useState(gift?.name ?? '');
+  const [currency, setCurrency] = useState<string | null>(gift?.currency ?? null);
+  const [price, setPrice] = useState(priceText(gift?.price_cents ?? null, gift?.currency ?? null));
+  const [shop, setShop] = useState(gift?.shop_name ?? '');
+  const [mostWanted, setMostWanted] = useState(gift?.most_wanted ?? false);
+  const [chipIn, setChipIn] = useState(gift?.chip_in ?? listChipIn);
+  const [note, setNote] = useState(gift?.note ?? '');
+  const [cropping, setCropping] = useState<PickedPhoto | null>(null);
+  const [denied, setDenied] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  // What the last preview filled in, for `gift_added`; the URL it read, so a blur doesn't read it twice.
+  const filled = useRef<('photo' | 'name' | 'price')[]>([]);
+  const looked = useRef<string | null>(gift?.shop_url ?? null);
+  const seq = useRef(0);
+
+  const priceCents = parsePrice(price, currency);
+  const nameOk = GiftName.safeParse(name).success;
+  const dirty =
+    link !== (gift?.shop_url ?? '') ||
+    name !== (gift?.name ?? '') ||
+    price !== priceText(gift?.price_cents ?? null, gift?.currency ?? null) ||
+    shop !== (gift?.shop_name ?? '') ||
+    mostWanted !== (gift?.most_wanted ?? false) ||
+    chipIn !== (gift?.chip_in ?? listChipIn) ||
+    note !== (gift?.note ?? '') ||
+    picked !== (gift?.photo_path ? SAVED : null);
+
+  const lookUp = async (raw: string, again = false) => {
+    if (!raw.trim()) return setLook('idle');
+    const url = shopUrl(raw);
+    if (!url) return setLook('notLink');
+    if (!again && url === looked.current) return;
+    looked.current = url;
+    const mine = ++seq.current;
+    setLook('looking');
+    const result = await io.preview(url);
+    if (mine !== seq.current) return;
+    if (!result.ok) {
+      setLook('failed');
+      tracker.track('gift_preview_failed', { reason: result.reason });
+      return;
+    }
+    apply(result.preview);
+  };
+
+  const apply = (p: GiftPreview) => {
+    const got: ('photo' | 'name' | 'price')[] = [];
+    if (p.name && !name.trim()) {
+      setName(p.name);
+      got.push('name');
+    }
+    if (p.price_cents !== null && !price.trim()) {
+      setCurrency(p.currency);
+      setPrice(priceText(p.price_cents, p.currency));
+      got.push('price');
+    }
+    if (p.shop_name && !shop.trim()) setShop(p.shop_name);
+    setImages(p.images);
+    if (p.images[0] && picked === null) {
+      setPicked(p.images[0]);
+      got.push('photo');
+    }
+    filled.current = got;
+    setLook(p.images.length || p.name || p.price_cents !== null || p.shop_name ? 'filled' : 'failed');
+  };
+
+  const pickOwn = async () => {
+    const photo = await io.pickPhoto();
+    if (photo === 'denied') setDenied(true);
+    else if (photo) setCropping(photo);
+  };
+
+  const applyCrop = async (rect: CropRect) => {
+    const photo = cropping;
+    setCropping(null);
+    if (!photo) return;
+    try {
+      setOwn(await io.preparePhoto(photo.uri, rect));
+      setPicked(OWN);
+    } catch {
+      toast.show({ text: f.photoFailed, tone: 'warn' });
+    }
+  };
+
+  /** FR-005: only the picked photo is stored; the shop's others are dropped. */
+  const storePhoto = async (): Promise<{ path: string | null; failed: boolean }> => {
+    if (picked === SAVED) return { path: gift?.photo_path ?? null, failed: false };
+    if (picked === null) return { path: null, failed: false };
+    const bytes = picked === OWN ? (own?.bytes ?? null) : await io.shopPhoto(picked);
+    if (!bytes) return { path: null, failed: true };
+    const path = io.newPath();
+    return (await io.upload(path, bytes)) ? { path, failed: false } : { path: null, failed: true };
+  };
+
+  const submit = async () => {
+    setTried(true);
+    if (!nameOk || priceCents === 'invalid' || saving) return;
+    if (gift && !dirty) return onClose();
+    setSaving(true);
+    const photo = await storePhoto();
+    // A photo that didn't upload on an edit keeps the one the gift had.
+    const photoPath = photo.failed && gift ? (gift.photo_path ?? null) : photo.path;
+    const url = shopUrl(link);
+    const input: GiftInput = {
+      name: name.trim(),
+      price_cents: priceCents,
+      currency: priceCents === null ? null : (currency ?? deviceCurrency()),
+      shop_url: url,
+      shop_name: shop.trim() || null,
+      photo_path: photoPath,
+      note,
+      most_wanted: mostWanted,
+      chip_in: chipIn,
+    };
+    try {
+      await save(input);
+    } catch {
+      if (photoPath && photoPath !== gift?.photo_path) void io.remove([photoPath]);
+      setSaving(false);
+      toast.show({ text: f.saveFailed, tone: 'warn' });
+      return;
+    }
+    if (gift?.photo_path && gift.photo_path !== photoPath) void io.remove([gift.photo_path]);
+    if (photo.failed) toast.show({ text: f.photoFailed, tone: 'warn' });
+    if (!gift) {
+      const kind = photoPath === null ? 'none' : picked === OWN ? 'own' : 'shop';
+      tracker.track('gift_added', { from_link: url !== null, filled: filled.current.filter((x) => x !== 'photo' || kind === 'shop'), photo: kind });
+    }
+    onClose();
+  };
+
+  const cancel = () => (dirty ? setAsking(true) : onClose());
+
+  if (cropping) {
+    return (
+      <PhotoCrop
+        source={{ uri: cropping.uri }}
+        image={{ width: cropping.width, height: cropping.height }}
+        aspect={1}
+        title={crop.title}
+        hint={f.cropHint}
+        zoomInLabel={crop.zoomIn}
+        zoomOutLabel={crop.zoomOut}
+        confirmLabel={crop.use}
+        onConfirm={(rect) => void applyCrop(rect)}
+        cancelLabel={crop.cancel}
+        onCancel={() => setCropping(null)}
+      />
+    );
+  }
+
+  const bigUri = picked === OWN ? own?.uri : picked === SAVED ? photoUri : (picked ?? undefined);
+  const strip = [
+    ...(own ? [{ key: OWN, uri: own.uri, label: f.yourPhoto }] : []),
+    ...(gift?.photo_path && photoUri ? [{ key: SAVED, uri: photoUri, label: f.photos }] : []),
+    ...images.map((uri, i) => ({ key: uri, uri, label: f.shopPhoto(i + 1) })),
+  ];
+  const chipHint = chipIn === listChipIn ? (chipIn ? f.chipSameOn : f.chipSameOff) : chipIn ? f.chipOnlyOn : f.chipOnlyOff;
+
+  return (
+    <>
+      <FormScreen
+        card
+        onDismiss={cancel}
+        bar={
+          <FormBar
+            cancelLabel={f.cancel}
+            onCancel={cancel}
+            title={gift ? f.editTitle : f.addTitle}
+            saveLabel={f.save}
+            onSave={() => void submit()}
+            saveDisabled={!online || look === 'looking'}
+            saving={saving}
+            savingLabel={f.saving}
+          />
+        }
+      >
+        <OfflineBanner screen="list" tracker={tracker} />
+        <View className="gap-8">
+          <TextField
+            label={f.link}
+            placeholder={f.linkPlaceholder}
+            value={link}
+            onChangeText={(text) => {
+              const pasted = text.length - link.length > 8;
+              setLink(text);
+              if (pasted) void lookUp(text);
+            }}
+            onBlur={() => void lookUp(link)}
+            onSubmitEditing={() => void lookUp(link)}
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="done"
+            warning={look === 'notLink' ? f.notLink : undefined}
+          />
+          {look === 'looking' ? <Callout variant="context" icon="search" text={f.looking} /> : null}
+          {look === 'filled' ? <Callout variant="context" icon="check" text={f.filled} /> : null}
+          {look === 'failed' ? <Callout variant="warn" text={f.failed} /> : null}
+          {look === 'filled' || look === 'failed' || (look === 'idle' && gift?.shop_url && link === gift.shop_url) ? <Link label={f.fetchAgain} icon="retry" onPress={() => void lookUp(link, true)} /> : null}
+        </View>
+        <View className="gap-10">
+          {look === 'looking' ? (
+            <View testID="gift-photo-skeleton" className="h-gift-photo w-full rounded-xl bg-surface-soft" />
+          ) : bigUri ? (
+            <View className="h-gift-photo w-full overflow-hidden rounded-xl bg-surface-soft">
+              <Image source={{ uri: bigUri }} resizeMode="cover" aria-hidden className="h-full w-full" />
+              <View className="absolute left-12 top-12">
+                <Tag label={picked === OWN ? f.yourPhoto : picked === SAVED ? f.photos : f.fromShop} tone="white" />
+              </View>
+            </View>
+          ) : null}
+          <PhotoStrip
+            label={f.photos}
+            items={strip}
+            selected={picked}
+            onSelect={(key) => setPicked(key === picked ? null : key)}
+            uploadText={f.upload}
+            uploadLabel={f.uploadLabel}
+            onUpload={() => void pickOwn()}
+            disabled={!online}
+          />
+          <Text variant="caption" color="ink-muted">
+            {denied ? f.photoDenied : f.photoHint}
+          </Text>
+        </View>
+        <TextField label={f.name} value={name} onChangeText={setName} maxLength={120} warning={tried && !nameOk ? f.nameRequired : undefined} />
+        <View className="flex-row gap-12">
+          <View className="min-w-0 flex-1">
+            <TextField
+              label={f.price}
+              value={price}
+              onChangeText={setPrice}
+              keyboardType="decimal-pad"
+              warning={priceCents === 'invalid' && price.trim() ? f.priceInvalid : undefined}
+            />
+          </View>
+          <View className="min-w-0 flex-1">
+            <TextField label={f.shop} value={shop} onChangeText={setShop} maxLength={80} />
+          </View>
+        </View>
+        <Card>
+          <SettingRow label={f.mostWanted} hint={f.mostWantedHint} value={mostWanted} onValueChange={setMostWanted} />
+          <SettingRow label={f.chipIn} hint={chipHint} value={chipIn} onValueChange={setChipIn} last />
+        </Card>
+        <TextField label={f.note} value={note} onChangeText={setNote} multiline tall maxLength={GIFT_NOTE_MAX} />
+        {gift && onDelete ? (
+          <View className="pt-6">
+            <Button
+              label={f.delete}
+              variant="danger-outline"
+              icon="trash"
+              block
+              busy={deleting}
+              onPress={() => {
+                setDeleting(true);
+                onDelete();
+              }}
+              disabled={!online}
+            />
+          </View>
+        ) : null}
+      </FormScreen>
+      <Dialog
+        visible={asking}
+        title={f.discardTitle}
+        body={f.discardBody}
+        confirmLabel={f.discard}
+        onConfirm={() => {
+          setAsking(false);
+          onClose();
+        }}
+        cancelLabel={f.keepEditing}
+        onCancel={() => setAsking(false)}
+      />
+    </>
+  );
+}
