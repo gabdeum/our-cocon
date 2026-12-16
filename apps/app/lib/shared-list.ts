@@ -1,0 +1,89 @@
+import { SharedListResponse, SharedListWrite, ShareToken } from '@cocon/schemas';
+import type { SharedEndpoint } from './shared-recipe';
+
+// Spec 106: the public page of a shared list (`/l/<token>`), signed out. It reads and ticks only
+// through the `shared-list` endpoint, which checks the link on every call (FR-005).
+
+export type SharedListLoad = { kind: 'shared'; list: SharedListResponse } | { kind: 'not_shared' };
+
+/** The page's query key. Not under `lists`, so a member's own sync never touches it. */
+export const sharedListKey = (token: string) => ['shared-list', token] as const;
+
+/** FR-006: the page refetches this often while it's open, in case a live message is missed. */
+export const POLL_MS = 15_000;
+
+/** Live pings within this long make one refetch (FR-006). */
+export const PING_MS = 1000;
+
+/** The public topic the database pings on each change (FR-006). */
+export const sharedListTopic = (token: string) => `list-share:${token}`;
+
+const endpoint = (supabaseUrl: string) => `${supabaseUrl.replace(/\/+$/, '')}/functions/v1/shared-list`;
+const headers = (anonKey: string) => ({ apikey: anonKey, Authorization: `Bearer ${anonKey}` });
+
+/** The endpoint's own "not shared", not a gateway's 404 for a function it doesn't have. */
+async function notShared(res: Response): Promise<boolean> {
+  const body: unknown = await res.json().catch(() => null);
+  return (body as { status?: unknown } | null)?.status === 'not_shared';
+}
+
+const GUEST_KEY = 'cocon.shared-list.guest';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * FR-003: the random id this browser keeps, so a guest who opens the link twice counts once.
+ * Never an IP or anything about them; null where there's no storage (the count then skips them).
+ */
+export function guestId(storage: Pick<Storage, 'getItem' | 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage): string | null {
+  try {
+    const kept = storage?.getItem(GUEST_KEY);
+    if (kept && UUID.test(kept)) return kept;
+    if (!storage || typeof crypto === 'undefined' || !crypto.randomUUID) return null;
+    const made = crypto.randomUUID();
+    storage.setItem(GUEST_KEY, made);
+    return made;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A shared list from the endpoint. "Not shared" for a bad, stopped or ended link (all the same to
+ * the viewer, SC-001); throws when the endpoint can't be reached, so the page offers to try again.
+ */
+export async function loadSharedList(token: string, guest: string | null, { supabaseUrl, anonKey, fetch: get = fetch }: SharedEndpoint, signal?: AbortSignal): Promise<SharedListLoad> {
+  if (!ShareToken.safeParse(token).success) return { kind: 'not_shared' };
+  const query = `?token=${encodeURIComponent(token)}${guest ? `&guest=${encodeURIComponent(guest)}` : ''}`;
+  const res = await get(`${endpoint(supabaseUrl)}${query}`, { headers: headers(anonKey), ...(signal ? { signal } : {}) });
+  if (res.status === 404 && (await notShared(res))) return { kind: 'not_shared' };
+  if (!res.ok) throw new Error(`Share endpoint answered ${res.status}`);
+  const parsed = SharedListResponse.safeParse(await res.json());
+  if (!parsed.success) throw new Error('Unexpected shared list');
+  return { kind: 'shared', list: parsed.data };
+}
+
+/** How a tick went: done, the list moved on meanwhile, or why not (the page says each its own way). */
+export type SharedTickResult = 'ok' | 'moved' | 'not_shared' | 'read_only' | 'too_many' | 'failed';
+
+/** FR-007: one tick through the endpoint, which checks the link again. */
+export async function tickSharedList(token: string, tick: Omit<SharedListWrite, 'op'>, { supabaseUrl, anonKey, fetch: post = fetch }: SharedEndpoint): Promise<SharedTickResult> {
+  const write = SharedListWrite.safeParse({ op: 'tick', ...tick });
+  if (!write.success) return 'failed';
+  try {
+    const res = await post(endpoint(supabaseUrl), {
+      method: 'POST',
+      headers: { ...headers(anonKey), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, ...write.data }),
+    });
+    if (res.ok) {
+      const body: unknown = await res.json().catch(() => null);
+      return (body as { status?: unknown } | null)?.status === 'moved' ? 'moved' : 'ok';
+    }
+    if (res.status === 404) return (await notShared(res)) ? 'not_shared' : 'failed';
+    if (res.status === 403) return 'read_only';
+    if (res.status === 429) return 'too_many';
+    return 'failed';
+  } catch {
+    return 'failed';
+  }
+}

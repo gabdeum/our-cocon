@@ -5,7 +5,7 @@ import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
 import { cn } from '../cn';
 import { railInset, tabBottomPad, useLayoutTier } from '../layout';
 import { theme } from '../theme';
-import { Logo } from './Icon';
+import { Icon, Logo } from './Icon';
 import { Tag } from './Tag';
 import { Text } from './Text';
 import { ToastHost } from './Toast';
@@ -411,6 +411,71 @@ export interface PublicScreenProps {
   /** Photo 220 tall, edge to edge; left out on a state with no recipe ("no longer shared"). */
   photo?: ReactNode;
   children: ReactNode;
+}
+
+export interface PublicListScreenProps {
+  /** The page's own address as the pill shows it: "ourcocon.com/l/k7Hq2m". */
+  address: string;
+  /** The pill as screen readers say it: "Page address: …". */
+  addressLabel: string;
+  /** "Shared by Gabriel & Eva", over the title. */
+  eyebrow?: string;
+  /** The list's name; left out on a state with no list ("no longer shared"). */
+  title?: string;
+  /** A sage tag beside the eyebrow: "View only". */
+  tag?: string;
+  /** Under the title: a gift list's date. */
+  sub?: string;
+  /** The last line: "View only · shared until Sunday at 23:59 · Made with Our Cocon". */
+  footer?: string;
+  children: ReactNode;
+}
+
+/**
+ * A shared list's public page (spec 106 FR-006; OC-GiftGuest, OC-Places guest): the page address
+ * in a pill, the eyebrow and title, the list's own content, and the footer. No tab bar; 720 wide at
+ * most from 600 (decision 3), centred.
+ */
+export function PublicListScreen({ address, addressLabel, eyebrow, title, tag, sub, footer, children }: PublicListScreenProps) {
+  const wide = useWideEdges();
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} className="flex-1 bg-surface-page" contentContainerClassName={cn('pb-[40px] pt-24', wide ? 'px-24' : 'px-20')}>
+      <View className="w-full gap-14 self-center" style={{ maxWidth: theme.layout.listBody }}>
+        <View accessible aria-label={addressLabel} className="flex-row items-center justify-center gap-6 rounded-pill bg-surface-soft px-16 py-8">
+          <Icon name="lock" size={14} color="inkMuted" />
+          <Text size={13} weight="700" color="ink-muted" numberOfLines={1}>
+            {address}
+          </Text>
+        </View>
+        {eyebrow || title || sub ? (
+          <View className="mt-4 gap-4">
+            {eyebrow || tag ? (
+              <View className="flex-row items-center justify-between gap-8">
+                {eyebrow ? (
+                  <Text variant="overline" color="ink-muted" className="min-w-0 flex-1">
+                    {eyebrow}
+                  </Text>
+                ) : null}
+                {tag ? <Tag label={tag} tone="sage" /> : null}
+              </View>
+            ) : null}
+            {title ? (
+              <Text variant="titleLg" role="heading" aria-level={1}>
+                {title}
+              </Text>
+            ) : null}
+            {sub ? <Text color="ink-muted">{sub}</Text> : null}
+          </View>
+        ) : null}
+        {children}
+        {footer ? (
+          <Text size={13} weight="700" color="ink-muted" className="mt-8 text-center">
+            {footer}
+          </Text>
+        ) : null}
+      </View>
+    </ScrollView>
+  );
 }
 
 /**

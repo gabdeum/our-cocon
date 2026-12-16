@@ -6,6 +6,7 @@
         "components": [
           { "/": "/oauth/*", "exclude": true, "comment": "Spec 054: an AI assistant's connection finishes in the browser that started it." },
           { "/": "/auth/callback", "exclude": true, "comment": "Spec 054: Google's web sign-in comes back to the tab that started it." },
+          { "/": "/l/*", "exclude": true, "comment": "Spec 106 FR-009: a shared list opens its web page, also for a family member who has the app." },
           { "/": "/dev/*", "exclude": true },
           { "/": "/email/*", "exclude": true },
           { "/": "/_expo/*", "exclude": true },

@@ -58,11 +58,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Only the app's own page is kept: not a file opened as a page, not a shared link (/r/, /g/).
+// Only the app's own page is kept: not a file opened as a page, not a shared link (/r/, /g/, /l/).
 const isAppPage = (url, response) =>
   response.ok &&
   !url.pathname.startsWith('/r/') &&
   !url.pathname.startsWith('/g/') &&
+  !url.pathname.startsWith('/l/') &&
   (response.headers.get('content-type') ?? '').startsWith('text/html') &&
   !(response.headers.get('cache-control') ?? '').includes('no-store');
 

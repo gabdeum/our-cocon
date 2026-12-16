@@ -18,6 +18,8 @@ const Stored = z.object({
   /** Who last changed the name or the body, ticks included; when. */
   edited_by: z.uuid().nullable(),
   edited_at: Instant,
+  /** Spec 106 (NC-9): the last edit was a guest's tick through the shared link. */
+  edited_via_link: z.boolean(),
   created_by: z.uuid().nullable(),
   created_at: Instant,
   /** 'app' or the assistant's name. */
@@ -25,7 +27,7 @@ const Stored = z.object({
 });
 export type StoredList = z.infer<typeof Stored>;
 
-const COLUMNS = 'id, type, name, visibility, body, settings, edited_by, edited_at, created_by, created_at, source';
+const COLUMNS = 'id, type, name, visibility, body, settings, edited_by, edited_at, edited_via_link, created_by, created_at, source';
 
 /** The family's lists this member sees, newest first (FR-004's "All lists"). */
 export async function loadLists(client: Pick<Db, 'from'>): Promise<StoredList[]> {

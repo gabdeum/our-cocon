@@ -24,6 +24,7 @@ const list = (body: string): StoredList => ({
   settings: {},
   edited_by: alex.user_id,
   edited_at: new Date(now - 2 * 3_600_000).toISOString(),
+  edited_via_link: false,
   created_by: gabriel.user_id,
   created_at: new Date(now - 86_400_000).toISOString(),
   source: 'app',
@@ -63,7 +64,7 @@ const longPress = async (el: Element) => {
 };
 
 describe('Classic list (spec 105)', () => {
-  it('FR-010: title, who edited it, progress, the note; Settings in the top bar, no Share before 106', async () => {
+  it('FR-010: title, who edited it, progress, the note; Settings in the top bar (Share only when given, spec 106)', async () => {
     setup();
     expect(screen.getByRole('heading', { name: 'Weekend jobs', level: 1 })).toBeTruthy();
     expect(screen.getByText('Edited by Alex · 2 h ago')).toBeTruthy();
@@ -72,6 +73,14 @@ describe('Classic list (spec 105)', () => {
     expect(screen.getByRole('button', { name: 'List settings' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Share/ })).toBeNull();
     await expectAccessible();
+  });
+
+  it('spec 106: Share in the top bar of a family list; "Ticked via the shared link" after a guest', () => {
+    const onShare = vi.fn();
+    setup({ onShare, list: { ...list(one), edited_by: null, edited_via_link: true } });
+    fireEvent.click(screen.getByRole('button', { name: 'Share Weekend jobs' }));
+    expect(onShare).toHaveBeenCalled();
+    expect(screen.getByText('Ticked via the shared link · 2 h ago')).toBeTruthy();
   });
 
   it('FR-010: ticking saves at once, over the body it was made on', async () => {

@@ -53,6 +53,8 @@ export interface ListsScreenProps {
   /** `column`: beside the open list from 960 (FR-015), the open one marked. */
   variant?: 'tab' | 'column';
   currentKey?: string;
+  /** Spec 106: the keys of lists with a live share link (Groceries' too), for the "Shared" chip. */
+  shared?: ReadonlySet<string>;
   now?: number;
   footer?: ReactNode;
 }
@@ -84,6 +86,7 @@ export function ListsScreen({
   onDelete,
   variant = 'tab',
   currentKey,
+  shared,
   now: fixedNow,
   footer,
 }: ListsScreenProps) {
@@ -103,11 +106,11 @@ export function ListsScreen({
 
   // FR-005: search and chips once the family has 6 lists, Groceries included.
   const tools = lists !== undefined && lists.length + 1 >= SEARCH_FROM;
-  const filters = useMemo(() => listFilters(lists ?? []), [lists]);
+  const filters = useMemo(() => listFilters(lists ?? [], shared), [lists, shared]);
   const activeFilter = tools && filters.includes(filter) ? filter : 'all';
   const arranged = useMemo(
-    () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now }),
-    [lists, groceries, pins, tools, settled, activeFilter, members, me, now],
+    () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now, shared }),
+    [lists, groceries, pins, tools, settled, activeFilter, members, me, now, shared],
   );
 
   // Once per settled search, never its text; a screen reader hears how many it found.
@@ -277,8 +280,7 @@ export function ListsScreen({
 
 /**
  * FR-006: the row's ⋮ (the grocery row pattern): Share, Pin to top / Unpin, List settings, then
- * Delete list in red. Groceries: Share and Unpin only. Share shows only on Groceries until spec 106
- * shares lists (build plan NC-5).
+ * Delete list in red. Groceries: Share and Unpin only. Spec 106 FR-004: no Share on Only me lists.
  */
 function ListMenu({
   entry,
@@ -299,10 +301,11 @@ function ListMenu({
 }) {
   const m = l.menu;
   const groceries = entry.kind === 'groceries';
+  const shareable = groceries || entry.list?.visibility === 'family';
   return (
     <BottomSheet visible kind="menu" anchorRef={anchorRef} onClose={onClose} title={entry.name} closeLabel={m.close}>
       <ListGroup>
-        {groceries ? <ListRow title={m.share} leading={{ kind: 'icon', icon: 'share' }} trailing={{ kind: 'chevron' }} onPress={onShare} /> : null}
+        {shareable ? <ListRow title={m.share} leading={{ kind: 'icon', icon: 'share' }} trailing={{ kind: 'chevron' }} onPress={onShare} /> : null}
         <ListRow title={entry.pinned ? m.unpin : m.pin} leading={{ kind: 'icon', icon: 'pushpin' }} onPress={onPin} last={groceries} />
         {groceries ? null : <ListRow title={m.settings} leading={{ kind: 'icon', icon: 'settings' }} trailing={{ kind: 'chevron' }} onPress={onSettings} last />}
       </ListGroup>

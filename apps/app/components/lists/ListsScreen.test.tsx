@@ -33,6 +33,7 @@ function list(over: Partial<StoredList> = {}): StoredList {
     settings: {},
     edited_by: alex.user_id,
     edited_at: new Date(now - 2 * 3_600_000).toISOString(),
+    edited_via_link: false,
     created_by: gabriel.user_id,
     created_at: new Date(now - n * 60_000).toISOString(),
     source: 'app',
@@ -89,11 +90,14 @@ describe('Lists tab (spec 105)', () => {
     expect(rows().length).toBeGreaterThan(0);
   });
 
-  it('FR-006: the ⋮ menu: Pin to top, List settings, Delete list; Groceries: Share and Unpin', () => {
+  it('FR-006: the ⋮ menu: Share, Pin to top, List settings, Delete list; Groceries: Share and Unpin', () => {
     const { props } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'More for Weekend jobs' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Weekend jobs' })).getByText('Share'));
+    // Spec 106: a family list is shared like Groceries.
+    expect(props.onShare).toHaveBeenCalledWith(expect.objectContaining({ key: jobs.id }));
+    fireEvent.click(screen.getByRole('button', { name: 'More for Weekend jobs' }));
     const sheet = screen.getByRole('dialog', { name: 'Weekend jobs' });
-    expect(within(sheet).queryByText('Share')).toBeNull();
     fireEvent.click(within(sheet).getByText('Pin to top'));
     expect(props.onPin).toHaveBeenCalledWith(expect.objectContaining({ key: jobs.id }), true);
 
@@ -109,6 +113,21 @@ describe('Lists tab (spec 105)', () => {
     expect(within(g).queryByRole('button', { name: 'Delete list' })).toBeNull();
     fireEvent.click(within(g).getByText('Unpin'));
     expect(props.onPin).toHaveBeenCalledWith(expect.objectContaining({ key: 'groceries' }), false);
+  });
+
+  it('spec 106 FR-004: no Share on an Only me list', () => {
+    const secret = list({ name: 'Surprise for Eva', visibility: 'private', created_by: gabriel.user_id });
+    setup({ lists: [jobs, secret] });
+    fireEvent.click(screen.getByRole('button', { name: 'More for Surprise for Eva' }));
+    expect(within(screen.getByRole('dialog', { name: 'Surprise for Eva' })).queryByText('Share')).toBeNull();
+  });
+
+  it('spec 106: the "Shared" chip shows the lists with a live link', () => {
+    const more = [1, 2, 3, 4].map((i) => list({ name: `More ${i}` }));
+    setup({ lists: [jobs, packing, ...more], shared: new Set([jobs.id]) });
+    fireEvent.click(screen.getByRole('button', { name: 'Shared' }));
+    expect(screen.getByText('Weekend jobs')).toBeTruthy();
+    expect(screen.queryByText('Packing for Brittany')).toBeNull();
   });
 
   it('FR-005, SC-003: from 6 lists, search finds a word inside a list, marks it, and says how many', async () => {

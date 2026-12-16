@@ -15,7 +15,7 @@ function opensInApp(components: Component[], path: string): boolean {
   return first !== undefined && !first.exclude;
 }
 
-it("opens every page in Our Cocon, but not an assistant's connection, Google's web sign-in or files", () => {
+it("opens every page in Our Cocon, but not an assistant's connection, Google's web sign-in, a shared list or files", () => {
   const aasa = JSON.parse(readFileSync(join(root, 'apps/app/public/.well-known/apple-app-site-association'), 'utf8'));
   const [details] = aasa.applinks.details;
   expect(aasa.applinks.details).toHaveLength(1);
@@ -24,7 +24,7 @@ it("opens every page in Our Cocon, but not an assistant's connection, Google's w
   for (const path of ['/', '/auth/confirm', '/recipes', '/recipes/3f6c1d1e-7f0a-4c55-9a52-1b2d3c4e5f60', '/calendar/3f6c1d1e-7f0a-4c55-9a52-1b2d3c4e5f60', '/settings/notifications', '/groceries', '/r/abc', '/e/abc', '/join/abc', '/welcome', '/checkin/3f6c1d1e-7f0a-4c55-9a52-1b2d3c4e5f60']) {
     expect(inApp(path), path).toBe(true);
   }
-  for (const path of ['/oauth/consent', '/auth/callback', '/dev/gallery', '/email/sign-in.html', '/_expo/static/js/web/index.js', '/assets/icon.png', '/config.js', '/favicon.ico', '/.well-known/apple-app-site-association']) {
+  for (const path of ['/oauth/consent', '/auth/callback', '/l/abc', '/dev/gallery', '/email/sign-in.html', '/_expo/static/js/web/index.js', '/assets/icon.png', '/config.js', '/favicon.ico', '/.well-known/apple-app-site-association']) {
     expect(inApp(path), path).toBe(false);
   }
 });

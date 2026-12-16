@@ -68,9 +68,13 @@ export function listDetail(list: StoredList, members: readonly Pick<Member, 'use
   return parts.join(l.join);
 }
 
-/** "Edited by Eva · 2 h ago" ("Edited 2 h ago" when that person has left). The page's line too. */
-export function editedLine(list: Pick<StoredList, 'edited_by' | 'edited_at'>, members: readonly Pick<Member, 'user_id' | 'display_name'>[], me: string, now: number): string {
+/**
+ * "Edited by Eva · 2 h ago" ("Edited 2 h ago" when that person has left), or "Ticked via the shared
+ * link · 2 min ago" after a guest's tick (spec 106, NC-9). The page's line too.
+ */
+export function editedLine(list: Pick<StoredList, 'edited_by' | 'edited_at'> & { edited_via_link?: boolean }, members: readonly Pick<Member, 'user_id' | 'display_name'>[], me: string, now: number): string {
   const ago = strings.time.ago(minutesSince(list.edited_at, now));
+  if (list.edited_via_link) return l.tickedViaLink(ago);
   if (list.edited_by === me) return l.editedByYou(ago);
   const name = members.find((m) => m.user_id === list.edited_by)?.display_name;
   return name ? l.editedBy(name, ago) : l.edited(ago);

@@ -18,6 +18,7 @@ function list(over: Partial<StoredList> = {}): StoredList {
     settings: {},
     edited_by: alex.user_id,
     edited_at: hoursAgo(2),
+    edited_via_link: false,
     created_by: gabriel.user_id,
     created_at: hoursAgo(48),
     source: 'app',

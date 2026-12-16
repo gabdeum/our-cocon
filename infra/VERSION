@@ -2,5 +2,5 @@
 # except tests/, docker/ and web/). CI deploys never install these, so cocon-deploy refuses a commit
 # whose version is newer than the server's: run bootstrap-from-laptop.sh from main first.
 # Changed one of those files? Add 1 to version; infra/tests/version.test.ts prints the fingerprint.
-version=20
-fingerprint=8067e1d9cd84d383
+version=21
+fingerprint=5fe7d9afec8a9c23

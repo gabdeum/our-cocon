@@ -99,4 +99,10 @@ describe.skipIf(!local)('the shared grocery list against local Supabase', () => 
     // Signed out, nobody reaches the functions directly.
     expect((await guest.rpc('shared_groceries', { p_token: link.token })).error).not.toBeNull();
   });
+
+  it('"Until I stop" makes a link with no end (its null end reaches the database)', async () => {
+    const made = await createGroceryShare(alex, 'none', true);
+    expect(made).toMatchObject({ duration: 'none', expires_at: null, created: true });
+    await stopGroceryShare(alex, made.token);
+  });
 });
