@@ -12,7 +12,7 @@ Order: **105 → 106 → 107 → 108 → 110 → 111 → 109** (the hand-off's p
 | # | Spec | Branch (base) | Stops before it |
 | --- | --- | --- | --- |
 | 1 | 105 Lists tab and classic lists | `claude/awesome-heisenberg-gzytw2` (main) | — |
-| 2 | 106 Share a list by link | `claude/lists-106-share` (1) | — |
+| 2 | 106 Share a list by link | `claude/lists-106-share` (main: 105 was merged first) | — |
 | 3 | 107 Gift lists | `claude/lists-107-gifts` (2) | — |
 | 4 | 108 Gift guest page | `claude/lists-108-gift-guests` (3) | — |
 | 5 | 110 Places | `claude/lists-110-places` (4) | **Stop**: reminder that it needs a new iPhone build, plus the Apple Maps ID and key to create |
@@ -100,7 +100,7 @@ Nothing else conflicts: no existing table, bucket, function or route uses the ne
 ## PR checklist
 
 - [x] 1 · 105 Lists tab and classic lists: [#191](https://github.com/gabdeum/our-cocon/pull/191), CI green. Decisions made: Groceries' compact back is a round button above the title (keeps its pinned Add row); offline list ticks greyed, not queued (032-later L232); the editor opens from `?edit=settings`; Lists column 380 (`layout-panel-max`), body 720 (new token `layout-list-body`); an Only me list goes with its maker's account. Also fixed a flaky deploy test (fake password `pw` matched random temp names).
-- [ ] 2 · 106 Share a list by link
+- [x] 2 · 106 Share a list by link: [#192](https://github.com/gabdeum/our-cocon/pull/192), CI green. Branched from main (105 merged as #191). Decisions made: one shared `ShareLinkSheet` for groceries and lists; new `PublicListScreen` in `packages/ui` for the public page; guest ticks go through the `shared-list` Edge Function (120 writes/link/hour, 500 guests/link and 60 new per hour, 4 KB bodies at Caddy); "Stop sharing" uses `stop_list_share` so it works while read-only (grocery still doesn't: 032-later L234); the footer with no end reads "Shared until they stop sharing"; guest ticks queued on the latest version; token stays in the GET query string like groceries. Also fixed on main: grocery *Until I stop* always failed (an undefined RPC arg was dropped).
 - [ ] 3 · 107 Gift lists
 - [ ] 4 · 108 Gift guest page
 - [ ] 5 · 110 Places (stop first: new iPhone build, Apple keys)
