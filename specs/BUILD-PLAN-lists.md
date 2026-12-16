@@ -99,7 +99,7 @@ Nothing else conflicts: no existing table, bucket, function or route uses the ne
 
 ## PR checklist
 
-- [ ] 1 · 105 Lists tab and classic lists
+- [x] 1 · 105 Lists tab and classic lists: [#191](https://github.com/gabdeum/our-cocon/pull/191), CI green. Decisions made: Groceries' compact back is a round button above the title (keeps its pinned Add row); offline list ticks greyed, not queued (032-later L232); the editor opens from `?edit=settings`; Lists column 380 (`layout-panel-max`), body 720 (new token `layout-list-body`); an Only me list goes with its maker's account. Also fixed a flaky deploy test (fake password `pw` matched random temp names).
 - [ ] 2 · 106 Share a list by link
 - [ ] 3 · 107 Gift lists
 - [ ] 4 · 108 Gift guest page
