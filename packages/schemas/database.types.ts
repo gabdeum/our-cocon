@@ -561,6 +561,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"gift_preview_calls": {
+                  Row: {
+                    "pages": number,"photos": number,"user_id": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "pages"?: number,"photos"?: number,"user_id": string,"window_start"?: string
+                  }
+                  Update: {
+                    "pages"?: number,"photos"?: number,"user_id"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"gifts": {
+                  Row: {
+                    "chip_in": boolean,"created_at": string,"created_by": string | null,"currency": string | null,"deleted_at": string | null,"deleted_by": string | null,"family_id": string,"id": string,"list_id": string,"most_wanted": boolean,"name": string,"note": string,"photo_path": string | null,"position": number,"price_cents": number | null,"shop_name": string | null,"shop_url": string | null,"source": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chip_in"?: boolean,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"family_id": string,"id"?: string,"list_id": string,"most_wanted"?: boolean,"name": string,"note"?: string,"photo_path"?: string | null,"position"?: number,"price_cents"?: number | null,"shop_name"?: string | null,"shop_url"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "chip_in"?: boolean,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"most_wanted"?: boolean,"name"?: string,"note"?: string,"photo_path"?: string | null,"position"?: number,"price_cents"?: number | null,"shop_name"?: string | null,"shop_url"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gifts_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gifts_list_id_family_id_fkey"
+      columns: ["list_id","family_id"]
+isOneToOne: false
+      referencedRelation: "lists"
+      referencedColumns: ["id","family_id"]
+    }
+                  ]
                 },"grocery_items": {
                   Row: {
                     "aisle": Database["public"]['Enums']["aisle"] | null,"catalog_key": string | null,"checked": boolean,"checked_at": string | null,"checked_by": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"deleted_share_link_id": string | null,"family_id": string,"from_recipe": boolean,"id": string,"name": string,"quantity": number | null,"recipe_detail": string | null,"recipe_id": string | null,"share_link_id": string | null,"source": string,"unit": Database["public"]['Enums']["unit"] | null,"updated_at": string,"updated_by": string | null
@@ -1570,6 +1610,9 @@ isOneToOne: false
 "_forced_sets_ok":
 { Args: { "v": Json }; Returns: boolean
                            },
+"_gift_folder":
+{ Args: { "adding": boolean,"path": string }; Returns: boolean
+                           },
 "_grocery_share_link":
 { Args: { "p_token": string,"p_write": boolean }; Returns: {
               "can_edit": boolean,
@@ -2022,6 +2065,9 @@ isOneToOne: false
 "get_outgoing_calendar_plans":
 { Args: { "p_token": string }; Returns: Json
                            },
+"gift_preview_call":
+{ Args: { "p_photo": boolean }; Returns: boolean
+                           },
 "invite_status":
 { Args: { "token": string }; Returns: Json
                            },
@@ -2078,6 +2124,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_deleted_events":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"purge_deleted_gifts":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_deleted_lists":
@@ -2188,6 +2237,9 @@ isOneToOne: false
                            },
 "set_list_body":
 { Args: { "p_from": string,"p_list": string,"p_to": string }; Returns: boolean
+                           },
+"set_list_settings":
+{ Args: { "p_list": string,"p_patch": Json }; Returns: boolean
                            },
 "set_member_color":
 { Args: { "member_id": string,"pick": Database["public"]['Enums']["member_color"] }; Returns: undefined
@@ -2331,6 +2383,9 @@ isOneToOne: false
                            },
 "unskip_checkin":
 { Args: { "p_instance": string }; Returns: undefined
+                           },
+"unused_gift_photos":
+{ Args: Record<PropertyKey, never>; Returns: string[]
                            }
           }
           Enums: {

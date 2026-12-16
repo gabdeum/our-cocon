@@ -3,7 +3,7 @@ import { cn } from '../cn';
 import { Icon, type IconName } from './Icon';
 import { Text, type TextColor, type Weight } from './Text';
 
-export type TagTone = 'sage' | 'warn' | 'honey' | 'white' | 'soft';
+export type TagTone = 'sage' | 'warn' | 'honey' | 'white' | 'soft' | 'ink';
 
 // bundle.css › Tag
 const tags: Record<TagTone, { fill: string; text: TextColor; weight: Weight }> = {
@@ -12,6 +12,8 @@ const tags: Record<TagTone, { fill: string; text: TextColor; weight: Weight }> =
   honey: { fill: 'bg-honey', text: 'ink', weight: '900' },
   white: { fill: 'bg-surface-card', text: 'ink', weight: '800' },
   soft: { fill: 'bg-surface-soft', text: 'ink', weight: '800' },
+  // Spec 107: a gift that's "Taken" (OC-Lists.md › Gifts).
+  ink: { fill: 'bg-ink', text: 'on-ink', weight: '900' },
 };
 
 /**

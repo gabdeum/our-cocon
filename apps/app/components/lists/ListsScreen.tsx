@@ -55,6 +55,8 @@ export interface ListsScreenProps {
   currentKey?: string;
   /** Spec 106: the keys of lists with a live share link (Groceries' too), for the "Shared" chip. */
   shared?: ReadonlySet<string>;
+  /** Spec 107: each gift list's gift names, by list id. */
+  gifts?: ReadonlyMap<string, readonly string[]>;
   now?: number;
   footer?: ReactNode;
 }
@@ -87,6 +89,7 @@ export function ListsScreen({
   variant = 'tab',
   currentKey,
   shared,
+  gifts,
   now: fixedNow,
   footer,
 }: ListsScreenProps) {
@@ -109,8 +112,8 @@ export function ListsScreen({
   const filters = useMemo(() => listFilters(lists ?? [], shared), [lists, shared]);
   const activeFilter = tools && filters.includes(filter) ? filter : 'all';
   const arranged = useMemo(
-    () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now, shared }),
-    [lists, groceries, pins, tools, settled, activeFilter, members, me, now, shared],
+    () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now, shared, gifts }),
+    [lists, groceries, pins, tools, settled, activeFilter, members, me, now, shared, gifts],
   );
 
   // Once per settled search, never its text; a screen reader hears how many it found.

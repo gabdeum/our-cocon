@@ -108,6 +108,7 @@ export const theme = {
     "controlMd": 44,
     "controlLg": 54,
     "controlXl": 58,
+    "giftPhoto": 200,
     "tabbarHeight": 68,
     "iconMd": 24,
     "iconSm": 20,

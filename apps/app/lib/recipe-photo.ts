@@ -55,9 +55,9 @@ export function base64Bytes(base64: string): Uint8Array {
 }
 
 /** True once the photo is stored. A failure is shown with "Retry"; the rest of the form still saves. */
-export async function uploadPhoto(client: Storage, path: string, bytes: Uint8Array): Promise<boolean> {
+export async function uploadPhoto(client: Storage, path: string, bytes: Uint8Array, bucket: string = PHOTO_BUCKET): Promise<boolean> {
   try {
-    const { error } = await client.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
+    const { error } = await client.storage.from(bucket).upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
     return !error;
   } catch {
     return false;
@@ -65,11 +65,11 @@ export async function uploadPhoto(client: Storage, path: string, bytes: Uint8Arr
 }
 
 /** Best effort: a photo nobody uses any more (replaced, removed, or the form was cancelled). */
-export async function removePhotos(client: Storage, paths: readonly (string | null | undefined)[]): Promise<void> {
+export async function removePhotos(client: Storage, paths: readonly (string | null | undefined)[], bucket: string = PHOTO_BUCKET): Promise<void> {
   const unused = paths.filter((p): p is string => Boolean(p));
   if (unused.length === 0) return;
   try {
-    await client.storage.from(PHOTO_BUCKET).remove(unused);
+    await client.storage.from(bucket).remove(unused);
   } catch {
     // Left in storage; nothing for the cook to do (032-later: clean up unused photos).
   }
@@ -88,11 +88,11 @@ export const photoUrlsKey = (familyId: string, paths: readonly string[]) => ['re
  * Signed links for recipe and step photos (032-later L10), by path: one request for the lot, and
  * refreshed before they expire. Used by the recipe list, the recipe page and its steps.
  */
-export function useRecipePhotoUrls(client: Storage, familyId: string | null, paths: readonly (string | null | undefined)[]): PhotoUrls {
+export function useRecipePhotoUrls(client: Storage, familyId: string | null, paths: readonly (string | null | undefined)[], bucket: string = PHOTO_BUCKET): PhotoUrls {
   const wanted = [...new Set(paths.filter((p): p is string => Boolean(p)))].sort();
   const query = useQuery({
-    queryKey: photoUrlsKey(familyId ?? '', wanted),
-    queryFn: () => signedPhotoUrls(client, wanted),
+    queryKey: bucket === PHOTO_BUCKET ? photoUrlsKey(familyId ?? '', wanted) : [bucket, familyId ?? '', ...wanted],
+    queryFn: () => signedPhotoUrls(client, wanted, bucket),
     enabled: familyId !== null && wanted.length > 0,
     staleTime: (SIGNED_SECONDS - 15 * 60) * 1000,
     gcTime: SIGNED_SECONDS * 1000,
@@ -104,8 +104,8 @@ export function useRecipePhotoUrls(client: Storage, familyId: string | null, pat
 export type PhotoUrls = Readonly<Record<string, string>>;
 const noUrls: PhotoUrls = {};
 
-export async function signedPhotoUrls(client: Storage, paths: readonly string[]): Promise<PhotoUrls> {
-  const { data, error } = await client.storage.from(PHOTO_BUCKET).createSignedUrls([...paths], SIGNED_SECONDS);
+export async function signedPhotoUrls(client: Storage, paths: readonly string[], bucket: string = PHOTO_BUCKET): Promise<PhotoUrls> {
+  const { data, error } = await client.storage.from(bucket).createSignedUrls([...paths], SIGNED_SECONDS);
   if (error) throw error;
   return Object.fromEntries(data.flatMap((d) => (d.path && d.signedUrl && !d.error ? [[d.path, d.signedUrl] as const] : [])));
 }

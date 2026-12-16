@@ -1,4 +1,5 @@
-import { checklistCounts, GROCERIES_LIST_KEY, searchList, type ListFilter, type ListKind, type ListSearchHit } from '@cocon/schemas';
+import { checklistCounts, giftListSettings, GROCERIES_LIST_KEY, searchList, type ListFilter, type ListKind, type ListSearchHit } from '@cocon/schemas';
+import { dateLabel } from '@cocon/calendar';
 import type { ListPin, StoredList } from '@cocon/data';
 import { strings } from '../strings';
 import type { Member } from './session';
@@ -58,12 +59,19 @@ export interface ListEntry {
 
 const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
 
-/** FR-004: "3 of 7 done", else "Edited by Eva · 2 h ago"; "only you" on an Only me list. */
-export function listDetail(list: StoredList, members: readonly Pick<Member, 'user_id' | 'display_name'>[], me: string, now: number): string {
+/**
+ * FR-004: "3 of 7 done", else "Edited by Eva · 2 h ago"; a gift list (spec 107): "Sun, Jan 10 · 8
+ * ideas" once its gifts are known. "only you" on an Only me list.
+ */
+export function listDetail(list: StoredList, members: readonly Pick<Member, 'user_id' | 'display_name'>[], me: string, now: number, gifts?: readonly string[]): string {
   const parts: string[] = [];
   const { total, checked } = checklistCounts(list.body);
   if (list.type === 'classic' && total > 0) parts.push(l.progress(checked, total));
-  else parts.push(editedLine(list, members, me, now));
+  else if (list.type === 'gift' && gifts) {
+    const date = giftListSettings(list.settings).event_date;
+    if (date) parts.push(dateLabel(date));
+    parts.push(l.gifts.ideas(gifts.length));
+  } else parts.push(editedLine(list, members, me, now));
   if (list.visibility === 'private') parts.push(l.onlyYou);
   return parts.join(l.join);
 }
@@ -112,7 +120,16 @@ export function arrangeLists(
   lists: readonly StoredList[],
   groceries: GroceriesSummary,
   pins: readonly ListPin[],
-  opts: { query: string; filter: ListFilter; members: readonly Pick<Member, 'user_id' | 'display_name'>[]; me: string; now: number; shared?: ReadonlySet<string> },
+  opts: {
+    query: string;
+    filter: ListFilter;
+    members: readonly Pick<Member, 'user_id' | 'display_name'>[];
+    me: string;
+    now: number;
+    shared?: ReadonlySet<string>;
+    /** Spec 107: each gift list's gift names, by list id (its detail and its search). */
+    gifts?: ReadonlyMap<string, readonly string[]>;
+  },
 ): ListSections {
   const all: (Omit<ListEntry, 'hits' | 'more'> & { lines: readonly string[] })[] = [
     { key: GROCERIES_LIST_KEY, kind: 'groceries', name: l.groceries, sub: groceriesDetail(groceries), list: null, pinned: isPinned(pins, GROCERIES_LIST_KEY), lines: groceries.names },
@@ -120,10 +137,10 @@ export function arrangeLists(
       key: list.id,
       kind: list.type,
       name: list.name,
-      sub: listDetail(list, opts.members, opts.me, opts.now),
+      sub: listDetail(list, opts.members, opts.me, opts.now, opts.gifts?.get(list.id) ?? (opts.gifts && list.type === 'gift' ? [] : undefined)),
       list,
       pinned: isPinned(pins, list.id),
-      lines: list.body.split(/\r?\n/),
+      lines: list.type === 'gift' ? (opts.gifts?.get(list.id) ?? []) : list.body.split(/\r?\n/),
     })),
   ];
   const kept = all.filter((e) =>

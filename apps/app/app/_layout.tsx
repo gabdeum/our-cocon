@@ -326,6 +326,9 @@ export default function RootLayout() {
                   <Stack.Screen name="lists/[id]/index" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
                   <Stack.Screen name="lists/[id]/settings" options={presentation.sheet} />
                   <Stack.Screen name="lists/[id]/share" options={presentation.sheet} />
+                  <Stack.Screen name="lists/[id]/gifts/new" options={card(presentation.fullScreen)} />
+                  <Stack.Screen name="lists/[id]/gifts/[giftId]" options={card(presentation.fullScreen)} />
+                  <Stack.Screen name="lists/[id]/chip-in" options={presentation.fullScreen} />
                   <Stack.Screen name="recipes/[id]/edit" options={card(presentation.fullScreen)} />
                   <Stack.Screen name="recipes/[id]/settings" options={presentation.stack} />
                   <Stack.Screen name="calendar/new" options={presentation.sheet} />

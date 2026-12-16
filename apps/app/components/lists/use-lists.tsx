@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteList, loadListPins, loadLists, setListPin, type StoredList } from '@cocon/data';
+import { deleteList, loadGiftNames, loadListPins, loadLists, setListPin, type StoredList } from '@cocon/data';
 import { router, type Href } from 'expo-router';
 import { GROCERIES_LIST_KEY, type Tracker } from '@cocon/schemas';
 import { Dialog, type LayoutTier } from '@cocon/ui';
 import { combineRows, groceryListKey, loadGroceryList, shopper, toBuyCount } from '../../lib/groceries';
 import { groceryShareKey, loadGroceryShare } from '../../lib/grocery-share';
 import { loadSharedListIds, sharedListIdsKey } from '../../lib/list-share';
+import { giftNamesKey } from '../../lib/gifts';
 import { listPinsKey, listsKey, markListOpened, type GroceriesSummary, type ListEntry } from '../../lib/lists';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
@@ -28,7 +29,7 @@ export function useMyMemberId(): string | null {
  * this member's pins and Groceries' count, each from the same query as its own screen, so they agree
  * and follow live changes.
  */
-export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared'> {
+export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared' | 'gifts'> {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -48,6 +49,15 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     if (groceryShare.data) keys.add(GROCERIES_LIST_KEY);
     return keys;
   }, [sharedLists.data, groceryShare.data]);
+  // Spec 107: gift names, for a gift list's "8 ideas" and the search.
+  const hasGiftLists = (lists.data ?? []).some((x) => x.type === 'gift');
+  const giftNames = useQuery({ queryKey: giftNamesKey(familyId ?? ''), queryFn: () => loadGiftNames(client), enabled: enabled && hasGiftLists });
+  const gifts = useMemo(() => {
+    if (!giftNames.data) return undefined;
+    const byList = new Map<string, string[]>();
+    for (const g of giftNames.data) byList.set(g.list_id, [...(byList.get(g.list_id) ?? []), g.name]);
+    return byList;
+  }, [giftNames.data]);
   const now = useClock();
   const groceries = useMemo<GroceriesSummary>(() => {
     const items = grocery.data;
@@ -59,6 +69,7 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     lists: lists.data,
     groceries,
     shared,
+    gifts,
     pins: pins.data ?? [],
     members,
     me,

@@ -48,6 +48,11 @@ describe('Caddyfile (spec 090)', () => {
     expect(caddy).toMatch(/request_body @app_store \{\n\t\tmax_size 64KB\n\t\}/);
   });
 
+  it('opens gift-preview for members, with small bodies (spec 107)', () => {
+    expect(caddy).toMatch(/@private not path [^\n]* \/functions\/v1\/gift-preview[ \n]/);
+    expect(caddy).toMatch(/request_body @gift_preview \{\n\t\tmax_size 4KB\n\t\}/);
+  });
+
   it('serves only the calendar feed paths at cal. and cal-staging., from that environment\'s MCP server (spec 098)', () => {
     for (const [host, env] of [['cal.{$COCON_DOMAIN}', 'prod'], ['cal-staging.{$COCON_DOMAIN}', 'staging']] as const) {
       const block = site(host);

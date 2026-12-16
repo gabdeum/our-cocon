@@ -120,7 +120,7 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | Shared list (classic, gifts, movies, places, trip) | `/l/[token]` (public, no tab bar, never the iPhone app) | page | 106 (classic, built), 108, 109, 110 |
 | OC-Gifts | `/lists/[id]` (gift) | stack | 107 |
 | OC-GiftAdd | `/lists/[id]/gifts/new` · `/lists/[id]/gifts/[giftId]` | full-screen modal | 107 |
-| OC-GiftChipInWays · OC-GiftChipInAdd | `/lists/[id]/chip-in` (picker as a sheet over it) | stack / sheet | 107 |
+| OC-GiftChipInWays · OC-GiftChipInAdd | `/lists/[id]/chip-in` (picker as a sheet over it) | full-screen modal / sheet | 107 |
 | OC-GiftGuest + OC-GiftGive (all steps) | `/l/[token]` (gift list), the sheet over it | page / sheet | 108 |
 | OC-Movies · OC-Movies-Medium | `/lists/[id]` (movies) | stack | 109 |
 | OC-MovieDetail | `/lists/[id]/titles/[titleId]` | stack | 109 |

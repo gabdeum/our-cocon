@@ -91,6 +91,7 @@ module.exports = {
       "control-md": "44px",
       "control-lg": "54px",
       "control-xl": "58px",
+      "gift-photo": "200px",
       "tabbar": "68px",
       "icon-md": "24px",
       "icon-sm": "20px"

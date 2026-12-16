@@ -2,7 +2,7 @@
 // what this package exports, with theme token classes for layout.
 export { theme, themeColors, defaultTheme, type ThemeId, type ColorName } from './theme';
 export { ThemeProvider, useThemeColors } from './ThemeProvider';
-export { cn } from './cn';
+export { cn, focusRing } from './cn';
 export { announce, pressedState, useLargeText, useReturnFocus, LARGE_TEXT_SCALE } from './a11y';
 export { useReduceMotion } from './reduceMotion';
 export { dismissOverlays } from './overlays';
@@ -32,6 +32,9 @@ export { IconButton, type IconButtonProps, type IconButtonVariant } from './comp
 export { AppGrid, AppTile, type AppTileProps } from './components/AppTile';
 export { IconTile, type IconTileProps, type IconTileTone } from './components/IconTile';
 export { ListTypeIcon, type ListTypeIconKind } from './components/ListTypeIcon';
+export { GiftCard, type GiftCardProps } from './components/GiftCard';
+export { PhotoStrip, type PhotoStripItem, type PhotoStripProps } from './components/PhotoStrip';
+export { ChipInAppBadge, ChipInWayRow, type ChipInWayRowProps, type ChipInWayTone } from './components/ChipInWayRow';
 export { Pill, FilterButton, Choice, PersonPill, PillRow, SuggestionPill, TogglePill, RemovablePill, AddPill, type SuggestionPillProps, type RemovablePillProps } from './components/Pill';
 export { RowScroll } from './components/RowScroll';
 export { Tag, Meta, type TagTone, type MetaTone } from './components/Tag';

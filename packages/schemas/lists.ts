@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GiftListSettings } from './gifts';
 import { CHECKLIST_LINE } from './notes';
 import { normalizeText, searchWords } from './search';
 
@@ -14,7 +15,7 @@ export const ListVisibility = z.enum(['family', 'private']);
 export type ListVisibility = z.infer<typeof ListVisibility>;
 
 /** The types the New list sheet offers: each spec adds its own once it has shipped (FR-007). */
-export const OFFERED_LIST_TYPES = ['classic'] as const satisfies readonly ListType[];
+export const OFFERED_LIST_TYPES = ['classic', 'gift'] as const satisfies readonly ListType[];
 
 /** Groceries' key in `list_pins` (FR-002): pinned for everyone until they unpin it. */
 export const GROCERIES_LIST_KEY = 'groceries';
@@ -36,10 +37,10 @@ export const ListBody = z.string().max(LIST_BODY_MAX, `Keep the list under ${LIS
 export const NewList = z.strictObject({ type: ListType, name: ListName, visibility: ListVisibility });
 export type NewList = z.infer<typeof NewList>;
 
-/** Each type's `settings` (FR-001). Classic lists have none yet; 107, 109 and 110 add theirs. */
+/** Each type's `settings` (FR-001). Classic lists have none yet; gift lists' are spec 107's; 109 and 110 add theirs. */
 export const ListSettings = {
   classic: z.strictObject({}),
-  gift: z.object({}),
+  gift: GiftListSettings,
   movie: z.object({}),
   place: z.object({}),
 } as const satisfies Record<ListType, z.ZodType>;

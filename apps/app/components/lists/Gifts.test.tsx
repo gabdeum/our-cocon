@@ -1,0 +1,313 @@
+// Spec 107 in the app (OC-Gifts, OC-GiftAdd, OC-GiftChipInWays): the gift list page (FR-003),
+// adding a gift from a link with only the picked photo stored (FR-004, FR-005, SC-005), the gift's
+// options (FR-006) and the ways to chip in (FR-008).
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import type { StoredGift, StoredList } from '@cocon/data';
+import { fakeTracker, flush, gabriel } from '../../test/fakes';
+import { render } from '../../test/render';
+import { expectAccessible } from '../../test/axe';
+import { ToastProvider } from '../../lib/toast';
+import { ChipInWays } from './ChipInWays';
+import { GiftForm, type GiftFormIO, type GiftFormProps } from './GiftForm';
+import { GiftList, type GiftListProps } from './GiftList';
+
+vi.mock('expo-image-picker', () => ({}));
+vi.mock('expo-image-manipulator', () => ({ ImageManipulator: {}, SaveFormat: { JPEG: 'jpeg' } }));
+let uuid = 0;
+vi.mock('expo-crypto', () => ({ randomUUID: () => `00000000-0000-4000-8000-${String(++uuid).padStart(12, '0')}` }));
+
+afterEach(cleanup);
+
+const listId = '00000000-0000-4000-8000-000000000001';
+const list = (settings: Record<string, unknown> = {}): StoredList => ({
+  id: listId,
+  type: 'gift',
+  name: 'Léa’s 7th birthday',
+  visibility: 'family',
+  body: '',
+  settings: { event_date: '2027-01-10', ...settings },
+  edited_by: gabriel.user_id,
+  edited_at: '2026-12-16T10:00:00Z',
+  edited_via_link: false,
+  created_by: gabriel.user_id,
+  created_at: '2026-12-15T10:00:00Z',
+  source: 'app',
+});
+const gift = (n: number, over: Partial<StoredGift> = {}): StoredGift => ({
+  id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
+  list_id: listId,
+  name: `Gift ${n}`,
+  price_cents: null,
+  currency: null,
+  shop_url: null,
+  shop_name: null,
+  photo_path: null,
+  note: '',
+  most_wanted: false,
+  chip_in: true,
+  position: n,
+  created_by: gabriel.user_id,
+  created_at: '2026-12-16T10:00:00Z',
+  updated_at: '2026-12-16T10:00:00Z',
+  source: 'app',
+  ...over,
+});
+
+describe('Gift list page (spec 107 FR-003)', () => {
+  const setup = (over: Partial<GiftListProps> = {}) => {
+    const props: GiftListProps = {
+      list: list(),
+      gifts: [gift(1), gift(2, { most_wanted: true, price_cents: 12900, currency: 'USD', shop_name: 'LEGO' })],
+      photoUrls: {},
+      tracker: fakeTracker(),
+      online: true,
+      onBack: vi.fn(),
+      onShare: vi.fn(),
+      onSettings: vi.fn(),
+      onAdd: vi.fn(),
+      onOpen: vi.fn(),
+      ...over,
+    };
+    render(<GiftList {...props} />, { wrapper: ToastProvider });
+    return props;
+  };
+
+  it('eyebrow, title, date and count, Surprise callout, filters; most wanted first; Add a gift', async () => {
+    const props = setup();
+    expect(screen.getByText('Gift ideas')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Léa’s 7th birthday', level: 1 })).toBeTruthy();
+    expect(screen.getByText('Sun, Jan 10 · 2 ideas')).toBeTruthy();
+    expect(screen.getByText('Surprise mode: you won’t see who took what.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Still needed' })).toBeTruthy();
+    const items = screen.getAllByRole('listitem');
+    expect(items[0]?.textContent).toContain('Gift 2');
+    expect(items[0]?.textContent).toContain('Most wanted');
+    expect(items[0]?.textContent).toContain('$129');
+    fireEvent.click(screen.getByText('Gift 1'));
+    expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ name: 'Gift 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a gift' }));
+    expect(props.onAdd).toHaveBeenCalledOnce();
+    await expectAccessible();
+  });
+
+  it('Surprise off: no callout; no gifts yet: the empty line', () => {
+    setup({ list: list({ surprise: false }), gifts: [] });
+    expect(screen.queryByText('Surprise mode: you won’t see who took what.')).toBeNull();
+    expect(screen.getByText('No gift ideas yet.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Still needed' })).toBeNull();
+  });
+
+  it('List layout: rows; offline: Add a gift and List settings are off; loading and not found', () => {
+    const props = setup({ list: list({ layout: 'list' }), online: false });
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Add a gift' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'List settings' }).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a gift' }));
+    expect(props.onAdd).not.toHaveBeenCalled();
+    cleanup();
+    setup({ gifts: undefined });
+    expect(screen.getByRole('progressbar', { name: 'Loading the gifts' })).toBeTruthy();
+    cleanup();
+    setup({ list: null });
+    expect(screen.getByText('This list isn’t here any more.')).toBeTruthy();
+  });
+
+  it('the gifts fail to load: Try again', () => {
+    const onRetry = vi.fn();
+    setup({ gifts: undefined, failed: true, onRetry });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+});
+
+const shopA = 'https://shop.example/a.jpg';
+const shopB = 'https://shop.example/b.jpg';
+
+function io(over: Partial<GiftFormIO> = {}): GiftFormIO {
+  return {
+    preview: vi.fn(async () => ({
+      ok: true as const,
+      preview: { name: 'LEGO Friends Heartlake City School', price_cents: 12900, currency: 'USD', shop_name: 'LEGO', images: [shopA, shopB] },
+    })),
+    shopPhoto: vi.fn(async () => new Uint8Array([1, 2, 3])),
+    pickPhoto: vi.fn(async () => null),
+    preparePhoto: vi.fn(async () => ({ uri: 'file:///own.jpg', bytes: new Uint8Array([9]) })),
+    newPath: () => `fam/${listId}/new.jpg`,
+    upload: vi.fn(async () => true),
+    remove: vi.fn(async () => undefined),
+    ...over,
+  };
+}
+
+describe('Add a gift (spec 107 FR-004–FR-006)', () => {
+  const setup = (over: Partial<GiftFormProps> = {}) => {
+    const tracker = fakeTracker();
+    const props: GiftFormProps = {
+      list: list({ ways: [{ id: '00000000-0000-4000-8000-0000000000aa', app: 'paypal', value: 'gabdem' }] }),
+      io: io(),
+      tracker,
+      online: true,
+      save: vi.fn(async () => undefined),
+      onClose: vi.fn(),
+      ...over,
+    };
+    render(<GiftForm {...props} />, { wrapper: ToastProvider });
+    return { props, tracker };
+  };
+
+  it('SC-005: a pasted link fills the gift; only the picked shop photo is stored', async () => {
+    const { props, tracker } = setup();
+    fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/41682' } });
+    await waitFor(() => expect(screen.getByText('Filled in from the shop. Check it looks right.')).toBeTruthy());
+    expect(props.io.preview).toHaveBeenCalledWith('https://shop.example/p/41682');
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('LEGO Friends Heartlake City School');
+    expect((screen.getByLabelText('Price') as HTMLInputElement).value).toBe('129');
+    expect((screen.getByLabelText('Shop') as HTMLInputElement).value).toBe('LEGO');
+    expect(screen.getByText('From the shop')).toBeTruthy();
+
+    // The second shop photo, then save.
+    fireEvent.click(screen.getByRole('radio', { name: 'Shop photo 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await flush();
+    expect(props.io.shopPhoto).toHaveBeenCalledTimes(1);
+    expect(props.io.shopPhoto).toHaveBeenCalledWith(shopB);
+    expect(props.io.upload).toHaveBeenCalledTimes(1);
+    expect(props.save).toHaveBeenCalledWith({
+      name: 'LEGO Friends Heartlake City School',
+      price_cents: 12900,
+      currency: 'USD',
+      shop_url: 'https://shop.example/p/41682',
+      shop_name: 'LEGO',
+      photo_path: `fam/${listId}/new.jpg`,
+      note: '',
+      most_wanted: false,
+      chip_in: true,
+    });
+    expect(tracker.track).toHaveBeenCalledWith('gift_added', { from_link: true, filled: ['name', 'price', 'photo'], photo: 'shop' });
+    expect(props.onClose).toHaveBeenCalledOnce();
+  });
+
+  it('the page can’t be read: the failed callout, the event, and the gift typed by hand', async () => {
+    const { props, tracker } = setup({ io: io({ preview: vi.fn(async () => ({ ok: false as const, reason: 'blocked' as const })) }) });
+    fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/1' } });
+    await waitFor(() => expect(screen.getByText("We couldn't read that page. Add the details yourself.")).toBeTruthy());
+    expect(tracker.track).toHaveBeenCalledWith('gift_preview_failed', { reason: 'blocked' });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Roller skates' } });
+    fireEvent.click(screen.getByRole('switch', { name: 'Most wanted' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Let guests chip in' }));
+    expect(screen.getByText('Only this gift: guests can only buy it.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await flush();
+    expect(props.io.upload).not.toHaveBeenCalled();
+    expect(props.save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Roller skates', photo_path: null, most_wanted: true, chip_in: false }));
+    expect(tracker.track).toHaveBeenCalledWith('gift_added', { from_link: true, filled: [], photo: 'none' });
+  });
+
+  it('while the page is read: the callout, the photo skeleton, Save waits', async () => {
+    let answer: (r: Awaited<ReturnType<GiftFormIO['preview']>>) => void = () => undefined;
+    setup({ io: io({ preview: vi.fn(() => new Promise<Awaited<ReturnType<GiftFormIO['preview']>>>((resolve) => (answer = resolve))) }) });
+    fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/1' } });
+    expect(screen.getByText('Looking at the page for the photo and price…')).toBeTruthy();
+    expect(screen.getByTestId('gift-photo-skeleton')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
+    answer({ ok: false, reason: 'timeout' });
+    await waitFor(() => expect(screen.queryByTestId('gift-photo-skeleton')).toBeNull());
+  });
+
+  it('offline: Save and Upload are off', () => {
+    setup({ online: false });
+    expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Add your own photo' }).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('not a link; a name is needed; a bad price is refused', async () => {
+    const { props } = setup();
+    fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'lego' } });
+    fireEvent.blur(screen.getByLabelText('Link to the product'));
+    expect(screen.getByText("That doesn't look like a link.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Price'), { target: { value: 'abc' } });
+    expect(screen.getByText('Type a price, like 129 or 129.99.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await flush();
+    expect(screen.getByText('Give the gift a name.')).toBeTruthy();
+    expect(props.save).not.toHaveBeenCalled();
+    await expectAccessible();
+  });
+
+  it('chip in starts from the list: same as the list (off) without a way', () => {
+    setup({ list: list() });
+    expect(screen.getByRole('switch', { name: 'Let guests chip in' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText('Same as the list (off). Guests can only buy it.')).toBeTruthy();
+  });
+
+  it('editing: the shop photo that won’t copy keeps the old one, with the toast', async () => {
+    const stored = gift(3, { photo_path: 'fam/old.jpg', shop_url: 'https://shop.example/p/3' });
+    const { props } = setup({ gift: stored, photoUri: 'https://signed/old.jpg', io: io({ shopPhoto: vi.fn(async () => null) }) });
+    // Leaving the stored link doesn't read it again; Fetch again does, for the shop's photos.
+    fireEvent.blur(screen.getByLabelText('Link to the product'));
+    expect(props.io.preview).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Fetch again' }));
+    expect(props.io.preview).toHaveBeenCalledWith('https://shop.example/p/3');
+    await waitFor(() => expect(screen.getByText('Filled in from the shop. Check it looks right.')).toBeTruthy());
+    fireEvent.click(screen.getByRole('radio', { name: 'Shop photo 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await flush();
+    expect(props.save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Gift 3', photo_path: 'fam/old.jpg' }));
+    expect(props.io.remove).not.toHaveBeenCalled();
+    expect(screen.getByText("The photo didn't upload. The gift was saved without it.")).toBeTruthy();
+  });
+});
+
+describe('Ways to chip in (spec 107 FR-008)', () => {
+  it('add PayPal from the picker; its name is checked and saved when left; remove saves', async () => {
+    const tracker = fakeTracker();
+    const save = vi.fn(async () => undefined);
+    render(<ChipInWays list={list()} online tracker={tracker} onBack={vi.fn()} save={save} />, { wrapper: ToastProvider });
+    expect(screen.getByRole('heading', { name: 'Ways to chip in', level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a way' }));
+    expect(screen.getByText('Opens with the amount filled in')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /PayPal/ }));
+
+    const field = screen.getByLabelText('PayPal.Me name');
+    fireEvent.change(field, { target: { value: 'gab dem' } });
+    fireEvent.blur(field);
+    expect(screen.getByText('Use letters, numbers, dots, dashes or underscores, up to 40.')).toBeTruthy();
+    expect(save).not.toHaveBeenCalled();
+
+    fireEvent.change(field, { target: { value: 'gabdem' } });
+    fireEvent.blur(field);
+    await flush();
+    expect(save).toHaveBeenCalledWith([expect.objectContaining({ app: 'paypal', value: 'gabdem' })]);
+    expect(tracker.track).toHaveBeenCalledWith('chip_in_way_added', { app: 'paypal', kind: 'fill' });
+
+    // PayPal is added: greyed in the picker; Another app can repeat.
+    fireEvent.click(screen.getByRole('button', { name: 'Add another way' }));
+    expect(screen.getByRole('button', { name: /^PayPal/ }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Added')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Another app/ }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove PayPal' }));
+    await flush();
+    expect(save).toHaveBeenLastCalledWith([]);
+    expect(tracker.track).toHaveBeenCalledWith('chip_in_way_removed', { app: 'paypal', kind: 'fill' });
+    await expectAccessible();
+  });
+});
+
+describe('Ways to chip in: states', () => {
+  it('loading, gone, and offline', () => {
+    const base = { online: true, tracker: fakeTracker(), onBack: vi.fn(), save: vi.fn(async () => undefined) };
+    render(<ChipInWays {...base} list={undefined} />, { wrapper: ToastProvider });
+    expect(screen.getByRole('progressbar', { name: 'Loading the ways to chip in' })).toBeTruthy();
+    cleanup();
+    render(<ChipInWays {...base} list={null} />, { wrapper: ToastProvider });
+    expect(screen.getByText('This list isn’t here any more.')).toBeTruthy();
+    cleanup();
+    render(<ChipInWays {...base} online={false} list={list({ ways: [{ id: '00000000-0000-4000-8000-0000000000aa', app: 'bizum', value: '612345678' }] })} />, { wrapper: ToastProvider });
+    expect(screen.getByRole('button', { name: 'Add another way' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Remove Bizum' }).getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
