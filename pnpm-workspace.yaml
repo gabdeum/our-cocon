@@ -50,5 +50,6 @@ overrides:
   cross-spawn@>=7 <7.1.0: ^7.1.0 # via React Native's dev middleware (GHSA-ghv9-86vm-4v8m)
   ws@>=7 <7.5.14: ^7.5.14 # via React Native's dev tools (GHSA-37g9-w4hg-h9qr)
   ws@>=8 <8.23.0: ^8.23.0 # via Expo's CLI, eas-cli and Supabase (GHSA-37g9-w4hg-h9qr)
+  vite@>=8.3.0 <8.3.7: ^8.3.7 # via vitest and Supabase's CLI, dev server only (GHSA-p4f5-76q4-ffq7)
 patchedDependencies:
   react-native-css-interop@0.2.7: patches/react-native-css-interop@0.2.7.patch
