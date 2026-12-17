@@ -108,6 +108,13 @@ describe('Classic list (spec 105)', () => {
     expect(screen.queryByLabelText('List name')).toBeNull();
   });
 
+  it('SC-005: a long press on a checklist item opens the editor too, without ticking it', async () => {
+    const { props } = setup();
+    await longPress(screen.getByRole('checkbox', { name: 'Fix the tap' }));
+    expect(screen.getByLabelText('List name')).toBeTruthy();
+    expect(props.checklist.save).not.toHaveBeenCalled();
+  });
+
   it('FR-013: one checklist: "Add to the checklist" adds an item to it, with the hint until the first edit', async () => {
     const { props, tracker, rerender } = setup();
     expect(screen.getByText('Press and hold the text to edit it')).toBeTruthy();

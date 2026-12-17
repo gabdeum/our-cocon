@@ -55,3 +55,4 @@ Removed: `event_checklist_ticked` (replaced by `note_checklist_toggled` with `en
   - No Undo toast after a tick (see Needs your attention).
   - Duplicate also unticks the copy's checklist, as it did for the old list. A title suggestion no longer fills a checklist (spec 053 did, for the old list).
   - Each checklist row is a list item holding its checkbox (accessibility check).
+- 2026-12-17 — Changed by Gabriel. Checklist rows are closer and even: 6 above and below each row, the box beside the first line, so rows sit 12 apart whether their text wraps or not (they were min 44 tall, which left 20 between one-line rows and none between wrapped ones). One change in `NoteText`, so event and reminder notes, classic lists and shared lists all get it. A one-line row is now 36 tall, under the 44 tap size, by choice.

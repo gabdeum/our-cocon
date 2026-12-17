@@ -189,6 +189,20 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
     expect(props.onClose).toHaveBeenCalledOnce();
   });
 
+  it('Paste link with no link yet; Fetch again and Open link once there is one', async () => {
+    const openUrl = vi.fn();
+    const { props } = setup({ io: io({ paste: vi.fn(async () => ' shop.example/p/41682 '), openUrl }) });
+    expect(screen.queryByRole('button', { name: 'Open link' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Paste link' }));
+    await waitFor(() => expect(screen.getByText('Filled in from the shop. Check it looks right.')).toBeTruthy());
+    expect((screen.getByLabelText('Link to the product') as HTMLInputElement).value).toBe('shop.example/p/41682');
+    expect(props.io.preview).toHaveBeenCalledWith('https://shop.example/p/41682');
+    expect(screen.queryByRole('button', { name: 'Paste link' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Fetch again' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open link' }));
+    expect(openUrl).toHaveBeenCalledWith('https://shop.example/p/41682');
+  });
+
   it('the page can’t be read: the failed callout, the event, and the gift typed by hand', async () => {
     const { props, tracker } = setup({ io: io({ preview: vi.fn(async () => ({ ok: false as const, reason: 'blocked' as const })) }) });
     fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/1' } });

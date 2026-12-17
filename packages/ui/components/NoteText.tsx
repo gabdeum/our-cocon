@@ -17,11 +17,14 @@ export interface NoteTextProps {
   onToggleCheck?: (line: number) => void;
   /** The rows show as they are but can't be tapped (offline). */
   checksDisabled?: boolean;
+  /** A long press on a checklist row (a classic list opens its editor, spec 105 FR-012). */
+  onLongPress?: () => void;
 }
 
 interface CheckTap {
   onToggleCheck?: (line: number) => void;
   checksDisabled?: boolean;
+  onLongPress?: () => void;
 }
 
 /** Nunito's italic files: `Nunito_600SemiBold_Italic` (loaded by the app beside the upright ones). */
@@ -137,7 +140,8 @@ function Item({ block, onOpenLink, tap }: { block: NoteBlock; onOpenLink: (url: 
           <View aria-hidden className={cn('h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px]', block.done ? 'bg-olive' : 'border-[2.5px] border-line-dashed bg-surface-card')}>
             {block.done ? <Icon name="check" size={15} color="onOlive" /> : null}
           </View>
-          <Line spans={block.spans} weight="700" lineHeight={1.4} onOpenLink={onOpenLink} strike={block.done} className="min-w-0 flex-1" />
+          {/* 1.5 above and below its 21 lines: one line is the box's 24, so wrapped rows keep the same 12 apart. */}
+          <Line spans={block.spans} weight="700" lineHeight={1.4} onOpenLink={onOpenLink} strike={block.done} className="min-w-0 flex-1 py-[1.5px]" />
         </>
       );
       const { onToggleCheck } = tap ?? {};
@@ -153,12 +157,14 @@ function Item({ block, onOpenLink, tap }: { block: NoteBlock; onOpenLink: (url: 
               aria-disabled={tap?.checksDisabled}
               disabled={tap?.checksDisabled}
               onPress={() => onToggleCheck(block.line)}
-              className="min-h-[44px] flex-row items-center gap-12"
+              onLongPress={tap?.onLongPress}
+              delayLongPress={450}
+              className={CHECK_ROW}
             >
               {row}
             </Pressable>
           ) : (
-            <View role="checkbox" aria-checked={block.done} className="min-h-[44px] flex-row items-center gap-12">
+            <View role="checkbox" aria-checked={block.done} className={CHECK_ROW}>
               {row}
             </View>
           )}
@@ -172,9 +178,15 @@ function Item({ block, onOpenLink, tap }: { block: NoteBlock; onOpenLink: (url: 
   }
 }
 
+/**
+ * A checklist row: the box beside the first line, 6 above and below, so rows sit 12 apart whether
+ * their text takes one line or several (a single row is 36 tall).
+ */
+const CHECK_ROW = 'flex-row items-start gap-12 py-6';
+
 type Group = { list: 'bullet' | 'number' | 'check'; items: NoteBlock[] } | { list: null; block: NoteBlock };
 
-/** Runs of the same list kind sit together, 8 (checklists 0: their rows are 44 tall) apart. */
+/** Runs of the same list kind sit together, 8 (checklists 0: their rows carry their own 12) apart. */
 function groups(blocks: readonly NoteBlock[]): Group[] {
   const out: Group[] = [];
   for (const b of blocks) {
@@ -192,15 +204,15 @@ function groups(blocks: readonly NoteBlock[]): Group[] {
  * italic and links inline; bulleted, numbered and checklist items; headings as a bold line; tables.
  * Checklist rows can be ticked when the caller passes `onToggleCheck` (spec 075).
  */
-export function NoteText({ blocks, onOpenLink, onToggleCheck, checksDisabled }: NoteTextProps) {
-  const tap = { onToggleCheck, checksDisabled };
+export function NoteText({ blocks, onOpenLink, onToggleCheck, checksDisabled, onLongPress }: NoteTextProps) {
+  const tap = { onToggleCheck, checksDisabled, onLongPress };
   return (
     <View className="gap-12">
       {groups(blocks).map((g, i) =>
         g.list === null ? (
           <Item key={i} block={g.block} onOpenLink={onOpenLink} />
         ) : (
-          <View key={i} role="list" className={g.list === 'check' ? undefined : 'gap-8'}>
+          <View key={i} role="list" className={g.list === 'check' ? '-my-6' : 'gap-8'}>
             {g.items.map((b, j) => (
               <Item key={j} block={b} onOpenLink={onOpenLink} tap={tap} />
             ))}

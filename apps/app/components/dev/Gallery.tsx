@@ -215,7 +215,7 @@ const samplePhoto = require('../../assets/icon.png') as number;
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const toolbarLabels = { toolbar: 'Formatting', bold: 'Bold', link: 'Link', bullet: 'Bulleted list', number: 'Numbered list', check: 'Checklist', hideKeyboard: 'Hide keyboard' };
+const toolbarLabels = { toolbar: 'Formatting', bold: 'Bold', link: 'Link', bullet: 'Bulleted list', number: 'Numbered list', check: 'Checklist', hideKeyboard: 'Hide keyboard', undo: 'Undo', redo: 'Redo' };
 
 export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack: () => void; onOpenSheetRoute: () => void; onOpenModalRoute: () => void }) {
   const [screenOn, setScreenOn] = useState(true);
@@ -461,9 +461,9 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         </NotesSection>
       </Section>
 
-      <Section group="Calendar" title="NoteFormattingToolbar (spec 074): Numbered list on, then with Hide keyboard">
+      <Section group="Calendar" title="NoteFormattingToolbar (spec 074): Numbered list on, then with Undo, Redo and Hide keyboard">
         <NoteFormattingToolbar active={{ number: true }} onPress={() => {}} labels={toolbarLabels} />
-        <NoteFormattingToolbar active={{ bold: true }} onPress={() => {}} onHideKeyboard={() => {}} labels={toolbarLabels} />
+        <NoteFormattingToolbar active={{ bold: true }} onPress={() => {}} onHideKeyboard={() => {}} history={{ onUndo: () => {}, onRedo: () => {}, canUndo: true, canRedo: false }} labels={toolbarLabels} />
       </Section>
 
       <Section group="Reminders" title="CalCard, ReminderRow, ActionMenu (dots), DayChip (start), TimeField (spec 057)">

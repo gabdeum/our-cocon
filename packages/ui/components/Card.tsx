@@ -1,8 +1,9 @@
-import { Children, useRef, useState, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useRef, useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { cn, focusRing } from '../cn';
 import { Button } from './Button';
 import type { IconName } from './Icon';
+import { SettingRow } from './Switch';
 import { Meta } from './Tag';
 import { Text } from './Text';
 
@@ -26,8 +27,19 @@ export interface CardProps {
   className?: string;
 }
 
-/** Flat rounded container (Card README): radius 22, padding 16, gap 12, never a shadow. */
+/** Every child (through fragments, skipping nothing-shown) is a SettingRow. */
+function onlySettingRows(children: ReactNode): boolean {
+  const kids = Children.toArray(children);
+  return kids.length > 0 && kids.every((k) => isValidElement<{ children?: ReactNode }>(k) && (k.type === SettingRow || (k.type === Fragment && onlySettingRows(k.props.children))));
+}
+
+/**
+ * Flat rounded container (Card README): radius 22, padding 16, gap 12, never a shadow. A card of
+ * setting rows only is a list: the rows' own 14 above and below and their hairlines space them, so
+ * the card adds 4 top and bottom and no gap (2026-12-17).
+ */
 export function Card({ children, tone = 'default', selected, attention, onPress, accessibilityLabel, className }: CardProps) {
+  const rows = (tone === 'default' || tone === 'soft') && onlySettingRows(children);
   const box = cn(
     tone === 'sage'
       ? 'gap-6 rounded-[20px] bg-sage px-16 py-14'
@@ -35,7 +47,7 @@ export function Card({ children, tone = 'default', selected, attention, onPress,
         ? 'gap-10 rounded-[20px] bg-warn-soft px-16 py-14'
       : tone === 'ink'
         ? 'gap-10 rounded-[24px] bg-ink p-18'
-        : cn('gap-12 rounded-xl p-16', tone === 'soft' ? 'bg-surface-soft' : 'bg-surface-card'),
+        : cn('rounded-xl', rows ? 'gap-0 px-16 py-4' : 'gap-12 p-16', tone === 'soft' ? 'bg-surface-soft' : 'bg-surface-card'),
     selected && 'border-2 border-olive',
     attention && 'border-2 border-warn-border',
     className,

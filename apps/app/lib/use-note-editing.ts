@@ -15,6 +15,11 @@ export interface NoteEditingOptions {
 
 type Change = { text: string; selection: Selection };
 
+/** Typing with pauses shorter than this is one step for Undo. */
+export const UNDO_GROUP_MS = 1000;
+/** The most steps Undo goes back. */
+const UNDO_DEPTH = 100;
+
 /** The changed part of the text: what `insertText` replaces, so the browser's undo takes it back. */
 function changedRange(prev: string, next: string) {
   let from = 0;
@@ -35,6 +40,38 @@ export function useNoteEditing({ value, onChange, onApplied, max = NOTES_MAX }: 
   const [forced, setForced] = useState<Selection | undefined>(undefined);
   const [tooLong, setTooLong] = useState(false);
   const writing = useRef(false);
+  // Undo and Redo (2026-12-17): the text before each step, and the steps undone.
+  const past = useRef<Change[]>([]);
+  const future = useRef<Change[]>([]);
+  const lastTyped = useRef(0);
+  // How many steps each way, for the buttons (refs aren't read while rendering).
+  const [steps, setSteps] = useState({ back: 0, forward: 0 });
+  const counted = () => setSteps({ back: past.current.length, forward: future.current.length });
+
+  /** Before a change: keeps the text as it is, unless it's more typing in the same step. */
+  const remember = (typing: boolean) => {
+    const at = Date.now();
+    if (!typing || at - lastTyped.current > UNDO_GROUP_MS) {
+      past.current.push({ text: value, selection });
+      if (past.current.length > UNDO_DEPTH) past.current.shift();
+    }
+    lastTyped.current = typing ? at : 0;
+    if (future.current.length) future.current = [];
+    counted();
+  };
+
+  const step = (from: { current: Change[] }, to: { current: Change[] }) => {
+    const back = from.current.pop();
+    if (!back) return;
+    to.current.push({ text: value, selection });
+    lastTyped.current = 0;
+    setTooLong(false);
+    onChange(back.text);
+    place(back.selection);
+    counted();
+  };
+  const undo = () => step(past, future);
+  const redo = () => step(future, past);
 
   const place = (sel: Selection) => {
     setSelection(sel);
@@ -76,6 +113,7 @@ export function useNoteEditing({ value, onChange, onApplied, max = NOTES_MAX }: 
       return;
     }
     setTooLong(false);
+    remember(false);
     write(edit);
     onApplied?.(edit.format, edit.action);
   };
@@ -88,6 +126,7 @@ export function useNoteEditing({ value, onChange, onApplied, max = NOTES_MAX }: 
       return;
     }
     setTooLong(false);
+    remember(true);
     const listed = continueList(value, next, selection);
     if (listed && listed.text.length <= max) {
       onChange(listed.text);
@@ -104,6 +143,7 @@ export function useNoteEditing({ value, onChange, onApplied, max = NOTES_MAX }: 
     if (!listed || listed.text.length > max) return;
     e.preventDefault();
     setTooLong(false);
+    remember(true);
     write(listed);
   };
 
@@ -119,6 +159,10 @@ export function useNoteEditing({ value, onChange, onApplied, max = NOTES_MAX }: 
     tooLong,
     format,
     apply,
+    undo,
+    redo,
+    canUndo: steps.back > 0,
+    canRedo: steps.forward > 0,
     inputProps: { value, onChangeText, onKeyPress, onSelectionChange, selection: forced },
   };
 }
