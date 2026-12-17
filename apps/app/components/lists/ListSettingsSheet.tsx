@@ -40,6 +40,8 @@ export function ListSettingsSheet({
   onChange,
   onDelete,
   gift,
+  visible = true,
+  onDismissed,
 }: {
   list: StoredList;
   me: string;
@@ -48,6 +50,10 @@ export function ListSettingsSheet({
   onEdit: () => void;
   onChange: (change: { name?: string; visibility?: ListVisibility }) => Promise<void>;
   onDelete: () => void;
+  /** False while a screen pushed from it (Ways to chip in) is on top: the sheet would cover it. */
+  visible?: boolean;
+  /** Once it has gone from the screen (BottomSheet `onDismissed`). */
+  onDismissed?: () => void;
   /** A gift list: Date, Show gifts as, Surprise mode, chip in and delivery (spec 107 FR-007). */
   gift?: GiftSettingsProps;
 }) {
@@ -72,7 +78,7 @@ export function ListSettingsSheet({
   };
 
   return (
-    <BottomSheet visible kind="flow" title={s.title} onClose={onClose} closeLabel={strings.lists.menu.close}>
+    <BottomSheet visible={visible} kind="flow" title={s.title} onClose={onClose} onDismissed={onDismissed} closeLabel={strings.lists.menu.close}>
       {list.type === 'classic' ? (
         <ListGroup>
           <ListRow title={s.edit} leading={{ kind: 'icon', icon: 'edit' }} trailing={{ kind: 'chevron' }} onPress={onEdit} disabled={!online} last />

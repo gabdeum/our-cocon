@@ -29,7 +29,7 @@ function fakeApi(over: Partial<ShareLinkApi> = {}) {
   };
 }
 
-async function setup(api = fakeApi(), type: 'classic' | 'movie' = 'classic', listText: string | null = 'Weekend jobs\n\n☐ Gutters') {
+async function setup(api = fakeApi(), type: 'classic' | 'gift' | 'movie' = 'classic', listText: string | null = 'Weekend jobs\n\n☐ Gutters') {
   const tracker = fakeTracker();
   render(<ShareListSheet name="Weekend jobs" type={type} api={api} listText={listText} tracker={tracker} use24h onClose={vi.fn()} />, { wrapper: ToastProvider });
   await act(async () => undefined);
@@ -91,5 +91,15 @@ describe('Share a list', () => {
     expect(screen.queryByRole('switch')).toBeNull();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create link' })));
     expect(api.create).toHaveBeenCalledWith('none', false);
+  });
+
+  it('gift lists: the "I’m getting this" switch, on by default, so guests can take a gift', async () => {
+    const { api } = await setup(fakeApi(), 'gift');
+    const sw = screen.getByRole('switch', { name: 'Let guests say “I’m getting this”' });
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText('So nobody buys the same gift')).toBeTruthy();
+    expect(screen.getByText('Anyone with the link can see the list as it changes, without an account. They can say what they’re getting.')).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create link' })));
+    expect(api.create).toHaveBeenCalledWith('none', true);
   });
 });

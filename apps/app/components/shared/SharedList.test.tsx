@@ -26,7 +26,6 @@ const list = (over: Partial<SharedListResponse> = {}): SharedListResponse => ({
 
 function setup(over: Partial<SharedListProps> = {}) {
   const props: SharedListProps = {
-    address: 'app.ourcocon.com/l/k7Hq2m',
     load: { kind: 'shared', list: list() },
     use24h: true,
     onRetry: vi.fn(),
@@ -38,9 +37,9 @@ function setup(over: Partial<SharedListProps> = {}) {
 }
 
 describe('A shared list', () => {
-  it('FR-006: the address pill, who shared it, the list, the footer', async () => {
+  it('FR-006: who shared it, the list, the footer (no address pill)', async () => {
     setup();
-    expect(screen.getByLabelText('Page address: app.ourcocon.com/l/k7Hq2m')).toBeTruthy();
+    expect(screen.queryByLabelText(/Page address/)).toBeNull();
     expect(screen.getByText('Shared by Gabriel & Eva')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Weekend jobs' })).toBeTruthy();
     expect(screen.getByText('Before Sunday')).toBeTruthy();

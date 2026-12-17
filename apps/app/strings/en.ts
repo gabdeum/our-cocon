@@ -1900,6 +1900,13 @@ export const strings = {
         : 'Anyone with the link can see the list as it changes, without an account.',
     canEdit: 'Let people edit it',
     canEditHint: 'They can tick boxes',
+    /** Gift lists (spec 108): guests say what they're getting. */
+    giftInfo: (canEdit: boolean) =>
+      canEdit
+        ? 'Anyone with the link can see the list as it changes, without an account. They can say what they’re getting.'
+        : 'Anyone with the link can see the list as it changes, without an account.',
+    giftCanEdit: 'Let guests say “I’m getting this”',
+    giftCanEditHint: 'So nobody buys the same gift',
     /** What Message, Email and More send. */
     shareText: (name: string, url: string) => `${name} — ${url}`,
     textCopied: 'List copied',
@@ -1916,8 +1923,6 @@ export const strings = {
   // The public page of a shared list, /l/[token] (spec 106).
   sharedList: {
     loading: 'Loading the list',
-    /** The address pill at the top, read by screen readers. */
-    address: (url: string) => `Page address: ${url}`,
     sharedBy: (names: readonly string[]) => {
       if (names.length === 0) return 'Shared with you';
       const last = names[names.length - 1] ?? '';

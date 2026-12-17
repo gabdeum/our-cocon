@@ -1509,11 +1509,9 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
       </Section>
 
       <Section group="Navigation" title="PublicListScreen (spec 106)">
-        {/* A shared list's public page: the address pill, eyebrow, title, content and footer. */}
+        {/* A shared list's public page: eyebrow, title, content and footer. */}
         <View style={{ height: theme.layout.medium }}>
           <PublicListScreen
-            address="ourcocon.com/l/k7Hq2m"
-            addressLabel="Page address: ourcocon.com/l/k7Hq2m"
             eyebrow="Shared by Gabriel & Eva"
             tag="View only"
             title="Weekend jobs"

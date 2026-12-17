@@ -11,7 +11,6 @@ const v = strings.giftGuest;
 const s = strings.sharedList;
 
 export interface SharedGiftListProps {
-  frame: { address: string; addressLabel: string };
   list: SharedGiftListResponse;
   use24h: boolean;
   /** A gift's button: the sheet for cases 1–3, or (case 4) marked at once. */
@@ -29,7 +28,7 @@ const sorted = (gifts: readonly SharedGift[]) => [...gifts].map((g, i) => ({ g, 
  * event's date, a banner, then the gifts as boxes or rows, each with its button: "I’m getting this",
  * "Buy or chip in" or "Chip in"; the guest's own as "You’re getting it · Undo"; others' as Taken.
  */
-export function SharedGiftList({ frame, list, use24h, onGive, onUndo, pending }: SharedGiftListProps) {
+export function SharedGiftList({ list, use24h, onGive, onUndo, pending }: SharedGiftListProps) {
   const { tier } = useLayoutTier();
   const gifts = useMemo(() => sorted(list.gifts), [list.gifts]);
   // The banner says "Gabriel and Eva" (OC-GiftGuest); the sheet's notes "Gabriel & Eva".
@@ -75,7 +74,6 @@ export function SharedGiftList({ frame, list, use24h, onGive, onUndo, pending }:
 
   return (
     <PublicListScreen
-      {...frame}
       eyebrow={s.sharedBy(list.shared_by)}
       tag={list.can_edit ? undefined : s.viewOnly}
       title={list.name}

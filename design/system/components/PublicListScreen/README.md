@@ -7,7 +7,6 @@ The frame of a shared list's public page, `/l/<token>` (spec 106 FR-006): what a
 | Part | Spec |
 | --- | --- |
 | Page | surface-page, padding 24 top, 20 sides (24 from 600), 40 bottom; content 720 wide at most (`layout-list-body`), centred |
-| Address pill | radius pill, surface-soft, padding 8 × 16; lock icon 14 ink-muted, gap 6; the address 13/700 ink-muted on one line, centred |
 | Eyebrow | overline, ink-muted: "Shared by Gabriel & Eva"; an optional sage Tag at its right ("View only") |
 | Title | titleLg (28/900), heading level 1; an optional sub-line 15/600 ink-muted under it |
 | Content | the list type's own view, gap 14 |
@@ -15,10 +14,10 @@ The frame of a shared list's public page, `/l/<token>` (spec 106 FR-006): what a
 
 ## States
 
-A state with no list ("This list is no longer shared.", loading, couldn't load) keeps the address pill and leaves out the eyebrow, title and footer.
+A state with no list ("This list is no longer shared.", loading, couldn't load) leaves out the eyebrow, title and footer.
 
 ## Rules
 
 - No tab bar, no rail, no header bar: it isn't the app.
-- The address pill's screen-reader name is "Page address: …".
+- No address pill: the browser already shows the address (removed 2026-12-17).
 - The page is `noindex`.

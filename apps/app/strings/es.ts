@@ -1861,6 +1861,13 @@ export const es: Strings = {
         : 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta.',
     canEdit: 'Permitir que la editen',
     canEditHint: 'Pueden marcar casillas',
+    /** Gift lists (spec 108): guests say what they're getting. */
+    giftInfo: (canEdit: boolean) =>
+      canEdit
+        ? 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta. Puede decir qué va a regalar.'
+        : 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta.',
+    giftCanEdit: 'Dejar que los invitados digan «Yo me encargo»',
+    giftCanEditHint: 'Para que nadie compre el mismo regalo',
     /** What Message, Email and More send. */
     shareText: (name: string, url: string) => `${name} — ${url}`,
     textCopied: 'Lista copiada',
@@ -1877,8 +1884,6 @@ export const es: Strings = {
   // The public page of a shared list, /l/[token] (spec 106).
   sharedList: {
     loading: 'Cargando la lista',
-    /** The address pill at the top, read by screen readers. */
-    address: (url: string) => `Dirección de la página: ${url}`,
     sharedBy: (names: readonly string[]) => {
       if (names.length === 0) return 'Compartida contigo';
       const last = names[names.length - 1] ?? '';

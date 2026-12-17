@@ -19,13 +19,17 @@ export interface ListSettingsPanelProps {
   leave: (go: () => void) => void;
   /** Opened from the list's own top bar (`?from=page`): Edit goes back to it. */
   fromPage?: boolean;
+  /** False while a screen pushed from it is on top (the route's sheet; see ListSettingsSheet). */
+  visible?: boolean;
+  /** Once the route's sheet has gone from the screen: what `leave` waits for. */
+  onDismissed?: () => void;
 }
 
 /**
  * Spec 105 FR-008: List settings. The sheet of /lists/[id]/settings, and the page that takes the
  * list menu's place (sheet to sheet).
  */
-export function ListSettingsPanel({ id, onClose, leave, fromPage = false }: ListSettingsPanelProps) {
+export function ListSettingsPanel({ id, onClose, leave, fromPage = false, visible = true, onDismissed }: ListSettingsPanelProps) {
   const { state, client, tracker } = useSession();
   const { prefs } = useCalendarDisplay();
   const queryClient = useQueryClient();
@@ -40,6 +44,8 @@ export function ListSettingsPanel({ id, onClose, leave, fromPage = false }: List
         list={list.data}
         me={state.userId}
         online={online}
+        visible={visible}
+        onDismissed={onDismissed}
         onClose={onClose}
         onEdit={() => {
           const page = `/lists/${list.data?.id}?edit=settings` as Href;

@@ -25,9 +25,10 @@ export function ShareListSheet({ name, type, tracker, ...props }: ShareListSheet
   const kind = useMemo<ShareLinkKind>(
     () => ({
       title: s.title(name),
-      info: s.info,
+      info: type === 'gift' ? s.giftInfo : s.info,
       // Classic lists tick boxes; gift lists (108) say "I'm getting this"; movies and places: none.
-      editSwitch: type === 'classic' ? { label: s.canEdit, hint: s.canEditHint } : null,
+      // Without the switch a link is view only, and guests get no buttons.
+      editSwitch: type === 'classic' ? { label: s.canEdit, hint: s.canEditHint } : type === 'gift' ? { label: s.giftCanEdit, hint: s.giftCanEditHint } : null,
       defaultDuration: 'none',
       url: listShareUrl,
       textCopied: s.textCopied,
