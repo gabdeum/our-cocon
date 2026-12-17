@@ -505,8 +505,9 @@ function Header({
           ) : null}
         </View>
         {headerAction}
-        {/* Under a hero the row is a column: the ✕ goes to the top right instead. */}
-        {hero != null && close ? <View className="absolute right-0 top-0">{close}</View> : close}
+        {/* Under a hero the row is a column: the ✕ goes to the top right instead. Beside a
+            leading picture it stays at the top too, however many lines the title takes. */}
+        {hero != null && close ? <View className="absolute right-0 top-0">{close}</View> : close ? <View className="self-start">{close}</View> : null}
       </View>
     );
   // The title and its button (✕, "Edit") centred on each other; the lead runs under both.

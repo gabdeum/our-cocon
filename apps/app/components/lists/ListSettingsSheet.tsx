@@ -14,7 +14,7 @@ const s = strings.lists.settings;
 const gs = strings.lists.gifts.settings;
 
 /** What `gift_list_settings_changed` reports. */
-export type GiftSettingField = 'event_date' | 'layout' | 'surprise' | 'chip_in' | 'delivery_address' | 'delivery_phone';
+export type GiftSettingField = 'event_date' | 'layout' | 'surprise' | 'chip_in' | 'delivery_address' | 'delivery_phone' | 'closed';
 
 /** A gift list's extra settings (spec 107 FR-007). */
 export interface GiftSettingsProps {
@@ -149,7 +149,8 @@ function GiftDate({ list, gift, online }: { list: StoredList; gift: GiftSettings
 
 /**
  * FR-007: Show gifts as, Surprise mode, Let guests chip in (off and disabled until a way exists)
- * with its "{n} ways to chip in" row, then the delivery address and phone. Each saves on its own
+ * with its "{n} ways to chip in" row, the delivery address and phone, then Close the list (guests
+ * only look; Surprise mode shows who, changed 2026-12-18). Each saves on its own
  * (a merge into the list's settings), at once or when the field is left.
  */
 function GiftSettings({ list, gift, online }: { list: StoredList; gift: GiftSettingsProps; online: boolean }) {
@@ -160,6 +161,7 @@ function GiftSettings({ list, gift, online }: { list: StoredList; gift: GiftSett
   const [chipIn, setChipIn] = useState(saved.chip_in);
   const [address, setAddress] = useState(saved.delivery.address ?? '');
   const [phone, setPhone] = useState(saved.delivery.phone ?? '');
+  const [closed, setClosed] = useState(saved.closed_at !== null);
   const ways = saved.ways.length;
 
   const save = (patch: GiftSettingsPatch, field: GiftSettingField, undo: () => void) =>
@@ -246,6 +248,19 @@ function GiftSettings({ list, gift, online }: { list: StoredList; gift: GiftSett
         returnKeyType="done"
         editable={online}
       />
+      <Card>
+        <SettingRow
+          label={gs.closeList}
+          hint={gs.closeHint}
+          value={closed}
+          onValueChange={(next) => {
+            setClosed(next);
+            void save({ closed_at: next ? new Date().toISOString() : null }, 'closed', () => setClosed(!next));
+          }}
+          disabled={!online}
+          last
+        />
+      </Card>
     </>
   );
 }

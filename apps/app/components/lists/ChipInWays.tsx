@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
-import { CHIP_IN_APPS, CHIP_IN_GROUPS, chipInAppRepeats, chipInValue, giftListSettings, GIFT_WAYS_MAX, type ChipInApp, type ChipInWay, type Tracker } from '@cocon/schemas';
+import { CHIP_IN_APPS, CHIP_IN_ORDER, chipInAppRepeats, chipInValue, giftListSettings, GIFT_WAYS_MAX, type ChipInApp, type ChipInWay, type Tracker } from '@cocon/schemas';
 import type { StoredList } from '@cocon/data';
 import { BottomSheet, Button, ChipInAppBadge, ChipInWayRow, cn, focusRing, PushedScreen, Tag, Text, TopBarHeading, type ChipInWayTone } from '@cocon/ui';
 
@@ -44,7 +44,8 @@ export interface ChipInWaysProps {
 /**
  * Ways to chip in (spec 107 FR-008; OC-GiftChipInWays, OC-GiftChipInAdd): one card per way, its
  * value checked and saved when the field is left; remove saves at once. "Add another way" opens
- * the app picker in three groups; an app already added is greyed ("Added"), except Another app.
+ * the app picker: Custom (any app) first, then by region (CHIP_IN_ORDER); an app already added is
+ * greyed ("Added"), except Custom.
  */
 export function ChipInWays({ list, online, tracker, onBack, save }: ChipInWaysProps) {
   const toast = useToast();
@@ -127,12 +128,13 @@ export function ChipInWays({ list, online, tracker, onBack, save }: ChipInWaysPr
           </TopBarHeading>
           {shown.map((row) => {
             const app = w.apps[row.app];
+            const name = row.app === 'other' ? w.custom : CHIP_IN_APPS[row.app].name;
             return (
               <ChipInWayRow
                 key={row.id}
-                app={CHIP_IN_APPS[row.app].name}
+                app={name}
                 tone={CHIP_IN_TONES[row.app]}
-                removeLabel={w.remove(CHIP_IN_APPS[row.app].name)}
+                removeLabel={w.remove(name)}
                 onRemove={() => remove(row)}
                 disabled={!online}
                 field={{
@@ -158,37 +160,33 @@ export function ChipInWays({ list, online, tracker, onBack, save }: ChipInWaysPr
         </View>
       </PushedScreen>
       <BottomSheet visible={picking} kind="flow" title={w.pickerTitle} onClose={() => setPicking(false)} closeLabel={strings.lists.menu.close}>
-        {CHIP_IN_GROUPS.map((group) => (
-          <View key={group.kind} className="gap-6">
-            <Text variant="overline" color="ink-muted" uppercase role="heading" aria-level={2}>
-              {w.groups[group.kind]}
-            </Text>
-            {group.apps.map((app) => {
-              const taken = added.has(app) && !chipInAppRepeats(app);
-              return (
-                <Pressable
-                  key={app}
-                  role="button"
-                  aria-disabled={taken}
-                  disabled={taken}
-                  onPress={() => add(app)}
-                  className={cn('min-h-touch-min flex-row items-center gap-12 rounded-lg py-6', focusRing, taken && 'opacity-dimmed')}
-                >
-                  <ChipInAppBadge name={CHIP_IN_APPS[app].name} tone={CHIP_IN_TONES[app]} />
-                  <View className="min-w-0 flex-1">
-                    <Text size={16} weight="800">
-                      {CHIP_IN_APPS[app].name}
-                    </Text>
-                    <Text variant="caption" color="ink-muted">
-                      {w.apps[app].where}
-                    </Text>
-                  </View>
-                  {taken ? <Tag label={w.added} tone="soft" /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
+        <View role="list" className="gap-2">
+          {CHIP_IN_ORDER.map((app) => {
+            const taken = added.has(app) && !chipInAppRepeats(app);
+            const name = app === 'other' ? w.custom : CHIP_IN_APPS[app].name;
+            return (
+              <Pressable
+                key={app}
+                role="button"
+                aria-disabled={taken}
+                disabled={taken}
+                onPress={() => add(app)}
+                className={cn('min-h-touch-min flex-row items-center gap-12 rounded-lg py-6', focusRing, taken && 'opacity-dimmed')}
+              >
+                <ChipInAppBadge name={name} tone={CHIP_IN_TONES[app]} />
+                <View className="min-w-0 flex-1">
+                  <Text size={16} weight="800">
+                    {name}
+                  </Text>
+                  <Text variant="caption" color="ink-muted">
+                    {w.apps[app].where}
+                  </Text>
+                </View>
+                {taken ? <Tag label={w.added} tone="soft" /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
       </BottomSheet>
     </>
   );

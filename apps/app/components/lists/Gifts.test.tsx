@@ -78,7 +78,7 @@ describe('Gift list page (spec 107 FR-003)', () => {
     expect(screen.getByText('Gift ideas')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Léa’s 7th birthday', level: 1 })).toBeTruthy();
     expect(screen.getByText('Sun, Jan 10 · 2 ideas')).toBeTruthy();
-    expect(screen.getByText('Surprise mode: you won’t see who took what.')).toBeTruthy();
+    expect(screen.getByText('Surprise mode: you won’t see who took what until the date or until you close the list.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Still needed' })).toBeTruthy();
     const items = screen.getAllByRole('listitem');
@@ -94,7 +94,7 @@ describe('Gift list page (spec 107 FR-003)', () => {
 
   it('Surprise off: no callout; no gifts yet: the empty line', () => {
     setup({ list: list({ surprise: false }), gifts: [] });
-    expect(screen.queryByText('Surprise mode: you won’t see who took what.')).toBeNull();
+    expect(screen.queryByText('Surprise mode: you won’t see who took what until the date or until you close the list.')).toBeNull();
     expect(screen.getByText('No gift ideas yet.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Still needed' })).toBeNull();
   });
@@ -267,7 +267,9 @@ describe('Ways to chip in (spec 107 FR-008)', () => {
     render(<ChipInWays list={list()} online tracker={tracker} onBack={vi.fn()} save={save} />, { wrapper: ToastProvider });
     expect(screen.getByRole('heading', { name: 'Ways to chip in', level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add a way' }));
-    expect(screen.getByText('Opens with the amount filled in')).toBeTruthy();
+    // Custom first, then by region (2026-12-18).
+    const picker = screen.getAllByRole('button').filter((b) => /Any app with a pay link|Everywhere|United States/.test(b.textContent ?? ''));
+    expect(picker.map((b) => b.textContent)).toEqual(['CCustomAny app with a pay link', 'PPayPalEverywhere', 'VVenmoUnited States', 'ZZelleUnited States']);
     fireEvent.click(screen.getByRole('button', { name: /PayPal/ }));
 
     const field = screen.getByLabelText('PayPal.Me name');
@@ -282,11 +284,12 @@ describe('Ways to chip in (spec 107 FR-008)', () => {
     expect(save).toHaveBeenCalledWith([expect.objectContaining({ app: 'paypal', value: 'gabdem' })]);
     expect(tracker.track).toHaveBeenCalledWith('chip_in_way_added', { app: 'paypal', kind: 'fill' });
 
-    // PayPal is added: greyed in the picker; Another app can repeat.
+    // PayPal is added: greyed in the picker; Custom can repeat.
     fireEvent.click(screen.getByRole('button', { name: 'Add another way' }));
     expect(screen.getByRole('button', { name: /^PayPal/ }).getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByText('Added')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Another app/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Custom/ }));
+    expect(screen.getByRole('button', { name: 'Remove Custom' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove PayPal' }));
     await flush();
