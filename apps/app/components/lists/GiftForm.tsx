@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Image, View } from 'react-native';
 import { currencyDigits, GiftName, giftListSettings, chipInEffective, GIFT_NOTE_MAX, parsePrice, shopUrl, type GiftInput, type GiftPreview, type Tracker } from '@cocon/schemas';
 import type { StoredGift, StoredList } from '@cocon/data';
@@ -37,6 +37,8 @@ export interface GiftFormProps {
   save: (input: GiftInput) => Promise<void>;
   onDelete?: () => void;
   onClose: () => void;
+  /** Spec 108 FR-010: what guests did with this gift (GiftGuests), above Delete. */
+  guests?: ReactNode;
 }
 
 type Look = 'idle' | 'looking' | 'filled' | 'failed' | 'notLink';
@@ -56,7 +58,7 @@ const priceText = (cents: number | null, currency: string | null) => {
  * Name, Price, Shop, the Most wanted and chip-in switches, the note for guests. Pasting a link
  * fills what the shop's page gives; every field stays editable. Only the picked photo is stored.
  */
-export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDelete, onClose }: GiftFormProps) {
+export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDelete, onClose, guests }: GiftFormProps) {
   const toast = useToast();
   const settings = giftListSettings(list.settings);
   const listChipIn = chipInEffective(settings);
@@ -314,6 +316,7 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
           <SettingRow label={f.chipIn} hint={chipHint} value={chipIn} onValueChange={setChipIn} last />
         </Card>
         <TextField label={f.note} value={note} onChangeText={setNote} multiline tall maxLength={GIFT_NOTE_MAX} />
+        {guests}
         {gift && onDelete ? (
           <View className="pt-6">
             <Button

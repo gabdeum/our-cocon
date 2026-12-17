@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { useLargeText } from '../a11y';
 import { cn, focusRing } from '../cn';
@@ -20,7 +21,36 @@ export interface GiftCardProps {
   taken?: string;
   /** "$45 of $180": what guests chipped in so far (spec 108). */
   progress?: string;
+  /** How much of the price is chipped in, 0–1: a bar under the price (the guest page, spec 108). */
+  raised?: number;
+  /** The guest page's button or state under the card's text (spec 108). The card is then no link. */
+  footer?: ReactNode;
   onPress?: () => void;
+}
+
+/** The chipped-in bar (OC-GiftGuest, OC-GiftGive): 8 tall on a card, 10 in the sheet; soft track, olive fill. Decorative. */
+export function RaisedBar({ value, size = 'sm' }: { value: number; size?: 'sm' | 'md' }) {
+  return (
+    <View aria-hidden className={cn('overflow-hidden rounded-pill bg-surface-soft', size === 'sm' ? 'mt-2 h-8' : 'h-[10px]')}>
+      <View
+        className="h-full rounded-pill bg-olive"
+        style={{
+          width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%`,
+        }}
+      />
+    </View>
+  );
+}
+
+/** The gift's 56 thumbnail leading the guest's sheet (OC-GiftGive): its photo, or the peach gift tile. Decorative. */
+export function GiftThumb({ photoUri }: { photoUri?: string }) {
+  return photoUri ? (
+    <Image source={{ uri: photoUri }} resizeMode="cover" aria-hidden className="h-[56px] w-[56px] rounded-[14px]" />
+  ) : (
+    <View aria-hidden className="h-[56px] w-[56px] items-center justify-center rounded-[14px] bg-peach">
+      <Icon name="gift" size={24} color="peachInk" />
+    </View>
+  );
 }
 
 /**
@@ -28,9 +58,20 @@ export interface GiftCardProps {
  * 1:1, name, shop, price, the Taken tag) or a row (64 thumbnail). One link: the screen reader reads
  * the name, the price, the shop and the tags in that order.
  */
-export function GiftCard({ layout, name, shop, price, photoUri, mostWanted, taken, progress, onPress }: GiftCardProps) {
+export function GiftCard({ layout, name, shop, price, photoUri, mostWanted, taken, progress, raised, footer, onPress }: GiftCardProps) {
   const largeText = useLargeText();
   const label = [name, price, shop, mostWanted, taken, progress].filter(Boolean).join(', ');
+  // With a footer (the guest page) the card is a plain group: its button is the action.
+  const frame = (className: string, children: ReactNode) =>
+    footer !== undefined && !onPress ? (
+      <View role="group" aria-label={label} className={className}>
+        {children}
+      </View>
+    ) : (
+      <Pressable role="link" aria-label={label} onPress={onPress} className={cn(className, 'active:bg-surface-card-pressed', focusRing)}>
+        {children}
+      </Pressable>
+    );
   const photo = (className: string, icon: number) =>
     photoUri ? (
       <Image source={{ uri: photoUri }} resizeMode="cover" aria-hidden className={className} />
@@ -41,9 +82,10 @@ export function GiftCard({ layout, name, shop, price, photoUri, mostWanted, take
     );
 
   if (layout === 'row') {
-    return (
-      <Pressable role="link" aria-label={label} onPress={onPress} className={cn('flex-row items-center gap-12 rounded-[22px] bg-surface-card p-10 active:bg-surface-card-pressed', focusRing)}>
-        {photo('h-[64px] w-[64px] rounded-[14px]', 24)}
+    return frame(
+      cn('flex-row gap-12 rounded-[22px] bg-surface-card p-10', footer === undefined && 'items-center'),
+      <>
+        {photo(footer === undefined ? 'h-[64px] w-[64px] rounded-[14px]' : 'h-[84px] w-[84px] rounded-[16px]', 24)}
         <View className="min-w-0 flex-1 gap-2">
           {mostWanted ? <Tag label={mostWanted} tone="honey" /> : null}
           <Text size={16} weight="900" numberOfLines={largeText ? undefined : 2}>
@@ -54,19 +96,22 @@ export function GiftCard({ layout, name, shop, price, photoUri, mostWanted, take
               {[price, shop].filter(Boolean).join(' · ')}
             </Text>
           ) : null}
+          {raised !== undefined ? <RaisedBar value={raised} /> : null}
           {progress ? (
             <Text size={13} weight="800" color="olive-deep">
               {progress}
             </Text>
           ) : null}
+          {footer}
         </View>
         {taken ? <Tag label={taken} tone="ink" /> : null}
-      </Pressable>
+      </>,
     );
   }
 
-  return (
-    <Pressable role="link" aria-label={label} onPress={onPress} className={cn('overflow-hidden rounded-[22px] bg-surface-card active:bg-surface-card-pressed', focusRing)}>
+  return frame(
+    'overflow-hidden rounded-[22px] bg-surface-card',
+    <>
       <View>
         {photo('aspect-square w-full', 40)}
         {mostWanted ? (
@@ -96,12 +141,14 @@ export function GiftCard({ layout, name, shop, price, photoUri, mostWanted, take
             {taken ? <Tag label={taken} tone="ink" /> : null}
           </View>
         ) : null}
+        {raised !== undefined ? <RaisedBar value={raised} /> : null}
         {progress ? (
           <Text size={13} weight="800" color="olive-deep">
             {progress}
           </Text>
         ) : null}
+        {footer}
       </View>
-    </Pressable>
+    </>,
   );
 }

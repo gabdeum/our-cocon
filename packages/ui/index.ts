@@ -32,7 +32,7 @@ export { IconButton, type IconButtonProps, type IconButtonVariant } from './comp
 export { AppGrid, AppTile, type AppTileProps } from './components/AppTile';
 export { IconTile, type IconTileProps, type IconTileTone } from './components/IconTile';
 export { ListTypeIcon, type ListTypeIconKind } from './components/ListTypeIcon';
-export { GiftCard, type GiftCardProps } from './components/GiftCard';
+export { GiftCard, GiftThumb, RaisedBar, type GiftCardProps } from './components/GiftCard';
 export { PhotoStrip, type PhotoStripItem, type PhotoStripProps } from './components/PhotoStrip';
 export { ChipInAppBadge, ChipInWayRow, type ChipInWayRowProps, type ChipInWayTone } from './components/ChipInWayRow';
 export { Pill, FilterButton, Choice, PersonPill, PillRow, SuggestionPill, TogglePill, RemovablePill, AddPill, type SuggestionPillProps, type RemovablePillProps } from './components/Pill';
@@ -129,3 +129,5 @@ export { TokenEditor, type TokenEditorProps, type TokenPart } from './components
 export { ShareTile, type ShareTileProps } from './components/ShareTile';
 export { ToggleTile, type ToggleTileProps } from './components/ToggleTile';
 export { setUiLanguage } from './locale';
+export { AmountPills, type AmountPillsProps, type AmountUnit } from './components/AmountPills';
+export { DisclosureRow, ValueActionRow, type DisclosureRowProps, type ValueActionRowProps } from './components/ValueActionRow';

@@ -44,6 +44,10 @@ import {
   IconTile,
   ListTypeIcon,
   GiftCard,
+  AmountPills,
+  type AmountUnit,
+  ValueActionRow,
+  DisclosureRow,
   PhotoStrip,
   ChipInWayRow,
   IngredientEditCard,
@@ -646,6 +650,26 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         </View>
         <GiftCard layout="row" name="Board books, set of 4" shop="bookshop.org" price="$32" mostWanted="Most wanted" onPress={noop} />
         <GiftCard layout="row" name="Bath boats" shop={null} price={null} taken="Taken by Eva" onPress={noop} />
+      </Section>
+
+      <Section group="Display" title="GiftCard on the guest page (spec 108)">
+        <View className="flex-row gap-12">
+          <View className="flex-1">
+            <GiftCard layout="box" name="Swimming lessons" shop={null} price="$180" progress="$45 of $180" raised={0.25} footer={<Button label="Chip in" variant="olive" size="compact" block onPress={noop} />} />
+          </View>
+          <View className="flex-1">
+            <GiftCard layout="box" name="Wooden balance bike" shop="Le Petit Atelier" price="$129" mostWanted="Most wanted" footer={<Button label="I’m getting this" variant="olive" size="compact" onPress={noop} />} />
+          </View>
+        </View>
+        <GiftCard layout="row" name="Board books, set of 4" shop="bookshop.org" price="$32" footer={<Button label="I’m getting this" variant="olive" size="compact" onPress={noop} />} />
+      </Section>
+
+      <Section group="Inputs" title="AmountPills (spec 108)">
+        <GalleryAmountPills />
+      </Section>
+
+      <Section group="Inputs" title="ValueActionRow, DisclosureRow (spec 108)">
+        <GalleryValueRows />
       </Section>
 
       <Section group="Inputs" title="PhotoStrip (spec 107)">
@@ -1688,5 +1712,40 @@ function GalleryPhotoStrip() {
       uploadLabel="Add your own photo"
       onUpload={noop}
     />
+  );
+}
+
+function GalleryAmountPills() {
+  const [value, setValue] = useState<'25' | '50' | 'full' | 'other'>('25');
+  const [other, setOther] = useState('');
+  const [unit, setUnit] = useState<AmountUnit>('money');
+  return (
+    <AmountPills
+      title="How much?"
+      amount={value === 'other' ? null : value === 'full' ? '$135' : value === '50' ? '$90' : '$45'}
+      detail={value === 'full' ? 'all that’s left' : value === 'other' ? null : `${value}% of $180`}
+      label="How much"
+      options={[
+        { key: '25', label: '25%' },
+        { key: '50', label: '50%' },
+        { key: 'full', label: 'All that’s left' },
+        { key: 'other', label: 'Other' },
+      ]}
+      value={value}
+      onChange={setValue}
+      otherKey="other"
+      other={{ value: other, onChange: setOther, label: unit === 'money' ? 'Amount' : 'Percent of the price', unit, onUnit: setUnit, units: { money: '$', percent: '%' }, unitLabel: 'Unit', percent: true }}
+    />
+  );
+}
+
+function GalleryValueRows() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card className="gap-0 py-0">
+      <ValueActionRow label="Name" value="Gabriel & Eva" action={{ label: 'Copy', accessibilityLabel: 'Copy name', tone: 'olive', onPress: noop }} />
+      <ValueActionRow label="Address" value="12 rue des Lilas, 75011 Paris" action={{ label: 'Copied', tone: 'done', onPress: noop }} divided />
+      <DisclosureRow label="Delivery address" icon="home" expanded={open} onPress={() => setOpen(!open)} />
+    </Card>
   );
 }

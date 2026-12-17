@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHIP_IN_APPS,
+  chipInChoices,
+  chipInOther,
+  giftCase,
+  GiftGuestWrite,
   CHIP_IN_GROUPS,
   ChipInApp,
   chipInEffective,
@@ -118,5 +122,59 @@ describe('prices and links', () => {
     expect(shopUrl('http://shop.example/x')).toBeNull();
     expect(shopUrl('not a link')).toBeNull();
     expect(shopUrl('localhost')).toBeNull();
+  });
+});
+
+describe('the guest page (spec 108)', () => {
+  it('gives each gift its case (FR-003)', () => {
+    expect([giftCase(false, true), giftCase(true, true), giftCase(true, false), giftCase(false, false)]).toEqual([1, 2, 3, 4]);
+  });
+
+  it('offers 25%, 50% and Full in whole units (FR-005)', () => {
+    expect(chipInChoices(12900, 0, 'USD')).toEqual([
+      { share: '25', cents: 3200 },
+      { share: '50', cents: 6500 },
+      { share: 'full', cents: 12900 },
+    ]);
+    expect(chipInChoices(1000, 0, 'JPY')).toEqual([
+      { share: '25', cents: 250 },
+      { share: '50', cents: 500 },
+      { share: 'full', cents: 1000 },
+    ]);
+  });
+
+  it('caps at what’s left and never offers a pill twice', () => {
+    expect(chipInChoices(18000, 4500, 'USD')).toEqual([
+      { share: '25', cents: 4500 },
+      { share: '50', cents: 9000 },
+      { share: 'full', cents: 13500 },
+    ]);
+    expect(chipInChoices(18000, 12000, 'USD')).toEqual([
+      { share: '25', cents: 4500 },
+      { share: 'full', cents: 6000 },
+    ]);
+    expect(chipInChoices(18000, 18000, 'USD')).toEqual([]);
+    expect(chipInChoices(null, 0, 'USD')).toEqual([]);
+  });
+
+  it('reads Other in money or percent, capped at what’s left', () => {
+    expect(chipInOther('20', 'money', 12900, 0, 'USD')).toBe(2000);
+    expect(chipInOther('20.50', 'money', 12900, 0, 'USD')).toBe(2050);
+    expect(chipInOther('10', 'percent', 12900, 0, 'USD')).toBe(1300);
+    expect(chipInOther('500', 'money', 18000, 4500, 'USD')).toBe(13500);
+    expect(chipInOther('100', 'percent', 18000, 4500, 'USD')).toBe(13500);
+    expect(chipInOther('', 'money', 12900, 0, 'USD')).toBeNull();
+    expect(chipInOther('0', 'percent', 12900, 0, 'USD')).toBeNull();
+    expect(chipInOther('abc', 'money', 12900, 0, 'USD')).toBeNull();
+    expect(chipInOther('25', 'money', null, 0, 'USD')).toBe(2500);
+    expect(chipInOther('25', 'percent', null, 0, 'USD')).toBeNull();
+  });
+
+  it('checks a guest’s write before the endpoint does anything with it', () => {
+    const gift = '44444444-4444-4444-8444-444444444444';
+    expect(GiftGuestWrite.safeParse({ op: 'claim', gift }).success).toBe(true);
+    expect(GiftGuestWrite.safeParse({ op: 'chip_in', gift, amount_cents: 3200, currency: 'USD', app: 'venmo', share: '25' }).success).toBe(true);
+    expect(GiftGuestWrite.safeParse({ op: 'chip_in', gift, amount_cents: 0, currency: 'USD', app: 'venmo', share: '25' }).success).toBe(false);
+    expect(GiftGuestWrite.safeParse({ op: 'tell', gift, chip_in: null, name: 'x'.repeat(61), contact: '', tracking: '', message: '' }).success).toBe(false);
   });
 });

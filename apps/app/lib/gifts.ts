@@ -12,6 +12,8 @@ import type { Client } from './supabase';
 
 export const giftsKey = (familyId: string, listId: string) => ['gifts', familyId, 'list', listId] as const;
 export const giftNamesKey = (familyId: string) => ['gifts', familyId, 'names'] as const;
+/** Spec 108: a list's claims and chip-ins (live through `gift_claims` / `gift_chip_ins`, lib/sync.tsx). */
+export const giftActivityKey = (familyId: string, listId: string) => ['gifts', familyId, 'activity', listId] as const;
 
 /** FR-005: private, like recipe photos; shown through short-lived signed links. */
 export const GIFT_PHOTO_BUCKET = 'gift-photos';

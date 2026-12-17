@@ -1532,6 +1532,22 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"gift_chip_ins_visible": {
+                  Row: {
+                    "amount_cents": number | null,"created_at": string | null,"currency": string | null,"family_id": string | null,"gift_id": string | null,"guest_contact": string | null,"guest_name": string | null,"id": string | null,"list_id": string | null,"message": string | null,"revealed": boolean | null,"updated_at": string | null,"way_app": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"gift_claims_visible": {
+                  Row: {
+                    "created_at": string | null,"family_id": string | null,"gift_id": string | null,"guest_contact": string | null,"guest_name": string | null,"held_until": string | null,"id": string | null,"list_id": string | null,"message": string | null,"revealed": boolean | null,"status": string | null,"tracking": string | null,"updated_at": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"ingredient_facts": {
                   Row: {
                     "aisle": Database["public"]['Enums']["aisle"] | null,"catalog_key": string | null,"default_size": Database["public"]['Enums']["size_word"] | null,"density_g_per_ml": number | null,"diet": (string)[] | null,"family_ingredient_id": string | null,"name": string | null,"noun_plural": string | null,"noun_singular": string | null,"plural": string | null,"size_large_g": number | null,"size_medium_g": number | null,"size_small_g": number | null,"whole_only": boolean | null
@@ -2065,6 +2081,9 @@ isOneToOne: false
 "get_outgoing_calendar_plans":
 { Args: { "p_token": string }; Returns: Json
                            },
+"free_gift_claim":
+{ Args: { "p_claim": string }; Returns: boolean
+                           },
 "gift_preview_call":
 { Args: { "p_photo": boolean }; Returns: boolean
                            },
@@ -2294,8 +2313,11 @@ isOneToOne: false
 "shared_grocery_restore":
 { Args: { "p_ids": (string)[],"p_token": string }; Returns: number
                            },
+"remove_gift_chip_in":
+{ Args: { "p_id": string }; Returns: boolean
+                           },
 "shared_list":
-{ Args: { "p_token": string }; Returns: Json
+{ Args: { "p_guest"?: string,"p_token": string }; Returns: Json
                            },
 "shared_list_opened":
 { Args: { "p_guest": string,"p_token": string }; Returns: Json

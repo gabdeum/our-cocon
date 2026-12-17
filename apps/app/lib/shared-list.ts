@@ -1,10 +1,10 @@
-import { SharedListResponse, SharedListWrite, ShareToken } from '@cocon/schemas';
+import { GiftDelivery, GiftGuestWrite, SharedGiftListResponse, SharedListResponse, SharedListWrite, ShareToken } from '@cocon/schemas';
 import type { SharedEndpoint } from './shared-recipe';
 
 // Spec 106: the public page of a shared list (`/l/<token>`), signed out. It reads and ticks only
 // through the `shared-list` endpoint, which checks the link on every call (FR-005).
 
-export type SharedListLoad = { kind: 'shared'; list: SharedListResponse } | { kind: 'not_shared' };
+export type SharedListLoad = { kind: 'shared'; list: SharedListResponse } | { kind: 'gift'; list: SharedGiftListResponse } | { kind: 'not_shared' };
 
 /** The page's query key. Not under `lists`, so a member's own sync never touches it. */
 export const sharedListKey = (token: string) => ['shared-list', token] as const;
@@ -57,7 +57,15 @@ export async function loadSharedList(token: string, guest: string | null, { supa
   const res = await get(`${endpoint(supabaseUrl)}${query}`, { headers: headers(anonKey), ...(signal ? { signal } : {}) });
   if (res.status === 404 && (await notShared(res))) return { kind: 'not_shared' };
   if (!res.ok) throw new Error(`Share endpoint answered ${res.status}`);
-  const parsed = SharedListResponse.safeParse(await res.json());
+  const body: unknown = await res.json();
+  if ((body as { type?: unknown } | null)?.type === 'gift') {
+    const gift = SharedGiftListResponse.safeParse(body);
+    if (!gift.success) throw new Error('Unexpected shared gift list');
+    // Photo links are relative to Supabase (the function only knows its internal address).
+    const base = supabaseUrl.replace(/\/+$/, '');
+    return { kind: 'gift', list: { ...gift.data, gifts: gift.data.gifts.map((g) => ({ ...g, photo: g.photo ? `${base}${g.photo}` : null })) } };
+  }
+  const parsed = SharedListResponse.safeParse(body);
   if (!parsed.success) throw new Error('Unexpected shared list');
   return { kind: 'shared', list: parsed.data };
 }
@@ -85,5 +93,52 @@ export async function tickSharedList(token: string, tick: Omit<SharedListWrite, 
     return 'failed';
   } catch {
     return 'failed';
+  }
+}
+
+// --- Spec 108: a guest's writes on a gift list ----------------------------------------------------
+
+/** Why a guest's write didn't go through; each says what to do its own way. */
+export type GiftWriteRefusal = 'taken' | 'gone' | 'not_shared' | 'read_only' | 'too_many' | 'too_much' | 'failed';
+
+/** What a write gave back: a claim's state and delivery details, or a chip-in's id for the Tell step. */
+export interface GiftWriteAnswer {
+  status?: string;
+  delivery: GiftDelivery | null;
+  chipIn: string | null;
+}
+
+/** One write through the endpoint (FR-004–FR-008), which checks the link and the gift again. */
+export async function giftGuestWrite(
+  token: string,
+  guest: string | null,
+  write: GiftGuestWrite,
+  { supabaseUrl, anonKey, fetch: post = fetch }: SharedEndpoint,
+): Promise<{ ok: true; answer: GiftWriteAnswer } | { ok: false; reason: GiftWriteRefusal }> {
+  const checked = GiftGuestWrite.safeParse(write);
+  if (!guest || !checked.success) return { ok: false, reason: 'failed' };
+  try {
+    const res = await post(endpoint(supabaseUrl), {
+      method: 'POST',
+      headers: { ...headers(anonKey), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, guest, ...checked.data }),
+    });
+    const body = (await res.json().catch(() => null)) as { status?: unknown; delivery?: unknown; chip_in?: unknown } | null;
+    if (res.ok) {
+      const delivery = GiftDelivery.safeParse(body?.delivery);
+      return {
+        ok: true,
+        answer: {
+          status: typeof body?.status === 'string' ? body.status : undefined,
+          delivery: delivery.success ? delivery.data : null,
+          chipIn: typeof body?.chip_in === 'string' ? body.chip_in : null,
+        },
+      };
+    }
+    const status = body?.status;
+    const known: GiftWriteRefusal[] = ['taken', 'gone', 'not_shared', 'read_only', 'too_many', 'too_much'];
+    return { ok: false, reason: known.includes(status as GiftWriteRefusal) ? (status as GiftWriteRefusal) : 'failed' };
+  } catch {
+    return { ok: false, reason: 'failed' };
   }
 }

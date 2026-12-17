@@ -72,7 +72,7 @@ select is((select count(*) from public.list_share_links), 0::bigint, 'another fa
 select throws_ok($$ select * from public.share_list(pg_temp.id('jobs'), 'none', null, true) $$, '42501', null, 'another family can''t share the list');
 select pg_temp.login(null);
 select ok(not has_function_privilege('anon', 'public.share_list(uuid, text, timestamptz, boolean)', 'execute'), 'signed out can''t share');
-select ok(not has_function_privilege('authenticated', 'public.shared_list(text)', 'execute'), 'members don''t call the endpoint''s read');
+select ok(not has_function_privilege('authenticated', 'public.shared_list(text, uuid)', 'execute'), 'members don''t call the endpoint''s read');
 select ok(not has_function_privilege('anon', 'public.shared_list_tick(text, integer, boolean, text)', 'execute'), 'nor does anyone signed out');
 
 -- --- The endpoint's read --------------------------------------------------------------------------

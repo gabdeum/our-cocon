@@ -1,9 +1,9 @@
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createGift, deleteGift, loadGifts, loadList, updateGift } from '@cocon/data';
+import { createGift, deleteGift, freeGiftClaim, loadGiftActivity, loadGifts, loadList, removeGiftChipIn, updateGift } from '@cocon/data';
 import { View } from 'react-native';
 import { Text } from '@cocon/ui';
-import { fetchGiftPreview, giftNamesKey, giftsKey, newGiftPhotoPath, prepareShopPhoto, removeGiftPhotos, uploadGiftPhoto, useGiftPhotoUrls } from '../../lib/gifts';
+import { fetchGiftPreview, giftActivityKey, giftNamesKey, giftsKey, newGiftPhotoPath, prepareShopPhoto, removeGiftPhotos, uploadGiftPhoto, useGiftPhotoUrls } from '../../lib/gifts';
 import { listKey, listsKey } from '../../lib/lists';
 import { useOnline } from '../../lib/online';
 import { pickPhoto, preparePhoto } from '../../lib/recipe-photo';
@@ -11,6 +11,7 @@ import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { GiftForm } from './GiftForm';
+import { GiftGuests } from './GiftGuests';
 
 const f = strings.lists.gifts.form;
 
@@ -29,6 +30,8 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
   const list = useQuery({ queryKey: listKey(familyId ?? '', listId ?? ''), queryFn: () => (listId ? loadList(client, listId) : null), enabled });
   const gifts = useQuery({ queryKey: giftsKey(familyId ?? '', listId ?? ''), queryFn: () => loadGifts(client, listId ?? ''), enabled: enabled && giftId !== undefined });
   const gift = giftId === undefined ? undefined : gifts.data?.find((g) => g.id === giftId);
+  // Spec 108 FR-010: what guests did, through the views that keep the surprise.
+  const activity = useQuery({ queryKey: giftActivityKey(familyId ?? '', listId ?? ''), queryFn: () => loadGiftActivity(client, listId ?? ''), enabled: enabled && giftId !== undefined });
   const photoUrls = useGiftPhotoUrls(client, familyId, [gift?.photo_path]);
   if (!familyId || !listId) return null;
   const close = () => (router.canGoBack() ? router.back() : router.replace(`/lists/${listId}` as Href));
@@ -91,6 +94,31 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
           : undefined
       }
       onClose={close}
+      guests={
+        gift && activity.data ? (
+          <GiftGuests
+            list={list.data}
+            activity={{ claims: activity.data.claims.filter((c) => c.gift_id === gift.id), chipIns: activity.data.chipIns.filter((c) => c.gift_id === gift.id) }}
+            online={online}
+            onFree={async (claimId) => {
+              try {
+                if (await freeGiftClaim(client, claimId)) tracker.track('gift_claim_released', { reason: 'family' });
+              } catch {
+                toast.show({ text: strings.lists.gifts.guests.freeFailed, tone: 'warn' });
+              }
+              await queryClient.invalidateQueries({ queryKey: giftActivityKey(familyId, listId) });
+            }}
+            onRemove={async (chipInId) => {
+              try {
+                await removeGiftChipIn(client, chipInId);
+              } catch {
+                toast.show({ text: strings.lists.gifts.guests.removeFailed, tone: 'warn' });
+              }
+              await queryClient.invalidateQueries({ queryKey: giftActivityKey(familyId, listId) });
+            }}
+          />
+        ) : undefined
+      }
     />
   );
 }

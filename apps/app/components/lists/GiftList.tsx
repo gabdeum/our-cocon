@@ -2,12 +2,12 @@ import { useContext, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { dateLabel } from '@cocon/calendar';
-import { giftListSettings, type Tracker } from '@cocon/schemas';
-import type { StoredGift, StoredList } from '@cocon/data';
+import { formatPrice, giftListSettings, type Tracker } from '@cocon/schemas';
+import type { GiftActivity, StoredGift, StoredList } from '@cocon/data';
 import { Button, Callout, GiftCard, IconButton, Pill, PillRow, PushedScreen, Text, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
 import { giftPrice, sortGifts } from '../../lib/gifts';
 import type { PhotoUrls } from '../../lib/recipe-photo';
-import { strings } from '../../strings';
+import { getLanguage, strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
 
 const c = strings.lists.classic;
@@ -20,6 +20,8 @@ export interface GiftListProps {
   list: StoredList | null | undefined;
   /** Undefined while they load. */
   gifts: readonly StoredGift[] | undefined;
+  /** Spec 108: guests' claims and chip-ins (who only once Surprise mode allows, SC-003). */
+  activity?: GiftActivity;
   failed?: boolean;
   onRetry?: () => void;
   /** Signed links to the gifts' photos, by path. */
@@ -41,7 +43,7 @@ export interface GiftListProps {
  * 600, 4 beside the Lists column) or rows, most wanted first; "Add a gift" fixed at the bottom.
  * Who took a gift (spec 108) never shows while Surprise mode is on (SC-003).
  */
-export function GiftList({ list, gifts, failed, onRetry, photoUrls, tracker, online, onBack, onShare, onSettings, onAdd, onOpen }: GiftListProps) {
+export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tracker, online, onBack, onShare, onSettings, onAdd, onOpen }: GiftListProps) {
   const { tier } = useLayoutTier();
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const [filter, setFilter] = useState<Filter>('all');
@@ -73,16 +75,31 @@ export function GiftList({ list, gifts, failed, onRetry, photoUrls, tracker, onl
   }
 
   const settings = giftListSettings(list.settings);
-  // Nothing is taken before spec 108's claims exist.
-  const taken = 0;
+  // Spec 108: a gift is taken by an active claim; chip-ins add up towards its price.
+  const claims = new Map((activity?.claims ?? []).map((c) => [c.gift_id, c]));
+  const raised = new Map<string, number>();
+  for (const c of activity?.chipIns ?? []) raised.set(c.gift_id, (raised.get(c.gift_id) ?? 0) + c.amount_cents);
+  const funded = (gift: StoredGift) => gift.price_cents !== null && gift.price_cents > 0 && (raised.get(gift.id) ?? 0) >= gift.price_cents;
+  const taken = (gifts ?? []).filter((x) => claims.has(x.id)).length;
   const line = [settings.event_date ? dateLabel(settings.event_date) : null, gifts ? g.ideas(gifts.length) : null, taken > 0 ? g.taken(taken) : null]
     .filter(Boolean)
     .join(strings.lists.join);
-  // Nothing is taken before spec 108, so Still needed shows every gift for now.
-  const shown = sorted;
+  const shown = filter === 'open' ? sorted.filter((x) => !claims.has(x.id) && !funded(x)) : sorted;
   const columns = settings.layout === 'list' ? 1 : tier === 'compact' ? 2 : tier === 'medium' ? 3 : 4;
   const rows = Array.from({ length: Math.ceil(shown.length / columns) }, (_, i) => shown.slice(i * columns, i * columns + columns));
   const wide = tier !== 'compact';
+  const takenLabel = (gift: StoredGift) => {
+    const claim = claims.get(gift.id);
+    if (!claim) return undefined;
+    const first = claim.guest_name?.split(' ')[0];
+    return first ? g.takenBy(first) : g.takenTag;
+  };
+  const progress = (gift: StoredGift) => {
+    const got = raised.get(gift.id);
+    if (!got || gift.price_cents === null) return undefined;
+    const currency = gift.currency ?? 'USD';
+    return g.chippedIn(formatPrice(got, currency, getLanguage()), formatPrice(gift.price_cents, currency, getLanguage()));
+  };
   const card = (gift: StoredGift) => (
     <GiftCard
       layout={settings.layout === 'list' ? 'row' : 'box'}
@@ -91,6 +108,8 @@ export function GiftList({ list, gifts, failed, onRetry, photoUrls, tracker, onl
       price={giftPrice(gift)}
       photoUri={gift.photo_path ? photoUrls[gift.photo_path] : undefined}
       mostWanted={gift.most_wanted ? g.mostWanted : undefined}
+      taken={takenLabel(gift)}
+      progress={progress(gift)}
       onPress={() => onOpen(gift)}
     />
   );
