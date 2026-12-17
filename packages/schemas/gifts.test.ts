@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CHIP_IN_APPS,
   chipInChoices,
   chipInOther,
   giftCase,
