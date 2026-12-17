@@ -189,7 +189,8 @@ function InlineSheet({ host, ...props }: BottomSheetProps & { host: PageHost }) 
   const titleId = useId();
   const titleRef = useRef<HostInstance>(null);
   const { register } = host;
-  useEffect(() => {
+  // Before paint: the sheet it's drawn in learns in the same commit that the page shows.
+  useLayoutEffect(() => {
     if (!visible) return;
     register({ onClose, dirty });
     return () => register(null);
@@ -225,7 +226,8 @@ function Sheet(parts: Parts) {
   const [moved] = useState(() => Animated.add(offset, lift));
   const box = useRef<HostInstance>(null);
   const height = useRef(0);
-  const pendingGlide = useRef<number | null>(null);
+  // Whether a page has taken the sheet's place since it opened: from then on its height glides.
+  const paged = useRef(false);
   // The dim follows the sheet: it lightens as the sheet is dragged down and is gone when it's off the screen.
   const [scrim] = useState(() => offset.interpolate({ inputRange: [0, Dimensions.get('window').height], outputRange: [1, 0], extrapolate: 'clamp' }));
   // Swiped away, the sheet and the dim are already gone: the Modal closes without fading out again.
@@ -264,7 +266,7 @@ function Sheet(parts: Parts) {
   useEffect(() => {
     if (!visible) {
       height.current = 0;
-      pendingGlide.current = null;
+      paged.current = false;
       return;
     }
     lift.setValue(0);
@@ -272,33 +274,55 @@ function Sheet(parts: Parts) {
     if (!reduce) Animated.timing(offset, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
   }, [visible, reduce, offset, lift]);
 
-  // Sheet to sheet: the page changed, so the content and its height did. The top edge starts where
-  // it was and glides to where the new content puts it (none with Reduce Motion).
-  const pageKey = page?.key ?? null;
-  useLayoutEffect(() => {
-    const before = height.current;
-    if (reduce || !before) return;
-    // The new content's height, measured before it's painted where that can be done (the new
-    // architecture, the web); else when it's laid out (onLayout).
+  // Sheet to sheet: the page changed, so the content and its height did. The top edge stays where
+  // it is and glides to where the new content puts it (none with Reduce Motion). A page whose
+  // content comes a moment later (it loads first) holds the edge still until it shows.
+  const shows = useRef(false);
+  const moveBy = useCallback(
+    (by: number, glide: boolean) => {
+      lift.stopAnimation((now) => {
+        lift.setValue(now + by);
+        if (glide) Animated.timing(lift, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+      });
+    },
+    [lift],
+  );
+  // Whether the content is there: no page (the sheet's own), or a page whose sheet has shown.
+  const showsPage = useRef(false);
+  const resized = useCallback(
+    (now: number) => {
+      const before = height.current;
+      height.current = now;
+      if (!paged.current || !before || reduce) return;
+      moveBy(now - before, !showsPage.current || shows.current);
+    },
+    [moveBy, reduce],
+  );
+  // The new content's height, measured before it's painted where that can be done (the new
+  // architecture, the web); else when it's laid out (onLayout).
+  const measure = useCallback(() => {
     const node = box.current as unknown as { getBoundingClientRect?: () => { height: number } } | null;
     const now = node?.getBoundingClientRect?.().height;
-    if (!now) {
-      pendingGlide.current = before;
-      return;
-    }
-    height.current = now;
-    lift.setValue(now - before);
-    Animated.timing(lift, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
-  }, [pageKey, reduce, lift]);
+    if (now) resized(now);
+  }, [resized]);
+  const { register } = parts;
+  const registerHere = useCallback(
+    (handle: PageHandle | null) => {
+      register(handle);
+      shows.current = handle !== null;
+      if (handle) measure();
+    },
+    [register, measure],
+  );
+  const pageKey = page?.key ?? null;
+  useLayoutEffect(() => {
+    showsPage.current = pageKey !== null;
+    if (reduce || !height.current) return;
+    paged.current = true;
+    measure();
+  }, [pageKey, reduce, measure]);
   const onLayout = (measured: number) => {
-    if (!visible) return;
-    const from = pendingGlide.current;
-    pendingGlide.current = null;
-    if (from !== null && measured !== from) {
-      lift.setValue(measured - from);
-      Animated.timing(lift, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
-    }
-    height.current = measured;
+    if (visible) resized(measured);
   };
 
   return (
@@ -324,7 +348,7 @@ function Sheet(parts: Parts) {
               {page ? null : <Header {...header} close={closeButton ? <CloseButton label={closeLabel} onPress={onClose} /> : null} />}
             </View>
             {page ? (
-              <PageSlot parts={parts} pan={pan.panHandlers} />
+              <PageSlot parts={{ ...parts, register: registerHere }} pan={pan.panHandlers} />
             ) : (
               <>
                 <Body floating={floating}>{children}</Body>
