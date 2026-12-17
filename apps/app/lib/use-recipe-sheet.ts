@@ -11,11 +11,12 @@ import { useSession } from './session';
 /**
  * A sheet over the recipe page (spec 013's scale and converter): the recipe from the page's own
  * query, its choices on this device and its settings in force (spec 027). `save` writes the choices
- * back for the page to read on return.
+ * back for the page to read on return. `recipeId`: the recipe, where the route doesn't say.
  */
-export function useRecipeSheet() {
+export function useRecipeSheet(recipeId?: string) {
   const params = useLocalSearchParams<{ id: string }>();
-  const parsed = z.uuid().safeParse(params.id);
+  // In cooking mode's options (sheet to sheet) the recipe is the cook's, not the route's.
+  const parsed = z.uuid().safeParse(recipeId ?? params.id);
   const id = parsed.success ? parsed.data : null;
   const { state, client, tracker } = useSession();
   const familyId = state.status === 'ready' ? state.family.id : null;

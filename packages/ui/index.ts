@@ -6,7 +6,6 @@ export { cn, focusRing } from './cn';
 export { announce, pressedState, useLargeText, useReturnFocus, LARGE_TEXT_SCALE } from './a11y';
 export { useReduceMotion } from './reduceMotion';
 export { dismissOverlays } from './overlays';
-export { handOffSheet, openSheetFrom, type SheetBack } from './sheetChain';
 export {
   gutterFor,
   layoutTier,
@@ -33,7 +32,7 @@ export { IconButton, type IconButtonProps, type IconButtonVariant } from './comp
 export { AppGrid, AppTile, type AppTileProps } from './components/AppTile';
 export { IconTile, type IconTileProps, type IconTileTone } from './components/IconTile';
 export { ListTypeIcon, type ListTypeIconKind } from './components/ListTypeIcon';
-export { GiftCard, type GiftCardProps } from './components/GiftCard';
+export { GiftCard, GiftThumb, RaisedBar, type GiftCardProps } from './components/GiftCard';
 export { PhotoStrip, type PhotoStripItem, type PhotoStripProps } from './components/PhotoStrip';
 export { ChipInAppBadge, ChipInWayRow, type ChipInWayRowProps, type ChipInWayTone } from './components/ChipInWayRow';
 export { Pill, FilterButton, Choice, PersonPill, PillRow, SuggestionPill, TogglePill, RemovablePill, AddPill, type SuggestionPillProps, type RemovablePillProps } from './components/Pill';
@@ -111,7 +110,7 @@ export { TimeRange, type TimeRangeField, type TimeRangeProps } from './component
 export { TimeField, type TimeFieldProps } from './components/TimeField';
 export { TabBar, TAB_LABEL_MIN_SCALE, type TabBarItem, type TabBarProps } from './components/TabBar';
 export { NavRail, type NavRailProps } from './components/NavRail';
-export { BottomSheet, SheetFooter, type BottomSheetProps } from './components/BottomSheet';
+export { BottomSheet, SheetFooter, type BottomSheetProps, type SheetPage } from './components/BottomSheet';
 export { Dialog, type DialogProps } from './components/Dialog';
 export { FormProgress, CookProgress, QuestionProgress, StepBar } from './components/Progress';
 export { CheckinRow, type CheckinRowProps } from './components/CheckinRow';
@@ -130,3 +129,5 @@ export { TokenEditor, type TokenEditorProps, type TokenPart } from './components
 export { ShareTile, type ShareTileProps } from './components/ShareTile';
 export { ToggleTile, type ToggleTileProps } from './components/ToggleTile';
 export { setUiLanguage } from './locale';
+export { AmountPills, type AmountPillsProps, type AmountUnit } from './components/AmountPills';
+export { DisclosureRow, ValueActionRow, type DisclosureRowProps, type ValueActionRowProps } from './components/ValueActionRow';

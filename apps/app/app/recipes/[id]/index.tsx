@@ -1,3 +1,4 @@
+import { ConvertPanel, ScalePanel } from '../../../components/recipes/RecipeSheetPanels';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
@@ -145,6 +146,20 @@ export default function RecipeRoute() {
         onOpenTimers={() => router.push('/timers')}
         onScaleByIngredient={go('scale')}
         onConvert={go('convert')}
+        optionsPage={(page, closeOptions) =>
+          page === 'scale' ? (
+            <ScalePanel
+              recipeId={id ?? undefined}
+              onClose={(saved) => {
+                closeOptions();
+                // The page reads back the choice the sheet saved.
+                if (saved) setVisit((v) => v + 1);
+              }}
+            />
+          ) : (
+            <ConvertPanel recipeId={id ?? undefined} onClose={closeOptions} />
+          )
+        }
         visit={visit}
         openAtServings={z.coerce.number().int().min(1).max(50).safeParse(params.servings).data}
         photoUrls={photoUrls}

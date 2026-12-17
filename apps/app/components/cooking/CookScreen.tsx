@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View, type HostInstance, type ScrollViewInstance } from 'react-native';
-import { announce, BottomSheet, Button, Callout, CookLayout, CookProgress, CookSection, CookStepList, CookTimerCard, cookStepHeight, ListRow, openSheetFrom, Overline, PhotoViewer, PushedScreen, StepPhoto, StepText, Text, useLayoutTier, useReduceMotion, useSheetPresentation, type TopBarConfig } from '@cocon/ui';
+import { announce, BottomSheet, Button, Callout, CookLayout, CookProgress, CookSection, CookStepList, CookTimerCard, cookStepHeight, ListRow, Overline, PhotoViewer, PushedScreen, StepPhoto, StepText, Text, useLayoutTier, useReduceMotion, useSheetPresentation, type TopBarConfig } from '@cocon/ui';
 import { MAX_TRACKED_STEPS, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import type { RecipeDetail } from '../../lib/recipe';
@@ -52,6 +52,11 @@ export interface CookScreenProps {
   /** The options sheet's Scale by an ingredient and Unit converter (spec 013). */
   onScaleByIngredient: () => void;
   onConvert: () => void;
+  /**
+   * Those two in the options sheet's place (BottomSheet README › Sheet to sheet): the sheet for
+   * `page`, which closes the options with `close`. Without it, the two above open their own sheets.
+   */
+  optionsPage?: (page: OptionsPage, close: () => void) => ReactNode;
   /** The options sheet's "Edit step {n}": the recipe form at that step, or the variant that makes it. */
   onEditStep: (target: { step: string } | { variant: string }) => void;
   /** Changes when the screen is shown again, so choices a sheet saved are read back. */
@@ -98,6 +103,8 @@ function CookLoading({ bar }: { bar: TopBarConfig }) {
     </PushedScreen>
   );
 }
+
+export type OptionsPage = 'scale' | 'convert';
 
 type LoadedProps = CookScreenProps & { recipe: RecipeDetail; bar: TopBarConfig };
 
@@ -168,6 +175,7 @@ function Cooking({
   onOpenTimers,
   onScaleByIngredient,
   onConvert,
+  optionsPage,
   onEditStep,
   session,
   onStep,
@@ -192,6 +200,9 @@ function Cooking({
   const changeServings = useServings({ current: choices, shown: view.servings, max, tracker, update: onChoices });
   const scaled = view.scaledBy ? scaledName(view.scaledBy.name) : null;
   const [optionsOpen, setOptionsOpen] = useState(false);
+  // The page in the options' place, and what opens once they've gone (sheet to sheet).
+  const [optionsAt, setOptionsAt] = useState<OptionsPage | null>(null);
+  const [afterOptions, setAfterOptions] = useState<(() => void) | null>(null);
   // Settings is a menu (a popover from 600, its button honey while open); Timers a flow (spec 065).
   const optionsAs = useSheetPresentation('menu');
   const timersAs = useSheetPresentation('flow');
@@ -339,12 +350,16 @@ function Cooking({
     );
   };
 
-  // The options' sheets open over cooking mode and come back to it.
-  const openSheet = (open: () => void) => () => {
-    // It takes the options' place, with a way back to them (sheetChain).
-    openSheetFrom({ reopen: () => setOptionsOpen(true), label: strings.sheets.back });
+  // The options' sheets take the options' place in the same sheet, with a way back to them (sheet
+  // to sheet). Without pages, the options close first and the sheet opens once they've gone.
+  const closeOptions = () => {
     setOptionsOpen(false);
-    open();
+    setOptionsAt(null);
+  };
+  const openSheet = (page: OptionsPage, open: () => void) => () => {
+    if (optionsPage) return setOptionsAt(page);
+    setAfterOptions(() => open);
+    closeOptions();
   };
 
   return (
@@ -434,7 +449,12 @@ function Cooking({
       visible={optionsOpen}
       kind="menu"
       returnFocusRef={optionsButton}
-      onClose={() => setOptionsOpen(false)}
+      onClose={closeOptions}
+      onDismissed={() => {
+        afterOptions?.();
+        setAfterOptions(null);
+      }}
+      page={optionsAt && optionsPage ? { key: optionsAt, back: { label: strings.sheets.back, onPress: () => setOptionsAt(null) }, node: optionsPage(optionsAt, closeOptions) } : undefined}
       title={c.options}
       closeLabel={c.closeOptions}
     >
@@ -446,7 +466,7 @@ function Cooking({
             <ScaledByLine name={scaled} onReset={() => onChoices({ ...choices, scaledBy: null })} />
           </View>
         ) : null}
-        <ListRow flush last title={strings.recipePage.more.scaleByIngredient} trailing={{ kind: 'chevron' }} onPress={openSheet(onScaleByIngredient)} />
+        <ListRow flush last title={strings.recipePage.more.scaleByIngredient} trailing={{ kind: 'chevron' }} onPress={openSheet('scale', onScaleByIngredient)} />
       </View>
       {/* One list: the sheet's gap would space the rows apart. */}
       <View>
@@ -467,7 +487,7 @@ function Cooking({
           settings={cooking}
           tracker={tracker}
           onChange={onChoices}
-          onConvert={openSheet(onConvert)}
+          onConvert={openSheet('convert', onConvert)}
           onUnits={setVisitUnits}
           presentation={optionsAs}
         />

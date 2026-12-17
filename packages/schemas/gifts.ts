@@ -279,3 +279,127 @@ export type GiftPreview = z.infer<typeof GiftPreview>;
 /** Why gift-preview found nothing usable (`gift_preview_failed`). */
 export const GiftPreviewFailure = z.enum(['timeout', 'blocked', 'no_data']);
 export type GiftPreviewFailure = z.infer<typeof GiftPreviewFailure>;
+
+// --- The guest page (spec 108) --------------------------------------------------------------------
+
+/**
+ * FR-003: which button a gift gets on the guest page. 1: "I’m getting this", then the shop;
+ * 2: "Buy or chip in"; 3: "Chip in" only; 4: "I’m getting this" marks it at once.
+ * `chipIn` is the list's setting with a way to chip in (`chipInEffective`) and the gift's own.
+ */
+export type GiftCase = 1 | 2 | 3 | 4;
+export function giftCase(chipIn: boolean, hasShop: boolean): GiftCase {
+  if (chipIn) return hasShop ? 2 : 3;
+  return hasShop ? 1 : 4;
+}
+
+/** Which amount pill the guest picked (`gift_chip_in_sent`'s `share`). */
+export const ChipInShare = z.enum(['25', '50', 'full', 'other']);
+export type ChipInShare = z.infer<typeof ChipInShare>;
+
+/** One currency unit in the smallest unit: 100 cents, or 1 for a currency without cents. */
+const unitCents = (currency: string | null | undefined) => 10 ** currencyDigits(currency);
+
+/**
+ * FR-005: the amount pills for a gift. 25% and 50% of the price in whole units (as drawn: "$32"
+ * for 25% of $129), then Full (nothing chipped in yet) or All that's left. Every amount is capped
+ * at what's left, and a pill worth no more than what's left before it isn't offered twice. A gift
+ * with no price has no pills (only Other, in money).
+ */
+export function chipInChoices(priceCents: number | null, raisedCents: number, currency: string | null): { share: ChipInShare; cents: number }[] {
+  if (priceCents === null || priceCents <= 0) return [];
+  const left = Math.max(0, priceCents - raisedCents);
+  if (left === 0) return [];
+  const unit = unitCents(currency);
+  const part = (pct: number) => Math.max(unit, Math.round((priceCents * pct) / 100 / unit) * unit);
+  const parts = ([['25', 25], ['50', 50]] as const).map(([share, pct]) => ({ share, cents: part(pct) })).filter((p) => p.cents < left);
+  return [...parts, { share: 'full', cents: left }];
+}
+
+/**
+ * FR-005 "Other": what the guest typed, in money ($) or as a percent of the price (%, in whole
+ * units), capped at what's left. Null when it isn't an amount.
+ */
+export function chipInOther(text: string, unit: 'money' | 'percent', priceCents: number | null, raisedCents: number, currency: string | null): number | null {
+  let cents: number | null;
+  if (unit === 'percent') {
+    const pct = Number(text.replace(',', '.').replace(/[^\d.]/g, ''));
+    if (priceCents === null || !text.trim() || !Number.isFinite(pct) || pct <= 0) return null;
+    const u = unitCents(currency);
+    cents = Math.max(u, Math.round((priceCents * pct) / 100 / u) * u);
+  } else {
+    const parsed = parsePrice(text, currency);
+    cents = typeof parsed === 'number' && parsed > 0 ? parsed : null;
+  }
+  if (cents === null) return null;
+  return priceCents === null ? Math.min(cents, GIFT_PRICE_MAX_CENTS) : Math.min(cents, Math.max(0, priceCents - raisedCents)) || null;
+}
+
+/** Limits of what a guest types at the Tell step (FR-006), as the database checks them. */
+export const GUEST_NAME_MAX = 60;
+export const GUEST_CONTACT_MAX = 120;
+export const GUEST_TRACKING_MAX = 300;
+export const GUEST_MESSAGE_MAX = 500;
+
+/** A gift as the guest page shows it (FR-002): what's public about it, and where it stands. */
+export const SharedGift = z.object({
+  id: z.uuid(),
+  name: z.string().max(GIFT_NAME_MAX),
+  price_cents: z.int().min(0).max(GIFT_PRICE_MAX_CENTS).nullable(),
+  currency: Currency.nullable(),
+  /** https only (`shopUrl`), checked by the endpoint. */
+  shop_url: z.string().max(GIFT_URL_MAX).regex(/^https:\/\/\S+$/).nullable(),
+  shop_name: z.string().max(GIFT_SHOP_MAX).nullable(),
+  /** A signed link to its photo, relative to Supabase's URL (`/storage/v1/object/sign/…`). */
+  photo: z.string().regex(/^\/storage\/v1\/object\/sign\/\S+$/).nullable(),
+  note: z.string().max(GIFT_NOTE_MAX),
+  most_wanted: z.boolean(),
+  case: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  taken: z.boolean(),
+  /** The first name of who's getting it, only with Surprise mode off and a name given. */
+  taken_by: z.string().max(GUEST_NAME_MAX).nullable(),
+  /** This guest's own claim. */
+  mine: z.enum(['held', 'ordered']).nullable(),
+  raised_cents: z.int().min(0),
+  chip_in_count: z.int().min(0),
+});
+export type SharedGift = z.infer<typeof SharedGift>;
+
+/**
+ * FR-002: a shared gift list for its guest page. The ways to chip in are only those that check
+ * out (`giftListSettings`), so the page builds links with `chipInLink` from known-good values.
+ * `delivery` comes only to a guest who's buying a gift on it (FR-004).
+ */
+export const SharedGiftListResponse = z.object({
+  type: z.literal('gift'),
+  name: z.string().max(80),
+  shared_by: z.array(z.string()).max(4),
+  can_edit: z.boolean(),
+  duration: z.enum(['1h', 'today', 'week', 'none']),
+  expires_at: z.string().nullable(),
+  event_date: Day.nullable(),
+  layout: GiftLayout,
+  surprise: z.boolean(),
+  ways: z.array(ChipInWay).max(GIFT_WAYS_MAX),
+  delivery: GiftDelivery.nullable(),
+  gifts: z.array(SharedGift),
+});
+export type SharedGiftListResponse = z.infer<typeof SharedGiftListResponse>;
+
+/** A guest's write on a gift (FR-004–FR-006, FR-008), as the page sends it. */
+export const GiftGuestWrite = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('claim'), gift: z.uuid() }),
+  z.strictObject({ op: z.literal('confirm'), gift: z.uuid() }),
+  z.strictObject({ op: z.literal('release'), gift: z.uuid() }),
+  z.strictObject({ op: z.literal('chip_in'), gift: z.uuid(), amount_cents: z.int().min(1).max(GIFT_PRICE_MAX_CENTS), currency: Currency, app: ChipInApp, share: ChipInShare }),
+  z.strictObject({
+    op: z.literal('tell'),
+    gift: z.uuid(),
+    chip_in: z.uuid().nullable(),
+    name: z.string().trim().max(GUEST_NAME_MAX),
+    contact: z.string().trim().max(GUEST_CONTACT_MAX),
+    tracking: z.string().trim().max(GUEST_TRACKING_MAX),
+    message: z.string().trim().max(GUEST_MESSAGE_MAX),
+  }),
+]);
+export type GiftGuestWrite = z.infer<typeof GiftGuestWrite>;

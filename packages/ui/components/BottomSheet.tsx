@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Animated, Dimensions, Easing, Keyboard, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, type HostInstance } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Animated, Dimensions, Easing, Keyboard, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, type GestureResponderHandlers, type HostInstance } from 'react-native';
 import { useReturnFocus } from '../a11y';
 import { cn } from '../cn';
 import { POPOVER, popoverPlacement, sheetPresentation, useLayoutTier, type Rect, type SheetKind, type SheetPresentation } from '../layout';
 import { useDismissible } from '../overlays';
 import { useReduceMotion } from '../reduceMotion';
-import { endHandoff, handoffHeight, handOffSheet, noteSheetHeight, pendingSheetBack, takeSheetBack, type SheetBack } from '../sheetChain';
 import { theme } from '../theme';
 import { Button, type ButtonProps } from './Button';
 import { IconButton } from './IconButton';
@@ -58,7 +57,42 @@ export interface BottomSheetProps {
   titleSize?: 'default' | 'display';
   /** A small label above the title, left-aligned: OC-FoundersInvite's "37 of 100 places left" Tag. */
   eyebrow?: ReactNode;
+  /**
+   * Sheet to sheet (BottomSheet README): another sheet shown in this one's place, in the same
+   * sheet, which stays on screen while its height glides to the new content's. `node` holds a
+   * BottomSheet, which draws inside this one with a back button (`back`) before its title.
+   */
+  page?: SheetPage;
+  /**
+   * Once it has gone from the screen after closing. On the iPhone a screen or sheet that opens as
+   * this one closes waits for this: iOS can't show one modal while another is going.
+   */
+  onDismissed?: () => void;
 }
+
+/** Sheet to sheet: the sheet that takes this one's place, and the way back to this one. */
+export interface SheetPage {
+  /** Changes when another page shows: the height glides again. */
+  key: string;
+  node: ReactNode;
+  back: { label: string; onPress: () => void };
+}
+
+/** What a page's own BottomSheet tells the sheet it draws in: how to close it (the scrim, a swipe, Escape). */
+interface PageHandle {
+  onClose: () => void;
+  dirty: boolean;
+}
+
+/** Given by a sheet showing a page: the BottomSheet inside draws there, not in a Modal of its own. */
+interface PageHost {
+  presentation: SheetPresentation;
+  back: { label: string; onPress: () => void };
+  pan?: GestureResponderHandlers;
+  register: (page: PageHandle | null) => void;
+}
+
+const PageHostContext = createContext<PageHost | null>(null);
 
 const SWIPE_CLOSE = 80;
 const DURATION = 250;
@@ -69,10 +103,16 @@ const DURATION = 250;
  * Motion skips the slide. On the iPhone the sheet rises above the keyboard, so the field being typed
  * in stays in view (spec 030, L98). From 600 (spec 065), a `menu` is a popover pointing at its
  * button and a `flow` a centred card; the content and buttons are the same. Focus moves to the
- * title on open, and back to `returnFocusRef` on close.
+ * title on open, and back to `returnFocusRef` on close. Inside another sheet's `page`, it draws in
+ * that sheet instead.
  */
 export function BottomSheet(props: BottomSheetProps) {
-  const { visible, onClose, dirty, fieldFocus = false, returnFocusRef, kind = 'flow', anchorRef } = props;
+  const host = useContext(PageHostContext);
+  return host ? <InlineSheet {...props} host={host} /> : <ModalSheet {...props} />;
+}
+
+function ModalSheet(props: BottomSheetProps) {
+  const { visible, onClose, dirty, fieldFocus = false, returnFocusRef, kind = 'flow', anchorRef, page, onDismissed } = props;
   const titleId = useId();
   useReturnFocus(visible, returnFocusRef);
   useDismissible(visible, onClose);
@@ -82,45 +122,40 @@ export function BottomSheet(props: BottomSheetProps) {
   const anchor = useAnchorRect(visible && wanted === 'popover', anchorRef ?? returnFocusRef);
   // A menu with no button to point at opens as a card.
   const presentation: SheetPresentation = wanted === 'popover' && anchor === 'none' ? 'card' : wanted;
-  const requestClose = useCallback(() => {
-    if (!dirty) onClose();
-  }, [dirty, onClose]);
+  // The page showing in its place closes the way the page would: its own unsaved changes hold it.
+  const pageHandle = useRef<PageHandle | null>(null);
+  // Whether the scrim, a swipe or Escape may close it now, and what closing calls.
+  const closer = useCallback((): (() => void) | null => {
+    const shown = page ? pageHandle.current : null;
+    if (shown) return shown.dirty ? null : shown.onClose;
+    return dirty ? null : onClose;
+  }, [dirty, onClose, page]);
+  const requestClose = useCallback(() => closer()?.(), [closer]);
+  const register = useCallback((handle: PageHandle | null) => {
+    pageHandle.current = handle;
+  }, []);
 
-  // Sheet to sheet (sheetChain): opened from another sheet, it takes that sheet's place without a
-  // fade or a slide, gliding from its height (`from`); handing over, it closes without fading.
-  const [shown, setShown] = useState(visible);
-  const [from, setFrom] = useState<number | null>(() => (visible ? handoffHeight() : null));
-  const [instantClose, setInstantClose] = useState(false);
-  // Its back button, when another sheet opened it: back hands over again and reopens that one.
-  const [backTo, setBackTo] = useState<SheetBack | null>(() => (visible ? pendingSheetBack() : null));
-  if (shown !== visible) {
-    setShown(visible);
-    setFrom(visible ? handoffHeight() : null);
-    setInstantClose(!visible && handoffHeight() !== null);
-    setBackTo(visible ? pendingSheetBack() : null);
+  // Off the iPhone, gone as soon as it's closed (the iPhone's Modal says so itself: `onDismiss`).
+  const [wasVisible, setWasVisible] = useState(visible);
+  const [gone, setGone] = useState(0);
+  if (wasVisible !== visible) {
+    setWasVisible(visible);
+    if (!visible && Platform.OS !== 'ios') setGone((n) => n + 1);
   }
-  const instant = visible ? from !== null : instantClose;
   useEffect(() => {
-    if (visible && backTo) takeSheetBack(backTo);
-  }, [visible, backTo]);
-  const back = backTo
-    ? {
-        label: backTo.label,
-        onPress: () => {
-          handOffSheet();
-          if (!backTo.inPlace) onClose();
-          backTo.reopen();
-        },
-      }
-    : undefined;
+    if (gone > 0) onDismissed?.();
+    // Only when it closes, not when the callback changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gone]);
 
+  const pageKey = page?.key ?? null;
   useEffect(() => {
-    if (!visible || fieldFocus) return;
+    if (!visible || fieldFocus || pageKey !== null) return;
     const t = setTimeout(() => (titleRef.current as unknown as { focus?: () => void } | null)?.focus?.(), 0);
     return () => clearTimeout(t);
-  }, [visible, fieldFocus, presentation]);
+  }, [visible, fieldFocus, presentation, pageKey]);
 
-  const parts: Parts = { ...props, titleId, titleRef, requestClose, from, instant, back };
+  const parts: Parts = { ...props, titleId, titleRef, requestClose, closer, register, presentation };
   if (presentation === 'popover') return <Popover {...parts} anchor={anchor === 'none' ? null : anchor} />;
   if (presentation === 'card') return <Card {...parts} />;
   return <Sheet {...parts} />;
@@ -130,22 +165,67 @@ type Parts = BottomSheetProps & {
   titleId: string;
   titleRef: RefObject<HostInstance | null>;
   requestClose: () => void;
-  /** Opened from another sheet: that sheet's height, to glide from. */
-  from: number | null;
-  /** Handing over to or from another sheet: no fade. */
-  instant: boolean;
-  back?: { label: string; onPress: () => void };
+  /** What closing calls now, or null while unsaved changes hold it. */
+  closer: () => (() => void) | null;
+  register: (page: PageHandle | null) => void;
+  presentation: SheetPresentation;
 };
 
+/** The page in a sheet's place, in a context its own BottomSheet draws into (`InlineSheet`). */
+function PageSlot({ parts, pan }: { parts: Parts; pan?: GestureResponderHandlers }) {
+  const { page, presentation, register } = parts;
+  const back = page?.back;
+  const host = useMemo<PageHost | null>(() => (back ? { presentation, back, pan, register } : null), [presentation, back, pan, register]);
+  if (!page || !host) return null;
+  return <PageHostContext.Provider value={host}>{page.node}</PageHostContext.Provider>;
+}
+
+/**
+ * A page's BottomSheet (sheet to sheet): its header with the way back, body and footer, drawn in the
+ * sheet it took the place of. Sheets opened from it are its own again (a Modal over this one).
+ */
+function InlineSheet({ host, ...props }: BottomSheetProps & { host: PageHost }) {
+  const { visible, onClose, dirty = false, children, footer, floating, closeLabel, closeButton, fieldFocus = false, ...header } = props;
+  const titleId = useId();
+  const titleRef = useRef<HostInstance>(null);
+  const { register } = host;
+  useEffect(() => {
+    if (!visible) return;
+    register({ onClose, dirty });
+    return () => register(null);
+  }, [visible, onClose, dirty, register]);
+  useEffect(() => {
+    if (!visible || fieldFocus) return;
+    const t = setTimeout(() => (titleRef.current as unknown as { focus?: () => void } | null)?.focus?.(), 0);
+    return () => clearTimeout(t);
+  }, [visible, fieldFocus]);
+  if (!visible) return null;
+  const small = host.presentation === 'popover';
+  const close = host.presentation === 'card' || (closeButton && !small) ? <CloseButton label={closeLabel} onPress={onClose} /> : null;
+  const top = <Header {...header} titleId={titleId} titleRef={titleRef} back={host.back} small={small} close={close} />;
+  return (
+    <PageHostContext.Provider value={null}>
+      <View role="group" aria-labelledby={titleId} className={cn('shrink', small ? 'gap-12' : 'gap-16')}>
+        {host.pan ? <View {...host.pan}>{top}</View> : top}
+        <Body floating={floating}>{children}</Body>
+        {footer}
+      </View>
+      {floating ? <View className="absolute bottom-[34px] right-20">{floating}</View> : null}
+    </PageHostContext.Provider>
+  );
+}
+
 /** The bottom sheet (below 600), as it has always been. */
-function Sheet({ visible, onClose, children, footer, floating, dirty, closeLabel, closeButton, requestClose, from, instant, ...header }: Parts) {
+function Sheet(parts: Parts) {
+  const { visible, onClose, children, footer, floating, closeLabel, closeButton, requestClose, closer, page, ...header } = parts;
   const reduce = useReduceMotion();
   const [offset] = useState(() => new Animated.Value(0));
-  // Sheet to sheet: how far the top edge still is from where the last sheet's was; 0 once it has glided.
+  // Sheet to sheet: how far the top edge still is from where it was before the page changed; 0 once it has glided.
   const [lift] = useState(() => new Animated.Value(0));
-  const [seen] = useState(() => new Animated.Value(from === null ? 1 : 0));
-  const glided = useRef(false);
   const [moved] = useState(() => Animated.add(offset, lift));
+  const box = useRef<HostInstance>(null);
+  const height = useRef(0);
+  const pendingGlide = useRef<number | null>(null);
   // The dim follows the sheet: it lightens as the sheet is dragged down and is gone when it's off the screen.
   const [scrim] = useState(() => offset.interpolate({ inputRange: [0, Dimensions.get('window').height], outputRange: [1, 0], extrapolate: 'clamp' }));
   // Swiped away, the sheet and the dim are already gone: the Modal closes without fading out again.
@@ -155,7 +235,6 @@ function Sheet({ visible, onClose, children, footer, floating, dirty, closeLabel
     setShown(visible);
     if (visible) setSwiped(false);
   }
-
   const pan = useMemo(() => {
     const slide = (toValue: number, done?: () => void) =>
       Animated.timing(offset, { toValue, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start(done);
@@ -167,54 +246,71 @@ function Sheet({ visible, onClose, children, footer, floating, dirty, closeLabel
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, g) => offset.setValue(Math.max(0, g.dy)),
       onPanResponderRelease: (_, g) => {
-        if (g.dy <= SWIPE_CLOSE || dirty) return slide(0);
+        // Unsaved changes (the sheet's, or its page's) keep it up.
+        const close = closer();
+        if (g.dy <= SWIPE_CLOSE || !close) return slide(0);
         // Let go past the threshold: the sheet carries on down off the screen, then closes.
-        if (reduce) return onClose();
+        if (reduce) return close();
         slide(Dimensions.get('window').height, () => {
           setSwiped(true);
-          onClose();
+          close();
         });
       },
       // iOS can still cancel a drag: the sheet goes back up instead of staying part-way.
       onPanResponderTerminate: () => slide(0),
     });
-  }, [offset, dirty, onClose, reduce]);
+  }, [offset, closer, reduce]);
 
   useEffect(() => {
-    if (!visible) return;
-    glided.current = false;
-    // From another sheet it's already up: only its height changes (onLayout).
-    if (from !== null) {
-      offset.setValue(0);
-      seen.setValue(0);
+    if (!visible) {
+      height.current = 0;
+      pendingGlide.current = null;
       return;
     }
-    seen.setValue(1);
+    lift.setValue(0);
     offset.setValue(reduce ? 0 : 600);
     if (!reduce) Animated.timing(offset, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
-  }, [visible, reduce, offset, from, seen]);
+  }, [visible, reduce, offset, lift]);
 
-  const onLayout = (height: number) => {
+  // Sheet to sheet: the page changed, so the content and its height did. The top edge starts where
+  // it was and glides to where the new content puts it (none with Reduce Motion).
+  const pageKey = page?.key ?? null;
+  useLayoutEffect(() => {
+    const before = height.current;
+    if (reduce || !before) return;
+    // The new content's height, measured before it's painted where that can be done (the new
+    // architecture, the web); else when it's laid out (onLayout).
+    const node = box.current as unknown as { getBoundingClientRect?: () => { height: number } } | null;
+    const now = node?.getBoundingClientRect?.().height;
+    if (!now) {
+      pendingGlide.current = before;
+      return;
+    }
+    height.current = now;
+    lift.setValue(now - before);
+    Animated.timing(lift, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+  }, [pageKey, reduce, lift]);
+  const onLayout = (measured: number) => {
     if (!visible) return;
-    noteSheetHeight(height);
-    if (from === null || glided.current) return;
-    glided.current = true;
-    endHandoff();
-    // It starts where the last sheet's top edge was, then glides to its own height.
-    lift.setValue(reduce ? 0 : height - from);
-    seen.setValue(1);
-    if (!reduce) Animated.timing(lift, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+    const from = pendingGlide.current;
+    pendingGlide.current = null;
+    if (from !== null && measured !== from) {
+      lift.setValue(measured - from);
+      Animated.timing(lift, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+    }
+    height.current = measured;
   };
 
   return (
-    <Modal transparent visible={visible} animationType={reduce || swiped || instant ? 'none' : 'fade'} onRequestClose={requestClose}>
+    <Modal transparent visible={visible} animationType={reduce || swiped ? 'none' : 'fade'} onRequestClose={requestClose} onDismiss={Platform.OS === 'ios' ? parts.onDismissed : undefined}>
       <Frame>
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: scrim }]}>
           <Pressable role="button" aria-label={closeLabel} onPress={requestClose} className="absolute inset-0 bg-scrim" />
         </Animated.View>
         {/* NativeWind doesn't style Animated.View: it only slides; the View inside carries the look. */}
-        <Animated.View style={{ width: '100%', maxWidth: theme.layout.phoneMax, maxHeight: '92%', alignSelf: 'center', opacity: seen, transform: [{ translateY: moved }] }}>
+        <Animated.View style={{ width: '100%', maxWidth: theme.layout.phoneMax, maxHeight: '92%', alignSelf: 'center', transform: [{ translateY: moved }] }}>
           <View
+            ref={box}
             role="dialog"
             aria-modal
             {...dialogName(header)}
@@ -225,13 +321,19 @@ function Sheet({ visible, onClose, children, footer, floating, dirty, closeLabel
             {/* The drag strip starts at the sheet's top edge, so a finger just above the bar counts. */}
             <View {...pan.panHandlers} className="gap-16 pt-12">
               <View aria-hidden className="h-[5px] w-[44px] self-center rounded-[3px] bg-line-handle" />
-              <Header {...header} close={closeButton ? <CloseButton label={closeLabel} onPress={onClose} /> : null} />
+              {page ? null : <Header {...header} close={closeButton ? <CloseButton label={closeLabel} onPress={onClose} /> : null} />}
             </View>
-            <Body floating={floating}>{children}</Body>
-            {footer}
-            {floating ? <View className="absolute bottom-[34px] right-20">{floating}</View> : null}
+            {page ? (
+              <PageSlot parts={parts} pan={pan.panHandlers} />
+            ) : (
+              <>
+                <Body floating={floating}>{children}</Body>
+                {footer}
+                {floating ? <View className="absolute bottom-[34px] right-20">{floating}</View> : null}
+              </>
+            )}
           </View>
-          {/* Below the sheet, off the screen: while a shorter sheet glides down, the gap shows the sheet, not the dim. */}
+          {/* Below the sheet, off the screen: while a shorter page glides down, the gap shows the sheet, not the dim. */}
           <View aria-hidden className="absolute inset-x-0 top-full bg-surface-page" style={{ height: Dimensions.get('window').height }} />
         </Animated.View>
         {visible ? <ToastHost /> : null}
@@ -245,11 +347,12 @@ function Sheet({ visible, onClose, children, footer, floating, dirty, closeLabel
  * the window less 96 tall with the body scrolling. The same scrim; a ✕ in place of the handle. On
  * the iPad it moves up above the keyboard, the body scrolling if it must (FR-004).
  */
-function Card({ visible, onClose, children, footer, floating, closeLabel, requestClose, instant, ...header }: Parts) {
+function Card(parts: Parts) {
+  const { visible, onClose, children, footer, floating, closeLabel, requestClose, page, ...header } = parts;
   const reduce = useReduceMotion();
   const { width } = useLayoutTier();
   return (
-    <Modal transparent visible={visible} animationType={reduce || instant ? 'none' : 'fade'} onRequestClose={requestClose}>
+    <Modal transparent visible={visible} animationType={reduce ? 'none' : 'fade'} onRequestClose={requestClose} onDismiss={Platform.OS === 'ios' ? parts.onDismissed : undefined}>
       <View className="flex-1">
         {/* The ✕ is the named way out; the scrim closes too. */}
         <Pressable aria-hidden onPress={requestClose} className="absolute inset-0 bg-scrim" />
@@ -262,10 +365,16 @@ function Card({ visible, onClose, children, footer, floating, closeLabel, reques
             className="max-h-full gap-16 rounded-sheet bg-surface-page px-24 pb-[22px] pt-20"
             style={{ width: Math.min(theme.layout.card, width - 48) }}
           >
-            <Header {...header} close={<CloseButton label={closeLabel} onPress={onClose} />} />
-            <Body floating={floating}>{children}</Body>
-            {footer}
-            {floating ? <View className="absolute bottom-[34px] right-20">{floating}</View> : null}
+            {page ? (
+              <PageSlot parts={parts} />
+            ) : (
+              <>
+                <Header {...header} close={<CloseButton label={closeLabel} onPress={onClose} />} />
+                <Body floating={floating}>{children}</Body>
+                {footer}
+                {floating ? <View className="absolute bottom-[34px] right-20">{floating}</View> : null}
+              </>
+            )}
           </View>
         </KeyboardFrame>
         {visible ? <ToastHost /> : null}
@@ -279,17 +388,21 @@ function Card({ visible, onClose, children, footer, floating, closeLabel, reques
  * button's centre. No dim, so the screen behind stays readable; an outside tap or Escape closes it.
  * It opens above the button when there's more room there, and keeps clear of the keyboard.
  */
-function Popover({ visible, children, footer, closeLabel, requestClose, anchor, ...header }: Parts & { anchor: Rect | null }) {
+function Popover({ anchor, ...parts }: Parts & { anchor: Rect | null }) {
+  const { visible, children, footer, closeLabel, requestClose, page, ...header } = parts;
   const { width, height } = useLayoutTier();
   const keyboard = useKeyboardHeight(visible);
   // Its own height, measured once before it shows, decides whether it fits below.
   const [natural, setNatural] = useState<number | null>(null);
-  // Measured again on each opening: its content may have changed since.
-  if (!visible && natural !== null) setNatural(null);
+  // Measured again on each opening, and when a page takes its place: its content has changed.
+  const pageKey = page?.key ?? null;
+  const [measuredFor, setMeasuredFor] = useState(pageKey);
+  if ((!visible || measuredFor !== pageKey) && natural !== null) setNatural(null);
+  if (measuredFor !== pageKey) setMeasuredFor(pageKey);
   const at = anchor ? popoverPlacement(anchor, { width, height: height - keyboard }, natural ?? undefined) : null;
   const arrow = { left: at?.arrowLeft ?? 0, width: POPOVER.arrow, height: POPOVER.arrow, transform: [{ rotate: '45deg' }] };
   return (
-    <Modal transparent visible={visible} animationType="none" onRequestClose={requestClose}>
+    <Modal transparent visible={visible} animationType="none" onRequestClose={requestClose} onDismiss={Platform.OS === 'ios' ? parts.onDismissed : undefined}>
       <Pressable role="button" aria-label={closeLabel} onPress={requestClose} className="absolute inset-0" />
       {at ? (
         <View
@@ -306,9 +419,15 @@ function Popover({ visible, children, footer, closeLabel, requestClose, anchor, 
             className={cn('absolute border-line bg-surface-page', at.above ? 'bottom-[-8.5px] border-b-[1.5px] border-r-[1.5px]' : 'top-[-8.5px] border-l-[1.5px] border-t-[1.5px]')}
             style={arrow}
           />
-          <Header {...header} small close={null} />
-          <Body>{children}</Body>
-          {footer}
+          {page ? (
+            <PageSlot parts={parts} />
+          ) : (
+            <>
+              <Header {...header} small close={null} />
+              <Body>{children}</Body>
+              {footer}
+            </>
+          )}
         </View>
       ) : null}
       {visible ? <ToastHost /> : null}
@@ -333,9 +452,9 @@ function Header({
   back,
   small,
   close,
-}: Pick<Parts, 'title' | 'lead' | 'leading' | 'hero' | 'headerAction' | 'titleSwitch' | 'titleId' | 'titleRef' | 'titleSize' | 'eyebrow' | 'back'> & { small?: boolean; close: ReactNode }) {
+}: Pick<Parts, 'title' | 'lead' | 'leading' | 'hero' | 'headerAction' | 'titleSwitch' | 'titleId' | 'titleRef' | 'titleSize' | 'eyebrow'> & { back?: { label: string; onPress: () => void }; small?: boolean; close: ReactNode }) {
   const display = titleSize === 'display' && !small;
-  // Opened from another sheet: a soft back button before the title (sheetChain).
+  // A page in another sheet's place: a soft back button before the title (sheet to sheet).
   const backButton = back ? <IconButton icon="back" label={back.label} variant="soft" onPress={back.onPress} /> : null;
   const heading = titleSwitch ? (
     <SegmentedControl variant="pill" label={titleSwitch.label} segments={titleSwitch.segments} value={titleSwitch.value} onChange={titleSwitch.onChange} />

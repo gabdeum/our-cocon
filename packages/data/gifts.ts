@@ -83,3 +83,70 @@ export async function setGiftListSettings(client: Pick<Db, 'rpc'>, listId: strin
   if (error) throw error;
   if (!data) throw new Error('list_not_found');
 }
+
+// --- Spec 108: what guests did (FR-009, FR-010) ---------------------------------------------------
+
+/**
+ * A guest's claim on a gift, as members see it: who, their contact, tracking and message are null
+ * while Surprise mode hides them (`revealed` false) or when the guest gave none.
+ */
+const Claim = z.object({
+  id: z.uuid(),
+  list_id: z.uuid(),
+  gift_id: z.uuid(),
+  status: z.enum(['held', 'ordered']),
+  held_until: Instant.nullable(),
+  guest_name: z.string().nullable(),
+  guest_contact: z.string().nullable(),
+  tracking: z.string().nullable(),
+  message: z.string().nullable(),
+  revealed: z.boolean(),
+  created_at: Instant,
+});
+export type StoredGiftClaim = z.infer<typeof Claim>;
+
+const ChipIn = z.object({
+  id: z.uuid(),
+  list_id: z.uuid(),
+  gift_id: z.uuid(),
+  amount_cents: z.number().int(),
+  currency: z.string(),
+  way_app: z.string(),
+  guest_name: z.string().nullable(),
+  guest_contact: z.string().nullable(),
+  message: z.string().nullable(),
+  revealed: z.boolean(),
+  created_at: Instant,
+});
+export type StoredGiftChipIn = z.infer<typeof ChipIn>;
+
+export interface GiftActivity {
+  claims: StoredGiftClaim[];
+  chipIns: StoredGiftChipIn[];
+}
+
+/** A list's active claims and its chip-ins, through the views that keep the surprise (SC-003). */
+export async function loadGiftActivity(client: Pick<Db, 'from'>, listId: string): Promise<GiftActivity> {
+  const id = z.uuid().parse(listId);
+  const [claims, chipIns] = await Promise.all([
+    client.from('gift_claims_visible').select('id, list_id, gift_id, status, held_until, guest_name, guest_contact, tracking, message, revealed, created_at').eq('list_id', id),
+    client.from('gift_chip_ins_visible').select('id, list_id, gift_id, amount_cents, currency, way_app, guest_name, guest_contact, message, revealed, created_at').eq('list_id', id).order('created_at'),
+  ]);
+  if (claims.error) throw claims.error;
+  if (chipIns.error) throw chipIns.error;
+  return { claims: z.array(Claim).parse(claims.data), chipIns: z.array(ChipIn).parse(chipIns.data) };
+}
+
+/** FR-010 "Free this gift": false when nobody had it any more. */
+export async function freeGiftClaim(client: Pick<Db, 'rpc'>, claimId: string): Promise<boolean> {
+  const { data, error } = await client.rpc('free_gift_claim', { p_claim: z.uuid().parse(claimId) });
+  if (error) throw error;
+  return data === true;
+}
+
+/** FR-010 "Remove this part": false when it was already gone. */
+export async function removeGiftChipIn(client: Pick<Db, 'rpc'>, chipInId: string): Promise<boolean> {
+  const { data, error } = await client.rpc('remove_gift_chip_in', { p_id: z.uuid().parse(chipInId) });
+  if (error) throw error;
+  return data === true;
+}

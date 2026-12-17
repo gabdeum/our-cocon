@@ -13,6 +13,9 @@ const SyncContext = createContext<Set<Listener> | null>(null);
 const alsoRefetches: Partial<Record<ChangeEvent['table'], string>> = {
   event_members: 'events',
   event_exceptions: 'events',
+  // Spec 108: a gift's claims and chip-ins are read with the gifts.
+  gift_claims: 'gifts',
+  gift_chip_ins: 'gifts',
 };
 
 const loadingMore = (q: Query) => q.state.fetchStatus === 'fetching' && (q.state.fetchMeta as { fetchMore?: unknown } | null)?.fetchMore !== undefined;

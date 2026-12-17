@@ -1,12 +1,19 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Linking } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { toggleChecklistLine } from '@cocon/schemas';
+import { toggleChecklistLine, type GiftGuestWrite, type SharedGift } from '@cocon/schemas';
 import { WebHead } from '../../components/WebHead';
 import { SharedList } from '../../components/shared/SharedList';
+import { SharedGiftList } from '../../components/shared/SharedGiftList';
+import { GiftGiveSheet } from '../../components/shared/GiftGiveSheet';
+import { dateLabel } from '@cocon/calendar';
 import { device24h } from '../../lib/calendar-prefs';
 import { listShareUrl } from '../../lib/list-share';
-import { guestId, loadSharedList, PING_MS, POLL_MS, sharedListKey, sharedListTopic, tickSharedList, type SharedListLoad } from '../../lib/shared-list';
+import { giftGuestWrite, guestId, loadSharedList, PING_MS, POLL_MS, sharedListKey, sharedListTopic, tickSharedList, type GiftWriteRefusal, type SharedListLoad } from '../../lib/shared-list';
+import { useToast } from '../../lib/toast';
+import { strings } from '../../strings';
 import { supabase } from '../../lib/supabase';
 import { config } from '../../lib/tracker';
 
@@ -15,8 +22,9 @@ export default function SharedListRoute() {
   const { token = '' } = useLocalSearchParams<{ token: string }>();
   const queryClient = useQueryClient();
   const endpoint = useMemo(() => ({ supabaseUrl: config.supabaseUrl, anonKey: config.supabaseAnonKey }), []);
-  // FR-003: this browser's random id, so the family sees how many people opened the link.
-  const guest = useMemo(() => guestId(), []);
+  // FR-003: this browser's random id, so the family sees how many people opened the link. Spec 108:
+  // it's also how a guest finds their own claims again; without storage, one for this visit.
+  const guest = useMemo(() => guestId() ?? (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : null), []);
   const key = sharedListKey(token);
   const shared = useQuery({
     queryKey: key,
@@ -70,6 +78,100 @@ export default function SharedListRoute() {
     queue.current = run.catch(() => undefined);
     return run;
   };
+
+  // --- Spec 108: a gift list -----------------------------------------------------------------------
+  const toast = useToast();
+  const g = strings.giftGuest;
+  const [open, setOpen] = useState<{ id: string; step: 'start' | 'back' } | null>(null);
+  const [busyGift, setBusyGift] = useState<string | null>(null);
+  const giftList = shared.data?.kind === 'gift' ? shared.data.list : null;
+  const write = async (w: GiftGuestWrite) => {
+    const r = await giftGuestWrite(token, guest, w, endpoint);
+    await queryClient.invalidateQueries({ queryKey: key });
+    return r;
+  };
+  const refused = (reason: GiftWriteRefusal | 'open_failed') => {
+    const text = { taken: g.takenNow, gone: g.failed, not_shared: g.failed, read_only: g.readOnly, too_many: g.tooMany, too_much: g.tooMuch, failed: g.failed, open_failed: g.openFailed }[reason];
+    toast.show({ text, tone: 'warn' });
+  };
+  const give = async (gift: SharedGift) => {
+    if (gift.case !== 4) {
+      setOpen({ id: gift.id, step: 'start' });
+      return;
+    }
+    // Case 4: no shop and no chipping in, so it's the guest's at once (FR-003).
+    setBusyGift(gift.id);
+    const r = await write({ op: 'claim', gift: gift.id });
+    setBusyGift(null);
+    if (!r.ok) refused(r.reason);
+  };
+  const undo = async (gift: SharedGift) => {
+    setBusyGift(gift.id);
+    const r = await write({ op: 'release', gift: gift.id });
+    setBusyGift(null);
+    if (!r.ok) refused(r.reason);
+  };
+
+  // FR-004: back on the page with a gift held and the sheet closed, "Welcome back!" asks again.
+  const held = giftList?.gifts.find((x) => x.mine === 'held' && x.shop_url);
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      void queryClient.invalidateQueries({ queryKey: sharedListKey(token) });
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [queryClient, token]);
+  // Only when a hold shows up, not each time the sheet closes.
+  const heldId = held?.id;
+  const [seenHeld, setSeenHeld] = useState<string | undefined>(undefined);
+  if (heldId !== seenHeld) {
+    setSeenHeld(heldId);
+    if (heldId && !open) setOpen({ id: heldId, step: 'back' });
+  }
+
+  // Taken by someone else (or removed) while the sheet was open: say so and close it.
+  const openGift = open ? giftList?.gifts.find((x) => x.id === open.id) : undefined;
+  const lost = open !== null && giftList !== null && (!openGift || (openGift.taken && !openGift.mine));
+  const [lostCount, setLostCount] = useState(0);
+  if (lost) {
+    setOpen(null);
+    setLostCount((n) => n + 1);
+  }
+  useEffect(() => {
+    if (lostCount > 0) toast.show({ text: g.takenNow, tone: 'warn' });
+  }, [lostCount, toast, g.takenNow]);
+
+  const today = new Date();
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const frame = { address: listShareUrl(token).replace(/^[a-z]+:\/\//, ''), addressLabel: strings.sharedList.address(listShareUrl(token).replace(/^[a-z]+:\/\//, '')) };
+
+  if (giftList) {
+    return (
+      <>
+        <WebHead>
+          <meta name="robots" content="noindex" />
+        </WebHead>
+        <SharedGiftList frame={frame} list={giftList} use24h={device24h()} pending={busyGift} onGive={(x) => void give(x)} onUndo={(x) => void undo(x)} />
+        {openGift && !lost ? (
+          <GiftGiveSheet
+            key={openGift.id}
+            gift={openGift}
+            list={giftList}
+            today={todayIso}
+            eventLabel={giftList.event_date ? dateLabel(giftList.event_date, 'long') : null}
+            initialStep={open?.step}
+            write={write}
+            refused={refused}
+            onClose={() => setOpen(null)}
+            openUrl={(url) => Linking.openURL(url)}
+            copy={(text) => Clipboard.setStringAsync(text)}
+          />
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <>

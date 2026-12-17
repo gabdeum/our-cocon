@@ -3,7 +3,7 @@ import { UndoKind } from './activity';
 import { CalendarView, DefaultReminder, Reminder, SlotKey, TimeType, Visibility } from './calendar';
 import { ContactTopic } from './contact';
 import { AiPermission, CookingSetting, MemberColor, SignInMethod } from './family';
-import { ChipInApp, GiftPreviewFailure } from './gifts';
+import { ChipInApp, ChipInShare, GiftPreviewFailure } from './gifts';
 import { NotificationKind, TodoAction } from './notifications';
 import { AppLanguage, LanguageSetting } from './language';
 import { FilterKey } from './recipe-filters';
@@ -537,6 +537,13 @@ export const events = {
   gift_list_settings_changed: z.strictObject({ field: z.enum(['name', 'visibility', 'event_date', 'layout', 'surprise', 'chip_in', 'delivery_address', 'delivery_phone']) }),
   chip_in_way_added: z.strictObject({ app: ChipInApp, kind: z.enum(['fill', 'link', 'copy']) }),
   chip_in_way_removed: z.strictObject({ app: ChipInApp, kind: z.enum(['fill', 'link', 'copy']) }),
+  // Spec 108 (server, the shared-list endpoint, with no person): a guest on a gift list's page. Never
+  // a name, an amount, a contact or a gift. `gift_claim_released` with `family` is sent by the app.
+  gift_claimed: z.strictObject({ case: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]) }),
+  gift_claim_confirmed: z.strictObject({}),
+  gift_claim_released: z.strictObject({ reason: z.enum(['guest', 'expired', 'family']) }),
+  gift_chip_in_sent: z.strictObject({ kind: z.enum(['fill', 'link', 'copy']), share: ChipInShare }),
+  gift_tell_sent: z.strictObject({ has_message: z.boolean() }),
 } as const;
 
 export type EventName = keyof typeof events;

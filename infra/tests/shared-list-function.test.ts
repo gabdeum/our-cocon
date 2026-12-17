@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handle, type Deps } from '../../supabase/functions/shared-list/handler';
+import { CHIP_IN_APPS, chipInEffective, GiftDelivery, GiftGuestWrite, giftCase, giftListSettings, shopUrl } from '../../packages/schemas/gifts';
+import { handle, type Deps, type GiftRules } from '../../supabase/functions/shared-list/handler';
 
 // Spec 106: the list share endpoint (supabase/functions/shared-list), with a fake database.
 const token = 'a'.repeat(43);
@@ -8,10 +9,29 @@ const version = '0123456789abcdef0123456789abcdef';
 const list = { type: 'classic', name: 'Weekend jobs', shared_by: ['Gabriel', 'Eva'], can_edit: true, duration: 'none', expires_at: null, body: '- [ ] Gutters', version };
 
 type Answer = Awaited<ReturnType<Deps['rpc']>>;
-function deps(answers: Record<string, Answer> = {}): Deps & { rpc: ReturnType<typeof vi.fn>; track: ReturnType<typeof vi.fn> } {
+const rules: GiftRules = {
+  giftListSettings,
+  chipInEffective,
+  shopUrl,
+  giftCase,
+  delivery: (raw) => {
+    const r = GiftDelivery.safeParse(raw);
+    return r.success ? r.data : null;
+  },
+  write: (raw) => {
+    const r = GiftGuestWrite.safeParse(raw);
+    return r.success ? r.data : null;
+  },
+  kind: (app) => CHIP_IN_APPS[app].kind,
+};
+
+function deps(answers: Record<string, Answer> = {}, base: unknown = list): Deps & { rpc: ReturnType<typeof vi.fn>; track: ReturnType<typeof vi.fn>; trackGift: ReturnType<typeof vi.fn>; signPhotos: ReturnType<typeof vi.fn> } {
   return {
-    rpc: vi.fn(async (fn: string) => answers[fn] ?? (fn === 'shared_list' ? { data: list } : { data: null })),
+    rpc: vi.fn(async (fn: string) => answers[fn] ?? (fn === 'shared_list' ? { data: base } : { data: null })),
     track: vi.fn(async () => undefined),
+    trackGift: vi.fn(async () => undefined),
+    signPhotos: vi.fn(async (paths: string[]) => Object.fromEntries(paths.map((p) => [p, `/storage/v1/object/sign/gift-photos/${p}?token=t`]))),
+    gifts: rules,
   };
 }
 
@@ -111,5 +131,118 @@ describe('shared-list endpoint', () => {
     const res = await handle(get(`?token=${token}`), d);
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ status: 'error' });
+  });
+});
+
+// Spec 108: a gift list's page and its guests' writes.
+describe('shared-list endpoint, gift lists', () => {
+  const family = '22222222-2222-4222-8222-222222222222';
+  const listId = '33333333-3333-4333-8333-333333333333';
+  const bike = '44444444-4444-4444-8444-444444444444';
+  const swim = '55555555-5555-4555-8555-555555555555';
+  const books = '66666666-6666-4666-8666-666666666666';
+  const way = { id: '77777777-7777-4777-8777-777777777777', app: 'venmo', value: 'gabriel-and-eva' };
+  const gift = (over: Record<string, unknown>) => ({
+    id: bike, name: 'Wooden balance bike', price_cents: 12900, currency: 'USD', shop_url: 'https://lepetitatelier.com/bike', shop_name: 'lepetitatelier.com',
+    photo_path: null, note: '', most_wanted: false, chip_in: true, position: 0, taken: false, taken_by: null, mine: null, raised_cents: 0, chip_in_count: 0, ...over,
+  });
+  const giftList = (over: Record<string, unknown> = {}) => ({
+    type: 'gift', name: 'James’s 1st birthday', shared_by: ['Gabriel', 'Eva'], can_edit: true, duration: 'none', expires_at: null,
+    settings: { event_date: '2027-01-10', layout: 'boxes', surprise: true, chip_in: true, ways: [way, { id: '88888888-8888-4888-8888-888888888888', app: 'other', value: 'javascript:alert(1)' }] },
+    delivery: null, photo_prefix: `${family}/${listId}/`, expired: 0,
+    gifts: [
+      gift({ photo_path: `${family}/${listId}/99999999-9999-4999-8999-999999999999.jpg` }),
+      gift({ id: swim, name: 'Swimming lessons', price_cents: 18000, shop_url: null, shop_name: null, raised_cents: 4500, chip_in_count: 2 }),
+      gift({ id: books, name: 'Board books', chip_in: false, shop_url: 'http://bookshop.org/x', taken: true, taken_by: null }),
+    ],
+    ...over,
+  });
+  const write = (body: Record<string, unknown>) => post({ token, guest, ...body });
+  type GiftPage = { ways: unknown[]; event_date: string | null; gifts: { case: number; shop_url: string | null; photo?: string }[] };
+
+  it('works out each gift’s case and keeps only ways and links that check out (FR-003, L239)', async () => {
+    const d = deps({}, giftList());
+    const page = (await (await handle(get(`?token=${token}&guest=${guest}`), d)).json()) as GiftPage;
+    expect(d.rpc).toHaveBeenCalledWith('shared_list', { p_token: token, p_guest: guest });
+    expect(page.ways).toEqual([way]);
+    expect(page.gifts.map((g: { case: number }) => g.case)).toEqual([2, 3, 4]);
+    // The http link isn't a link a guest is sent to.
+    expect(page.gifts[2]?.shop_url).toBeNull();
+    expect(page.gifts[0]?.photo).toMatch(/^\/storage\/v1\/object\/sign\//);
+    expect(JSON.stringify(page)).not.toContain('photo_path');
+    expect(JSON.stringify(page)).not.toContain(family.slice(0, 8) + '"');
+    expect(page.event_date).toBe('2027-01-10');
+  });
+
+  it('offers no ways and no chipping in when it’s off', async () => {
+    const off = giftList({ settings: { chip_in: false, ways: [way] } });
+    const page = (await (await handle(get(`?token=${token}`), deps({}, off))).json()) as GiftPage;
+    expect(page.ways).toEqual([]);
+    expect(page.gifts.map((g: { case: number }) => g.case)).toEqual([1, 4, 4]);
+  });
+
+  it('counts holds that ran out once each (SC-002)', async () => {
+    const d = deps({}, giftList({ expired: 2 }));
+    await handle(get(`?token=${token}`), d);
+    expect(d.trackGift).toHaveBeenCalledTimes(2);
+    expect(d.trackGift).toHaveBeenCalledWith({ event: 'gift_claim_released', properties: { reason: 'expired' } });
+  });
+
+  it('holds a gift with a shop for an hour, and marks one with no shop at once (FR-003)', async () => {
+    const d = deps({ gift_claim: { data: { status: 'held', held_until: '2027-01-01T10:00:00Z', new: true, delivery: { address: '12 rue des Lilas' } } } }, giftList());
+    const res = await handle(write({ op: 'claim', gift: bike }), d);
+    expect(d.rpc).toHaveBeenCalledWith('gift_claim', { p_token: token, p_guest: guest, p_gift: bike, p_ordered: false });
+    expect(await res.json()).toEqual({ status: 'held', held_until: '2027-01-01T10:00:00Z', delivery: { address: '12 rue des Lilas' } });
+    expect(d.trackGift).toHaveBeenCalledWith({ event: 'gift_claimed', properties: { case: 2 } });
+    const four = deps({ gift_claim: { data: { status: 'ordered', held_until: null, new: true, delivery: null } } }, giftList());
+    await handle(write({ op: 'claim', gift: books }), four);
+    expect(four.rpc).toHaveBeenCalledWith('gift_claim', expect.objectContaining({ p_gift: books, p_ordered: true }));
+  });
+
+  it('says “taken” when another guest got there first (SC-001)', async () => {
+    const res = await handle(write({ op: 'claim', gift: bike }), deps({ gift_claim: { refused: 'taken' } }, giftList()));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ status: 'taken' });
+  });
+
+  it('never holds a chip-in-only gift, nor one people chipped in on', async () => {
+    const d = deps({}, giftList());
+    expect((await handle(write({ op: 'claim', gift: swim }), d)).status).toBe(400);
+    const chipped = giftList({ gifts: [gift({ raised_cents: 1000 })] });
+    expect((await handle(write({ op: 'claim', gift: bike }), deps({}, chipped))).status).toBe(409);
+    expect(d.rpc).not.toHaveBeenCalledWith('gift_claim', expect.anything());
+  });
+
+  it('records a chip-in with the gift’s currency and an app the family offers (FR-005)', async () => {
+    const d = deps({ gift_chip_in: { data: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' } }, giftList());
+    const res = await handle(write({ op: 'chip_in', gift: swim, amount_cents: 4500, currency: 'EUR', app: 'venmo', share: '25' }), d);
+    expect(await res.json()).toEqual({ status: 'ok', chip_in: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
+    expect(d.rpc).toHaveBeenCalledWith('gift_chip_in', { p_token: token, p_guest: guest, p_gift: swim, p_amount_cents: 4500, p_currency: 'USD', p_way_app: 'venmo' });
+    expect(d.trackGift).toHaveBeenCalledWith({ event: 'gift_chip_in_sent', properties: { kind: 'fill', share: '25' } });
+    expect((await handle(write({ op: 'chip_in', gift: swim, amount_cents: 4500, currency: 'USD', app: 'zelle', share: '25' }), d)).status).toBe(400);
+    expect((await handle(write({ op: 'chip_in', gift: books, amount_cents: 4500, currency: 'USD', app: 'venmo', share: '25' }), d)).status).toBe(400);
+  });
+
+  it('confirms, releases and tells, sending events with no person in them', async () => {
+    const d = deps({ gift_claim_confirm: { data: { status: 'ordered', changed: true } }, gift_claim_release: { data: true }, gift_tell: { data: true } }, giftList());
+    expect((await handle(write({ op: 'confirm', gift: bike }), d)).status).toBe(200);
+    expect((await handle(write({ op: 'release', gift: bike }), d)).status).toBe(200);
+    const tell = { op: 'tell', gift: bike, chip_in: null, name: 'Mamie Claire', contact: 'claire@example.com', tracking: '1Z999', message: 'Happy birthday!' };
+    expect((await handle(write(tell), d)).status).toBe(200);
+    expect(d.rpc).toHaveBeenCalledWith('gift_tell', expect.objectContaining({ p_name: 'Mamie Claire', p_tracking: '1Z999', p_chip_in: null }));
+    const sent = JSON.stringify(d.trackGift.mock.calls);
+    expect(sent).toContain('gift_claim_confirmed');
+    expect(sent).toContain('"reason":"guest"');
+    expect(sent).toContain('"has_message":true');
+    expect(sent).not.toMatch(/Mamie|claire@|1Z999|Happy/);
+  });
+
+  it('refuses a guest write with no guest id, an unknown shape, or on a view-only link', async () => {
+    const d = deps({}, giftList());
+    expect((await handle(post({ token, op: 'claim', gift: bike }), d)).status).toBe(400);
+    expect((await handle(write({ op: 'claim', gift: bike, extra: 1 }), d)).status).toBe(400);
+    expect((await handle(write({ op: 'claim', gift: 'nope' }), d)).status).toBe(400);
+    expect((await handle(write({ op: 'claim', gift: bike }), deps({}, giftList({ can_edit: false })))).status).toBe(403);
+    expect((await handle(write({ op: 'claim', gift: '12345678-1234-4234-8234-123456789012' }), d)).status).toBe(410);
   });
 });

@@ -10,7 +10,6 @@ import {
   IngredientRow,
   Link,
   Meta,
-  openSheetFrom,
   PhotoPlaceholder,
   Photo,
   PhotoScreen,
@@ -85,6 +84,11 @@ export interface RecipePageProps {
   /** The "…" panel's sheets (spec 013): Scale by an ingredient and Unit converter. */
   onScaleByIngredient: () => void;
   onConvert: () => void;
+  /**
+   * Those two in the options popover's place (BottomSheet README › Sheet to sheet): the sheet for
+   * `page`, which closes the options with `close`. Without it, the two above open their own sheets.
+   */
+  optionsPage?: (page: 'scale' | 'convert', close: () => void) => ReactNode;
   /** Changes when the page is shown again, so choices a sheet saved are read back. */
   visit?: number;
   /** Opened from a grocery-list card (spec 052 FR-006): starts at the servings it's on the list for, once. */
@@ -154,6 +158,7 @@ function LoadedRecipe({
   cooking: settingsInForce = defaultCooking,
   onScaleByIngredient,
   onConvert,
+  optionsPage,
   visit = 0,
   openAtServings,
   photoUrls = {},
@@ -327,11 +332,18 @@ function LoadedRecipe({
       </View>
     </>
   ) : null;
-  const closeThen = (go: () => void) => () => {
-    // The sheet takes the options' place, with a way back to them (sheetChain).
-    openSheetFrom({ reopen: () => setMoreOpen(true), label: strings.sheets.back });
+  // The sheets take the options' place in the same popover, with a way back to them (sheet to
+  // sheet). Without pages, the options close first and the sheet opens once they've gone.
+  const [moreAt, setMoreAt] = useState<'scale' | 'convert' | null>(null);
+  const [afterMore, setAfterMore] = useState<(() => void) | null>(null);
+  const closeMore = () => {
     setMoreOpen(false);
-    go();
+    setMoreAt(null);
+  };
+  const closeThen = (page: 'scale' | 'convert', go: () => void) => () => {
+    if (optionsPage) return setMoreAt(page);
+    setAfterMore(() => go);
+    closeMore();
   };
   return (
     <PhotoScreen
@@ -451,14 +463,26 @@ function LoadedRecipe({
       )}
       {/* FR-003: the same options, as a popover pointing at the link (spec 065). */}
       {twoColumn && current ? (
-        <BottomSheet kind="menu" visible={moreOpen} onClose={() => setMoreOpen(false)} title={p.moreOptions} closeLabel={p.closeOptions} returnFocusRef={moreLink}>
+        <BottomSheet
+          kind="menu"
+          visible={moreOpen}
+          onClose={closeMore}
+          onDismissed={() => {
+            afterMore?.();
+            setAfterMore(null);
+          }}
+          page={moreAt && optionsPage ? { key: moreAt, back: { label: strings.sheets.back, onPress: () => setMoreAt(null) }, node: optionsPage(moreAt, closeMore) } : undefined}
+          title={p.moreOptions}
+          closeLabel={p.closeOptions}
+          returnFocusRef={moreLink}
+        >
           <MoreOptions
             choices={current}
             settings={cooking}
             tracker={tracker}
             onChange={update}
-            onScaleByIngredient={closeThen(onScaleByIngredient)}
-            onConvert={closeThen(onConvert)}
+            onScaleByIngredient={closeThen('scale', onScaleByIngredient)}
+            onConvert={closeThen('convert', onConvert)}
             onUnits={setVisitUnits}
           />
         </BottomSheet>

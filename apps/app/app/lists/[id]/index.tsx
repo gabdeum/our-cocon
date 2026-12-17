@@ -3,15 +3,16 @@ import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { GROCERIES_LIST_KEY } from '@cocon/schemas';
-import { loadGifts, loadList, loadListEditHintDone, markListEditHintDone, saveList, setListBody } from '@cocon/data';
+import { loadGiftActivity, loadGifts, loadList, loadListEditHintDone, markListEditHintDone, saveList, setListBody } from '@cocon/data';
 import { SplitView, theme, useLayoutTier } from '@cocon/ui';
 import { RouteRail } from '../../../components/RouteRail';
 import { GroceriesScreen } from '../../../components/groceries/GroceriesScreen';
 import { ClassicList } from '../../../components/lists/ClassicList';
 import { GiftList } from '../../../components/lists/GiftList';
+import { listMenuPage } from '../../../components/lists/list-menu-pages';
 import { ListsScreen } from '../../../components/lists/ListsScreen';
 import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
-import { giftsKey, useGiftPhotoUrls } from '../../../lib/gifts';
+import { giftActivityKey, giftsKey, useGiftPhotoUrls } from '../../../lib/gifts';
 import { listHintKey, listKey, listsKey, markListOpened, takeListOpened } from '../../../lib/lists';
 import { useOnline } from '../../../lib/online';
 import { useSession } from '../../../lib/session';
@@ -39,6 +40,8 @@ export default function ListRoute() {
   const gift = list.data?.type === 'gift';
   const gifts = useQuery({ queryKey: giftsKey(familyId ?? '', id ?? ''), queryFn: () => loadGifts(client, id ?? ''), enabled: enabled && gift });
   const photoUrls = useGiftPhotoUrls(client, familyId, gifts.data?.map((g) => g.photo_path) ?? []);
+  // Spec 108: what guests took and chipped in.
+  const activity = useQuery({ queryKey: giftActivityKey(familyId ?? '', id ?? ''), queryFn: () => loadGiftActivity(client, id ?? ''), enabled: enabled && gift });
   const lists = useListsData();
   const del = useDeleteList(() => router.dismissTo('/lists' as Href));
   const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(familyId ?? '') });
@@ -65,6 +68,7 @@ export default function ListRoute() {
       onNew={() => router.push('/lists/new' as Href)}
       onShare={(entry) => router.push(shareHref(entry))}
       onSettings={(entry) => router.push(`/lists/${entry.key}/settings` as Href)}
+      menuPage={listMenuPage}
       onDelete={(entry) => {
         if (entry.list) del.ask(entry.list);
       }}
@@ -80,6 +84,7 @@ export default function ListRoute() {
           key={id}
           list={list.data}
           gifts={gifts.data}
+          activity={activity.data}
           failed={gifts.isError && gifts.data === undefined}
           onRetry={() => void gifts.refetch()}
           photoUrls={photoUrls}

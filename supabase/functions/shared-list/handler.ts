@@ -11,8 +11,44 @@ const VERSION = /^[0-9a-f]{32}$/;
 /** A list body is at most 20 000 characters, so never more lines (LIST_BODY_MAX). */
 const MAX_LINE = 20000;
 
-/** A database refusal the page tells apart: the migration's `raise exception` names. */
-export type Refusal = 'not_shared' | 'read_only' | 'too_many' | 'invalid';
+/** A database refusal the page tells apart: the migrations' `raise exception` names. */
+export type Refusal = 'not_shared' | 'read_only' | 'too_many' | 'invalid' | 'taken' | 'gone' | 'too_much';
+
+/** Spec 108's server events, with no person and never a name, an amount or a gift. */
+export type GiftEvent =
+  | { event: 'gift_claimed'; properties: { case: 1 | 2 | 3 | 4 } }
+  | { event: 'gift_claim_confirmed'; properties: Record<string, never> }
+  | { event: 'gift_claim_released'; properties: { reason: 'guest' | 'expired' } }
+  | { event: 'gift_chip_in_sent'; properties: { kind: 'fill' | 'link' | 'copy'; share: '25' | '50' | 'full' | 'other' } }
+  | { event: 'gift_tell_sent'; properties: { has_message: boolean } };
+
+type ChipInApp = 'paypal' | 'venmo' | 'revolut' | 'lydia' | 'mercado_pago' | 'other' | 'wero' | 'bizum' | 'zelle';
+interface Way {
+  id: string;
+  app: ChipInApp;
+  value: string;
+}
+/** A guest's write as `GiftGuestWrite` gives it back. */
+type GiftWrite =
+  | { op: 'claim' | 'confirm' | 'release'; gift: string }
+  | { op: 'chip_in'; gift: string; amount_cents: number; currency: string; app: ChipInApp; share: '25' | '50' | 'full' | 'other' }
+  | { op: 'tell'; gift: string; chip_in: string | null; name: string; contact: string; tracking: string; message: string };
+
+/**
+ * packages/schemas/gifts.ts, the copy in `_shared` (index.ts passes it in; the tests the package
+ * itself): one set of rules for the app, the page and this endpoint (L239).
+ */
+export interface GiftRules {
+  giftListSettings: (raw: unknown) => { event_date?: string | null; layout: 'boxes' | 'list'; surprise: boolean; chip_in: boolean; ways: Way[]; delivery: Record<string, string | undefined> };
+  chipInEffective: (s: { chip_in: boolean; ways: Way[] }) => boolean;
+  shopUrl: (raw: string) => string | null;
+  giftCase: (chipIn: boolean, hasShop: boolean) => 1 | 2 | 3 | 4;
+  /** `GiftDelivery.safeParse`'s data, or null. */
+  delivery: (raw: unknown) => Record<string, string | undefined> | null;
+  /** `GiftGuestWrite.safeParse`'s data, or null. */
+  write: (raw: unknown) => GiftWrite | null;
+  kind: (app: ChipInApp) => 'fill' | 'link' | 'copy';
+}
 
 /** The list types a link can be for (packages/schemas/lists.ts › ListType). */
 const TYPES = ['classic', 'gift', 'movie', 'place'] as const;
@@ -23,7 +59,17 @@ export interface Deps {
   rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown } | { refused: Refusal }>;
   /** `list_shared_opened`, a server event with no person (never content). */
   track: (event: 'list_shared_opened', properties: { type: ListType }) => Promise<void>;
+  /** Spec 108's events (never stop a guest's write). */
+  trackGift: (e: GiftEvent) => Promise<void>;
+  /** Signed links to gift photos by path, relative (`/storage/v1/object/sign/…`); unsigned ones left out. */
+  signPhotos: (paths: string[], seconds: number) => Promise<Record<string, string>>;
+  gifts: GiftRules;
 }
+
+/** Signed photo links last an hour, as shared recipes' do; the page refetches long before. */
+export const SIGNED_SECONDS = 60 * 60;
+/** A stored gift photo: `<family>/<list>/<uuid>.jpg` (the gifts table's own check). */
+const PHOTO = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/;
 
 const headers = {
   'Access-Control-Allow-Origin': '*',
@@ -34,7 +80,7 @@ const headers = {
 };
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
-const refusedStatus: Record<Refusal, number> = { not_shared: 404, read_only: 403, too_many: 429, invalid: 400 };
+const refusedStatus: Record<Refusal, number> = { not_shared: 404, read_only: 403, too_many: 429, invalid: 400, taken: 409, gone: 410, too_much: 409 };
 
 /** FR-003: a guest's first open counts once; the event never stops the page from loading. */
 async function opened(token: string, guest: string, deps: Deps) {
@@ -55,11 +101,13 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
       const params = new URL(request.url).searchParams;
       const token = params.get('token') ?? '';
       if (!TOKEN.test(token)) return json(404, { status: 'not_shared' });
-      const result = await deps.rpc('shared_list', { p_token: token });
+      const guest = params.get('guest') ?? '';
+      const result = await deps.rpc('shared_list', { p_token: token, ...(GUEST.test(guest) ? { p_guest: guest } : {}) });
       if ('refused' in result) return json(refusedStatus[result.refused], { status: result.refused });
       if (!result.data) return json(404, { status: 'not_shared' });
-      const guest = params.get('guest') ?? '';
       if (GUEST.test(guest)) await opened(token, guest, deps);
+      const raw = result.data as { type?: unknown };
+      if (raw.type === 'gift') return json(200, await giftPage(raw as RawGiftList, deps));
       return json(200, result.data);
     }
     if (request.method !== 'POST') return json(405, { status: 'method_not_allowed' });
@@ -67,6 +115,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     if (!body || typeof body !== 'object') return json(400, { status: 'bad_request' });
     const { token, op, line, checked, version } = body as Record<string, unknown>;
     if (typeof token !== 'string' || !TOKEN.test(token)) return json(404, { status: 'not_shared' });
+    if (op !== 'tick') return await giftWrite(token, body as Record<string, unknown>, deps);
     if (op !== 'tick' || !Number.isInteger(line) || (line as number) < 0 || (line as number) > MAX_LINE || typeof checked !== 'boolean' || typeof version !== 'string' || !VERSION.test(version)) {
       return json(400, { status: 'bad_request' });
     }
@@ -77,5 +126,172 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     return json(200, { status: result.data === 'moved' ? 'moved' : 'ok' });
   } catch {
     return json(500, { status: 'error' });
+  }
+}
+
+// --- Spec 108: gift lists ----------------------------------------------------------------------------
+
+/** What `shared_list` gives for a gift list (the migration's), before this endpoint checks it. */
+interface RawGiftList {
+  type: 'gift';
+  name: string;
+  shared_by: string[];
+  can_edit: boolean;
+  duration: string;
+  expires_at: string | null;
+  settings: unknown;
+  delivery: unknown;
+  photo_prefix: string;
+  expired: number;
+  gifts: {
+    id: string;
+    name: string;
+    price_cents: number | null;
+    currency: string | null;
+    shop_url: string | null;
+    shop_name: string | null;
+    photo_path: string | null;
+    note: string;
+    most_wanted: boolean;
+    chip_in: boolean;
+    taken: boolean;
+    taken_by: string | null;
+    mine: 'held' | 'ordered' | null;
+    raised_cents: number;
+    chip_in_count: number;
+  }[];
+}
+
+/** Each gift's case and shop link, from the settings as the app reads them (FR-003, L239). */
+function giftCases(list: RawGiftList, rules: GiftRules) {
+  const settings = rules.giftListSettings(list.settings);
+  const chipIn = rules.chipInEffective(settings);
+  return {
+    settings,
+    gifts: list.gifts.map((g) => {
+      const shop = g.shop_url ? rules.shopUrl(g.shop_url) : null;
+      return { ...g, shop_url: shop, case: rules.giftCase(chipIn && g.chip_in, shop !== null) };
+    }),
+  };
+}
+
+/** FR-002: the page's gift list. Only ways and links that check out reach a guest; never an id but gifts'. */
+async function giftPage(list: RawGiftList, deps: Deps) {
+  const { settings, gifts } = giftCases(list, deps.gifts);
+  for (let i = 0; i < Math.min(list.expired ?? 0, 50); i++) await safeTrack(deps, { event: 'gift_claim_released', properties: { reason: 'expired' } });
+  const paths = gifts.flatMap((g) => (g.photo_path && PHOTO.test(g.photo_path) && g.photo_path.startsWith(list.photo_prefix) ? [g.photo_path] : []));
+  const signed = paths.length > 0 ? await deps.signPhotos(paths, SIGNED_SECONDS).catch(() => ({}) as Record<string, string>) : {};
+  return {
+    type: 'gift',
+    name: list.name,
+    shared_by: list.shared_by,
+    can_edit: list.can_edit,
+    duration: list.duration,
+    expires_at: list.expires_at,
+    event_date: settings.event_date ?? null,
+    layout: settings.layout,
+    surprise: settings.surprise,
+    ways: deps.gifts.chipInEffective(settings) ? settings.ways : [],
+    // Only for a guest buying a gift whose shop link checks out (FR-004), as the claim's answer does.
+    delivery: list.delivery && gifts.some((g) => Boolean(g.mine) && g.shop_url !== null) ? deps.gifts.delivery(list.delivery) : null,
+    gifts: gifts.map((g) => ({
+      id: g.id,
+      name: g.name,
+      price_cents: g.price_cents,
+      currency: g.currency,
+      shop_url: g.shop_url,
+      shop_name: g.shop_name,
+      photo: (g.photo_path && signed[g.photo_path]) || null,
+      note: g.note,
+      most_wanted: g.most_wanted,
+      case: g.case,
+      taken: g.taken,
+      taken_by: g.taken_by,
+      mine: g.mine,
+      raised_cents: g.raised_cents,
+      chip_in_count: g.chip_in_count,
+    })),
+  };
+}
+
+async function safeTrack(deps: Deps, e: GiftEvent) {
+  try {
+    await deps.trackGift(e);
+  } catch {
+    // Analytics never stop a guest.
+  }
+}
+
+const refused = (r: { refused: Refusal }) => json(refusedStatus[r.refused], { status: r.refused });
+
+/** FR-004–FR-006, FR-008: a guest's write on a gift. The database checks the link and the rules again. */
+async function giftWrite(token: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
+  const { guest, ...rest } = body;
+  delete rest.token;
+  if (typeof guest !== 'string' || !GUEST.test(guest)) return json(400, { status: 'bad_request' });
+  const write = deps.gifts.write(rest);
+  if (!write) return json(400, { status: 'bad_request' });
+
+  // The gift's case, from the list as the page shows it (FR-003).
+  const read = await deps.rpc('shared_list', { p_token: token, p_guest: guest });
+  if ('refused' in read) return refused(read);
+  const list = read.data as RawGiftList | null;
+  if (!list) return json(404, { status: 'not_shared' });
+  if (list.type !== 'gift') return json(403, { status: 'read_only' });
+  if (!list.can_edit) return json(403, { status: 'read_only' });
+  const { settings, gifts } = giftCases(list, deps.gifts);
+  const gift = gifts.find((g) => g.id === write.gift);
+  if (!gift) return json(410, { status: 'gone' });
+  const base = { p_token: token, p_guest: guest, p_gift: gift.id };
+
+  switch (write.op) {
+    case 'claim': {
+      // Case 3 is chip-in only; case 2 offers Buy it only while nobody has chipped in.
+      if (gift.case === 3) return json(400, { status: 'invalid' });
+      if (gift.raised_cents > 0) return json(409, { status: 'taken' });
+      const r = await deps.rpc('gift_claim', { ...base, p_ordered: gift.case === 4 });
+      if ('refused' in r) return refused(r);
+      const answer = r.data as { status: string; held_until: string | null; new: boolean; delivery: unknown };
+      if (answer.new) await safeTrack(deps, { event: 'gift_claimed', properties: { case: gift.case } });
+      const delivery = gift.shop_url && answer.delivery ? deps.gifts.delivery(answer.delivery) : null;
+      return json(200, { status: answer.status, held_until: answer.held_until, delivery });
+    }
+    case 'confirm': {
+      if (gift.case === 3) return json(400, { status: 'invalid' });
+      const r = await deps.rpc('gift_claim_confirm', base);
+      if ('refused' in r) return refused(r);
+      if ((r.data as { changed?: boolean }).changed) await safeTrack(deps, { event: 'gift_claim_confirmed', properties: {} });
+      return json(200, { status: 'ordered' });
+    }
+    case 'release': {
+      const r = await deps.rpc('gift_claim_release', base);
+      if ('refused' in r) return refused(r);
+      if (r.data === true) await safeTrack(deps, { event: 'gift_claim_released', properties: { reason: 'guest' } });
+      return json(200, { status: 'ok' });
+    }
+    case 'chip_in': {
+      if (gift.case !== 2 && gift.case !== 3) return json(400, { status: 'invalid' });
+      if (gift.taken) return json(409, { status: 'taken' });
+      // Only an app the family offers (a way that checks out).
+      if (!settings.ways.some((w) => w.app === write.app)) return json(400, { status: 'invalid' });
+      const r = await deps.rpc('gift_chip_in', { ...base, p_amount_cents: write.amount_cents, p_currency: gift.currency ?? write.currency, p_way_app: write.app });
+      if ('refused' in r) return refused(r);
+      await safeTrack(deps, { event: 'gift_chip_in_sent', properties: { kind: deps.gifts.kind(write.app), share: write.share } });
+      return json(200, { status: 'ok', chip_in: r.data });
+    }
+    case 'tell': {
+      const r = await deps.rpc('gift_tell', {
+        ...base,
+        p_chip_in: write.chip_in,
+        p_name: write.name,
+        p_contact: write.contact,
+        p_tracking: write.chip_in ? '' : write.tracking,
+        p_message: write.message,
+      });
+      if ('refused' in r) return refused(r);
+      if (r.data !== true) return json(409, { status: 'gone' });
+      await safeTrack(deps, { event: 'gift_tell_sent', properties: { has_message: write.message.trim().length > 0 } });
+      return json(200, { status: 'ok' });
+    }
   }
 }

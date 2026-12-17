@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { useLayoutTier } from '@cocon/ui';
 import { DebugFooter } from '../../components/DebugFooter';
+import { listMenuPage } from '../../components/lists/list-menu-pages';
 import { ListsScreen } from '../../components/lists/ListsScreen';
 import { openList, shareHref, useDeleteList, useListsData } from '../../components/lists/use-lists';
 import { config } from '../../lib/tracker';
@@ -18,6 +19,7 @@ export default function ListsTab() {
         onNew={() => router.push('/lists/new' as Href)}
         onShare={(entry) => router.push(shareHref(entry))}
         onSettings={(entry) => router.push(`/lists/${entry.key}/settings` as Href)}
+        menuPage={listMenuPage}
         onDelete={(entry) => {
           if (entry.list) del.ask(entry.list);
         }}
