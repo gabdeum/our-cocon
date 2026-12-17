@@ -158,16 +158,17 @@ describe('shared-list endpoint, gift lists', () => {
     ...over,
   });
   const write = (body: Record<string, unknown>) => post({ token, guest, ...body });
+  type GiftPage = { ways: unknown[]; event_date: string | null; gifts: { case: number; shop_url: string | null; photo?: string }[] };
 
   it('works out each gift’s case and keeps only ways and links that check out (FR-003, L239)', async () => {
     const d = deps({}, giftList());
-    const page = await (await handle(get(`?token=${token}&guest=${guest}`), d)).json();
+    const page = (await (await handle(get(`?token=${token}&guest=${guest}`), d)).json()) as GiftPage;
     expect(d.rpc).toHaveBeenCalledWith('shared_list', { p_token: token, p_guest: guest });
     expect(page.ways).toEqual([way]);
     expect(page.gifts.map((g: { case: number }) => g.case)).toEqual([2, 3, 4]);
     // The http link isn't a link a guest is sent to.
-    expect(page.gifts[2].shop_url).toBeNull();
-    expect(page.gifts[0].photo).toMatch(/^\/storage\/v1\/object\/sign\//);
+    expect(page.gifts[2]?.shop_url).toBeNull();
+    expect(page.gifts[0]?.photo).toMatch(/^\/storage\/v1\/object\/sign\//);
     expect(JSON.stringify(page)).not.toContain('photo_path');
     expect(JSON.stringify(page)).not.toContain(family.slice(0, 8) + '"');
     expect(page.event_date).toBe('2027-01-10');
@@ -175,7 +176,7 @@ describe('shared-list endpoint, gift lists', () => {
 
   it('offers no ways and no chipping in when it’s off', async () => {
     const off = giftList({ settings: { chip_in: false, ways: [way] } });
-    const page = await (await handle(get(`?token=${token}`), deps({}, off))).json();
+    const page = (await (await handle(get(`?token=${token}`), deps({}, off))).json()) as GiftPage;
     expect(page.ways).toEqual([]);
     expect(page.gifts.map((g: { case: number }) => g.case)).toEqual([1, 4, 4]);
   });
