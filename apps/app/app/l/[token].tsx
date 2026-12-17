@@ -10,7 +10,6 @@ import { SharedGiftList } from '../../components/shared/SharedGiftList';
 import { GiftGiveSheet } from '../../components/shared/GiftGiveSheet';
 import { dateLabel } from '@cocon/calendar';
 import { device24h } from '../../lib/calendar-prefs';
-import { listShareUrl } from '../../lib/list-share';
 import { giftGuestWrite, guestId, loadSharedList, PING_MS, POLL_MS, sharedListKey, sharedListTopic, tickSharedList, type GiftWriteRefusal, type SharedListLoad } from '../../lib/shared-list';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
@@ -145,7 +144,6 @@ export default function SharedListRoute() {
 
   const today = new Date();
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  const frame = { address: listShareUrl(token).replace(/^[a-z]+:\/\//, ''), addressLabel: strings.sharedList.address(listShareUrl(token).replace(/^[a-z]+:\/\//, '')) };
 
   if (giftList) {
     return (
@@ -153,7 +151,7 @@ export default function SharedListRoute() {
         <WebHead>
           <meta name="robots" content="noindex" />
         </WebHead>
-        <SharedGiftList frame={frame} list={giftList} use24h={device24h()} pending={busyGift} onGive={(x) => void give(x)} onUndo={(x) => void undo(x)} />
+        <SharedGiftList list={giftList} use24h={device24h()} pending={busyGift} onGive={(x) => void give(x)} onUndo={(x) => void undo(x)} />
         {openGift && !lost ? (
           <GiftGiveSheet
             key={openGift.id}
@@ -179,7 +177,6 @@ export default function SharedListRoute() {
         <meta name="robots" content="noindex" />
       </WebHead>
       <SharedList
-        address={listShareUrl(token).replace(/^[a-z]+:\/\//, '')}
         load={shared.data ?? (shared.isError ? 'failed' : undefined)}
         use24h={device24h()}
         onRetry={() => void shared.refetch()}

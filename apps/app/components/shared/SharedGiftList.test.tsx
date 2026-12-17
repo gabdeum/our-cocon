@@ -60,7 +60,6 @@ const list = (over: Partial<SharedGiftListResponse> = {}): SharedGiftListRespons
 
 function page(over: Partial<SharedGiftListProps> = {}) {
   const props: SharedGiftListProps = {
-    frame: { address: 'app.ourcocon.com/l/k7Hq2m', addressLabel: 'Page address: app.ourcocon.com/l/k7Hq2m' },
     list: list(),
     use24h: true,
     onGive: vi.fn(),

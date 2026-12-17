@@ -11,8 +11,6 @@ import type { SharedListLoad, SharedTickResult } from '../../lib/shared-list';
 const v = strings.sharedList;
 
 export interface SharedListProps {
-  /** The page's address as the pill shows it: "app.ourcocon.com/l/…". */
-  address: string;
   /** Undefined while loading; 'failed' when the endpoint couldn't be reached. */
   load: SharedListLoad | 'failed' | undefined;
   use24h: boolean;
@@ -23,15 +21,14 @@ export interface SharedListProps {
 }
 
 /** A shared list's public page (spec 106 FR-006, FR-007; design/ui/OC-Lists.md › Sharing). */
-export function SharedList({ address, load, use24h, onRetry, onTick, openUrl = (url) => Linking.openURL(url) }: SharedListProps) {
+export function SharedList({ load, use24h, onRetry, onTick, openUrl = (url) => Linking.openURL(url) }: SharedListProps) {
   const toast = useToast();
   const list = load !== undefined && load !== 'failed' && load.kind === 'shared' ? load.list : null;
   const blocks = useMemo(() => (list ? readNotes(list.body).blocks : []), [list]);
-  const frame = { address, addressLabel: v.address(address) };
 
   if (load === undefined) {
     return (
-      <PublicListScreen {...frame}>
+      <PublicListScreen>
         <View role="progressbar" aria-label={v.loading} aria-busy className="gap-12">
           <View className="h-28 w-2/3 rounded-xs bg-surface-soft" />
           <ListRowSkeleton count={4} />
@@ -41,7 +38,7 @@ export function SharedList({ address, load, use24h, onRetry, onTick, openUrl = (
   }
   if (load === 'failed') {
     return (
-      <PublicListScreen {...frame}>
+      <PublicListScreen>
         <Text variant="titleLg" role="heading" aria-level={1}>
           {v.loadFailedTitle}
         </Text>
@@ -53,7 +50,7 @@ export function SharedList({ address, load, use24h, onRetry, onTick, openUrl = (
   if (!list) {
     // SC-001: stopped, ended, Only me or unknown, all the same to a guest.
     return (
-      <PublicListScreen {...frame}>
+      <PublicListScreen>
         <Text variant="titleLg" role="heading" aria-level={1}>
           {v.stoppedTitle}
         </Text>
@@ -76,7 +73,7 @@ export function SharedList({ address, load, use24h, onRetry, onTick, openUrl = (
   };
 
   return (
-    <PublicListScreen {...frame} eyebrow={v.sharedBy(list.shared_by)} tag={edit ? undefined : v.viewOnly} title={list.name} footer={v.footer(!edit, ends)}>
+    <PublicListScreen eyebrow={v.sharedBy(list.shared_by)} tag={edit ? undefined : v.viewOnly} title={list.name} footer={v.footer(!edit, ends)}>
       {list.body.trim() ? (
         <NoteText
           blocks={blocks}

@@ -1877,8 +1877,6 @@ export const es: Strings = {
   // The public page of a shared list, /l/[token] (spec 106).
   sharedList: {
     loading: 'Cargando la lista',
-    /** The address pill at the top, read by screen readers. */
-    address: (url: string) => `Dirección de la página: ${url}`,
     sharedBy: (names: readonly string[]) => {
       if (names.length === 0) return 'Compartida contigo';
       const last = names[names.length - 1] ?? '';

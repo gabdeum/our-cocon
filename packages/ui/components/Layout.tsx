@@ -5,7 +5,7 @@ import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
 import { cn } from '../cn';
 import { railInset, tabBottomPad, useLayoutTier } from '../layout';
 import { theme } from '../theme';
-import { Icon, Logo } from './Icon';
+import { Logo } from './Icon';
 import { Tag } from './Tag';
 import { Text } from './Text';
 import { ToastHost } from './Toast';
@@ -417,10 +417,6 @@ export interface PublicScreenProps {
 }
 
 export interface PublicListScreenProps {
-  /** The page's own address as the pill shows it: "ourcocon.com/l/k7Hq2m". */
-  address: string;
-  /** The pill as screen readers say it: "Page address: …". */
-  addressLabel: string;
   /** "Shared by Gabriel & Eva", over the title. */
   eyebrow?: string;
   /** The list's name; left out on a state with no list ("no longer shared"). */
@@ -435,23 +431,17 @@ export interface PublicListScreenProps {
 }
 
 /**
- * A shared list's public page (spec 106 FR-006; OC-GiftGuest, OC-Places guest): the page address
- * in a pill, the eyebrow and title, the list's own content, and the footer. No tab bar; 720 wide at
+ * A shared list's public page (spec 106 FR-006; OC-GiftGuest, OC-Places guest): the eyebrow and
+ * title, the list's own content, and the footer. No tab bar; 720 wide at
  * most from 600 (decision 3), centred.
  */
-export function PublicListScreen({ address, addressLabel, eyebrow, title, tag, sub, footer, children }: PublicListScreenProps) {
+export function PublicListScreen({ eyebrow, title, tag, sub, footer, children }: PublicListScreenProps) {
   const wide = useWideEdges();
   return (
     <ScrollView showsVerticalScrollIndicator={false} className="flex-1 bg-surface-page" contentContainerClassName={cn('pb-[40px] pt-24', wide ? 'px-24' : 'px-20')}>
       <View className="w-full gap-14 self-center" style={{ maxWidth: theme.layout.listBody }}>
-        <View accessible aria-label={addressLabel} className="flex-row items-center justify-center gap-6 rounded-pill bg-surface-soft px-16 py-8">
-          <Icon name="lock" size={14} color="inkMuted" />
-          <Text size={13} weight="700" color="ink-muted" numberOfLines={1}>
-            {address}
-          </Text>
-        </View>
         {eyebrow || title || sub ? (
-          <View className="mt-4 gap-4">
+          <View className="gap-4">
             {eyebrow || tag ? (
               <View className="flex-row items-center justify-between gap-8">
                 {eyebrow ? (
