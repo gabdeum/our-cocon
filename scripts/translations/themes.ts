@@ -18,5 +18,5 @@ export const THEMES: Record<string, readonly string[]> = {
   "Founders' circle": ['founders', 'checkin', 'adminCheckins'],
   'Plan & subscription': ['plan', 'paywall', 'planBanner', 'adminFreePlans'],
   'Dates & units': ['time', 'months', 'monthsShort', 'unitShort', 'unitLong'],
-  General: ['tabBar', 'toast', 'sync', 'debug'],
+  General: ['tabBar', 'sheets', 'toast', 'sync', 'debug'],
 };

@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react';
 import type { HostInstance } from 'react-native';
-import { BottomSheet, Button, Link, ListGroup, ListRow, SheetFooter, TextField } from '@cocon/ui';
+import { BottomSheet, Button, Link, ListGroup, ListRow, openSheetFrom, SheetFooter, TextField } from '@cocon/ui';
 import { AISLE_ORDER, type Aisle, type UnitSystem } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { editText, type GroceryItem } from '../../lib/groceries';
@@ -44,13 +44,19 @@ export interface GroceryActionsProps {
  */
 export function GroceryActions({ item, view, onView, onClose, onRemove, onMove, onEdit, packs, onSavePacks, units = 'metric', anchorRef }: GroceryActionsProps) {
   if (!item) return null;
-
-  if (view === 'packs' && packs && onSavePacks) return <PackSheet key={item.id} item={item} packs={packs} onClose={onClose} onSave={onSavePacks} anchorRef={anchorRef} />;
-
-  if (view === 'move') {
-    const current = item.aisle ?? 'other';
-    return (
-      <BottomSheet visible kind="menu" anchorRef={anchorRef} onClose={onClose} title={g.moveTo} lead={g.moveLead(item.name)} closeLabel={g.close}>
+  const withPacks = packs && onSavePacks ? packs : null;
+  const shown: ActionView = view === 'packs' && !withPacks ? 'menu' : view;
+  // Move to… and Store size take the menu's place, with a way back to it (sheetChain). All three
+  // stay mounted, so the one leaving closes as the next opens, and the menu keeps what was typed.
+  const open = (next: ActionView) => {
+    openSheetFrom({ reopen: () => onView('menu'), label: strings.sheets.back, inPlace: true });
+    onView(next);
+  };
+  const current = item.aisle ?? 'other';
+  return (
+    <>
+      <MenuSheet key={item.id} visible={shown === 'menu'} item={item} units={units} onView={open} onClose={onClose} onRemove={onRemove} onEdit={onEdit} packs={withPacks} anchorRef={anchorRef} />
+      <BottomSheet visible={shown === 'move'} kind="menu" anchorRef={anchorRef} onClose={onClose} title={g.moveTo} lead={g.moveLead(item.name)} closeLabel={g.close}>
         <ListGroup>
           {AISLE_ORDER.map((aisle, i) => (
             <ListRow
@@ -63,14 +69,14 @@ export function GroceryActions({ item, view, onView, onClose, onRemove, onMove, 
           ))}
         </ListGroup>
       </BottomSheet>
-    );
-  }
-
-  return <MenuSheet key={item.id} item={item} units={units} onView={onView} onClose={onClose} onRemove={onRemove} onEdit={onEdit} packs={packs && onSavePacks ? packs : null} anchorRef={anchorRef} />;
+      {withPacks && onSavePacks ? <PackSheet key={`packs-${item.id}`} visible={shown === 'packs'} item={item} packs={withPacks} onClose={onClose} onSave={onSavePacks} anchorRef={anchorRef} /> : null}
+    </>
+  );
 }
 
 /** The first sheet: the item as one line to edit ("2 lemons", read again on Save), then Move to… and Remove. */
 function MenuSheet({
+  visible,
   item,
   onView,
   onClose,
@@ -79,7 +85,7 @@ function MenuSheet({
   packs,
   units,
   anchorRef,
-}: Pick<GroceryActionsProps, 'onView' | 'onClose' | 'onRemove' | 'onEdit' | 'anchorRef'> & { item: GroceryItem; packs: ItemPacks | null; units: UnitSystem }) {
+}: Pick<GroceryActionsProps, 'onView' | 'onClose' | 'onRemove' | 'onEdit' | 'anchorRef'> & { visible: boolean; item: GroceryItem; packs: ItemPacks | null; units: UnitSystem }) {
   const [text, setText] = useState(() => editText(item, units));
   const [saving, setSaving] = useState(false);
   const save = async () => {
@@ -92,7 +98,7 @@ function MenuSheet({
   };
   return (
     <BottomSheet
-      visible
+      visible={visible}
       kind="menu"
       anchorRef={anchorRef}
       onClose={onClose}
@@ -117,12 +123,13 @@ function MenuSheet({
  * stores. "Use the usual sizes" goes back to the catalog's.
  */
 function PackSheet({
+  visible,
   item,
   packs,
   onClose,
   onSave,
   anchorRef,
-}: Pick<GroceryActionsProps, 'anchorRef'> & { item: GroceryItem; packs: ItemPacks; onClose: () => void; onSave: NonNullable<GroceryActionsProps['onSavePacks']> }) {
+}: Pick<GroceryActionsProps, 'anchorRef'> & { visible: boolean; item: GroceryItem; packs: ItemPacks; onClose: () => void; onSave: NonNullable<GroceryActionsProps['onSavePacks']> }) {
   const start = packs.corrected?.text ?? '';
   const [text, setText] = useState(start);
   const [saving, setSaving] = useState(false);
@@ -137,7 +144,7 @@ function PackSheet({
   };
   return (
     <BottomSheet
-      visible
+      visible={visible}
       kind="menu"
       anchorRef={anchorRef}
       onClose={onClose}

@@ -45,7 +45,8 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
   const sharedLists = useQuery({ queryKey: sharedListIdsKey(familyId ?? ''), queryFn: () => loadSharedListIds(client), enabled });
   const groceryShare = useQuery({ queryKey: groceryShareKey(familyId ?? ''), queryFn: () => loadGroceryShare(client), enabled });
   const shared = useMemo(() => {
-    const keys = new Set(sharedLists.data ?? []);
+    // Array.isArray: a cache saved by an earlier version holds `{}` here (a Set saved as JSON).
+    const keys = new Set(Array.isArray(sharedLists.data) ? sharedLists.data : []);
     if (groceryShare.data) keys.add(GROCERIES_LIST_KEY);
     return keys;
   }, [sharedLists.data, groceryShare.data]);

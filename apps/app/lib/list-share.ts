@@ -79,11 +79,14 @@ export async function stopListShare(client: Pick<Client, 'rpc'>, token: string):
   if (error) throw error;
 }
 
-/** The ids of the lists with a live link, for the Lists screen's "Shared" chip. */
-export async function loadSharedListIds(client: Pick<Client, 'from'>, now: Date = new Date()): Promise<Set<string>> {
+/**
+ * The ids of the lists with a live link, for the Lists screen's "Shared" chip. An array, not a Set:
+ * the query cache is saved on the device as JSON, where a Set comes back as `{}`.
+ */
+export async function loadSharedListIds(client: Pick<Client, 'from'>, now: Date = new Date()): Promise<string[]> {
   const { data, error } = await client.from('list_share_links').select('list_id, expires_at').is('stopped_at', null);
   if (error) throw error;
-  return new Set(data.filter((l) => !l.expires_at || Date.parse(l.expires_at) > now.getTime()).map((l) => l.list_id));
+  return [...new Set(data.filter((l) => !l.expires_at || Date.parse(l.expires_at) > now.getTime()).map((l) => l.list_id))];
 }
 
 /** The Lists screen's query of shared lists. Under the table's name. */
