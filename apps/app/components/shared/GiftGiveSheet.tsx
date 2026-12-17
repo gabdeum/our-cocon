@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import {
   CHIP_IN_APPS,
@@ -14,7 +14,7 @@ import {
   type SharedGift,
   type SharedGiftListResponse,
 } from '@cocon/schemas';
-import { AmountPills, BottomSheet, Button, Card, DisclosureRow, GiftThumb, Icon, IconTile, Link, RaisedBar, SegmentedControl, Text, TextField, ValueActionRow, type AmountUnit } from '@cocon/ui';
+import { AmountPills, BottomSheet, Button, Card, DisclosureRow, GiftThumb, Icon, IconTile, Link, RaisedBar, Text, TextField, ValueActionRow, type AmountUnit } from '@cocon/ui';
 import { getLanguage, strings } from '../../strings';
 import type { GiftWriteAnswer, GiftWriteRefusal } from '../../lib/shared-list';
 
@@ -22,19 +22,20 @@ const v = strings.giftGuest;
 
 export type GiftWriteResult = { ok: true; answer: GiftWriteAnswer } | { ok: false; reason: GiftWriteRefusal };
 
-/** What the sheet looks like (OC-GiftGive's `kind`): buy only, buy or chip in, chip in only. */
-export type GiveKind = 'shop' | 'both' | 'money';
 type Step = 'start' | 'back' | 'tell' | 'done';
 
 export interface GiftGiveSheetProps {
   gift: SharedGift;
-  list: Pick<SharedGiftListResponse, 'name' | 'shared_by' | 'event_date' | 'surprise' | 'ways' | 'delivery'>;
+  list: Pick<SharedGiftListResponse, 'name' | 'shared_by' | 'event_date' | 'surprise' | 'ways' | 'delivery' | 'can_edit' | 'closed'>;
   /** Today in the guest's own calendar ("2027-01-02"): the surprise line shows before the event. */
   today: string;
   /** The long event date as the page shows it ("Saturday, Jan 10"). */
   eventLabel: string | null;
-  /** Opens on "Welcome back!" for a hold made earlier (the guest came back to the page). */
-  initialStep?: 'start' | 'back';
+  /**
+   * Where it opens: the gift, or, for a hold made earlier (the guest came back to the page),
+   * "Welcome back!" when buying it or the Chip in page when chipping in.
+   */
+  initialStep?: 'start' | 'back' | 'chip';
   write: (write: GiftGuestWrite) => Promise<GiftWriteResult>;
   /** Says why a write didn't go through; `taken` also closes the sheet. */
   refused: (reason: GiftWriteRefusal | 'open_failed') => void;
@@ -43,10 +44,13 @@ export interface GiftGiveSheetProps {
   copy: (text: string) => Promise<unknown>;
 }
 
-/** FR-003: the sheet's kind. Buy it is offered only while nobody has chipped in. */
-export function giveKind(gift: Pick<SharedGift, 'case' | 'raised_cents'>): GiveKind {
-  if (gift.case === 1 || gift.case === 4) return 'shop';
-  return gift.case === 2 && gift.raised_cents === 0 ? 'both' : 'money';
+/** FR-003: what a guest can do with a gift: buy it (only while nobody has chipped in), chip in, or (case 4) just say so. */
+export function giveWays(gift: Pick<SharedGift, 'case' | 'raised_cents' | 'shop_url'>): { buy: boolean; chip: boolean; mark: boolean } {
+  return {
+    buy: gift.shop_url !== null && (gift.case === 1 || (gift.case === 2 && gift.raised_cents === 0)),
+    chip: gift.case === 2 || gift.case === 3,
+    mark: gift.case === 4,
+  };
 }
 
 /** "lepetitatelier.com": what the buttons call the shop. */
@@ -69,59 +73,86 @@ function wayText(app: ChipInApp, value: string): string {
 }
 
 /**
- * The guest's sheet after tapping a gift's button (spec 108 FR-004–FR-006; OC-GiftGive): buy it on
- * the shop's site (held for an hour, then confirmed), or chip in through the family's apps, then
- * tell the family who it's from. Cocon never handles the money.
+ * The guest's sheet for a gift (spec 108 FR-004–FR-006; OC-GiftGive), opened by tapping it. Changed
+ * 2026-12-18: the gift and its note, then "Buy on {shop}" (opens the shop and holds the gift for an
+ * hour, then "Welcome back!") and "Chip in" (holds it for an hour and opens the Chip in page in the
+ * sheet's place); when someone else has it, the list is closed or the gift is fully chipped in, it
+ * says so instead. Then the guest tells the family who it's from. Cocon never handles the money.
  */
 export function GiftGiveSheet({ gift, list, today, eventLabel, initialStep = 'start', write, refused, onClose, openUrl, copy }: GiftGiveSheetProps) {
-  const kind = giveKind(gift);
+  const ways = giveWays(gift);
   const family = v.family(list.shared_by);
   const shop = shopLabel(gift);
   const currency = gift.currency ?? 'USD';
   const language = getLanguage();
   const money = (cents: number) => formatPrice(cents, currency, language);
 
-  const [step, setStep] = useState<Step>(initialStep);
-  const [mode, setMode] = useState<'buy' | 'chip'>(kind === 'money' ? 'chip' : 'buy');
-  const [via, setVia] = useState<'shop' | 'chip'>(kind === 'money' ? 'chip' : 'shop');
+  const [step, setStep] = useState<Step>(initialStep === 'chip' ? 'start' : initialStep);
+  const [chipping, setChipping] = useState(initialStep === 'chip');
+  const [via, setVia] = useState<'shop' | 'chip'>(initialStep === 'chip' ? 'chip' : 'shop');
   const [busy, setBusy] = useState(false);
   const [delivery, setDelivery] = useState<GiftDelivery | null>(list.delivery);
   const [infoOpen, setInfoOpen] = useState(true);
   const [copied, setCopied] = useState<string | null>(null);
   const [chipIn, setChipIn] = useState<string | null>(null);
   const [told, setTold] = useState(false);
-  // Holds this sheet made, so Chip in can let go of them.
-  const holding = useRef(false);
 
-  // The buy flow holds the gift as the sheet opens on it (FR-004: "It's marked as yours now").
-  const claim = async () => {
-    const r = await write({ op: 'claim', gift: gift.id });
-    if (!r.ok) {
-      refused(r.reason);
-      if (r.reason === 'taken' || r.reason === 'gone' || r.reason === 'not_shared') onClose();
-      return;
-    }
-    holding.current = true;
-    if (r.answer.delivery) setDelivery(r.answer.delivery);
+  // Why the guest can't give it, if they can't: shown in place of the buttons.
+  const full = gift.price_cents !== null && gift.raised_cents >= gift.price_cents;
+  const blocked = list.closed
+    ? v.closedNote(family)
+    : gift.mine
+      ? null
+      : gift.taken
+        ? gift.held
+          ? v.heldOther
+          : gift.taken_by
+            ? v.takenOtherName(gift.taken_by)
+            : v.takenOther
+        : full
+          ? v.funded
+          : null;
+  const canGive = list.can_edit && !list.closed && blocked === null && gift.mine !== 'ordered';
+
+  const fail = (reason: GiftWriteRefusal) => {
+    refused(reason);
+    if (reason === 'taken' || reason === 'gone' || reason === 'not_shared' || reason === 'read_only') onClose();
   };
-  const claimed = useRef(false);
-  useEffect(() => {
-    if (claimed.current || initialStep !== 'start' || kind === 'money' || gift.mine) return;
-    claimed.current = true;
-    void claim();
-    // Once, as the sheet opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
-  const pickMode = async (next: 'buy' | 'chip') => {
-    if (next === mode) return;
-    setMode(next);
-    setVia(next === 'buy' ? 'shop' : 'chip');
-    if (next === 'buy') await claim();
-    else if (holding.current) {
-      holding.current = false;
-      await write({ op: 'release', gift: gift.id });
-    }
+  // "Buy on {shop}": the shop opens at once (a browser only opens a tab straight from the tap),
+  // and the gift is held for this guest for an hour (FR-004) while they order it.
+  const goShop = () => {
+    if (gift.shop_url) void openUrl(gift.shop_url).catch(() => refused('open_failed'));
+    setStep('back');
+    void write({ op: 'claim', gift: gift.id }).then((r) => {
+      if (!r.ok) return fail(r.reason);
+      if (r.answer.delivery) setDelivery(r.answer.delivery);
+    });
+  };
+
+  // "Chip in": held for this guest for an hour while they send their part, on its own page.
+  const startChip = async () => {
+    setBusy(true);
+    const r = await write({ op: 'chip_hold', gift: gift.id });
+    setBusy(false);
+    if (!r.ok) return fail(r.reason);
+    setVia('chip');
+    setChipping(true);
+  };
+  // Back from the Chip in page: the gift is free for others again.
+  const leaveChip = () => {
+    setChipping(false);
+    void write({ op: 'release', gift: gift.id });
+  };
+
+  // Case 4: no shop and no chipping in, so it's the guest's at once (FR-003).
+  const mark = async () => {
+    setBusy(true);
+    const r = await write({ op: 'claim', gift: gift.id });
+    setBusy(false);
+    if (!r.ok) return fail(r.reason);
+    setVia('shop');
+    setStep('tell');
   };
 
   const release = async () => {
@@ -132,20 +163,11 @@ export function GiftGiveSheet({ gift, list, today, eventLabel, initialStep = 'st
     onClose();
   };
 
-  const goShop = () => {
-    if (gift.shop_url) void openUrl(gift.shop_url).catch(() => refused('open_failed'));
-    setStep('back');
-  };
-
   const confirm = async () => {
     setBusy(true);
     const r = await write({ op: 'confirm', gift: gift.id });
     setBusy(false);
-    if (!r.ok) {
-      refused(r.reason);
-      if (r.reason === 'taken' || r.reason === 'gone') onClose();
-      return;
-    }
+    if (!r.ok) return fail(r.reason);
     setVia('shop');
     setStep('tell');
   };
@@ -201,13 +223,10 @@ export function GiftGiveSheet({ gift, list, today, eventLabel, initialStep = 'st
     setBusy(true);
     const r = await write({ op: 'chip_in', gift: gift.id, amount_cents: amount, currency, app, share });
     setBusy(false);
-    if (!r.ok) {
-      refused(r.reason);
-      if (r.reason === 'taken' || r.reason === 'gone') onClose();
-      return;
-    }
+    if (!r.ok) return fail(r.reason);
     setChipIn(r.answer.chipIn);
     setVia('chip');
+    setChipping(false);
     setStep('tell');
   };
 
@@ -233,11 +252,9 @@ export function GiftGiveSheet({ gift, list, today, eventLabel, initialStep = 'st
     setStep('done');
   };
 
-  const sub = [price, kind === 'money' && !gift.shop_url ? null : shop].filter(Boolean).join(' · ');
+  const sub = [price, gift.shop_url ? shop : null].filter(Boolean).join(' · ');
   const photo = <GiftThumb photoUri={gift.photo ?? undefined} />;
   const start = step === 'start';
-  const buying = kind === 'shop' || (kind === 'both' && mode === 'buy');
-  const chipping = kind === 'money' || (kind === 'both' && mode === 'chip');
   const copyAction = (key: string, text: string, what: string) => ({
     label: copied === key ? v.copied : v.copy,
     accessibilityLabel: v.copyLabel(what),
@@ -249,8 +266,92 @@ export function GiftGiveSheet({ gift, list, today, eventLabel, initialStep = 'st
   if (delivery?.address) details.push({ key: 'address', label: v.address, value: delivery.address });
   if (delivery?.phone) details.push({ key: 'phone', label: v.phone, value: delivery.phone });
 
+  const chipPage = (
+    <BottomSheet visible title={v.chipIn} lead={gift.name} closeLabel={v.close} onClose={onClose} closeButton>
+      {gift.raised_cents > 0 && gift.price_cents ? (
+        <View className="gap-6">
+          <RaisedBar size="md" value={gift.raised_cents / gift.price_cents} />
+          <Text size={14} weight="800" color="ink-muted">
+            {v.raisedLine(money(gift.raised_cents), money(gift.price_cents), gift.chip_in_count)}
+          </Text>
+        </View>
+      ) : null}
+      <AmountPills
+        title={v.howMuch}
+        amount={amountText}
+        detail={detail}
+        label={v.howMuch.replace(/[?¿؟]/g, '').trim()}
+        options={options}
+        value={share}
+        onChange={setShare}
+        otherKey="other"
+        other={{
+          value: otherText,
+          onChange: (t) => setOtherText(t.replace(/[^0-9.,]/g, '')),
+          label: unit === 'percent' ? v.otherPercent : v.otherMoney,
+          unit,
+          onUnit: setUnit,
+          units,
+          unitLabel: v.unitLabel,
+          percent: gift.price_cents !== null,
+        }}
+      />
+      <View className="gap-8">
+        <Text size={15} weight="800">
+          {v.sendWith}
+        </Text>
+        <Card className="gap-0 py-0">
+          {list.ways.map((w, i) => {
+            const def = CHIP_IN_APPS[w.app];
+            const text = wayText(w.app, w.value);
+            const units10 = 10 ** currencyDigits(currency);
+            const href = def.kind === 'copy' ? null : chipInLink(w, { amount: (amount ?? 0) / units10, currency, note: gift.name });
+            const action =
+              href && !failedApps.has(w.id)
+                ? {
+                    label: def.kind === 'fill' && amountText ? v.openWith(amountText) : v.open,
+                    accessibilityLabel: v.openLabel(def.name, def.kind === 'fill' ? amountText : null),
+                    tone: 'olive' as const,
+                    onPress: () => {
+                      setUsedApp(w.app);
+                      void openUrl(href).catch(() => {
+                        setFailedApps((s) => new Set(s).add(w.id));
+                        refused('open_failed');
+                      });
+                    },
+                  }
+                : {
+                    ...copyAction(w.id, w.value, def.name),
+                    onPress: () => {
+                      setUsedApp(w.app);
+                      doCopy(w.id, w.value);
+                    },
+                  };
+            return <ValueActionRow key={w.id} label={def.name} value={text} action={action} divided={i > 0} />;
+          })}
+        </Card>
+        <Text size={13} weight="600" color="ink-muted">
+          {hint}
+        </Text>
+      </View>
+      <Button label={amountText ? v.sent(amountText) : v.sentNone} variant="olive" block disabled={!amount || busy || list.ways.length === 0} busy={busy} onPress={() => void sendChipIn()} />
+      <Text size={13} weight="600" color="ink-muted" className="text-center">
+        {v.chipStays}
+      </Text>
+    </BottomSheet>
+  );
+
   return (
-    <BottomSheet visible title={gift.name} lead={sub || undefined} leading={photo} closeLabel={v.close} onClose={onClose} closeButton>
+    <BottomSheet
+      visible
+      title={gift.name}
+      lead={sub || undefined}
+      leading={photo}
+      closeLabel={v.close}
+      onClose={onClose}
+      closeButton
+      page={chipping ? { key: 'chip', node: chipPage, back: { label: strings.sheets.back, onPress: leaveChip } } : undefined}
+    >
       {start && gift.note.trim() ? (
         <View className="gap-2 rounded-md bg-surface-soft px-14 py-10">
           <Text variant="overline" color="ink-muted" uppercase>
@@ -262,112 +363,37 @@ export function GiftGiveSheet({ gift, list, today, eventLabel, initialStep = 'st
         </View>
       ) : null}
 
-      {start && kind === 'shop' && gift.shop_url ? (
-        <Text size={15} weight="600" color="ink-muted">
-          {v.shopStart(shop)}
-        </Text>
-      ) : null}
-
-      {start && kind === 'both' ? (
-        <SegmentedControl
-          label={v.howToGive}
-          segments={[
-            { key: 'buy', label: v.buyIt },
-            { key: 'chip', label: v.chipIn },
-          ]}
-          value={mode}
-          onChange={(k) => void pickMode(k)}
-        />
-      ) : null}
-
-      {start && chipping ? (
-        <View className="gap-16">
-          {gift.raised_cents > 0 && gift.price_cents ? (
-            <View className="gap-6">
-              <RaisedBar size="md" value={gift.raised_cents / gift.price_cents} />
-              <Text size={14} weight="800" color="ink-muted">
-                {v.raisedLine(money(gift.raised_cents), money(gift.price_cents), gift.chip_in_count)}
-              </Text>
-            </View>
-          ) : null}
-          <AmountPills
-            title={v.howMuch}
-            amount={amountText}
-            detail={detail}
-            label={v.howMuch.replace(/[?¿؟]/g, '').trim()}
-            options={options}
-            value={share}
-            onChange={setShare}
-            otherKey="other"
-            other={{
-              value: otherText,
-              onChange: (t) => setOtherText(t.replace(/[^0-9.,]/g, '')),
-              label: unit === 'percent' ? v.otherPercent : v.otherMoney,
-              unit,
-              onUnit: setUnit,
-              units,
-              unitLabel: v.unitLabel,
-              percent: gift.price_cents !== null,
-            }}
-          />
-          <View className="gap-8">
-            <Text size={15} weight="800">
-              {v.sendWith}
-            </Text>
-            <Card className="gap-0 py-0">
-              {list.ways.map((w, i) => {
-                const def = CHIP_IN_APPS[w.app];
-                const text = wayText(w.app, w.value);
-                const units10 = 10 ** currencyDigits(currency);
-                const href = def.kind === 'copy' ? null : chipInLink(w, { amount: (amount ?? 0) / units10, currency, note: gift.name });
-                const action =
-                  href && !failedApps.has(w.id)
-                    ? {
-                        label: def.kind === 'fill' && amountText ? v.openWith(amountText) : v.open,
-                        accessibilityLabel: v.openLabel(def.name, def.kind === 'fill' ? amountText : null),
-                        tone: 'olive' as const,
-                        onPress: () => {
-                          setUsedApp(w.app);
-                          void openUrl(href).catch(() => {
-                            setFailedApps((s) => new Set(s).add(w.id));
-                            refused('open_failed');
-                          });
-                        },
-                      }
-                    : {
-                        ...copyAction(w.id, def.kind === 'link' ? w.value : w.value, def.name),
-                        onPress: () => {
-                          setUsedApp(w.app);
-                          doCopy(w.id, w.value);
-                        },
-                      };
-                return <ValueActionRow key={w.id} label={def.name} value={text} action={action} divided={i > 0} />;
-              })}
-            </Card>
-            <Text size={13} weight="600" color="ink-muted">
-              {hint}
-            </Text>
-          </View>
-          <Button label={amountText ? v.sent(amountText) : v.sentNone} variant="olive" block disabled={!amount || busy || list.ways.length === 0} busy={busy} onPress={() => void sendChipIn()} />
+      {start && blocked ? (
+        <View className="flex-row gap-10 rounded-md bg-surface-soft px-14 py-12">
+          <Icon name="gift" size={18} color="inkMuted" />
+          <Text size={15} weight="700" color="ink-muted" className="min-w-0 flex-1">
+            {blocked}
+          </Text>
         </View>
       ) : null}
 
-      {start && kind === 'both' && mode === 'buy' ? (
-        <Text size={15} weight="600" color="ink-muted">
-          {v.bothBuy(shop)}
-        </Text>
+      {start && gift.mine === 'ordered' ? (
+        <View className="flex-row flex-wrap items-center gap-10">
+          <View className="flex-row items-center gap-6">
+            <Icon name="check" size={16} color="oliveDeep" />
+            <Text size={15} weight="900" color="olive-deep">
+              {v.yours}
+            </Text>
+          </View>
+          {list.can_edit && !list.closed ? <Link label={v.undo} aria-label={v.undoLabel(gift.name)} disabled={busy} onPress={() => void release()} /> : null}
+        </View>
       ) : null}
 
-      {start && buying && gift.shop_url && delivery?.address ? (
-        <Card className="gap-0 py-0">
-          <ValueActionRow label={v.deliveryAddress} value={delivery.address} action={copyAction('address', delivery.address, v.deliveryAddress)} />
-        </Card>
-      ) : null}
-
-      {start && buying && gift.shop_url ? (
-        <View className="gap-4">
-          <Button label={v.goTo(shop)} variant="olive" block onPress={goShop} />
-          {kind === 'shop' ? <Link label={v.notForMe} className="self-center" disabled={busy} onPress={() => void release()} /> : null}
+      {start && canGive && (ways.buy || ways.chip || ways.mark) ? (
+        <View className="gap-8">
+          {ways.buy ? <Button label={v.buyOn(shop)} variant="olive" block onPress={goShop} /> : null}
+          {ways.chip ? <Button label={v.chipIn} variant={ways.buy ? 'soft' : 'olive'} block disabled={busy} busy={busy && !ways.buy} onPress={() => void startChip()} /> : null}
+          {ways.mark ? <Button label={v.getting} variant="olive" block disabled={busy} busy={busy} onPress={() => void mark()} /> : null}
+          {ways.buy || ways.chip ? (
+            <Text size={13} weight="600" color="ink-muted" className="text-center">
+              {v.holdHint}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 
@@ -406,7 +432,7 @@ export function GiftGiveSheet({ gift, list, today, eventLabel, initialStep = 'st
               {via === 'shop' ? v.tellShopSub : v.tellChipSub}
             </Text>
           </View>
-          {via === 'shop' ? (
+          {via === 'shop' && gift.shop_url ? (
             <TextField label={v.tracking} optionalLabel={v.optional} placeholder={v.trackingPlaceholder} value={tracking} onChangeText={setTracking} maxLength={300} autoCapitalize="none" />
           ) : null}
           <TextField label={v.yourName} placeholder={v.namePlaceholder} value={name} onChangeText={setName} maxLength={60} autoComplete="name" />

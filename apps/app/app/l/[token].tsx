@@ -81,8 +81,8 @@ export default function SharedListRoute() {
   // --- Spec 108: a gift list -----------------------------------------------------------------------
   const toast = useToast();
   const g = strings.giftGuest;
-  const [open, setOpen] = useState<{ id: string; step: 'start' | 'back' } | null>(null);
-  const [busyGift, setBusyGift] = useState<string | null>(null);
+  // `free`: the gift was free when its sheet opened, so someone taking it meanwhile closes it.
+  const [open, setOpen] = useState<{ id: string; step: 'start' | 'back' | 'chip'; free: boolean } | null>(null);
   const giftList = shared.data?.kind === 'gift' ? shared.data.list : null;
   const write = async (w: GiftGuestWrite) => {
     const r = await giftGuestWrite(token, guest, w, endpoint);
@@ -93,26 +93,11 @@ export default function SharedListRoute() {
     const text = { taken: g.takenNow, gone: g.failed, not_shared: g.failed, read_only: g.readOnly, too_many: g.tooMany, too_much: g.tooMuch, failed: g.failed, open_failed: g.openFailed }[reason];
     toast.show({ text, tone: 'warn' });
   };
-  const give = async (gift: SharedGift) => {
-    if (gift.case !== 4) {
-      setOpen({ id: gift.id, step: 'start' });
-      return;
-    }
-    // Case 4: no shop and no chipping in, so it's the guest's at once (FR-003).
-    setBusyGift(gift.id);
-    const r = await write({ op: 'claim', gift: gift.id });
-    setBusyGift(null);
-    if (!r.ok) refused(r.reason);
-  };
-  const undo = async (gift: SharedGift) => {
-    setBusyGift(gift.id);
-    const r = await write({ op: 'release', gift: gift.id });
-    setBusyGift(null);
-    if (!r.ok) refused(r.reason);
-  };
+  const openSheet = (gift: SharedGift) => setOpen({ id: gift.id, step: 'start', free: Boolean(gift.mine) || !gift.taken });
 
-  // FR-004: back on the page with a gift held and the sheet closed, "Welcome back!" asks again.
-  const held = giftList?.gifts.find((x) => x.mine === 'held' && x.shop_url);
+  // FR-004: back on the page with a gift held and the sheet closed, "Welcome back!" asks again
+  // (buying), or the Chip in page shows again (chipping in).
+  const held = giftList?.gifts.find((x) => (x.mine === 'held' && x.shop_url) || x.mine === 'chipping');
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const back = () => {
@@ -127,12 +112,12 @@ export default function SharedListRoute() {
   const [seenHeld, setSeenHeld] = useState<string | undefined>(undefined);
   if (heldId !== seenHeld) {
     setSeenHeld(heldId);
-    if (heldId && !open) setOpen({ id: heldId, step: 'back' });
+    if (held && !open) setOpen({ id: held.id, step: held.mine === 'chipping' ? 'chip' : 'back', free: true });
   }
 
   // Taken by someone else (or removed) while the sheet was open: say so and close it.
   const openGift = open ? giftList?.gifts.find((x) => x.id === open.id) : undefined;
-  const lost = open !== null && giftList !== null && (!openGift || (openGift.taken && !openGift.mine));
+  const lost = open !== null && giftList !== null && (!openGift || (open.free && openGift.taken && !openGift.mine));
   const [lostCount, setLostCount] = useState(0);
   if (lost) {
     setOpen(null);
@@ -151,7 +136,7 @@ export default function SharedListRoute() {
         <WebHead>
           <meta name="robots" content="noindex" />
         </WebHead>
-        <SharedGiftList list={giftList} use24h={device24h()} pending={busyGift} onGive={(x) => void give(x)} onUndo={(x) => void undo(x)} />
+        <SharedGiftList list={giftList} use24h={device24h()} onOpen={openSheet} />
         {openGift && !lost ? (
           <GiftGiveSheet
             key={openGift.id}

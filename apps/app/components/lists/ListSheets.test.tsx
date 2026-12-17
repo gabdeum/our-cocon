@@ -136,6 +136,18 @@ describe('Gift list settings (spec 107 FR-007)', () => {
     expect(onGift).toHaveBeenLastCalledWith({ chip_in: false }, 'chip_in');
   });
 
+  it('Close the list: guests only look; turning it off opens it again (2026-12-18)', () => {
+    const { onGift } = setup();
+    const close = screen.getByRole('switch', { name: 'Close the list' });
+    expect(close.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(close);
+    expect(onGift).toHaveBeenLastCalledWith({ closed_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) }, 'closed');
+    cleanup();
+    const reopen = setup({ ...gift.settings, closed_at: '2026-12-18T10:00:00.000Z' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Close the list' }));
+    expect(reopen.onGift).toHaveBeenLastCalledWith({ closed_at: null }, 'closed');
+  });
+
   it('Date: picked from the month; No date clears it', async () => {
     const { onGift } = setup();
     fireEvent.click(screen.getByRole('button', { name: /Date/ }));

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CHIP_IN_APPS,
   chipInChoices,
   chipInOther,
   giftCase,
   GiftGuestWrite,
-  CHIP_IN_GROUPS,
+  CHIP_IN_ORDER,
   ChipInApp,
   chipInEffective,
   chipInLink,
@@ -50,10 +49,9 @@ describe('chipInLink (spec 107 SC-004)', () => {
     expect(chipInLink({ app: 'revolut', value: 'https://evil.example/revolut.me' }, options)).toBeNull();
   });
 
-  it('every app has a kind and a group', () => {
-    const grouped = CHIP_IN_GROUPS.flatMap((g) => g.apps.map((a) => [a, g.kind] as const));
-    expect(grouped.map(([a]) => a).sort()).toEqual([...ChipInApp.options].sort());
-    for (const [app, kind] of grouped) expect(CHIP_IN_APPS[app].kind).toBe(kind);
+  it('the picker lists every app once, Custom first', () => {
+    expect([...CHIP_IN_ORDER].sort()).toEqual([...ChipInApp.options].sort());
+    expect(CHIP_IN_ORDER[0]).toBe('other');
   });
 });
 
@@ -83,20 +81,26 @@ describe('chipInValue (FR-008)', () => {
 });
 
 describe('giftListSettings (FR-002)', () => {
-  it('defaults: boxes, Surprise on, chip-in on but not effective without a way', () => {
+  it('defaults: list, Surprise on, open, chip-in on but not effective without a way', () => {
     const s = giftListSettings({});
-    expect(s).toEqual({ event_date: null, layout: 'boxes', surprise: true, chip_in: true, ways: [], delivery: {} });
+    expect(s).toEqual({ event_date: null, layout: 'list', surprise: true, chip_in: true, ways: [], delivery: {}, closed_at: null });
     expect(chipInEffective(s)).toBe(false);
     expect(chipInEffective({ ...s, ways: [{ id, app: 'paypal', value: 'ourcocon' }] })).toBe(true);
   });
 
   it('keeps the good fields when one is bad', () => {
     const s = giftListSettings({ layout: 'grid', surprise: false, event_date: '2027-01-10', ways: [{ id, app: 'paypal', value: 'ourcocon' }, { app: 'nope' }, { id, app: 'paypal', value: 'bad name' }] });
-    expect(s.layout).toBe('boxes');
+    expect(s.layout).toBe('list');
     expect(s.surprise).toBe(false);
     expect(s.event_date).toBe('2027-01-10');
     expect(s.ways).toEqual([{ id, app: 'paypal', value: 'ourcocon' }]);
-    expect(giftListSettings(null).layout).toBe('boxes');
+    expect(giftListSettings(null).layout).toBe('list');
+    expect(giftListSettings({ layout: 'boxes' }).layout).toBe('boxes');
+  });
+
+  it('a closed list keeps when it was closed', () => {
+    expect(giftListSettings({ closed_at: '2026-12-18T10:00:00.000Z' }).closed_at).toBe('2026-12-18T10:00:00.000Z');
+    expect(giftListSettings({ closed_at: 'soon' }).closed_at).toBeNull();
   });
 });
 

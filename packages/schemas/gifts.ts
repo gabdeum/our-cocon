@@ -32,12 +32,12 @@ export const CHIP_IN_APPS: Readonly<Record<ChipInApp, { name: string; kind: Chip
   zelle: { name: 'Zelle', kind: 'copy', value: 'phone_or_email' },
 };
 
-/** The picker's three groups (OC-GiftChipInAdd), in order. */
-export const CHIP_IN_GROUPS: readonly { kind: ChipInKind; apps: readonly ChipInApp[] }[] = [
-  { kind: 'fill', apps: ['paypal', 'venmo'] },
-  { kind: 'link', apps: ['revolut', 'lydia', 'mercado_pago', 'other'] },
-  { kind: 'copy', apps: ['wero', 'bizum', 'zelle'] },
-];
+/**
+ * The picker's order (OC-GiftChipInAdd, changed 2026-12-18): Custom (any app) first, then by
+ * region (everywhere, the United States, Europe, France, Spain, Latin America), and within a
+ * region the apps that fill in the amount before pay links, then the ones guests copy a number for.
+ */
+export const CHIP_IN_ORDER: readonly ChipInApp[] = ['other', 'paypal', 'venmo', 'zelle', 'revolut', 'wero', 'lydia', 'bizum', 'mercado_pago'];
 
 /** An app is offered once, except Another app. */
 export const chipInAppRepeats = (app: ChipInApp) => app === 'other';
@@ -149,11 +149,13 @@ export type GiftDelivery = z.infer<typeof GiftDelivery>;
 /** What `lists.settings` holds for a gift list. Every field has its default (FR-002). */
 export const GiftListSettings = z.object({
   event_date: Day.nullable().optional(),
-  layout: GiftLayout.default('boxes'),
+  layout: GiftLayout.default('list'),
   surprise: z.boolean().default(true),
   chip_in: z.boolean().default(true),
   ways: z.array(ChipInWay).max(GIFT_WAYS_MAX).default([]),
   delivery: GiftDelivery.default({}),
+  /** When the family closed the list: guests can only look, and Surprise mode shows who. Null: open. */
+  closed_at: z.iso.datetime({ offset: true }).nullable().default(null),
 });
 export type GiftListSettings = z.infer<typeof GiftListSettings>;
 
@@ -165,6 +167,7 @@ export const GiftSettingsPatch = z.strictObject({
   chip_in: z.boolean().optional(),
   ways: z.array(ChipInWay).max(GIFT_WAYS_MAX).optional(),
   delivery: GiftDelivery.optional(),
+  closed_at: z.iso.datetime({ offset: true }).nullable().optional(),
 });
 export type GiftSettingsPatch = z.infer<typeof GiftSettingsPatch>;
 
@@ -181,11 +184,12 @@ export function giftListSettings(raw: unknown): GiftListSettings {
   const ways = Array.isArray(source.ways) ? source.ways.flatMap((w) => field(ChipInWay.nullable(), w, null) ?? []).filter(isValidWay) : [];
   return {
     event_date: field(Day.nullable(), source.event_date ?? null, null),
-    layout: field(GiftLayout, source.layout, 'boxes'),
+    layout: field(GiftLayout, source.layout, 'list'),
     surprise: field(z.boolean(), source.surprise, true),
     chip_in: field(z.boolean(), source.chip_in, true),
     ways: ways.slice(0, GIFT_WAYS_MAX),
     delivery: field(GiftDelivery, source.delivery ?? {}, {}),
+    closed_at: field(z.iso.datetime({ offset: true }).nullable(), source.closed_at ?? null, null),
   };
 }
 
@@ -356,10 +360,12 @@ export const SharedGift = z.object({
   most_wanted: z.boolean(),
   case: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   taken: z.boolean(),
+  /** Someone has it for the hour they're buying it or chipping in, not for good. */
+  held: z.boolean(),
   /** The first name of who's getting it, only with Surprise mode off and a name given. */
   taken_by: z.string().max(GUEST_NAME_MAX).nullable(),
-  /** This guest's own claim. */
-  mine: z.enum(['held', 'ordered']).nullable(),
+  /** This guest's own claim: buying it (held, then ordered), or holding it to chip in. */
+  mine: z.enum(['held', 'ordered', 'chipping']).nullable(),
   raised_cents: z.int().min(0),
   chip_in_count: z.int().min(0),
 });
@@ -380,6 +386,8 @@ export const SharedGiftListResponse = z.object({
   event_date: Day.nullable(),
   layout: GiftLayout,
   surprise: z.boolean(),
+  /** The family closed it: guests only look. */
+  closed: z.boolean(),
   ways: z.array(ChipInWay).max(GIFT_WAYS_MAX),
   delivery: GiftDelivery.nullable(),
   gifts: z.array(SharedGift),
@@ -391,6 +399,7 @@ export const GiftGuestWrite = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('claim'), gift: z.uuid() }),
   z.strictObject({ op: z.literal('confirm'), gift: z.uuid() }),
   z.strictObject({ op: z.literal('release'), gift: z.uuid() }),
+  z.strictObject({ op: z.literal('chip_hold'), gift: z.uuid() }),
   z.strictObject({ op: z.literal('chip_in'), gift: z.uuid(), amount_cents: z.int().min(1).max(GIFT_PRICE_MAX_CENTS), currency: Currency, app: ChipInApp, share: ChipInShare }),
   z.strictObject({
     op: z.literal('tell'),

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Pressable, View } from 'react-native';
-import { AppFrame, PushedScreen, SplitView, TabScreen } from './Layout';
+import { AppFrame, PublicLanguageProvider, PublicListScreen, PushedScreen, SplitView, TabScreen } from './Layout';
 import { Text } from './Text';
 
 const dims = vi.hoisted(() => ({ width: 390, height: 844, scale: 3, fontScale: 1 }));
@@ -143,4 +143,28 @@ it('gives the list the width asked for, 320 by default', () => {
     </SplitView>,
   );
   expect(getComputedStyle(screen.getByTestId('split-list')).width).toBe('320px');
+});
+
+it('a public page shows the language switch when one is given (2026-12-18)', () => {
+  const onChange = vi.fn();
+  const options = [
+    { key: 'en', label: 'English' },
+    { key: 'fr', label: 'Français' },
+  ];
+  render(
+    <PublicLanguageProvider value={{ label: 'Language', value: 'en', options, onChange }}>
+      <PublicListScreen title="Noël">
+        <Text>Gifts</Text>
+      </PublicListScreen>
+    </PublicLanguageProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Français' }));
+  expect(onChange).toHaveBeenCalledWith('fr');
+  cleanup();
+  render(
+    <PublicListScreen title="Noël">
+      <Text>Gifts</Text>
+    </PublicListScreen>,
+  );
+  expect(screen.queryByRole('button', { name: 'Français' })).toBeNull();
 });

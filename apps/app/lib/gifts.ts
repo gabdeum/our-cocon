@@ -44,6 +44,24 @@ export function deviceCurrency(): string {
   return (region && CURRENCIES[region]) ?? 'USD';
 }
 
+/** The currencies a gift's price can be in (2026-12-18): the device's first, then the most common, then the rest A to Z. */
+export function giftCurrencies(): string[] {
+  const common = ['USD', 'EUR', 'GBP', 'CAD'];
+  const rest = [...new Set(Object.values(CURRENCIES))].filter((c) => !common.includes(c)).sort();
+  return [...new Set([deviceCurrency(), ...common, ...rest])];
+}
+
+/** "Euro", in the app's language, where the device knows currency names; null where it doesn't. */
+export function currencyName(code: string): string | null {
+  try {
+    const names = new Intl.DisplayNames([getLanguage()], { type: 'currency' });
+    const name = names.of(code);
+    return name && name !== code ? name : null;
+  } catch {
+    return null;
+  }
+}
+
 /** "$129" in the app's language; null without a price. */
 export function giftPrice(gift: Pick<StoredGift, 'price_cents' | 'currency'>): string | null {
   if (gift.price_cents === null) return null;

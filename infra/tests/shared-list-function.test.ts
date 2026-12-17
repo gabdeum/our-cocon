@@ -237,6 +237,40 @@ describe('shared-list endpoint, gift lists', () => {
     expect(sent).not.toMatch(/Mamie|claire@|1Z999|Happy/);
   });
 
+  it('holds a gift for an hour while a guest chips in, and lets them send their part (2026-12-18)', async () => {
+    const d = deps({ gift_chip_hold: { data: { held_until: '2027-01-01T10:00:00Z', new: true } } }, giftList());
+    const res = await handle(write({ op: 'chip_hold', gift: swim }), d);
+    expect(await res.json()).toEqual({ status: 'held', held_until: '2027-01-01T10:00:00Z', delivery: null });
+    expect(d.rpc).toHaveBeenCalledWith('gift_chip_hold', { p_token: token, p_guest: guest, p_gift: swim });
+    expect(d.trackGift).not.toHaveBeenCalled();
+    // Not on a gift that takes no chip-ins, nor one chipped in up to its price.
+    expect((await handle(write({ op: 'chip_hold', gift: books }), d)).status).toBe(400);
+    const full = giftList({ gifts: [gift({ id: swim, shop_url: null, raised_cents: 18000, price_cents: 18000 })] });
+    expect((await handle(write({ op: 'chip_hold', gift: swim }), deps({}, full))).status).toBe(409);
+    // Their own hold lets them send; someone else's doesn't.
+    const mine = giftList({ gifts: [gift({ id: swim, shop_url: null, taken: true, held: true, mine: 'chipping' })] });
+    const sent = deps({ gift_chip_in: { data: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' } }, mine);
+    expect((await handle(write({ op: 'chip_in', gift: swim, amount_cents: 4500, currency: 'USD', app: 'venmo', share: '25' }), sent)).status).toBe(200);
+    const theirs = giftList({ gifts: [gift({ id: swim, shop_url: null, taken: true, held: true })] });
+    expect((await handle(write({ op: 'chip_in', gift: swim, amount_cents: 4500, currency: 'USD', app: 'venmo', share: '25' }), deps({}, theirs))).status).toBe(409);
+  });
+
+  it('shows a closed list and takes nothing on it (2026-12-18)', async () => {
+    const closed = giftList({ closed: true, gifts: [gift({ taken: true, held: true })] });
+    const page = (await (await handle(get(`?token=${token}&guest=${guest}`), deps({}, closed))).json()) as { closed: boolean; gifts: { held: boolean }[] };
+    expect(page.closed).toBe(true);
+    expect(page.gifts[0]?.held).toBe(true);
+    const d = deps({}, closed);
+    expect((await handle(write({ op: 'claim', gift: bike }), d)).status).toBe(403);
+    expect(d.rpc).not.toHaveBeenCalledWith('gift_claim', expect.anything());
+  });
+
+  it('gives the delivery address to a guest buying, not to one chipping in', async () => {
+    const chipping = giftList({ delivery: { address: '12 rue des Lilas' }, gifts: [gift({ taken: true, held: true, mine: 'chipping' })] });
+    const page = (await (await handle(get(`?token=${token}&guest=${guest}`), deps({}, chipping))).json()) as { delivery: unknown };
+    expect(page.delivery).toBeNull();
+  });
+
   it('refuses a guest write with no guest id, an unknown shape, or on a view-only link', async () => {
     const d = deps({}, giftList());
     expect((await handle(post({ token, op: 'claim', gift: bike }), d)).status).toBe(400);

@@ -6,8 +6,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { calendarWordsByLanguage, setCalendarWords } from '@cocon/calendar';
 import { displayWordsByLanguage, setDisplayWords } from '@cocon/quantity';
 import { LanguageSetting, languageOf, resolveLanguage, type AppLanguage } from '@cocon/schemas';
-import { setUiLanguage } from '@cocon/ui';
-import { getLanguage, setLanguage, strings } from '../strings';
+import { PublicLanguageProvider, setUiLanguage, type PublicLanguage } from '@cocon/ui';
+import { getLanguage, languages, setLanguage, strings } from '../strings';
 import { useSession } from './session';
 import { useToast } from './toast';
 import { tracker } from './tracker';
@@ -150,10 +150,30 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     [save, toast, pathname],
   );
 
+  // A public page's switch (2026-12-18): a guest's pick stays on this device; a member's is saved as usual.
+  const signedIn = state.status === 'ready';
+  const pageLanguage = useMemo<PublicLanguage>(
+    () => ({
+      label: strings.settings.language.title,
+      value: language,
+      options: languages.map((key) => ({ key, label: strings.settings.language.names[key] })),
+      onChange: (key) => {
+        const next = LanguageSetting.safeParse(key).data;
+        if (!next) return;
+        if (signedIn) return choose(next);
+        setPicked(next);
+        void AsyncStorage.setItem(STORAGE_KEY, next).catch(() => undefined);
+      },
+    }),
+    [language, signedIn, choose],
+  );
+
   const value = useMemo(() => ({ setting, language, deviceLanguage, choose }), [setting, language, deviceLanguage, choose]);
   return (
     <LanguageContext.Provider value={value}>
-      <Fragment key={language}>{children}</Fragment>
+      <PublicLanguageProvider value={pageLanguage}>
+        <Fragment key={language}>{children}</Fragment>
+      </PublicLanguageProvider>
     </LanguageContext.Provider>
   );
 }

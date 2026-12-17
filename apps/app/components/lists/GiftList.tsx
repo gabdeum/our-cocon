@@ -132,7 +132,11 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
               </Text>
             ) : null}
           </TopBarHeading>
-          {settings.surprise ? <Callout variant="context" icon="view-only" text={g.surprise} /> : null}
+          {settings.closed_at ? (
+            <Callout variant="context" icon="view-only" text={g.closedNotice} />
+          ) : settings.surprise ? (
+            <Callout variant="context" icon="view-only" text={g.surprise} />
+          ) : null}
           {gifts && gifts.length > 0 ? (
             <PillRow wrap={false}>
               <Pill label={g.all} selected={filter === 'all'} onPress={() => setFilter('all')} />

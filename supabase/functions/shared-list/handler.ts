@@ -30,7 +30,7 @@ interface Way {
 }
 /** A guest's write as `GiftGuestWrite` gives it back. */
 type GiftWrite =
-  | { op: 'claim' | 'confirm' | 'release'; gift: string }
+  | { op: 'claim' | 'confirm' | 'release' | 'chip_hold'; gift: string }
   | { op: 'chip_in'; gift: string; amount_cents: number; currency: string; app: ChipInApp; share: '25' | '50' | 'full' | 'other' }
   | { op: 'tell'; gift: string; chip_in: string | null; name: string; contact: string; tracking: string; message: string };
 
@@ -143,6 +143,8 @@ interface RawGiftList {
   delivery: unknown;
   photo_prefix: string;
   expired: number;
+  /** The family closed the list (`settings.closed_at`): guests only look. */
+  closed?: boolean;
   gifts: {
     id: string;
     name: string;
@@ -155,8 +157,9 @@ interface RawGiftList {
     most_wanted: boolean;
     chip_in: boolean;
     taken: boolean;
+    held?: boolean;
     taken_by: string | null;
-    mine: 'held' | 'ordered' | null;
+    mine: 'held' | 'ordered' | 'chipping' | null;
     raised_cents: number;
     chip_in_count: number;
   }[];
@@ -191,9 +194,10 @@ async function giftPage(list: RawGiftList, deps: Deps) {
     event_date: settings.event_date ?? null,
     layout: settings.layout,
     surprise: settings.surprise,
+    closed: list.closed === true,
     ways: deps.gifts.chipInEffective(settings) ? settings.ways : [],
     // Only for a guest buying a gift whose shop link checks out (FR-004), as the claim's answer does.
-    delivery: list.delivery && gifts.some((g) => Boolean(g.mine) && g.shop_url !== null) ? deps.gifts.delivery(list.delivery) : null,
+    delivery: list.delivery && gifts.some((g) => (g.mine === 'held' || g.mine === 'ordered') && g.shop_url !== null) ? deps.gifts.delivery(list.delivery) : null,
     gifts: gifts.map((g) => ({
       id: g.id,
       name: g.name,
@@ -206,6 +210,7 @@ async function giftPage(list: RawGiftList, deps: Deps) {
       most_wanted: g.most_wanted,
       case: g.case,
       taken: g.taken,
+      held: g.held === true,
       taken_by: g.taken_by,
       mine: g.mine,
       raised_cents: g.raised_cents,
@@ -238,7 +243,7 @@ async function giftWrite(token: string, body: Record<string, unknown>, deps: Dep
   const list = read.data as RawGiftList | null;
   if (!list) return json(404, { status: 'not_shared' });
   if (list.type !== 'gift') return json(403, { status: 'read_only' });
-  if (!list.can_edit) return json(403, { status: 'read_only' });
+  if (!list.can_edit || list.closed === true) return json(403, { status: 'read_only' });
   const { settings, gifts } = giftCases(list, deps.gifts);
   const gift = gifts.find((g) => g.id === write.gift);
   if (!gift) return json(410, { status: 'gone' });
@@ -263,6 +268,16 @@ async function giftWrite(token: string, body: Record<string, unknown>, deps: Dep
       if ((r.data as { changed?: boolean }).changed) await safeTrack(deps, { event: 'gift_claim_confirmed', properties: {} });
       return json(200, { status: 'ordered' });
     }
+    case 'chip_hold': {
+      // "Chip in": the gift is the guest's for an hour while they send their part (no event: it
+      // isn't a gift taken, and `gift_chip_in_sent` follows when they send).
+      if (gift.case !== 2 && gift.case !== 3) return json(400, { status: 'invalid' });
+      if (gift.price_cents !== null && gift.raised_cents >= gift.price_cents) return json(409, { status: 'taken' });
+      const r = await deps.rpc('gift_chip_hold', base);
+      if ('refused' in r) return refused(r);
+      const answer = r.data as { held_until: string | null };
+      return json(200, { status: 'held', held_until: answer.held_until, delivery: null });
+    }
     case 'release': {
       const r = await deps.rpc('gift_claim_release', base);
       if ('refused' in r) return refused(r);
@@ -271,7 +286,8 @@ async function giftWrite(token: string, body: Record<string, unknown>, deps: Dep
     }
     case 'chip_in': {
       if (gift.case !== 2 && gift.case !== 3) return json(400, { status: 'invalid' });
-      if (gift.taken) return json(409, { status: 'taken' });
+      // Taken by someone else; the guest's own chip hold is what lets them send.
+      if (gift.taken && gift.mine !== 'chipping') return json(409, { status: 'taken' });
       // Only an app the family offers (a way that checks out).
       if (!settings.ways.some((w) => w.app === write.app)) return json(400, { status: 'invalid' });
       const r = await deps.rpc('gift_chip_in', { ...base, p_amount_cents: write.amount_cents, p_currency: gift.currency ?? write.currency, p_way_app: write.app });

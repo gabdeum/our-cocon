@@ -26,6 +26,7 @@ const gift = (over: Partial<SharedGift> = {}): SharedGift => ({
   most_wanted: false,
   case: 2,
   taken: false,
+  held: false,
   taken_by: null,
   mine: null,
   raised_cents: 0,
@@ -47,6 +48,7 @@ const list = (over: Partial<SharedGiftListResponse> = {}): SharedGiftListRespons
   event_date: '2027-01-10',
   layout: 'boxes',
   surprise: true,
+  closed: false,
   ways,
   delivery: { name: 'Gabriel & Eva Demange', address: '12 rue des Lilas\n75011 Paris, France', phone: '+33 6 12 34 56 78' },
   gifts: [
@@ -62,9 +64,7 @@ function page(over: Partial<SharedGiftListProps> = {}) {
   const props: SharedGiftListProps = {
     list: list(),
     use24h: true,
-    onGive: vi.fn(),
-    onUndo: vi.fn(),
-    pending: null,
+    onOpen: vi.fn(),
     ...over,
   };
   render(<SharedGiftList {...props} />, { wrapper: ToastProvider });
@@ -91,63 +91,56 @@ function sheet(over: Partial<GiftGiveSheetProps> = {}) {
 }
 
 describe('The guest page (FR-002, FR-003)', () => {
-  it('shows the date, the banner, most wanted first, and each gift’s button', async () => {
-    page();
+  it('shows the date, the banner, most wanted first, and opens a gift when tapped', async () => {
+    const props = page();
     expect(screen.getByText('Shared by Gabriel & Eva')).toBeTruthy();
     expect(screen.getByText('Sunday, Jan 10')).toBeTruthy();
-    expect(screen.getByText('Buy a gift or chip in towards one. Gabriel and Eva won’t see who.')).toBeTruthy();
+    expect(screen.getByText('Gabriel and Eva won’t see who gives what.')).toBeTruthy();
     const items = screen.getAllByRole('listitem');
     expect(items[0]?.textContent).toContain('Board books');
-    expect(screen.getAllByRole('button', { name: 'Buy or chip in' })).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Chip in' })).toBeTruthy();
+    // No buttons on the cards (2026-12-18): the gift itself opens its sheet.
+    expect(screen.queryByRole('button', { name: 'Chip in' })).toBeNull();
     expect(screen.getByText('Taken')).toBeTruthy();
     expect(screen.getByText('$45 of $180')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: /^Wooden balance bike/ }));
+    expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: id(1) }));
     await expectAccessible();
   });
 
-  it('with chipping in off: “I’m getting this”, and who took a gift when Surprise is off', () => {
-    page({
-      list: list({ ways: [], surprise: false, gifts: [gift({ case: 1 }), gift({ id: id(2), case: 4, shop_url: null }), gift({ id: id(3), case: 1, taken: true, taken_by: 'Mamie' })] }),
-    });
-    expect(screen.getByText('Tap “I’m getting this” so nobody doubles up.')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'I’m getting this' })).toHaveLength(2);
+  it('no banner with Surprise off, and who took a gift', () => {
+    page({ list: list({ ways: [], surprise: false, gifts: [gift({ case: 1 }), gift({ id: id(3), case: 1, taken: true, taken_by: 'Mamie' })] }) });
+    expect(screen.queryByText(/won’t see who/)).toBeNull();
     expect(screen.getByText('Taken by Mamie')).toBeTruthy();
   });
 
-  it('FR-008: the guest’s own gift reads “You’re getting it · Undo”', () => {
-    const props = page({ list: list({ gifts: [gift({ taken: true, mine: 'ordered' })] }) });
-    fireEvent.click(screen.getByRole('button', { name: 'Undo: you’re no longer getting Wooden balance bike' }));
-    expect(props.onUndo).toHaveBeenCalled();
-  });
-
-  it('as rows, with Undo as a link', () => {
-    const props = page({ list: list({ layout: 'list', gifts: [gift({ taken: true, mine: 'held' }), gift({ id: id(2) })] }) });
+  it('the guest’s own gifts: “You’re getting it”, “You’re chipping in”', () => {
+    page({ list: list({ layout: 'list', gifts: [gift({ taken: true, mine: 'ordered' }), gift({ id: id(2), name: 'Swimming', taken: true, held: true, mine: 'chipping' })] }) });
     expect(screen.getByText('You’re getting it')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
-    expect(props.onUndo).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Buy or chip in' }));
-    expect(props.onGive).toHaveBeenCalledWith(expect.objectContaining({ id: id(2) }));
+    expect(screen.getByText('You’re chipping in')).toBeTruthy();
+    expect(screen.queryByText('Taken')).toBeNull();
   });
 
-  it('a view-only link has no buttons', () => {
+  it('a view-only link and a closed list say so', () => {
     page({ list: list({ can_edit: false }) });
-    expect(screen.queryByRole('button', { name: 'Buy or chip in' })).toBeNull();
     expect(screen.getAllByText('View only').length).toBeGreaterThan(0);
+    cleanup();
+    page({ list: list({ closed: true }) });
+    expect(screen.getByText('Closed')).toBeTruthy();
+    expect(screen.getByText('Gabriel and Eva closed this list. You can still look, but gifts can’t be taken any more.')).toBeTruthy();
   });
 });
 
-describe('The buy flow (FR-004)', () => {
-  it('holds the gift as the sheet opens, then the shop, Welcome back!, ordered, Tell, Thank you', async () => {
-    const props = sheet({ gift: gift({ case: 1 }), list: list({ ways: [] }) });
+describe('The gift’s sheet (changed 2026-12-18)', () => {
+  it('holds nothing as it opens; Buy on the shop opens it and holds the gift, then Welcome back!, ordered, Tell, Thank you', async () => {
+    const props = sheet({ gift: gift({ case: 1 }), list: list({ ways: [] }), write: vi.fn(async (w: GiftGuestWrite) => (w.op === 'claim' ? ok({ delivery: list().delivery, chipIn: null }) : ok())) });
     await act(async () => undefined);
-    expect(props.write).toHaveBeenCalledWith({ op: 'claim', gift: id(1) });
+    expect(props.write).not.toHaveBeenCalled();
     expect(screen.getByText('Note from Gabriel & Eva')).toBeTruthy();
-    expect(screen.getByText(/It’s marked as yours now, so nobody doubles up. Come back here/)).toBeTruthy();
-    // The address with Copy, then the shop.
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Copy Delivery address' })));
-    expect(props.copy).toHaveBeenCalledWith('12 rue des Lilas\n75011 Paris, France');
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Go to lepetitatelier.com' })));
+    expect(screen.queryByText('Cancel, it’s not for me')).toBeNull();
+    expect(screen.getByText('Tapping holds it for you for an hour, so nobody doubles up.')).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Buy on lepetitatelier.com' })));
     expect(props.openUrl).toHaveBeenCalledWith('https://lepetitatelier.com/bike');
+    expect(props.write).toHaveBeenCalledWith({ op: 'claim', gift: id(1) });
     expect(screen.getByText('Welcome back!')).toBeTruthy();
     expect(screen.getByText('Did you order it on lepetitatelier.com?')).toBeTruthy();
     expect(screen.getByText('Gabriel & Eva Demange')).toBeTruthy();
@@ -164,33 +157,57 @@ describe('The buy flow (FR-004)', () => {
     expect(screen.getByText('Wooden balance bike is yours. Gabriel & Eva get your note after Saturday, Jan 10.')).toBeTruthy();
   });
 
-  it('“Cancel, it’s not for me” lets the gift go', async () => {
-    const props = sheet({ gift: gift({ case: 1 }), list: list({ ways: [] }) });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Cancel, it’s not for me' })));
+  it('someone else got there first: says so and closes', async () => {
+    const props = sheet({ gift: gift({ case: 1 }), write: vi.fn(async () => ({ ok: false, reason: 'taken' }) as GiftWriteResult) });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Buy on lepetitatelier.com' })));
+    expect(props.refused).toHaveBeenCalledWith('taken');
+    expect(props.onClose).toHaveBeenCalled();
+  });
+
+  it('someone else has it: why, and nothing to tap', () => {
+    sheet({ gift: gift({ taken: true, held: true }) });
+    expect(screen.getByText('Someone is getting this right now. If they don’t follow through, it’s free again within the hour.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Chip in' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Buy on/ })).toBeNull();
+    cleanup();
+    sheet({ gift: gift({ case: 3, shop_url: null, price_cents: 18000, raised_cents: 18000 }) });
+    expect(screen.getByText('Guests have chipped in the whole price.')).toBeTruthy();
+    cleanup();
+    sheet({ list: list({ closed: true }) });
+    expect(screen.getByText('Gabriel & Eva closed this list, so gifts can’t be taken any more.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Chip in' })).toBeNull();
+  });
+
+  it('their own gift: “You’re getting it” with Undo', async () => {
+    const props = sheet({ gift: gift({ taken: true, mine: 'ordered' }) });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Undo: you’re no longer getting Wooden balance bike' })));
     expect(props.write).toHaveBeenCalledWith({ op: 'release', gift: id(1) });
     expect(props.onClose).toHaveBeenCalled();
   });
 
-  it('someone else got there first: says so and closes', async () => {
-    const props = sheet({ gift: gift({ case: 1 }), write: vi.fn(async () => ({ ok: false, reason: 'taken' }) as GiftWriteResult) });
-    await act(async () => undefined);
-    expect(props.refused).toHaveBeenCalledWith('taken');
-    expect(props.onClose).toHaveBeenCalled();
+  it('case 4: “I’m getting this” marks it and asks who it’s from', async () => {
+    const props = sheet({ gift: gift({ case: 4, shop_url: null, shop_name: null }), list: list({ ways: [] }) });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'I’m getting this' })));
+    expect(props.write).toHaveBeenCalledWith({ op: 'claim', gift: id(1) });
+    expect(screen.getByText('Let them know it’s coming')).toBeTruthy();
+    expect(screen.queryByLabelText(/Tracking/)).toBeNull();
   });
 });
 
 describe('Chipping in (FR-005, SC-004)', () => {
-  it('Buy it or Chip in; switching to Chip in lets the hold go', async () => {
+  it('Chip in holds the gift and opens its own page; back lets it go', async () => {
     const props = sheet();
-    await act(async () => undefined);
-    expect(screen.getByRole('button', { name: 'Buy it', pressed: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Buy on lepetitatelier.com' })).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Chip in' })));
-    expect(props.write).toHaveBeenCalledWith({ op: 'release', gift: id(1) });
+    expect(props.write).toHaveBeenCalledWith({ op: 'chip_hold', gift: id(1) });
     expect(screen.getByText('How much?')).toBeTruthy();
+    expect(screen.getByText('It’s held for you for 1 hour while you send it. After that, others can chip in again.')).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Back' })));
+    expect(props.write).toHaveBeenLastCalledWith({ op: 'release', gift: id(1) });
   });
 
   it('every button and link carries the amount shown, for 25%, 50%, Full and Other in $ and %', async () => {
-    const props = sheet({ gift: gift({ case: 3, shop_url: null, shop_name: null }) });
+    const props = sheet({ gift: gift({ case: 3, shop_url: null, shop_name: null }), initialStep: 'chip' });
     const venmo = (amount: number) => chipInLink(ways[0] as (typeof ways)[number], { amount, currency: 'USD', note: 'Wooden balance bike' });
     const check = async (shown: string, amount: number) => {
       expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
@@ -215,7 +232,7 @@ describe('Chipping in (FR-005, SC-004)', () => {
   });
 
   it('“All that’s left” once people chipped in; “I’ve sent” records it and asks who it’s from', async () => {
-    const props = sheet({ gift: gift({ case: 3, shop_url: null, shop_name: null, price_cents: 18000, raised_cents: 4500, chip_in_count: 2 }) });
+    const props = sheet({ gift: gift({ case: 3, shop_url: null, shop_name: null, price_cents: 18000, raised_cents: 4500, chip_in_count: 2 }), initialStep: 'chip' });
     expect(screen.getByText('$45 of $180 · 2 people chipped in')).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'All that’s left' })));
     expect(screen.getByText('all that’s left')).toBeTruthy();
@@ -230,7 +247,7 @@ describe('Chipping in (FR-005, SC-004)', () => {
   });
 
   it('a payment link that doesn’t open leaves its value with Copy', async () => {
-    const props = sheet({ gift: gift({ case: 3, shop_url: null }), openUrl: vi.fn(async () => Promise.reject(new Error('no'))) });
+    const props = sheet({ gift: gift({ case: 3, shop_url: null }), initialStep: 'chip', openUrl: vi.fn(async () => Promise.reject(new Error('no'))) });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Open Venmo with $32' })));
     expect(props.refused).toHaveBeenCalledWith('open_failed');
     expect(screen.getByRole('button', { name: 'Copy Venmo' })).toBeTruthy();
