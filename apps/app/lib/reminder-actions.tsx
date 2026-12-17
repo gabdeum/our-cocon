@@ -38,7 +38,14 @@ export function useReminderContext() {
   const scheduleReady = settings.data !== undefined || settings.isError;
   const { prefs } = useCalendarDisplay();
   // Spec 059 (L149): each person's quiet hours and clock, for the sheet's "Notifies {name} at …".
-  const quiet = useQuery({ queryKey: ['member_calendar_settings', 'family', familyId ?? ''], queryFn: () => loadFamilyQuietHours(client), enabled: familyId !== null });
+  // Cached as entries, not a Map: the query cache is saved on the device as JSON, where a Map comes
+  // back as `{}` (Array.isArray covers a cache saved by an earlier version).
+  const quiet = useQuery({
+    queryKey: ['member_calendar_settings', 'family', familyId ?? ''],
+    queryFn: async () => [...(await loadFamilyQuietHours(client))],
+    enabled: familyId !== null,
+  });
+  const quietHours = useMemo(() => (Array.isArray(quiet.data) ? new Map(quiet.data) : undefined), [quiet.data]);
   const myMemberId = state.status === 'ready' ? (state.members.find((m) => m.user_id === state.userId)?.id ?? state.me.id) : null;
   return {
     state,
@@ -54,7 +61,7 @@ export function useReminderContext() {
     today: todayIn(tz),
     use24h: prefs.use24h,
     weekStartsOn: prefs.weekStartsOn,
-    quietHours: quiet.data,
+    quietHours,
   };
 }
 

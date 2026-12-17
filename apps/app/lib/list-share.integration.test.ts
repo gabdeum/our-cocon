@@ -71,7 +71,7 @@ describe.skipIf(!local)('a list shared by link against local Supabase', () => {
     expect(a.token).toBe(b.token);
     expect([a.created, b.created].filter(Boolean)).toHaveLength(1);
     expect(await loadListShare(mia, listId)).toMatchObject({ token: a.token, duration: 'none', can_edit: true, opened: { count: 0, names: [] } });
-    expect(await loadSharedListIds(alex)).toEqual(new Set([listId]));
+    expect(await loadSharedListIds(alex)).toEqual([listId]);
   });
 
   it('SC-003: a guest tick reaches another member within 2 s, "Ticked via the shared link"', async () => {
