@@ -1749,6 +1749,8 @@ export const fr: Strings = {
         nameRequired: 'Donnez un nom au cadeau.',
         price: 'Prix',
         priceInvalid: 'Tapez un prix, comme 129 ou 129,99.',
+        currency: 'Devise',
+        currencyPick: 'Prix en',
         shop: 'Boutique',
         mostWanted: 'Le plus voulu',
         mostWantedHint: 'Affiché en premier, avec une étiquette',

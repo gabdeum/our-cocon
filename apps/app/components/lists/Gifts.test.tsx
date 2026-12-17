@@ -236,6 +236,17 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
     await expectAccessible();
   });
 
+  it('the price’s currency is picked beside it (2026-12-18)', async () => {
+    const { props } = setup();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Bike' } });
+    fireEvent.change(screen.getByLabelText('Price'), { target: { value: '129' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Currency/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^GBP/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await flush();
+    expect(props.save).toHaveBeenCalledWith(expect.objectContaining({ price_cents: 12900, currency: 'GBP' }));
+  });
+
   it('chip in starts from the list: same as the list (off) without a way', () => {
     setup({ list: list() });
     expect(screen.getByRole('switch', { name: 'Let guests chip in' }).getAttribute('aria-checked')).toBe('false');

@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type ReactNode, type Ref } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
@@ -6,6 +6,7 @@ import { cn } from '../cn';
 import { railInset, tabBottomPad, useLayoutTier } from '../layout';
 import { theme } from '../theme';
 import { Logo } from './Icon';
+import { SegmentedControl } from './SegmentedControl';
 import { Tag } from './Tag';
 import { Text } from './Text';
 import { ToastHost } from './Toast';
@@ -416,6 +417,31 @@ export interface PublicScreenProps {
   children: ReactNode;
 }
 
+/**
+ * The language switch on public pages (2026-12-18): a guest picks the page's language. Given once
+ * above the screens (the app's LanguageProvider); every public page shows it at its top right.
+ */
+export interface PublicLanguage {
+  /** "Language", the group's name for screen readers. */
+  label: string;
+  value: string;
+  /** Each language in its own words: "English", "Français", "Español". */
+  options: { key: string; label: string }[];
+  onChange: (key: string) => void;
+}
+const PublicLanguageContext = createContext<PublicLanguage | null>(null);
+export const PublicLanguageProvider = PublicLanguageContext.Provider;
+
+function LanguageSwitch() {
+  const language = useContext(PublicLanguageContext);
+  if (!language) return null;
+  return (
+    <View className="flex-row justify-end">
+      <SegmentedControl variant="pill" label={language.label} segments={language.options} value={language.value} onChange={language.onChange} />
+    </View>
+  );
+}
+
 export interface PublicListScreenProps {
   /** "Shared by Gabriel & Eva", over the title. */
   eyebrow?: string;
@@ -440,6 +466,7 @@ export function PublicListScreen({ eyebrow, title, tag, sub, footer, children }:
   return (
     <ScrollView showsVerticalScrollIndicator={false} className="flex-1 bg-surface-page" contentContainerClassName={cn('pb-[40px] pt-24', wide ? 'px-24' : 'px-20')}>
       <View className="w-full gap-14 self-center" style={{ maxWidth: theme.layout.listBody }}>
+        <LanguageSwitch />
         {eyebrow || title || sub ? (
           <View className="gap-4">
             {eyebrow || tag ? (
@@ -492,7 +519,10 @@ export function PublicScreen({ brand, tag, photo, children }: PublicScreenProps)
         </View>
       </View>
       {photo ? <View className="h-[220px] overflow-hidden">{photo}</View> : null}
-      <View className={cn('gap-16 pb-[40px] pt-20', wide ? 'px-24' : 'px-20')}>{children}</View>
+      <View className={cn('gap-16 pb-[40px] pt-20', wide ? 'px-24' : 'px-20')}>
+        <LanguageSwitch />
+        {children}
+      </View>
     </ScrollView>
   );
 }

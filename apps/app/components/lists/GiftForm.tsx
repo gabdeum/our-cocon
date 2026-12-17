@@ -2,8 +2,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Image, View } from 'react-native';
 import { currencyDigits, GiftName, giftListSettings, chipInEffective, GIFT_NOTE_MAX, parsePrice, shopUrl, type GiftInput, type GiftPreview, type Tracker } from '@cocon/schemas';
 import type { StoredGift, StoredList } from '@cocon/data';
-import { Button, Callout, Card, Dialog, FormBar, FormScreen, Link, PhotoCrop, PhotoStrip, SettingRow, Tag, Text, TextField, type CropRect } from '@cocon/ui';
-import { deviceCurrency, type PreviewResult } from '../../lib/gifts';
+import { BottomSheet, Button, Callout, Card, Dialog, FormBar, FormScreen, Link, ListGroup, ListRow, PhotoCrop, PhotoStrip, PickerField, SettingRow, Tag, Text, TextField, type CropRect } from '@cocon/ui';
+import { currencyName, deviceCurrency, giftCurrencies, type PreviewResult } from '../../lib/gifts';
 import type { PickedPhoto } from '../../lib/recipe-photo';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
@@ -69,6 +69,8 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
   const [picked, setPicked] = useState<Pick>(gift?.photo_path ? SAVED : null);
   const [name, setName] = useState(gift?.name ?? '');
   const [currency, setCurrency] = useState<string | null>(gift?.currency ?? null);
+  const [pickingCurrency, setPickingCurrency] = useState(false);
+  const shownCurrency = currency ?? deviceCurrency();
   const [price, setPrice] = useState(priceText(gift?.price_cents ?? null, gift?.currency ?? null));
   const [shop, setShop] = useState(gift?.shop_name ?? '');
   const [mostWanted, setMostWanted] = useState(gift?.most_wanted ?? false);
@@ -91,6 +93,7 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
     link !== (gift?.shop_url ?? '') ||
     name !== (gift?.name ?? '') ||
     price !== priceText(gift?.price_cents ?? null, gift?.currency ?? null) ||
+    currency !== (gift?.currency ?? null) ||
     shop !== (gift?.shop_name ?? '') ||
     mostWanted !== (gift?.most_wanted ?? false) ||
     chipIn !== (gift?.chip_in ?? listChipIn) ||
@@ -176,7 +179,7 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
     const input: GiftInput = {
       name: name.trim(),
       price_cents: priceCents,
-      currency: priceCents === null ? null : (currency ?? deviceCurrency()),
+      currency: priceCents === null ? null : shownCurrency,
       shop_url: url,
       shop_name: shop.trim() || null,
       photo_path: photoPath,
@@ -308,9 +311,10 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
             />
           </View>
           <View className="min-w-0 flex-1">
-            <TextField label={f.shop} value={shop} onChangeText={setShop} maxLength={80} />
+            <PickerField label={f.currency} value={shownCurrency} placeholder={f.currency} onPress={() => setPickingCurrency(true)} />
           </View>
         </View>
+        <TextField label={f.shop} value={shop} onChangeText={setShop} maxLength={80} />
         <Card>
           <SettingRow label={f.mostWanted} hint={f.mostWantedHint} value={mostWanted} onValueChange={setMostWanted} />
           <SettingRow label={f.chipIn} hint={chipHint} value={chipIn} onValueChange={setChipIn} last />
@@ -334,6 +338,25 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
           </View>
         ) : null}
       </FormScreen>
+      <BottomSheet visible={pickingCurrency} title={f.currencyPick} onClose={() => setPickingCurrency(false)} closeLabel={strings.lists.menu.close}>
+        <ListGroup>
+          {giftCurrencies().map((code, i, all) => (
+            <ListRow
+              key={code}
+              title={code}
+              sub={currencyName(code) ?? undefined}
+              trailing={code === shownCurrency ? { kind: 'check' } : undefined}
+              selected={code === shownCurrency}
+              onPress={() => {
+                // The price as typed keeps its number; only what it's counted in changes.
+                setCurrency(code);
+                setPickingCurrency(false);
+              }}
+              last={i === all.length - 1}
+            />
+          ))}
+        </ListGroup>
+      </BottomSheet>
       <Dialog
         visible={asking}
         title={f.discardTitle}

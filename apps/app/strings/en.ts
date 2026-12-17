@@ -1788,6 +1788,8 @@ export const strings = {
         nameRequired: 'Give the gift a name.',
         price: 'Price',
         priceInvalid: 'Type a price, like 129 or 129.99.',
+        currency: 'Currency',
+        currencyPick: 'Price in',
         shop: 'Shop',
         mostWanted: 'Most wanted',
         mostWantedHint: 'Shown first, with a tag',
