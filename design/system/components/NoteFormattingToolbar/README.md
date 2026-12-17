@@ -18,7 +18,7 @@ Reference: `design/screens/OC-NoteEditor.dc.html` and `design/ui/note-formatting
 
 ## Where it goes
 
-- **iPhone:** pinned above the keyboard (`InputAccessoryView` tied to the notes field), so it shows only while that field has focus.
+- **iPhone:** pinned above the keyboard (`InputAccessoryView` tied to the notes field), so it shows only while that field has focus. The scroll view holding the field must keep taps (`keyboardShouldPersistTaps="handled"`, as sheets and `PushedScreen` do): otherwise a tap on the bar closes the keyboard and the format isn't applied (a classic list's editor, 2026-12-17).
 - **Web:** directly above the notes field, always visible.
 
 ## Rules

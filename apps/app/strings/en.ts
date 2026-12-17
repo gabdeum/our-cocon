@@ -7,6 +7,10 @@ export const strings = {
   app: {
     name: 'Our Cocon',
   },
+  // BottomSheet: a sheet opened from another goes back to it (packages/ui sheetChain).
+  sheets: {
+    back: 'Back',
+  },
   // design/ui/TabBar.md
   tabBar: {
     label: 'Main',

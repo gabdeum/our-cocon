@@ -114,7 +114,9 @@ export type ListRowTrailing =
   | { kind: 'chevron'; text?: string; tone?: 'olive' }
   /** Spec 101: a count at the end of a Menu pane row ("2"), 13/800 ink-muted. */
   | { kind: 'count'; text: string }
-  | { kind: 'node'; node: ReactNode };
+  | { kind: 'node'; node: ReactNode }
+  /** The chosen one of a few options (New list's kind): an olive check inside the row, so it shares its fill. */
+  | { kind: 'check' };
 
 export interface ListRowProps {
   title: string;
@@ -371,6 +373,8 @@ function Trailing({ trailing }: { trailing: ListRowTrailing }) {
           {trailing.text}
         </Text>
       );
+    case 'check':
+      return <Icon name="check" size={22} color="olive" />;
     case 'chevron':
       return trailing.text ? (
         <View className="flex-row items-center gap-12">
