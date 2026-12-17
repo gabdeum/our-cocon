@@ -8,6 +8,7 @@ import {
   ListGroup,
   ListRow,
   ListRowSkeleton,
+  openSheetFrom,
   Pill,
   PillRow,
   RowScroll,
@@ -260,6 +261,9 @@ export function ListsScreen({
           anchorRef={menu?.anchored ? anchor : undefined}
           onClose={() => setMenu(null)}
           onShare={() => {
+            // Share and List settings take the menu's place, with a way back to it (sheetChain).
+            const back = menu;
+            openSheetFrom({ reopen: () => setMenu(back), label: strings.sheets.back });
             setMenu(null);
             onShare(open);
           }}
@@ -268,6 +272,8 @@ export function ListsScreen({
             onPin(open, !open.pinned);
           }}
           onSettings={() => {
+            const back = menu;
+            openSheetFrom({ reopen: () => setMenu(back), label: strings.sheets.back });
             setMenu(null);
             onSettings(open);
           }}

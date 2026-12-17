@@ -9,6 +9,9 @@ export const fr: Strings = {
   app: {
     name: 'Our Cocon',
   },
+  sheets: {
+    back: 'Retour',
+  },
   // design/ui/TabBar.md
   tabBar: {
     label: 'Principal',

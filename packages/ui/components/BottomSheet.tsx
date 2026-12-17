@@ -5,6 +5,7 @@ import { cn } from '../cn';
 import { POPOVER, popoverPlacement, sheetPresentation, useLayoutTier, type Rect, type SheetKind, type SheetPresentation } from '../layout';
 import { useDismissible } from '../overlays';
 import { useReduceMotion } from '../reduceMotion';
+import { endHandoff, handoffHeight, handOffSheet, noteSheetHeight, pendingSheetBack, takeSheetBack, type SheetBack } from '../sheetChain';
 import { theme } from '../theme';
 import { Button, type ButtonProps } from './Button';
 import { IconButton } from './IconButton';
@@ -85,24 +86,66 @@ export function BottomSheet(props: BottomSheetProps) {
     if (!dirty) onClose();
   }, [dirty, onClose]);
 
+  // Sheet to sheet (sheetChain): opened from another sheet, it takes that sheet's place without a
+  // fade or a slide, gliding from its height (`from`); handing over, it closes without fading.
+  const [shown, setShown] = useState(visible);
+  const [from, setFrom] = useState<number | null>(() => (visible ? handoffHeight() : null));
+  const [instantClose, setInstantClose] = useState(false);
+  // Its back button, when another sheet opened it: back hands over again and reopens that one.
+  const [backTo, setBackTo] = useState<SheetBack | null>(() => (visible ? pendingSheetBack() : null));
+  if (shown !== visible) {
+    setShown(visible);
+    setFrom(visible ? handoffHeight() : null);
+    setInstantClose(!visible && handoffHeight() !== null);
+    setBackTo(visible ? pendingSheetBack() : null);
+  }
+  const instant = visible ? from !== null : instantClose;
+  useEffect(() => {
+    if (visible && backTo) takeSheetBack(backTo);
+  }, [visible, backTo]);
+  const back = backTo
+    ? {
+        label: backTo.label,
+        onPress: () => {
+          handOffSheet();
+          if (!backTo.inPlace) onClose();
+          backTo.reopen();
+        },
+      }
+    : undefined;
+
   useEffect(() => {
     if (!visible || fieldFocus) return;
     const t = setTimeout(() => (titleRef.current as unknown as { focus?: () => void } | null)?.focus?.(), 0);
     return () => clearTimeout(t);
   }, [visible, fieldFocus, presentation]);
 
-  const parts: Parts = { ...props, titleId, titleRef, requestClose };
+  const parts: Parts = { ...props, titleId, titleRef, requestClose, from, instant, back };
   if (presentation === 'popover') return <Popover {...parts} anchor={anchor === 'none' ? null : anchor} />;
   if (presentation === 'card') return <Card {...parts} />;
   return <Sheet {...parts} />;
 }
 
-type Parts = BottomSheetProps & { titleId: string; titleRef: RefObject<HostInstance | null>; requestClose: () => void };
+type Parts = BottomSheetProps & {
+  titleId: string;
+  titleRef: RefObject<HostInstance | null>;
+  requestClose: () => void;
+  /** Opened from another sheet: that sheet's height, to glide from. */
+  from: number | null;
+  /** Handing over to or from another sheet: no fade. */
+  instant: boolean;
+  back?: { label: string; onPress: () => void };
+};
 
 /** The bottom sheet (below 600), as it has always been. */
-function Sheet({ visible, onClose, children, footer, floating, dirty, closeLabel, closeButton, requestClose, ...header }: Parts) {
+function Sheet({ visible, onClose, children, footer, floating, dirty, closeLabel, closeButton, requestClose, from, instant, ...header }: Parts) {
   const reduce = useReduceMotion();
   const [offset] = useState(() => new Animated.Value(0));
+  // Sheet to sheet: how far the top edge still is from where the last sheet's was; 0 once it has glided.
+  const [lift] = useState(() => new Animated.Value(0));
+  const [seen] = useState(() => new Animated.Value(from === null ? 1 : 0));
+  const glided = useRef(false);
+  const [moved] = useState(() => Animated.add(offset, lift));
   // The dim follows the sheet: it lightens as the sheet is dragged down and is gone when it's off the screen.
   const [scrim] = useState(() => offset.interpolate({ inputRange: [0, Dimensions.get('window').height], outputRange: [1, 0], extrapolate: 'clamp' }));
   // Swiped away, the sheet and the dim are already gone: the Modal closes without fading out again.
@@ -139,19 +182,46 @@ function Sheet({ visible, onClose, children, footer, floating, dirty, closeLabel
 
   useEffect(() => {
     if (!visible) return;
+    glided.current = false;
+    // From another sheet it's already up: only its height changes (onLayout).
+    if (from !== null) {
+      offset.setValue(0);
+      seen.setValue(0);
+      return;
+    }
+    seen.setValue(1);
     offset.setValue(reduce ? 0 : 600);
     if (!reduce) Animated.timing(offset, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
-  }, [visible, reduce, offset]);
+  }, [visible, reduce, offset, from, seen]);
+
+  const onLayout = (height: number) => {
+    if (!visible) return;
+    noteSheetHeight(height);
+    if (from === null || glided.current) return;
+    glided.current = true;
+    endHandoff();
+    // It starts where the last sheet's top edge was, then glides to its own height.
+    lift.setValue(reduce ? 0 : height - from);
+    seen.setValue(1);
+    if (!reduce) Animated.timing(lift, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+  };
 
   return (
-    <Modal transparent visible={visible} animationType={reduce || swiped ? 'none' : 'fade'} onRequestClose={requestClose}>
+    <Modal transparent visible={visible} animationType={reduce || swiped || instant ? 'none' : 'fade'} onRequestClose={requestClose}>
       <Frame>
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: scrim }]}>
           <Pressable role="button" aria-label={closeLabel} onPress={requestClose} className="absolute inset-0 bg-scrim" />
         </Animated.View>
         {/* NativeWind doesn't style Animated.View: it only slides; the View inside carries the look. */}
-        <Animated.View style={{ width: '100%', maxWidth: theme.layout.phoneMax, maxHeight: '92%', alignSelf: 'center', transform: [{ translateY: offset }] }}>
-          <View role="dialog" aria-modal {...dialogName(header)} testID="sheet" className="max-h-full gap-16 rounded-t-sheet bg-surface-page px-20 pb-28">
+        <Animated.View style={{ width: '100%', maxWidth: theme.layout.phoneMax, maxHeight: '92%', alignSelf: 'center', opacity: seen, transform: [{ translateY: moved }] }}>
+          <View
+            role="dialog"
+            aria-modal
+            {...dialogName(header)}
+            testID="sheet"
+            onLayout={(e) => onLayout(e.nativeEvent.layout.height)}
+            className="max-h-full gap-16 rounded-t-sheet bg-surface-page px-20 pb-28"
+          >
             {/* The drag strip starts at the sheet's top edge, so a finger just above the bar counts. */}
             <View {...pan.panHandlers} className="gap-16 pt-12">
               <View aria-hidden className="h-[5px] w-[44px] self-center rounded-[3px] bg-line-handle" />
@@ -161,6 +231,8 @@ function Sheet({ visible, onClose, children, footer, floating, dirty, closeLabel
             {footer}
             {floating ? <View className="absolute bottom-[34px] right-20">{floating}</View> : null}
           </View>
+          {/* Below the sheet, off the screen: while a shorter sheet glides down, the gap shows the sheet, not the dim. */}
+          <View aria-hidden className="absolute inset-x-0 top-full bg-surface-page" style={{ height: Dimensions.get('window').height }} />
         </Animated.View>
         {visible ? <ToastHost /> : null}
       </Frame>
@@ -173,11 +245,11 @@ function Sheet({ visible, onClose, children, footer, floating, dirty, closeLabel
  * the window less 96 tall with the body scrolling. The same scrim; a ✕ in place of the handle. On
  * the iPad it moves up above the keyboard, the body scrolling if it must (FR-004).
  */
-function Card({ visible, onClose, children, footer, floating, closeLabel, requestClose, ...header }: Parts) {
+function Card({ visible, onClose, children, footer, floating, closeLabel, requestClose, instant, ...header }: Parts) {
   const reduce = useReduceMotion();
   const { width } = useLayoutTier();
   return (
-    <Modal transparent visible={visible} animationType={reduce ? 'none' : 'fade'} onRequestClose={requestClose}>
+    <Modal transparent visible={visible} animationType={reduce || instant ? 'none' : 'fade'} onRequestClose={requestClose}>
       <View className="flex-1">
         {/* The ✕ is the named way out; the scrim closes too. */}
         <Pressable aria-hidden onPress={requestClose} className="absolute inset-0 bg-scrim" />
@@ -258,10 +330,13 @@ function Header({
   titleRef,
   titleSize,
   eyebrow,
+  back,
   small,
   close,
-}: Pick<Parts, 'title' | 'lead' | 'leading' | 'hero' | 'headerAction' | 'titleSwitch' | 'titleId' | 'titleRef' | 'titleSize' | 'eyebrow'> & { small?: boolean; close: ReactNode }) {
+}: Pick<Parts, 'title' | 'lead' | 'leading' | 'hero' | 'headerAction' | 'titleSwitch' | 'titleId' | 'titleRef' | 'titleSize' | 'eyebrow' | 'back'> & { small?: boolean; close: ReactNode }) {
   const display = titleSize === 'display' && !small;
+  // Opened from another sheet: a soft back button before the title (sheetChain).
+  const backButton = back ? <IconButton icon="back" label={back.label} variant="soft" onPress={back.onPress} /> : null;
   const heading = titleSwitch ? (
     <SegmentedControl variant="pill" label={titleSwitch.label} segments={titleSwitch.segments} value={titleSwitch.value} onChange={titleSwitch.onChange} />
   ) : small ? (
@@ -276,6 +351,7 @@ function Header({
   if (hero != null || leading != null)
     return (
       <View className={cn(hero != null ? 'items-center gap-14' : 'flex-row items-center gap-12')}>
+        {hero == null ? backButton : null}
         {hero ?? leading}
         <View ref={titleRef} tabIndex={-1} className={cn('min-w-0 web:outline-none', hero == null && 'flex-1')}>
           {heading}
@@ -295,6 +371,7 @@ function Header({
     <View className={cn(display && 'gap-8')}>
       {eyebrow != null ? <View className="flex-row">{eyebrow}</View> : null}
       <View className="flex-row items-center gap-12">
+        {backButton}
         <View ref={titleRef} tabIndex={-1} className="min-w-0 flex-1 web:outline-none">
           {heading}
         </View>

@@ -6,6 +6,7 @@ export { cn, focusRing } from './cn';
 export { announce, pressedState, useLargeText, useReturnFocus, LARGE_TEXT_SCALE } from './a11y';
 export { useReduceMotion } from './reduceMotion';
 export { dismissOverlays } from './overlays';
+export { handOffSheet, openSheetFrom, type SheetBack } from './sheetChain';
 export {
   gutterFor,
   layoutTier,

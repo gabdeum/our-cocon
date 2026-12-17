@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, type HostInstance, type ScrollViewInstance } from 'react-native';
-import { announce, BottomSheet, Button, Callout, CookLayout, CookProgress, CookSection, CookStepList, CookTimerCard, cookStepHeight, ListRow, Overline, PhotoViewer, PushedScreen, StepPhoto, StepText, Text, useLayoutTier, useReduceMotion, useSheetPresentation, type TopBarConfig } from '@cocon/ui';
+import { announce, BottomSheet, Button, Callout, CookLayout, CookProgress, CookSection, CookStepList, CookTimerCard, cookStepHeight, ListRow, openSheetFrom, Overline, PhotoViewer, PushedScreen, StepPhoto, StepText, Text, useLayoutTier, useReduceMotion, useSheetPresentation, type TopBarConfig } from '@cocon/ui';
 import { MAX_TRACKED_STEPS, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import type { RecipeDetail } from '../../lib/recipe';
@@ -341,6 +341,8 @@ function Cooking({
 
   // The options' sheets open over cooking mode and come back to it.
   const openSheet = (open: () => void) => () => {
+    // It takes the options' place, with a way back to them (sheetChain).
+    openSheetFrom({ reopen: () => setOptionsOpen(true), label: strings.sheets.back });
     setOptionsOpen(false);
     open();
   };

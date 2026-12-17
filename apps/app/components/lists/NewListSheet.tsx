@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ListName, OFFERED_LIST_TYPES, type ListType, type ListVisibility, type NewList } from '@cocon/schemas';
-import { BottomSheet, Button, Icon, ListGroup, ListRow, SegmentedControl, Text, TextField } from '@cocon/ui';
+import { BottomSheet, Button, ListGroup, ListRow, SegmentedControl, Text, TextField } from '@cocon/ui';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 
@@ -51,7 +51,7 @@ export function NewListSheet({ onCreate, onClose, online }: { onCreate: (list: N
               title={strings.lists.types[t].name}
               sub={strings.lists.types[t].hint}
               leading={{ kind: 'list', list: t }}
-              trailing={t === type ? { kind: 'node', node: <Icon name="check" size={22} color="olive" /> } : undefined}
+              trailing={t === type ? { kind: 'check' } : undefined}
               selected={t === type}
               onPress={() => setType(t)}
               last={i === OFFERED_LIST_TYPES.length - 1}

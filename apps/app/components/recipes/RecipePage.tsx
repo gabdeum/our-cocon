@@ -10,6 +10,7 @@ import {
   IngredientRow,
   Link,
   Meta,
+  openSheetFrom,
   PhotoPlaceholder,
   Photo,
   PhotoScreen,
@@ -327,6 +328,8 @@ function LoadedRecipe({
     </>
   ) : null;
   const closeThen = (go: () => void) => () => {
+    // The sheet takes the options' place, with a way back to them (sheetChain).
+    openSheetFrom({ reopen: () => setMoreOpen(true), label: strings.sheets.back });
     setMoreOpen(false);
     go();
   };
