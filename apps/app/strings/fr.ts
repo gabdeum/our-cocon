@@ -1861,6 +1861,13 @@ export const fr: Strings = {
         : 'Toute personne qui a le lien peut voir la liste en direct, sans compte.',
     canEdit: 'Autoriser les modifications',
     canEditHint: 'Ils peuvent cocher des cases',
+    /** Gift lists (spec 108): guests say what they're getting. */
+    giftInfo: (canEdit: boolean) =>
+      canEdit
+        ? 'Toute personne qui a le lien peut voir la liste en direct, sans compte. Elle peut dire ce qu’elle offre.'
+        : 'Toute personne qui a le lien peut voir la liste en direct, sans compte.',
+    giftCanEdit: 'Laisser les invités dire « Je m’en occupe »',
+    giftCanEditHint: 'Pour que personne n’achète le même cadeau',
     /** What Message, Email and More send. */
     shareText: (name: string, url: string) => `${name} — ${url}`,
     textCopied: 'Liste copiée',

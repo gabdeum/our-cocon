@@ -1861,6 +1861,13 @@ export const es: Strings = {
         : 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta.',
     canEdit: 'Permitir que la editen',
     canEditHint: 'Pueden marcar casillas',
+    /** Gift lists (spec 108): guests say what they're getting. */
+    giftInfo: (canEdit: boolean) =>
+      canEdit
+        ? 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta. Puede decir qué va a regalar.'
+        : 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta.',
+    giftCanEdit: 'Dejar que los invitados digan «Yo me encargo»',
+    giftCanEditHint: 'Para que nadie compre el mismo regalo',
     /** What Message, Email and More send. */
     shareText: (name: string, url: string) => `${name} — ${url}`,
     textCopied: 'Lista copiada',
