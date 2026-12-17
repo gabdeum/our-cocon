@@ -36,7 +36,7 @@ export interface NotesFieldProps {
 export function NotesField({ label, optionalLabel, placeholder, value, onChange, entity, tracker, autoFocus, max = NOTES_MAX, tooLongText }: NotesFieldProps) {
   const accessoryId = `notes-toolbar-${useId().replace(/\W/g, '')}`;
   const ios = Platform.OS === 'ios';
-  const { inputRef, inputProps, tooLong, active, selection, format, apply } = useNoteEditing({ value, onChange, max, onApplied: (format, action) => tracker?.track('note_format_applied', { entity, format, action }) });
+  const { inputRef, inputProps, tooLong, active, selection, format, apply, undo, redo, canUndo, canRedo } = useNoteEditing({ value, onChange, max, onApplied: (format, action) => tracker?.track('note_format_applied', { entity, format, action }) });
   // Where the link goes: the selection when Link was tapped (the field loses it to the sheet).
   const [linkAt, setLinkAt] = useState<Selection | null>(null);
   const refocus = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -50,7 +50,13 @@ export function NotesField({ label, optionalLabel, placeholder, value, onChange,
   };
   const press = (f: NoteToolbarFormat) => (f === 'link' ? setLinkAt(selection) : format(f));
   const toolbar = (
-    <NoteFormattingToolbar active={{ ...active, link: linkAt !== null }} onPress={press} onHideKeyboard={ios ? Keyboard.dismiss : undefined} labels={n.toolbar} />
+    <NoteFormattingToolbar
+      active={{ ...active, link: linkAt !== null }}
+      onPress={press}
+      onHideKeyboard={ios ? Keyboard.dismiss : undefined}
+      history={{ onUndo: undo, onRedo: redo, canUndo, canRedo }}
+      labels={n.toolbar}
+    />
   );
 
   return (
@@ -74,6 +80,9 @@ export function NotesField({ label, optionalLabel, placeholder, value, onChange,
         multiline
         autoFocus={autoFocus}
         inputAccessoryViewID={ios ? accessoryId : undefined}
+        // The field grows with its text and the page scrolls it. On the iPhone a text view that
+        // scrolls itself takes the drag, and a scroll that starts on it brings the keyboard back.
+        scrollEnabled={ios ? false : undefined}
         {...inputProps}
       />
       {tooLong ? <FieldWarning text={tooLongText ?? n.tooLong} /> : null}

@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createGift, deleteGift, freeGiftClaim, loadGiftActivity, loadGifts, loadList, removeGiftChipIn, updateGift } from '@cocon/data';
@@ -67,6 +68,7 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
         newPath: () => newGiftPhotoPath(familyId, listId),
         upload: (path, bytes) => uploadGiftPhoto(client, path, bytes),
         remove: (paths) => removeGiftPhotos(client, paths),
+        paste: () => Clipboard.getStringAsync(),
       }}
       save={async (input) => {
         if (gift) await updateGift(client, gift.id, input);

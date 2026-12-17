@@ -1732,6 +1732,8 @@ export const fr: Strings = {
         link: 'Lien vers le produit',
         linkPlaceholder: 'Collez un lien de n’importe quelle boutique',
         fetchAgain: 'Relire la page',
+        pasteLink: 'Coller le lien',
+        openLink: 'Ouvrir le lien',
         looking: 'Recherche de la photo et du prix sur la page…',
         filled: 'Rempli depuis la boutique. Vérifiez que tout est juste.',
         failed: 'Impossible de lire cette page. Ajoutez les détails vous-même.',
@@ -2348,7 +2350,7 @@ export const fr: Strings = {
     saveFailed: 'Impossible d’enregistrer. Réessayez.',
     changed: 'Cette note a changé. Voici la dernière version.',
     // Spec 074: the notes field's toolbar (OC-NoteEditor) and its "Add a link" sheet.
-    toolbar: { toolbar: 'Mise en forme', bold: 'Gras', link: 'Lien', bullet: 'Liste à puces', number: 'Liste numérotée', check: 'Liste à cocher', hideKeyboard: 'Masquer le clavier' },
+    toolbar: { toolbar: 'Mise en forme', bold: 'Gras', link: 'Lien', bullet: 'Liste à puces', number: 'Liste numérotée', check: 'Liste à cocher', hideKeyboard: 'Masquer le clavier', undo: 'Annuler', redo: 'Rétablir' },
     tooLong: 'Les notes peuvent contenir jusqu’à 5 000 caractères.',
     linkSheet: {
       title: 'Ajouter un lien',

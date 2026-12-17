@@ -1771,6 +1771,8 @@ export const strings = {
         link: 'Link to the product',
         linkPlaceholder: 'Paste a link from any shop',
         fetchAgain: 'Fetch again',
+        pasteLink: 'Paste link',
+        openLink: 'Open link',
         looking: 'Looking at the page for the photo and price…',
         filled: 'Filled in from the shop. Check it looks right.',
         failed: "We couldn't read that page. Add the details yourself.",
@@ -2390,7 +2392,7 @@ export const strings = {
     saveFailed: "Couldn't save. Try again.",
     changed: 'This note changed. Showing the latest version.',
     // Spec 074: the notes field's toolbar (OC-NoteEditor) and its "Add a link" sheet.
-    toolbar: { toolbar: 'Formatting', bold: 'Bold', link: 'Link', bullet: 'Bulleted list', number: 'Numbered list', check: 'Checklist', hideKeyboard: 'Hide keyboard' },
+    toolbar: { toolbar: 'Formatting', bold: 'Bold', link: 'Link', bullet: 'Bulleted list', number: 'Numbered list', check: 'Checklist', hideKeyboard: 'Hide keyboard', undo: 'Undo', redo: 'Redo' },
     tooLong: 'Notes can be up to 5,000 characters.',
     linkSheet: {
       title: 'Add a link',

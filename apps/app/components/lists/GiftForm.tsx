@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Linking, View } from 'react-native';
 import { currencyDigits, GiftName, giftListSettings, chipInEffective, GIFT_NOTE_MAX, parsePrice, shopUrl, type GiftInput, type GiftPreview, type Tracker } from '@cocon/schemas';
 import type { StoredGift, StoredList } from '@cocon/data';
 import { BottomSheet, Button, Callout, Card, Dialog, FormBar, FormScreen, Link, ListGroup, ListRow, PhotoCrop, PhotoStrip, PickerField, SettingRow, Tag, Text, TextField, type CropRect } from '@cocon/ui';
@@ -23,6 +23,10 @@ export interface GiftFormIO {
   newPath: () => string;
   upload: (path: string, bytes: Uint8Array) => Promise<boolean>;
   remove: (paths: readonly (string | null | undefined)[]) => Promise<void>;
+  /** The clipboard's text, for Paste link (expo-clipboard: the screen passes it, so tests needn't). */
+  paste?: () => Promise<string>;
+  /** Opens the shop's page outside the app (Linking by default). */
+  openUrl?: (url: string) => unknown;
 }
 
 export interface GiftFormProps {
@@ -116,6 +120,14 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
       return;
     }
     apply(result.preview);
+  };
+
+  const linkUrl = shopUrl(link);
+  const pasteLink = async () => {
+    const text = (await (io.paste?.() ?? Promise.resolve('')).catch(() => '')).trim();
+    if (!text) return;
+    setLink(text);
+    void lookUp(text);
   };
 
   const apply = (p: GiftPreview) => {
@@ -272,7 +284,15 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
           {look === 'looking' ? <Callout variant="context" icon="search" text={f.looking} /> : null}
           {look === 'filled' ? <Callout variant="context" icon="check" text={f.filled} /> : null}
           {look === 'failed' ? <Callout variant="warn" text={f.failed} /> : null}
-          {look === 'filled' || look === 'failed' || (look === 'idle' && gift?.shop_url && link === gift.shop_url) ? <Link label={f.fetchAgain} icon="retry" onPress={() => void lookUp(link, true)} /> : null}
+          {/* No link yet: Paste link. A link: Fetch again, and Open link to check the page. */}
+          {!link.trim() && io.paste ? (
+            <Link label={f.pasteLink} icon="paste" onPress={() => void pasteLink()} />
+          ) : look !== 'looking' && linkUrl ? (
+            <View className="flex-row flex-wrap gap-x-20">
+              <Link label={f.fetchAgain} icon="retry" onPress={() => void lookUp(link, true)} />
+              <Link label={f.openLink} icon="external" onPress={() => void (io.openUrl ?? Linking.openURL)(linkUrl)} />
+            </View>
+          ) : null}
         </View>
         <View className="gap-10">
           {look === 'looking' ? (

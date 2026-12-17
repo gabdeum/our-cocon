@@ -135,6 +135,8 @@ export function PushedScreen({ children, className, topBar, card = false }: { ch
         // A tap on a button keeps the keyboard: on the iPhone the notes toolbar riding on it counts as
         // inside this view, and Bold or Checklist would otherwise close the keyboard unapplied.
         keyboardShouldPersistTaps="handled"
+        // On the iPhone the page scrolls past the keyboard to its last line (a classic list's editor).
+        automaticallyAdjustKeyboardInsets
         className={asCard ? 'shrink grow-0' : cn('flex-1', surface)}
         contentContainerClassName={cn('gap-18 pb-28', wide ? 'px-24' : 'px-20', topBar ? 'pt-18' : !wide && 'pt-[54px]', className)}
         contentContainerStyle={wide && !topBar ? { paddingTop: asCard ? CARD_TOP : wide.top } : undefined}

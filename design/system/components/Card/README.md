@@ -7,6 +7,7 @@ Flat rounded containers: the default white card, a soft card, and the photo hero
 | Variant | Spec |
 | --- | --- |
 | `oc-card` | surface-card, radius 22, padding 16, gap 12 between blocks, no shadow |
+| Setting rows | a card (default or soft) holding only SettingRows: padding 4 16, no gap; the rows' own 14 above and below and their hairlines space them (2026-12-17, so a switch never sits 30 into its card) |
 | `--soft` | surface-soft (recipe link cards, AI activity, info cards) |
 | `--sage` | sage, radius 20, padding 14 16, gap 6: calm results ("Recipe × 1.25 → about 7½ servings", the converter's "For this recipe") |
 | `--warn` | warn-soft, radius 20, padding 14 16, gap 10, text in `warn`: something that stops a feature, with what to do (OC-SettingsNotif's "Notifications are off for Our Cocon" and "Open iPhone Settings", spec 046) |

@@ -25,6 +25,22 @@ const setup = (initial: string) => {
 };
 
 describe('NotesField', () => {
+  it('undoes and redoes a toolbar change and typing', () => {
+    const { box, select } = setup('onion');
+    expect(screen.getByRole('button', { name: 'Undo' }).getAttribute('aria-disabled')).toBe('true');
+    select(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Checklist' }));
+    expect(box.value).toBe('- [ ] onion');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(box.value).toBe('onion');
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(box.value).toBe('- [ ] onion');
+    fireEvent.change(box, { target: { value: '- [ ] onions' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(box.value).toBe('- [ ] onion');
+    expect(screen.getByRole('button', { name: 'Redo' }).getAttribute('aria-disabled')).not.toBe('true');
+  });
+
   it('shows the formatting toolbar above the field on the web, without Hide keyboard', () => {
     setup('');
     const bar = screen.getByRole('toolbar', { name: 'Formatting' });

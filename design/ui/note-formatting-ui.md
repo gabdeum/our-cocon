@@ -29,7 +29,7 @@ Canvas with the full drawers in context: https://claude.ai/artifact/7Q4JdAPcQvPF
 | `[text](url)`, bare `https://…` | `#5A6820`, weight 800, underlined; opens in the system browser |
 | `- item` / `* item` | 7px `#C99A1E` dot, 10px gap, dot top offset 8px; items 8px apart |
 | `1. item` | 22px circle `#FFF0C9`, number 12px weight 900; numbers come from position (1, 2, 3…) |
-| `- [ ] item` / `- [x] item` | 24px box, radius 7px: empty = 2.5px `#CDBF95` border on white; ticked = `#5A6820` fill + white tick, text struck through in `#6B5F43`. Whole row is the tap target (min 44px). |
+| `- [ ] item` / `- [x] item` | 24px box, radius 7px: empty = 2.5px `#CDBF95` border on white; ticked = `#5A6820` fill + white tick, text struck through in `#6B5F43`. Whole row is the tap target: 6px above and below, the box beside the first line, so rows sit 12px apart whether their text takes one line or wraps (a one-line row is 36px; 2026-12-17). A long press on a row can open an editor (a classic list's, spec 105). |
 | `# Heading` (any level) | A bold line (15px, weight 900). No size change. |
 | Table (`\| a \| b \|`, then `\|---\|---\|`, then rows) | A grid: 1.5px `line-strong` border and lines, radius 12; header row on `surface-soft`, 15px weight 900; cells 15px weight 600, padding 8 × 12, aligned as the separator's `:` say. Each column is as wide as its longest cell (64–240px; longer text wraps). Wider than the note: it scrolls sideways, the page doesn't. Over 12 columns or 600 cells: plain text, as typed. (Spec 073, Gabriel; not in the handoff canvas.) |
 | Anything else (code, quotes, diagrams, HTML, pipe lines without a separator) | Plain text, exactly as typed |
@@ -40,9 +40,9 @@ One level of lists only. Indented items show as normal items.
 
 - **iPhone:** a 52px bar pinned above the keyboard (`InputAccessoryView`), only while the notes field has focus. **Web:** the same bar directly above the notes field, always visible.
 - Background `#FFF0C9`, 1.5px `#EADDB8` top border. Buttons are 48×44, radius 12, icon 22px stroke 2.4.
-- Order: **B** (bold), Link, | divider |, Bulleted list, Numbered list, Checklist, then Hide keyboard on the right (iPhone only).
+- Order: **B** (bold), Link, | divider |, Bulleted list, Numbered list, Checklist, | divider |, Undo, Redo (2026-12-17; greyed `ink-faint` when there's nothing to take back), then Hide keyboard on the right (iPhone only). When they don't fit, the buttons slide sideways; Hide keyboard stays put.
 - Active state (the cursor is inside bold text or a list of that type): `#5A6820` fill, white icon.
-- Each button has an `aria-label` / `accessibilityLabel`: "Bold", "Link", "Bulleted list", "Numbered list", "Checklist", "Hide keyboard".
+- Each button has an `aria-label` / `accessibilityLabel`: "Bold", "Link", "Bulleted list", "Numbered list", "Checklist", "Undo", "Redo", "Hide keyboard".
 
 ## "Add a link" sheet
 

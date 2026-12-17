@@ -18,6 +18,8 @@ export interface NotesProps {
   openUrl?: (url: string) => unknown;
   /** Spec 075: how ticking a checklist item saves the note. Left out: the items only show. */
   checklist?: NoteChecklistSave;
+  /** A long press on a checklist row, which takes the touch from whatever holds the notes. */
+  onLongPress?: () => void;
 }
 
 /**
@@ -25,7 +27,7 @@ export interface NotesProps {
  * Notes stay plain text; links open outside the app, and say so when they can't. Checklist items
  * tick in place when the screen says how to save (spec 075).
  */
-export function Notes({ notes, entity, itemId, tracker, openUrl = (url) => Linking.openURL(url), checklist }: NotesProps) {
+export function Notes({ notes, entity, itemId, tracker, openUrl = (url) => Linking.openURL(url), checklist, onLongPress }: NotesProps) {
   const toast = useToast();
   const ticking = useNoteChecklist(notes, entity, tracker, checklist);
   const { blocks, failed } = useMemo(() => readNotes(ticking.shown), [ticking.shown]);
@@ -42,5 +44,5 @@ export function Notes({ notes, entity, itemId, tracker, openUrl = (url) => Linki
     tracker.track('note_link_opened', { entity, scheme: linkScheme(url) });
     void openNoteLink(url, { openUrl, failed: () => toast.show({ text: strings.notes.linkFailed, tone: 'warn' }) });
   };
-  return <NoteText blocks={blocks} onOpenLink={open} onToggleCheck={checklist ? ticking.toggle : undefined} checksDisabled={ticking.disabled} />;
+  return <NoteText blocks={blocks} onOpenLink={open} onToggleCheck={checklist ? ticking.toggle : undefined} checksDisabled={ticking.disabled} onLongPress={onLongPress} />;
 }

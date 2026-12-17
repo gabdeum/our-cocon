@@ -138,8 +138,8 @@ export function ClassicList(props: ClassicListProps) {
   const edit = (from: ListEditFrom) => {
     if (online) setEditing(from);
   };
-  // FR-012: long press, or a double-click with a mouse; a tap does nothing, and a tick or a scroll
-  // never gets here (the checkbox takes the touch; a scroll cancels the press).
+  // FR-012: long press, or a double-click with a mouse; a tap does nothing, and a scroll cancels the
+  // press. A checkbox takes the touch, so it passes its own long press on.
   const pressBody = () => {
     if (!pointer) return;
     const at = Date.now();
@@ -212,7 +212,7 @@ export function ClassicList(props: ClassicListProps) {
             className="gap-12"
           >
             {list.body.trim() ? (
-              <Notes notes={list.body} entity="list" itemId={list.id} tracker={tracker} checklist={{ ...props.checklist, disabled: !online }} />
+              <Notes notes={list.body} entity="list" itemId={list.id} tracker={tracker} checklist={{ ...props.checklist, disabled: !online }} onLongPress={() => edit('long_press')} />
             ) : (
               <Text color="ink-muted">{c.empty}</Text>
             )}
