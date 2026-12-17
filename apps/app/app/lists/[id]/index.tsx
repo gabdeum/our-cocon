@@ -9,6 +9,7 @@ import { RouteRail } from '../../../components/RouteRail';
 import { GroceriesScreen } from '../../../components/groceries/GroceriesScreen';
 import { ClassicList } from '../../../components/lists/ClassicList';
 import { GiftList } from '../../../components/lists/GiftList';
+import { listMenuPage } from '../../../components/lists/list-menu-pages';
 import { ListsScreen } from '../../../components/lists/ListsScreen';
 import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
 import { giftActivityKey, giftsKey, useGiftPhotoUrls } from '../../../lib/gifts';
@@ -67,6 +68,7 @@ export default function ListRoute() {
       onNew={() => router.push('/lists/new' as Href)}
       onShare={(entry) => router.push(shareHref(entry))}
       onSettings={(entry) => router.push(`/lists/${entry.key}/settings` as Href)}
+      menuPage={listMenuPage}
       onDelete={(entry) => {
         if (entry.list) del.ask(entry.list);
       }}

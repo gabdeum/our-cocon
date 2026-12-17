@@ -5,7 +5,6 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef, useState } from 'react';
 import type { HostInstance } from 'react-native';
 import { dismissOverlays } from '../overlays';
-import { openSheetFrom } from '../sheetChain';
 import { BottomSheet, SheetFooter } from './BottomSheet';
 import { Dialog } from './Dialog';
 import { IconButton } from './IconButton';
@@ -159,63 +158,98 @@ it('spec 095: dismissOverlays closes every open sheet and dialog, unsaved change
   expect(closed).not.toHaveBeenCalled();
 });
 
-// Sheet to sheet (BottomSheet README): an option in one sheet opens the next in its place, with a
-// back button before its title that reopens the first.
-function Chain({ onBack }: { onBack?: () => void }) {
-  const [open, setOpen] = useState<'menu' | 'share' | null>('menu');
+// Sheet to sheet (BottomSheet README): an option in one sheet shows the next in its place, in the
+// same sheet (one Modal: on the iPhone two can't swap), with a back button before its title.
+function Chain({ dirty = false }: { dirty?: boolean }) {
+  const [open, setOpen] = useState(true);
+  const [page, setPage] = useState<'share' | null>(null);
+  const close = () => {
+    setOpen(false);
+    setPage(null);
+  };
   return (
     <>
-      <BottomSheet visible={open === 'menu'} kind="menu" title="Packing" closeLabel="Close" onClose={() => setOpen(null)}>
-        <IconButton
-          icon="share"
-          label="Share"
-          variant="soft"
-          onPress={() => {
-            openSheetFrom({ reopen: () => (onBack?.(), setOpen('menu')), label: 'Back' });
-            setOpen('share');
-          }}
-        />
-      </BottomSheet>
-      <BottomSheet visible={open === 'share'} title="Share Packing" closeLabel="Close" onClose={() => setOpen(null)}>
-        <Text>Anyone with the link</Text>
+      <IconButton icon="more" label="List menu" variant="soft" onPress={() => setOpen(true)} />
+      <BottomSheet
+        visible={open}
+        kind="menu"
+        title="Packing"
+        closeLabel="Close"
+        onClose={close}
+        page={
+          page
+            ? {
+                key: page,
+                back: { label: 'Back', onPress: () => setPage(null) },
+                node: (
+                  <BottomSheet visible title="Share Packing" closeLabel="Close" onClose={close} dirty={dirty}>
+                    <Text>Anyone with the link</Text>
+                  </BottomSheet>
+                ),
+              }
+            : undefined
+        }
+      >
+        <IconButton icon="share" label="Share" variant="soft" onPress={() => setPage('share')} />
       </BottomSheet>
     </>
   );
 }
 
 describe('a sheet opened from a sheet', () => {
-  it('takes its place with a back button that reopens the first', async () => {
-    const back = vi.fn();
-    render(<Chain onBack={back} />);
+  it('takes its place in the same sheet, with a back button to the first', async () => {
+    render(<Chain />);
     await flush();
+    const sheet = screen.getByTestId('sheet');
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await flush();
-    expect(screen.getByRole('dialog', { name: 'Share Packing' })).toBeTruthy();
-    expect(screen.queryByRole('dialog', { name: 'Packing' })).toBeNull();
+    // The same sheet, its content changed: no second dialog.
+    expect(screen.getAllByTestId('sheet')).toHaveLength(1);
+    expect(screen.getByTestId('sheet')).toBe(sheet);
+    expect(screen.getByText('Share Packing')).toBeTruthy();
+    expect(screen.getByText('Anyone with the link')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await flush();
-    expect(back).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('sheet')).toBe(sheet);
     expect(screen.getByRole('dialog', { name: 'Packing' })).toBeTruthy();
-    expect(screen.queryByRole('dialog', { name: 'Share Packing' })).toBeNull();
-    // The menu opened from nothing this time: no back button.
+    expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
   });
 
-  it('keeps the back button for one sheet only, and only right after the hand-over', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    try {
-      openSheetFrom({ reopen: () => undefined, label: 'Back' });
-      vi.setSystemTime(Date.now() + 2000);
-      render(
-        <BottomSheet visible title="Later" closeLabel="Close" onClose={() => undefined}>
-          <Text>Opened a while after</Text>
-        </BottomSheet>,
-      );
-      await act(() => Promise.resolve());
-      expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+  it('closes the whole sheet from the page, and opens again', async () => {
+    render(<Chain />);
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await flush();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0] as HTMLElement);
+    await flush();
+    expect(screen.queryByTestId('sheet')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'List menu' }));
+    await flush();
+    expect(screen.getByRole('dialog', { name: 'Packing' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
+  });
+
+  it('keeps the page up while it has unsaved changes', async () => {
+    render(<Chain dirty />);
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await flush();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0] as HTMLElement);
+    await flush();
+    expect(screen.getByText('Share Packing')).toBeTruthy();
+  });
+
+  it('shows the page in the card from 600, with its ✕', async () => {
+    env.width = 820;
+    render(<Chain />);
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await flush();
+    expect(screen.getAllByTestId('sheet-card')).toHaveLength(1);
+    expect(screen.getByText('Share Packing')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
   });
 });

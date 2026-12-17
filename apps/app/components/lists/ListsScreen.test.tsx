@@ -7,6 +7,7 @@ import type { StoredList } from '@cocon/data';
 import { alex, fakeTracker, gabriel } from '../../test/fakes';
 import { render } from '../../test/render';
 import { expectAccessible } from '../../test/axe';
+import { BottomSheet, Text } from '@cocon/ui';
 
 const dims = vi.hoisted(() => ({ width: 390, height: 844 }));
 vi.mock('react-native', async (actual) => ({ ...(await actual<typeof import('react-native')>()), useWindowDimensions: () => ({ ...dims, scale: 2, fontScale: 1 }) }));
@@ -113,6 +114,33 @@ describe('Lists tab (spec 105)', () => {
     expect(within(g).queryByRole('button', { name: 'Delete list' })).toBeNull();
     fireEvent.click(within(g).getByText('Unpin'));
     expect(props.onPin).toHaveBeenCalledWith(expect.objectContaining({ key: 'groceries' }), false);
+  });
+
+  it('Sheet to sheet: Share takes the menu’s place in the same sheet, Back returns, and ⋮ opens again', () => {
+    const page = vi.fn((which: string, entry: { name: string }, ways: { close: () => void }) => (
+      <BottomSheet visible title={`${which} ${entry.name}`} closeLabel="Close" onClose={ways.close}>
+        <Text>Anyone with the link</Text>
+      </BottomSheet>
+    ));
+    setup({ menuPage: page });
+    fireEvent.click(screen.getByRole('button', { name: 'More for Weekend jobs' }));
+    const sheet = screen.getByTestId('sheet');
+    fireEvent.click(within(sheet).getByText('Share'));
+    // The same sheet: the menu's rows gave way to the share page, with Back before its title.
+    expect(screen.getAllByTestId('sheet')).toHaveLength(1);
+    expect(screen.getByTestId('sheet')).toBe(sheet);
+    expect(screen.getByText('share Weekend jobs')).toBeTruthy();
+    expect(within(sheet).queryByText('Pin to top')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByTestId('sheet')).toBe(sheet);
+    expect(within(sheet).getByText('Pin to top')).toBeTruthy();
+    // List settings the same way; closing from the page closes the menu, which opens again.
+    fireEvent.click(within(sheet).getByText('List settings'));
+    expect(screen.getByText('settings Weekend jobs')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0] as HTMLElement);
+    expect(screen.queryByTestId('sheet')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More for Weekend jobs' }));
+    expect(within(screen.getByTestId('sheet')).getByText('Share')).toBeTruthy();
   });
 
   it('spec 106 FR-004: no Share on an Only me list', () => {

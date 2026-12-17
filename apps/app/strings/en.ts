@@ -7,7 +7,7 @@ export const strings = {
   app: {
     name: 'Our Cocon',
   },
-  // BottomSheet: a sheet opened from another goes back to it (packages/ui sheetChain).
+  // BottomSheet: a page shown in a sheet's place goes back to it (BottomSheet `page`).
   sheets: {
     back: 'Back',
   },

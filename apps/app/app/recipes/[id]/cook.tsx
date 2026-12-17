@@ -1,3 +1,4 @@
+import { ConvertPanel, ScalePanel } from '../../../components/recipes/RecipeSheetPanels';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -145,6 +146,20 @@ export default function CookRoute() {
       onOpenTimers={() => router.push('/timers')}
       onScaleByIngredient={sheet('scale')}
       onConvert={sheet('convert')}
+      optionsPage={(page, closeOptions) =>
+        page === 'scale' ? (
+          <ScalePanel
+            recipeId={id ?? undefined}
+            onClose={(saved) => {
+              closeOptions();
+              // Cooking mode reads back the choice the sheet saved.
+              if (saved) setVisit((v) => v + 1);
+            }}
+          />
+        ) : (
+          <ConvertPanel recipeId={id ?? undefined} onClose={closeOptions} />
+        )
+      }
       onEditStep={(target) => {
         if (!id) return;
         // Saved or cancelled, the form goes back to cooking mode at the same step.

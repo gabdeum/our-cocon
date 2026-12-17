@@ -6,7 +6,6 @@ export { cn, focusRing } from './cn';
 export { announce, pressedState, useLargeText, useReturnFocus, LARGE_TEXT_SCALE } from './a11y';
 export { useReduceMotion } from './reduceMotion';
 export { dismissOverlays } from './overlays';
-export { handOffSheet, openSheetFrom, type SheetBack } from './sheetChain';
 export {
   gutterFor,
   layoutTier,
@@ -111,7 +110,7 @@ export { TimeRange, type TimeRangeField, type TimeRangeProps } from './component
 export { TimeField, type TimeFieldProps } from './components/TimeField';
 export { TabBar, TAB_LABEL_MIN_SCALE, type TabBarItem, type TabBarProps } from './components/TabBar';
 export { NavRail, type NavRailProps } from './components/NavRail';
-export { BottomSheet, SheetFooter, type BottomSheetProps } from './components/BottomSheet';
+export { BottomSheet, SheetFooter, type BottomSheetProps, type SheetPage } from './components/BottomSheet';
 export { Dialog, type DialogProps } from './components/Dialog';
 export { FormProgress, CookProgress, QuestionProgress, StepBar } from './components/Progress';
 export { CheckinRow, type CheckinRowProps } from './components/CheckinRow';
