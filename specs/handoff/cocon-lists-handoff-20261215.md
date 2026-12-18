@@ -1,5 +1,7 @@
 # Hand-off: Lists
 
+> **2026-12-18:** Places (spec 110) was dropped after this hand-off: places and trips will be their own app, later. The build order is now 105→109, then 111 (`specs/BUILD-PLAN-lists.md`). Lines below that mention 110 or Places are history.
+
 `cocon-lists-handoff-20261215` · branch `claude/project-thread-rqhktl` · design canvas "Our Cocon — Lists, final" (claude.ai artifact), drawn from main @ 5eafbb7
 
 A **Lists** tab (replacing Groceries in the phone's tab bar; both tabs from 600) holds every list the family keeps: Groceries (unchanged, pinned first), classic lists (a Markdown note with checklists), gift lists with a public page where guests take a gift or chip in, Movies & series with a Watched button, and Places (photos and places on one map, with trips). Any list can be shared by link.

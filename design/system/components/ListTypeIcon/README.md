@@ -10,7 +10,6 @@ The tile leading a list's row in the Lists tab (spec 105, `design/ui/OC-Lists.md
 | `classic` (List) | sage | `lists` |
 | `gift` (Gift ideas, spec 107) | peach | `gift` |
 | `movie` (Movies & series, spec 109) | soft | `movie` |
-| `place` (Places, spec 110) | sage | `pin` |
 
 | Size | Spec |
 | --- | --- |

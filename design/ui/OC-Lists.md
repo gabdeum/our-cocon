@@ -1,6 +1,6 @@
 # OC-Lists: the Lists tab and its list types (binding)
 
-For specs 105–110. Designed on the claude.ai canvas "Our Cocon — Lists, final" from main @ 5eafbb7. When this doc and a screen source disagree, this doc wins. When either disagrees with an existing component's behaviour, the existing component wins: keep it and tell Gabriel.
+For specs 105–109. Designed on the claude.ai canvas "Our Cocon — Lists, final" from main @ 5eafbb7. When this doc and a screen source disagree, this doc wins. When either disagrees with an existing component's behaviour, the existing component wins: keep it and tell Gabriel.
 
 ## Screen sources
 
@@ -24,20 +24,15 @@ For specs 105–110. Designed on the claude.ai canvas "Our Cocon — Lists, fina
 | `OC-GiftGive.dc.html` (props `kind`, `step`, `mode`) and its wrappers `OC-GiftGiveShop`, `-ShopBack`, `-ShopTell`, `-Chip`, `-Money`, `-MoneyTell` | The guest's sheet after tapping a gift's button, every case and step | 108 |
 | `OC-Movies.dc.html`, `OC-Movies-Medium.dc.html` | Movies & series list | 109 |
 | `OC-MovieDetail.dc.html`, `OC-MovieFilters.dc.html` | Title page, Filters | 109 |
-| `OC-Places.dc.html` (prop `guest`), `OC-Places-Wide.dc.html` | Places map | 110 |
-| `OC-PlacesAddPhotos.dc.html` (tweak `found`), `OC-PlacesAddPhotosMissing.dc.html` | Add photos, with and without EXIF | 110 |
-| `OC-PlaceAdd.dc.html` (prop `mode`), `OC-PlaceAddPin.dc.html` | Add a place: search, or a dropped pin | 110 |
-| `OC-PlacesTrip.dc.html` (prop `guest`) | A trip | 110 |
-| `OC-PlacesShared.dc.html`, `OC-PlacesTripShared.dc.html` | Public views of the map and a trip | 110 |
 
-**New and binding**: everything inside the list screens and sheets above: layouts, copy, states, the ⋮ menu contents, the bottom-bar rule of classic lists, the Watched eye, the gift guest flow, the ways to chip in, the Places map layout.
+**New and binding**: everything inside the list screens and sheets above: layouts, copy, states, the ⋮ menu contents, the bottom-bar rule of classic lists, the Watched eye, the gift guest flow, the ways to chip in.
 **Placeholders, keep the app's real version**: tab bar and nav rail (only the Lists tab replacing Groceries is new), TopBar, BottomSheet / popover chrome, Dialog, ListRow, Switch, SegmentedControl, Pill, `NoteText`, `NoteFormattingToolbar`, the Add a link sheet, the iOS keyboard, the Groceries screen (`OC-Groceries` is its source, unchanged), sample data.
 
 ## Design system check
 
 - **Existing, unchanged**: TopBar (round 40 buttons, max 2 actions), BottomSheet `kind="menu"` and `kind="flow"` (spec 065), ListRow with `action` (the ⋮ uses `icon: 'more-vertical'`, as grocery rows do), Button (incl. `danger`), Dialog, Toast with Undo, Switch, SegmentedControl, Pill, TextField, LinkField, ShareTile, Callout, PhotoField / PhotoCrop, NoteText, NoteFormattingToolbar, NotesField, PublicScreen, IconButton `round`.
 - **Existing, changed**: the tab bar: on phones Lists replaces Groceries; from 600 the tab bar and rail show both, Groceries then Lists (105); Menu › Apps keeps the Groceries tile and adds a Lists tile after it (105); the grocery share sheet becomes a list share sheet with a type-specific switch (106); Groceries becomes a pushed screen with "Back to Lists" (105).
-- **New components** (use the `add-component` skill): `ListTypeIcon` (40 tile, radius 12, per-type tone and icon), `GiftCard` (box and row layouts), `ChipInWayRow`, `AmountPills` (25 · 50 · Full · Other with the $/% field), `WatchedButton` (round eye, three states: ready, greyed "Already marked watched today", and pressed feedback), `MapView` wrapper (Apple MapKit on iPhone, MapKit JS on web; Google inside it later for Android; pins: photo thumbnail, place pin with kind icon, cluster), `PhotoStrip` (Upload tile + selectable thumbnails).
+- **New components** (use the `add-component` skill): `ListTypeIcon` (40 tile, radius 12, per-type tone and icon), `GiftCard` (box and row layouts), `ChipInWayRow`, `AmountPills` (25 · 50 · Full · Other with the $/% field), `WatchedButton` (round eye, three states: ready, greyed "Already marked watched today", and pressed feedback), `PhotoStrip` (Upload tile + selectable thumbnails).
 - **Drift settled (code wins)**: old canvas tab order, 44 px header buttons and 3-action headers, raw Markdown box, full-screen share page and pill search were all replaced by the code's patterns. The canvas's ⋮ was first drawn as a dropdown; Gabriel moved it to the menu sheet, which is what the app does everywhere except a Plan's ⋯.
 
 ## Lists tab (105)
@@ -64,7 +59,7 @@ What shipped, where it differs from the sources above or fills in what they leav
 
 - ⋮ menu: Share shows on Groceries only until spec 106 shares lists (build plan NC-5); on a classic list the menu is Pin to top / Unpin, List settings, Delete list. Icons: `pushpin` for Pin/Unpin, `settings` for List settings (no sliders icon in the set).
 - Classic list top bar: List settings only until 106 adds Share. Progress is a sage Meta chip with a check icon. The bottom bar sits on the page colour with the TopBar's shadow, no hairline.
-- New list: only "List" is offered until 107, 109 and 110 ship their types (NC-13); the selected card ends with an olive check.
+- New list: only "List" is offered until 107 and 109 ship their types (NC-13); the selected card ends with an olive check.
 - List settings: the name saves when the field is left; Who sees it saves at once. On someone else's family list, Only me is off with the hint "Only the person who made this list can make it Only me." (the database refuses it too).
 - Editor: back with changes asks "Discard your changes?" (Discard / Keep editing). A save that fails keeps the editor open.
 - Search: when the whole query is in a line ("tap washer"), all of it is marked; otherwise its first word.
@@ -74,7 +69,7 @@ What shipped, where it differs from the sources above or fills in what they leav
 ## Sharing (106)
 
 - Sheet title "Share “{name}”". How long pills as 072; **Until I stop** preselected for lists.
-- Switch by type: classic "Let people edit it" / "They can tick boxes"; gift "Let guests say “I’m getting this”" / "So nobody buys the same gift"; movies, places, trips: none.
+- Switch by type: classic "Let people edit it" / "They can tick boxes"; gift "Let guests say “I’m getting this”" / "So nobody buys the same gift"; movies: none.
 - Link pill text `ourcocon.com/l/{token}`; status line "Until you stop sharing · opened by Mamie Claire and 3 others" (or "Ends …" per 072).
 - Public pages: eyebrow "Shared by Gabriel & Eva", footer "View only · shared until {date} · Made with Our Cocon"; 720 max width from 600.
 
@@ -110,13 +105,8 @@ What shipped, where it differs from the sources above or fills in what they leav
 - Rows: poster 2:3 (radius 10), title 16/800, "{Movie|Series} · {genre}", "With {cast}", Watched eye button (44 round, olive outline; greyed after today's mark, `aria-label` "Already marked watched today"). Labels: "Watched today · 4×", "Last watched {date}". Segmented "To watch · Watched".
 - Title page: as `OC-MovieDetail`; "Watched it today" button, watch log with member chips and "Other day", "Watch the trailer" last.
 
-## Places (110)
-
-- Map full-bleed; chips over it; "Add place" (white) and "Add photos" (ink) buttons bottom-right above the sheet; sheet tabs "Trips · 3" / "Places · 12". Place pins: ink teardrop with a white kind icon (restaurant fork-knife, shop bag, activity star, other dot); photo pins: round 44 thumbnails with a white ring.
-- Add photos, Add a place, Trip: copy as in spec 110 and the sources.
-
 ## Width tiers
 
 - Compact < 600: as drawn at 390.
 - Medium 600–959: Lists in 2 columns; gifts 3 columns; movies 2 columns of rows; sheets → popover (menus) or centred card (flows) per spec 065.
-- Expanded ≥ 960: rail with Lists; Lists column beside the open list (spec 067); Places: panel left, map right.
+- Expanded ≥ 960: rail with Lists; Lists column beside the open list (spec 067).
