@@ -103,7 +103,7 @@ Settings are grouped by who they affect (`design/ui/OC-MenuSettings.md`). From 9
 
 Removed (spec 100 FR-013): `/settings/calendar`, `/settings/recipes`, `/settings/groceries`.
 
-## Lists (specs 105–110)
+## Lists (specs 105–109)
 
 On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is pinned first inside it, opening as a pushed screen; from 600 Groceries keeps its own tab beside Lists. Every list type uses the same tab, row ⋮ menu, List settings and share sheet (`design/ui/OC-Lists.md`). From 960 wide, the Lists column and the open list show side by side (spec 067 pattern).
 
@@ -116,8 +116,8 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-ListClassic · OC-ListClassicSeveral · OC-ListClassicNone · OC-ListClassic-Wide | `/lists/[id]` (classic) | stack | 105 |
 | OC-ListClassicEdit | `/lists/[id]` (same screen, editing; `?edit=settings` from List settings) | stack | 105 |
 | OC-ListSettings · OC-GiftSettings | `/lists/[id]/settings` | sheet | 105, 107 |
-| OC-ListShare | `/lists/[id]/share` (`?trip=` for a trip, 110) | sheet (centred card from 600) | 106 (built) |
-| Shared list (classic, gifts, movies, places, trip) | `/l/[token]` (public, no tab bar, never the iPhone app) | page | 106 (classic, built), 108 (gifts, built), 109, 110 |
+| OC-ListShare | `/lists/[id]/share` | sheet (centred card from 600) | 106 (built) |
+| Shared list (classic, gifts, movies) | `/l/[token]` (public, no tab bar, never the iPhone app) | page | 106 (classic, built), 108 (gifts, built), 109 |
 | OC-Gifts | `/lists/[id]` (gift) | stack | 107 |
 | OC-GiftAdd | `/lists/[id]/gifts/new` · `/lists/[id]/gifts/[giftId]` | full-screen modal | 107 |
 | OC-GiftChipInWays · OC-GiftChipInAdd | `/lists/[id]/chip-in` (picker as a sheet over it) | full-screen modal / sheet | 107 |
@@ -125,12 +125,9 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-Movies · OC-Movies-Medium | `/lists/[id]` (movies) | stack | 109 |
 | OC-MovieDetail | `/lists/[id]/titles/[titleId]` | stack | 109 |
 | OC-MovieFilters | over the movies list | sheet (popover from 600) | 109 |
-| OC-Places · OC-Places-Wide | `/lists/[id]` (places) | stack | 110 |
-| OC-PlacesAddPhotos · OC-PlacesAddPhotosMissing | `/lists/[id]/photos/new` | full-screen modal | 110 |
-| OC-PlaceAdd · OC-PlaceAddPin | `/lists/[id]/places/new` | full-screen modal | 110 |
-| OC-PlacesTrip | `/lists/[id]/trips/[tripId]` | stack | 110 |
-| OC-PlacesShared · OC-PlacesTripShared | `/l/[token]` (places or one trip) | page | 110 |
 | Recently deleted (lists) | `/settings/deleted` | stack | 018, 105 |
+
+Places (spec 110) was removed on 2026-12-18: places and trips will be their own app.
 
 Built (105): the Groceries tab is hidden below 600 only (TabBar's five-tab order there is retired by 105); OC-Groceries stays the screen's source.
 

@@ -1,6 +1,6 @@
 # PublicListScreen
 
-The frame of a shared list's public page, `/l/<token>` (spec 106 FR-006): what a guest without the app or an account sees. Spec 106 puts a classic list in it; gift lists (108), movies (109) and places (110) put their own views in the same frame. Drawn in OC-GiftGuest and the guest view of OC-Places.
+The frame of a shared list's public page, `/l/<token>` (spec 106 FR-006): what a guest without the app or an account sees. Spec 106 puts a classic list in it; gift lists (108) and movies (109) put their own views in the same frame. Drawn in OC-GiftGuest and the guest view of OC-Places.
 
 ## Specs
 

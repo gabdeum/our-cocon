@@ -70,7 +70,6 @@ button,input{font-family:inherit;color:inherit}
                   <sc-if value="{{l.isList}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></sc-if>
                   <sc-if value="{{l.isGift}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></sc-if>
                   <sc-if value="{{l.isMovie}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4l2 5M14 4l2 5"/></svg></sc-if>
-                  <sc-if value="{{l.isPlace}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></sc-if>
                 </span>
                 <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
                   <span style="font-size: 16px; font-weight: 800">{{l.name}}</span>
@@ -150,8 +149,6 @@ class Component extends DCLogic {
         items: ['Wooden balance bike', 'Rainbow stacker', 'Board books, set of 4', 'Rain suit, 18–24 m', 'Activity table'] },
       { id: 'movies', type: 'movie', name: 'Movie night', sub: '14 to watch · 9 watched', tone: '#FFF0C9', href: 'OC-Movies.dc.html', shared: false,
         items: ['Dune: Part Two · Timothée Chalamet, Zendaya, Florence Pugh', 'Paddington in Peru · Ben Whishaw, Olivia Colman', 'Oppenheimer · Cillian Murphy, Florence Pugh', 'The Bear · Jeremy Allen White'] },
-      { id: 'places', type: 'place', name: 'Our places', sub: '128 photos · 4 trips', tone: '#D9E3A8', href: 'OC-Places.dc.html', shared: true,
-        items: ['Lisbon & Sintra · Pena Palace', 'Alfama, Lisbon', 'Brittany summer · Saint-Malo beach', 'Kyoto · Fushimi Inari'] },
       { id: 'packing', type: 'list', name: 'Packing for Brittany', sub: '18 items · only you', tone: '#FFF0C9', href: 'OC-ListClassic.dc.html', shared: false,
         items: ['Rain jackets for everyone', 'James’s sun hat', 'Bucket and spade', 'Phone chargers'] },
       { id: 'mamie', type: 'gift', name: 'Christmas ideas for Mamie', sub: '5 ideas', tone: '#F5D9A8', href: 'OC-Gifts.dc.html', shared: false,
@@ -179,7 +176,7 @@ class Component extends DCLogic {
       return Object.assign({}, l, {
         hits: hits, hitCount: total, more: total > 2 ? ('+' + (total - 2) + ' more in this list') : '',
         nameHit: ql ? l.name.toLowerCase().indexOf(ql) !== -1 : false,
-        isGrocery: l.type === 'grocery', isList: l.type === 'list', isGift: l.type === 'gift', isMovie: l.type === 'movie', isPlace: l.type === 'place',
+        isGrocery: l.type === 'grocery', isList: l.type === 'list', isGift: l.type === 'gift', isMovie: l.type === 'movie',
         pinned: pinned, menuOn: self.state.menu === l.id, menuExpanded: self.state.menu === l.id ? 'true' : 'false',
         menuLabel: 'More for ' + l.name,
         dotsStyle: 'width: 36px; height: 44px; flex: none; margin: 8px 6px 0 0; align-self: flex-start; border-radius: 12px; border: none; display: flex; align-items: center; justify-content: center; background: ' + (self.state.menu === l.id ? '#FFF0C9' : 'transparent'),
@@ -200,7 +197,7 @@ class Component extends DCLogic {
     }
     sections.forEach(function (s) { s.items.forEach(function (l, i) { l.rowStyle = 'display: flex; align-items: center; min-height: 60px; ' + (i < s.items.length - 1 ? 'border-bottom: 1.5px solid #F2E6C4' : ''); }); });
     var itemHits = visible.reduce(function (n, l) { return n + l.hitCount; }, 0);
-    var defs = [{ id: 'all', label: 'All' }, { id: 'list', label: 'Lists' }, { id: 'gift', label: 'Gifts' }, { id: 'movie', label: 'Movies' }, { id: 'place', label: 'Places' }, { id: 'shared', label: 'Shared' }];
+    var defs = [{ id: 'all', label: 'All' }, { id: 'list', label: 'Lists' }, { id: 'gift', label: 'Gifts' }, { id: 'movie', label: 'Movies' }, { id: 'shared', label: 'Shared' }];
     var chips = defs.map(function (d) {
       var sel = d.id === f;
       return { label: d.label, sel: sel ? 'true' : 'false',

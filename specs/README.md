@@ -146,8 +146,7 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 105 | 107 Gift lists (gifts, add from a link, photo pick, settings, ways to chip in) | 105, 106, 014, 065 | OC-Gifts, OC-GiftAdd, OC-GiftSettings, OC-GiftChipInWays, OC-GiftChipInAdd |
 | 106 | 108 Gift guest page (getting a gift, chipping in, notes after the event) | 106, 107 | OC-GiftGuest, OC-GiftGive, OC-GiftGiveShop, OC-GiftGiveShopBack, OC-GiftGiveShopTell, OC-GiftGiveChip, OC-GiftGiveMoney, OC-GiftGiveMoneyTell |
 | 107 | 109 Movies & series lists (TMDB, Watched eye, filters; build last, after TMDB's answer) | 105, 106, 065, 103 | OC-Movies, OC-Movies-Medium, OC-MovieDetail, OC-MovieFilters |
-| 108 | 110 Places: photos and places on a map (Apple map and search, trips; new iPhone build) | 105, 106, 014, 065, 067 | OC-Places, OC-Places-Wide, OC-PlacesAddPhotos, OC-PlacesAddPhotosMissing, OC-PlaceAdd, OC-PlaceAddPin, OC-PlacesTrip, OC-PlacesShared, OC-PlacesTripShared |
-| 109 | 111 Lists in AI assistants (read and write tools for classic lists, gifts, movies, places; no photos) | 105–110, 024, 025, 026, 055, 073 | — |
+| 108 | 111 Lists in AI assistants (read and write tools for classic lists, gifts, movies) | 105–109, 024, 025, 026, 055, 073 | — |
 | — | 032 Later: deferred tasks, by priority | — | — |
 
 Specs 001–027 finish recipes and groceries. The calendar (033–044) comes next; Home (028), the Menu (029) and the accessibility pass (030) are built last because they span every module. Phone notifications (046–049) follow, in that order, then the top bar (050) across every pushed screen.
@@ -242,3 +241,4 @@ These have no drawn screen; their UI spec is the source of truth: sign-in, set u
 - 2026-12-13: Build order rows 95–97: send Plans to other calendars, specs 097–099 (data and selection rules, the .ics feed, the screens), from the calendar outbound handoff (cocon-calendar-outbound-handoff-20261213). Build plan: `specs/BUILD-PLAN-calendar-outbound.md`.
 - 2026-12-13: Build order rows 98–101: Menu and settings by who they affect, specs 100–103 (Menu and settings pages, split view, Plan page, Help & feedback), from the menu settings handoff (cocon-menu-settings-handoff-20261213). Hand-off note: `specs/handoff/cocon-menu-settings-handoff-20261213.md`.
 - 2026-12-15: Build order rows 103–109: Lists, specs 105–111 (Lists tab and classic lists, sharing by link, gift lists, the gift guest page, Movies & series, Places, assistant tools), from the Lists design hand-off (cocon-lists-handoff-20261215). Hand-off note: `specs/handoff/cocon-lists-handoff-20261215.md`. Decision C12 changes when 105 ships: the 4th tab is Lists.
+- 2026-12-18: Spec 110 (Places) removed from the build order and the repo: places and trips will be their own app, later. Row 108 is now 111; build 109 next, then 111.
