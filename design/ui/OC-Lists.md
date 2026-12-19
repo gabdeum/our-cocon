@@ -102,7 +102,7 @@ What shipped, where it differs from the sources above or fills in what they leav
 
 ## Movies (109)
 
-- Rows: poster 2:3 (radius 10), title 16/800, "{Movie|Series} · {genre}", "With {cast}", Watched eye button (44 round, olive outline; greyed after today's mark, `aria-label` "Already marked watched today"). Labels: "Watched today · 4×", "Last watched {date}". Segmented "To watch · Watched".
+- Rows: poster 2:3 (radius 10), title 16/800, "{Movie|Series} · {genre}", "With {cast}", Watched eye button (44 round, olive outline; greyed after today's mark, `aria-label` "Already marked watched today"). Labels: "Watched today · 4×", "Last watched {date}". Chips "All · To watch · Series" (changed 2026-12-19, spec 109: no Watched chip).
 - Title page: as `OC-MovieDetail`; "Watched it today" button, watch log with member chips and "Other day", "Watch the trailer" last.
 
 ## Width tiers

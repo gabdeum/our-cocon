@@ -92,7 +92,7 @@ class Component extends DCLogic {
         seen: function () { if (today) return; var n = Object.assign({}, self.state.today); n[m.id] = true; self.setState({ today: n }); }
       });
     });
-    var defs = [{ id: 'all', label: 'All' }, { id: 'to', label: 'To watch' }, { id: 'done', label: 'Watched' }, { id: 'series', label: 'Series' }];
+    var defs = [{ id: 'all', label: 'All' }, { id: 'to', label: 'To watch' }, { id: 'series', label: 'Series' }];
     return {
       items: items,
       chips: defs.map(function (d) {

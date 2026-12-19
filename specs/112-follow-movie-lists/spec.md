@@ -6,7 +6,7 @@ Families get ready-made movie and series lists for inspiration. **Lists to follo
 
 ## Functional requirements
 
-- **FR-001 Tables** (`add-table` skill). On `lists` (movie lists only): `public boolean` (default false), `public_name text` (40), `public_about text` (120), `public_at`, `hidden_at` (set by Gabriel, see FR-012), and for a followed list `follows_source` (`cocon` | `trakt`), `follows_ref` (the Cocon list id or the Trakt list id), `synced_at`. A followed list's `list_titles` are written only by the sync (FR-006): members can't add, edit or remove them (RLS and RPC refuse), but they can log watches (109 FR-004, per family and title).
+- **FR-001 Tables** (`add-table` skill). On `lists` (movie lists only): `public boolean` (default false), `public_name text` (40), `public_about text` (120), `public_at`, and for a followed list `follows_source` (`cocon` | `trakt`), `follows_ref` (the Cocon list id or the Trakt list id), `synced_at`. A followed list's `list_titles` are written only by the sync (FR-006): members can't add, edit or remove them (RLS and RPC refuse), but they can log watches (109 FR-004, per family and title).
 - **FR-002 Trakt through our server.** A new Edge Function `list-sources` calls Trakt's public API with the `TRAKT_CLIENT_ID` Supabase secret (never in the app): `/lists/trending`, `/lists/popular`, `/search/list?query=`, `/lists/{id}` and `/lists/{id}/items`. Browse results are cached 6 hours and a list's items 24 hours. Each item is matched by its `tmdb_id` to 109's `titles` for details and posters; an item without one is skipped. Only Trakt lists with 25 or more likes, or Trakt's own lists, and with 5 or more titles are shown. No Trakt sign-in.
 - **FR-003 Lists to follow page** (`/lists/follow`, pushed). Per `OC-MovieListsFollow`: back, overline "Movies & series", title "Lists to follow", the intro line, search "Search lists, like “Ghibli” or “road trip”" (Cocon lists by name and line, Trakt by its list search), chips **All · Cocon families · Trakt**, then **For the season** (a horizontal row of cards for a search term picked by the family's month: Christmas in December, Halloween in October, Valentine's Day in February, Summer in July and August; hidden otherwise) and **Popular this week** (Cocon: most new follows in 7 days; Trakt: trending). A card: poster fan, name, "{maker} · {Cocon|Trakt} · {n} titles · {♥ likes | n follow}", and the Following tag when the family follows it. Footer "Lists made by Cocon families and by Trakt members."
 - **FR-004 Ways in.** The Lists tab gets a "Find movie lists to follow" row (hint "Christmas, Ghibli, Oscar winners…") under All lists once the family has a Movies & series list (`OC-ListsFollowRow`). The New list sheet shows "Or follow a list people made" under the kinds while Movies & series is picked (`OC-ListNewFollow`).
@@ -17,7 +17,13 @@ Families get ready-made movie and series lists for inspiration. **Lists to follo
 - **FR-009 Followed list settings** (sheet, `OC-MovieListFollowedSettings`): a card with the name and "Made by {maker} on {Trakt|Cocon}. Its name and titles change only when they change them.", Who sees it, **Make it ours** ("Stop following and keep a copy you can change. Watches stay.") and, for Trakt, **See it on Trakt** (opens trakt.tv), then **Unfollow** (outlined red) with "It leaves your Lists. Your watches are kept, so following again brings them back."
 - **FR-010 Make a copy / Make it ours.** A new Movies & series list (or the followed list itself, unlinked) with the same name and titles, no link back. Toast "Copied. It’s yours to change."
 - **FR-011 Make a list public** (`OC-MovieListSettingsPublic`). In a family movie list's List settings, under Who sees it: a **Public list** switch ("Other Cocon families can find it in Lists to follow and follow it. They see its name and titles, never your watches or who’s in your family."). On: **Shown as** (defaults to the cocon's name, 40 characters), **A line about it** (optional, 120) and "{n} families follow it". The Lists tab row detail starts "Public · ". A public list exposes only its name, line, Shown as, titles and follower count: never watches, members, notes or who added a title. Cocon followers read its titles live (no 6-hour wait). Turned off or deleted: each follower's list becomes their own copy, and they see once "{name} isn’t shared any more, so it’s now your own copy."
-- **FR-012 Safety.** A public Cocon list shows in Lists to follow only with 5 or more titles. Names, Shown as and lines go through a word filter (one list per language, en/fr/es) and are refused with "Please choose other words." "Report this list" sends a Help & feedback message (spec 103) naming the list, then "Thanks. We’ll look at it." Gabriel hides a list by setting `hidden_at` in the Supabase dashboard (steps in `docs/operations.md`); a hidden list leaves Lists to follow, and its followers keep it as a copy as in FR-011. At most 20 public lists per family.
+- **FR-012 Safety.** A public Cocon list shows in Lists to follow only with 5 or more titles. Names, Shown as and lines go through a word filter (one list per language, en/fr/es) and are refused with "Please choose other words." **Report this list** opens Help & feedback's Write to us (spec 103) with the message filled in, ready to edit and send:
+  ```
+  Report a list
+  List: {list name} ({Cocon|Trakt} · {list id})
+  Reason: 
+  ```
+  with the cursor after "Reason: " (copy in en/fr/es; the list name is never translated). There's no hiding tool: Gabriel handles reports by hand. At most 20 public lists per family.
 - **FR-013 Credit.** Help & feedback's About gets "Our Cocon uses Trakt but is not endorsed or certified by Trakt." under the TMDB line (109 FR-011), and the App Store description gets the same line (`docs/operations.md`, listing text).
 - **FR-014 Widths.** Medium: Lists to follow in two columns of cards (`OC-MovieListsFollow-Medium`); Add to a list and the settings sheets become centred cards (spec 065). Expanded: the list column beside the open list in the split view (spec 067), the list's titles as a 6-column poster grid with a + on each poster (`OC-MovieListsFollow-Wide`).
 - **FR-015 Copy and languages.** en/fr/es; list names, lines, makers and titles are never translated. Trakt lists are shown in whatever language their maker wrote.
@@ -27,8 +33,9 @@ Families get ready-made movie and series lists for inspiration. **Lists to follo
 - **SC-001** `TRAKT_CLIENT_ID` never appears in the app bundle or a response (test).
 - **SC-002** Reading a public list as another family returns no watch, member, note or `added_by` (RLS/RPC test).
 - **SC-003** A member can't add, edit or remove a title in a followed list (RLS test), but can log a watch.
-- **SC-004** Making a public list private, deleting or hiding it turns every follower's list into an unlinked copy with the same titles.
-- **SC-005** A Cocon list with under 5 titles, or hidden, never shows in Lists to follow.
+- **SC-004** Making a public list private or deleting it turns every follower's list into an unlinked copy with the same titles.
+- **SC-005** A Cocon list with under 5 titles never shows in Lists to follow.
+- **SC-006** Report this list opens Write to us with "Report a list", the list's name and id, and "Reason: " filled in.
 
 ## Tracking (PostHog)
 
@@ -41,7 +48,7 @@ Families get ready-made movie and series lists for inspiration. **Lists to follo
 | `list_copied` | Make a copy or Make it ours | `source`, `from` (preview, settings) |
 | `follow_title_added` | Add in Add to a list | `source` |
 | `list_made_public` / `list_made_private` | the Public switch | — |
-| `list_reported` | Report this list | `source` |
+| `list_reported` | Report this list (Write to us opened) | `source` |
 
 No list names, makers or search words go to PostHog.
 
@@ -55,16 +62,17 @@ No list names, makers or search words go to PostHog.
 
 ## Decisions
 
-- Third-party source: Trakt. Its API Use Policy (updated October 2026) makes Standard access free for paid apps with no fee or revenue share, allows public discovery without sign-in, requires the credit line in FR-013, and forbids redistributing its data as a feed. Letterboxd's API is refused for this kind of use. *(default, to confirm)*
-- Follow is read-only and syncs by itself; Copy is a separate list with no link. *(default, to confirm)*
-- Only Trakt lists with 25+ likes (or Trakt's own) and 5+ titles, and Cocon lists with 5+ titles, are shown. *(default, to confirm)*
-- Public lists show under a "Shown as" name (the cocon's name by default), never members' names. *(default, to confirm)*
-- A public list turned private, deleted or hidden leaves followers with their own copy. *(default, to confirm)*
-- Moderation is light: word filter, Report through Help & feedback, Gabriel hides by hand. *(default, to confirm)*
-- Cocon lists stay in Cocon: nothing is sent to Trakt. *(default, to confirm)*
-- Any movie list can be made public, Only me lists included (public doesn't change who in the family sees it). *(default, to confirm)*
-- Build after 111. *(default, to confirm)*
+- Third-party source: Trakt only for now; `follows_source` leaves room for more sources later. Its API Use Policy (updated October 2026) makes Standard access free for paid apps with no fee or revenue share, allows public discovery without sign-in, requires the credit line in FR-013, and forbids redistributing its data as a feed. Letterboxd's API is refused for this kind of use. *(changed by Gabriel, 2026-12-19: Trakt for now, open to more)*
+- Follow is read-only and syncs by itself; Copy is a separate list with no link. *(default accepted)*
+- Only Trakt lists with 25+ likes (or Trakt's own) and 5+ titles, and Cocon lists with 5+ titles, are shown. *(default accepted)*
+- Public lists show under a "Shown as" name (the cocon's name by default), never members' names. *(default accepted)*
+- A public list turned private or deleted leaves followers with their own copy. *(default accepted)*
+- Moderation: word filter, and Report this list opens a pre-filled Help & feedback message (name, id, "Reason: "). No hiding tool. *(changed by Gabriel, 2026-12-19)*
+- Cocon lists stay in Cocon: nothing is sent to Trakt. *(default accepted)*
+- Any movie list can be made public, Only me lists included (public doesn't change who in the family sees it). *(default accepted)*
+- Build after 111. *(default accepted)*
 
 ## Changelog
 
 - 2026-12-19: Written from the movie lists hand-off (cocon-movie-lists-follow-handoff-20261219), canvas "Our Cocon — Movie lists to follow".
+- 2026-12-19: Gabriel's answers: Trakt only for now (open to more sources), Report this list pre-fills Write to us with the list's name, id and "Reason: ", no hiding tool; other defaults accepted.
