@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lists with a followed list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;color:inherit}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFF8E3; font-family: 'Nunito', sans-serif; color: #2A2414; overflow: hidden; display: flex; flex-direction: column; padding: 54px 20px 32px 20px; gap: 14px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <h1 style="margin: 0; font-size: 32px; line-height: 1.1; font-weight: 900; letter-spacing: -0.5px">Lists</h1>
+    <a href="OC-ListNewFollow.dc.html" style="height: 44px; padding: 0 16px; border-radius: 999px; background: #5A6820; color: #FFFFFF; display: flex; align-items: center; gap: 6px; text-decoration: none; font-size: 16px; font-weight: 900"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New</a>
+  </div>
+
+  <h2 style="margin: 6px 0 0 0; font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">All lists</h2>
+  <div style="display: flex; flex-direction: column; background: #FFFFFF; border-radius: 22px; padding: 0 14px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+      <div style="{{r.rowStyle}}">
+        <span aria-hidden="true" style="position: relative; width: 40px; height: 40px; flex: none; border-radius: 12px; background: {{r.tone}}; display: flex; align-items: center; justify-content: center">
+          <sc-if value="{{r.isMovie}}" hint-placeholder-val="{{true}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4l2 5M14 4l2 5"/></svg></sc-if>
+          <sc-if value="{{r.isList}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></sc-if>
+          <sc-if value="{{r.isGift}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></sc-if>
+        </span>
+        <a href="{{r.href}}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; text-decoration: none; color: #2A2414">
+          <span style="font-size: 16px; line-height: 1.25; font-weight: 800">{{r.name}}</span>
+          <span style="font-size: 13px; line-height: 1.35; font-weight: 700; color: #5A503A">{{r.detail}}</span>
+        </a>
+        <button type="button" aria-label="{{r.menuLabel}}" style="width: 36px; height: 44px; flex: none; border: none; border-radius: 12px; background: transparent; color: #5A503A; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg></button>
+      </div>
+    </sc-for>
+  </div>
+
+  <a href="OC-MovieListsFollow.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 22px; border: 2px dashed #EEDFB5; text-decoration: none; color: #2A2414">
+    <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: #FFCF5C; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A2414" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
+    <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 16px; font-weight: 800">Find movie lists to follow</span><span style="font-size: 13px; font-weight: 700; color: #5A503A">Christmas, Ghibli, Oscar winners…</span></span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A503A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+  </a>
+  <div style="font-size: 13px; line-height: 1.4; font-weight: 600; color: #5A503A">Changed part only. Tab bar, Pinned, search and chips stay as built (105). The way in shows once the family has a Movies &amp; series list, and always in the New list sheet.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var rows = [
+      { name: 'Movie night', detail: 'Public · 24 titles · 12 families follow', tone: '#FFF0C9', kind: 'movie', href: 'Movies.dc.html' },
+      { name: 'Christmas classics for the whole family', detail: 'Following · 36 titles · 1 watched', tone: '#FFF0C9', kind: 'movie', href: 'Followed.dc.html' },
+      { name: 'Weekend jobs', detail: '3 of 8 done · Edited by Eva · 2 h ago', tone: '#D9E3A8', kind: 'list', href: '#' },
+      { name: 'James’s 1st birthday', detail: '12 gifts · 4 taken', tone: '#F5D9A8', kind: 'gift', href: '#' },
+      { name: 'Studio Ghibli, in order', detail: 'Following · 23 titles · 6 watched', tone: '#FFF0C9', kind: 'movie', href: 'Followed.dc.html' }
+    ];
+    return { rows: rows.map(function (r, i) {
+      return Object.assign({}, r, {
+        isMovie: r.kind === 'movie', isList: r.kind === 'list', isGift: r.kind === 'gift',
+        menuLabel: 'More for ' + r.name,
+        rowStyle: 'display: flex; align-items: center; gap: 12px; padding: 12px 0;' + (i < rows.length - 1 ? ' border-bottom: 1.5px solid #F3E8C8;' : '')
+      });
+    }) };
+  }
+}
+</script>
+</body>
+</html>

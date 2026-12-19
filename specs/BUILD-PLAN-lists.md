@@ -15,7 +15,7 @@ Order: **105 → 106 → 107 → 108 → 109 → 111** (changed 2026-12-18: Plac
 | 2 | 106 Share a list by link | `claude/lists-106-share` (main: 105 was merged first) | — |
 | 3 | 107 Gift lists | `claude/lists-107-gifts` (2) | — |
 | 4 | 108 Gift guest page | `claude/lists-108-gift-guests` (3) | — |
-| 5 | 109 Movies & series | `claude/lists-109-movies` (main) | **Stop** until you tell me TMDB's answer |
+| 5 | 109 Movies & series | `claude/lists-109-movies` (main) | — (TMDB free key for now, 2026-12-19) |
 | 6 | 111 Lists assistant tools (classic, gifts, movies) | `claude/lists-111-mcp` (5) | — |
 
 After each PR (step 3e): I can't run `/compact` myself, so I'll stop, name the next PR, and wait for you to run it and say "continue".
@@ -56,7 +56,7 @@ After each PR (step 3e): I can't run `/compact` myself, so I'll stop, name the n
 - **Events** (server): `gift_claimed`, `gift_claim_confirmed`, `gift_claim_released`, `gift_chip_in_sent`, `gift_tell_sent`.
 - **Security review** (public writes).
 
-### 5 · 109 Movies & series (after TMDB's answer)
+### 5 · 109 Movies & series (TMDB free key for now)
 - `list_titles`, `title_watches`; Edge Function `titles` (TMDB, or TVmaze + Wikidata if you decline the licence); list page, title page, filters, `WatchedButton`, shared view, Help & feedback credit. Events per the spec.
 - **First, drop the Places type from the code** (spec 110 was removed on 2026-12-18; places and trips will be their own app): a migration narrowing `lists.type` to `classic | gift | movie` and the `list_share_links` trigger to `movie`; `ListType`, `ListKind`, `ListFilter` in `packages/schemas/lists.ts`; `ListTypeIcon`'s `place` kind; the `place` filter in `apps/app/lib/lists.ts`; the `place` type and filter copy in `strings/en|fr|es.ts`; `TYPES` in `supabase/functions/shared-list/handler.ts`; the comments that name places or trips (`ShareListSheet`, `ShareLinkSheet`, `ListSheets.test`).
 
@@ -85,7 +85,7 @@ Nothing else conflicts: no existing table, bucket, function or route uses the ne
 
 ## For you along the way
 
-- **Before 109**: TMDB's answer. If you take the licence, a `TMDB_API_KEY` Supabase secret.
+- **Before 109**: the `TMDB_API_KEY` Supabase secret (TMDB's free key, 2026-12-19; Gabriel emailed TMDB about a paid licence).
 - **106, 107, 108, 109, 111** each get the `security-reviewer` before the PR.
 
 ## PR checklist
@@ -94,10 +94,11 @@ Nothing else conflicts: no existing table, bucket, function or route uses the ne
 - [x] 2 · 106 Share a list by link: [#192](https://github.com/gabdeum/our-cocon/pull/192), CI green. Branched from main (105 merged as #191). Decisions made: one shared `ShareLinkSheet` for groceries and lists; new `PublicListScreen` in `packages/ui` for the public page; guest ticks go through the `shared-list` Edge Function (120 writes/link/hour, 500 guests/link and 60 new per hour, 4 KB bodies at Caddy); "Stop sharing" uses `stop_list_share` so it works while read-only (grocery still doesn't: 032-later L234); the footer with no end reads "Shared until they stop sharing"; guest ticks queued on the latest version; token stays in the GET query string like groceries. Also fixed on main: grocery *Until I stop* always failed (an undefined RPC arg was dropped).
 - [x] 3 · 107 Gift lists: [#193](https://github.com/gabdeum/our-cocon/pull/193), CI green. Branched from main (106 merged as #192). Decisions made: the picked shop photo is copied when the gift is saved (gift-preview fetches its bytes, the app resizes and stores it under member RLS; 30 pages and 30 photos per member per hour); deleted gifts kept 30 days (constitution VI) with Undo in the toast, no Recently deleted page of their own; one gift per photo, nightly purge removes unused gift photos; `set_list_settings` takes only a gift list's keys (108 must check the values on the server, 032-later L239); currency from the device region (no native module); "{n} taken", the Taken tag and Still needed's filter wait for 108; the ways count is a link under the switches card; Ways to chip in is a full-screen page; the note for guests is a plain multi-line field. Infra VERSION 22 (Caddy allowlist): bootstrap after merging. DNS rebinding left for an egress firewall (032-later L236).
 - [x] 4 · 108 Gift guest page: [#195](https://github.com/gabdeum/our-cocon/pull/195). Branched from main (107 merged as #193). Decisions made: the hold starts when the sheet opens on Buy it; amounts in whole units; only a browser that opened the link writes (10 claims and 10 chip-ins an hour each); "Remove this part" keeps the row; under Surprise a guest's name stays off the share sheet's "opened by"; `gift_claim_released {family}` sent by the app. Left: a script with the link within the limits (032-later L241).
-- [ ] 5 · 109 Movies & series (stop first: TMDB's answer; drop the Places type first)
+- [ ] 5 · 109 Movies & series (TMDB free key; drop the Places type first)
 - [ ] 6 · 111 Lists assistant tools (classic, gifts, movies)
 
 ## Answers and decisions
 
 - 2026-12-16: Gabriel accepted the plan and every default (NC-1 to NC-13) as written above.
 - 2026-12-18: Gabriel dropped Places (spec 110): places and trips will be their own app, later. New order: 109 Movies & series next, then 111 with movie tools included. The `place` type still in the code is removed at the start of 109's PR.
+- 2026-12-19: Gabriel: build 109 now with TMDB's free key (he emailed TMDB). Watches move to the family's title (109 FR-001) for spec 112. Spec 112 (public movie lists, browsing and following) has its own hand-off and build plan, after 111.
