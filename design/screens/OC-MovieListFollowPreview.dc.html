@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A list to follow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;color:inherit}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="width: 390px; height: 1240px; box-sizing: border-box; background: #FFF8E3; font-family: 'Nunito', sans-serif; color: #2A2414; overflow: hidden; display: flex; flex-direction: column; padding: 54px 20px 32px 20px; gap: 16px">
+
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <a href="OC-MovieListsFollow.dc.html" aria-label="Back to Lists to follow" style="width: 40px; height: 40px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4px 14px rgba(42,36,20,0.18); display: flex; align-items: center; justify-content: center; color: #2A2414"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <div style="font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">By holly_jolly on Trakt</div>
+    <h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 900; letter-spacing: -0.5px">Christmas classics for the whole family</h1>
+    <div style="font-size: 14px; line-height: 1.4; font-weight: 700; color: #5A503A">36 titles · ♥ 2.4k · updated 2 days ago</div>
+    <p style="margin: 2px 0 0 0; font-size: 15px; line-height: 1.45; font-weight: 600; color: #2A2414">The ones we watch every December, from the oldies to the new favourites. Nothing too scary for little ones.</p>
+  </div>
+
+  <sc-if value="{{notFollowing}}" hint-placeholder-val="{{true}}">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; gap: 8px">
+        <button type="button" onClick="{{follow}}" style="flex: 1; height: 52px; border: none; border-radius: 999px; background: #5A6820; color: #FFFFFF; font-size: 16px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Follow</button>
+        <a href="OC-Movies.dc.html" style="flex: 1; height: 52px; border-radius: 999px; background: #FFF0C9; color: #2A2414; font-size: 16px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>Make a copy</a>
+      </div>
+      <div style="font-size: 13px; line-height: 1.4; font-weight: 600; color: #5A503A">Following keeps it in your Lists as holly_jolly made it, and updates it when they change it. A copy is yours to change.</div>
+    </div>
+  </sc-if>
+  <sc-if value="{{following}}" hint-placeholder-val="{{false}}">
+    <a href="OC-MovieListFollowed.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 18px; background: #D9E3A8; color: #2A2414; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#424D17" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+      <span style="flex: 1; font-size: 15px; font-weight: 800">Following. It’s in your Lists.</span>
+      <span style="font-size: 15px; font-weight: 900; color: #424D17">Open</span>
+    </a>
+  </sc-if>
+
+  <div style="display: flex; align-items: baseline; justify-content: space-between; margin-top: 4px">
+    <h2 style="margin: 0; font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">In this list</h2>
+    <div style="font-size: 13px; font-weight: 800; color: #5A503A">3 already in your lists</div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; background: #FFFFFF; border-radius: 22px; padding: 4px 12px">
+    <sc-for list="{{titles}}" as="m" hint-placeholder-count="7">
+      <div style="{{m.rowStyle}}">
+        <div aria-hidden="true" style="width: 44px; height: 66px; flex: none; border-radius: 8px; background: {{m.tone}}; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900">{{m.l}}</div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+          <div style="font-size: 16px; line-height: 1.2; font-weight: 900">{{m.title}}</div>
+          <div style="font-size: 13px; line-height: 1.35; font-weight: 600; color: #5A503A">{{m.meta}}</div>
+          <sc-if value="{{m.inOurs}}" hint-placeholder-val="{{false}}">
+            <div style="font-size: 13px; line-height: 1.35; font-weight: 800; color: #424D17">{{m.inLabel}}</div>
+          </sc-if>
+        </div>
+        <a href="OC-MovieAddToList.dc.html" aria-label="{{m.addLabel}}" style="width: 44px; height: 44px; flex: none; border-radius: 999px; background: #FFF0C9; color: #2A2414; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+      </div>
+    </sc-for>
+  </div>
+  <div style="font-size: 14px; font-weight: 800; color: #5A503A; text-align: center">+ 29 more</div>
+  <button type="button" style="align-self: center; height: 44px; padding: 0 14px; border: none; background: transparent; font-size: 14px; font-weight: 800; color: #5A503A; text-decoration: underline">Report this list</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { following: false }; }
+  renderVals() {
+    var self = this;
+    var t = [
+      { title: 'Home Alone', meta: '1990 · Movie · Comedy', l: 'H', tone: '#F5D9A8', inLabel: 'In Movie night' },
+      { title: 'Elf', meta: '2003 · Movie · Comedy', l: 'E', tone: '#D9E3A8', inLabel: '' },
+      { title: 'Klaus', meta: '2019 · Movie · Animation', l: 'K', tone: '#FFCF5C', inLabel: 'In Movie night · watched' },
+      { title: 'The Polar Express', meta: '2004 · Movie · Animation', l: 'P', tone: '#FFF0C9', inLabel: '' },
+      { title: 'Arthur Christmas', meta: '2011 · Movie · Animation', l: 'A', tone: '#F5D9A8', inLabel: 'In Kids’ films' },
+      { title: 'Dash & Lily', meta: '2020 · Series · Romance', l: 'D', tone: '#D9E3A8', inLabel: '' },
+      { title: 'The Muppet Christmas Carol', meta: '1992 · Movie · Family', l: 'M', tone: '#FFCF5C', inLabel: '' }
+    ];
+    return {
+      following: this.state.following, notFollowing: !this.state.following,
+      follow: function () { self.setState({ following: true }); },
+      titles: t.map(function (m, i) {
+        return Object.assign({}, m, {
+          inOurs: !!m.inLabel, addLabel: 'Add ' + m.title + ' to one of your lists',
+          rowStyle: 'display: flex; align-items: center; gap: 12px; padding: 10px 0;' + (i < t.length - 1 ? ' border-bottom: 1.5px solid #F3E8C8;' : '')
+        });
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

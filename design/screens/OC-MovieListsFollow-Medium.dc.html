@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lists to follow, medium</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;color:inherit}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="width: 768px; height: 1024px; box-sizing: border-box; background: #FFF8E3; font-family: 'Nunito', sans-serif; color: #2A2414; overflow: hidden; display: flex; flex-direction: column; padding: 40px 32px 32px 32px; gap: 18px">
+  <div style="display: flex; align-items: center; gap: 16px">
+    <a href="#" aria-label="Back to Lists" style="width: 40px; height: 40px; flex: none; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4px 14px rgba(42,36,20,0.18); display: flex; align-items: center; justify-content: center; color: #2A2414"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <div style="flex: 1; min-width: 0">
+      <div style="font-size: 13px; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">Movies &amp; series</div>
+      <h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 900; letter-spacing: -0.5px">Lists to follow</h1>
+    </div>
+  </div>
+  <p style="margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600; color: #5A503A">Ready-made lists from people who love films. Follow one to keep it in your Lists, or copy it and make it yours.</p>
+  <div style="height: 54px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 2px solid #EEDFB5; background: #FFFFFF; display: flex; align-items: center; gap: 8px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A503A" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+    <label for="mq" style="position: absolute; left: -9999px">Search lists</label>
+    <input id="mq" type="search" placeholder="Search lists, like “Ghibli” or “road trip”" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 16px">
+  </div>
+
+  <div role="group" aria-label="Show lists from" style="display: flex; gap: 8px"><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #2A2414; color: #FFFFFF">All</span><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFF0C9; color: #2A2414">Cocon families</span><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFF0C9; color: #2A2414">Trakt</span></div>
+  <h2 style="margin: 4px 0 0 0; font-size: 13px; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">For the season</h2>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+    <sc-for list="{{season}}" as="s" hint-placeholder-count="2">
+      <a href="#" style="padding: 14px; border-radius: 22px; background: #FFFFFF; text-decoration: none; color: #2A2414; display: flex; flex-direction: column; gap: 10px">
+        <div aria-hidden="true" style="display: flex; gap: 6px">
+          <sc-for list="{{s.posters}}" as="p" hint-placeholder-count="5">
+            <div style="width: 56px; height: 84px; border-radius: 8px; background: {{p.tone}}; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900">{{p.l}}</div>
+          </sc-for>
+        </div>
+        <div style="font-size: 16px; line-height: 1.25; font-weight: 900">{{s.name}}</div>
+        <div style="font-size: 13px; font-weight: 700; color: #5A503A">{{s.meta}}</div>
+      </a>
+    </sc-for>
+  </div>
+
+  <h2 style="margin: 4px 0 0 0; font-size: 13px; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">Popular this week</h2>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px">
+    <sc-for list="{{popular}}" as="s" hint-placeholder-count="6">
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 22px; background: #FFFFFF; text-decoration: none; color: #2A2414">
+        <div aria-hidden="true" style="width: 44px; height: 66px; flex: none; border-radius: 8px; background: {{s.tone}}; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900">{{s.l}}</div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+          <div style="font-size: 16px; line-height: 1.25; font-weight: 900">{{s.name}}</div>
+          <div style="font-size: 13px; font-weight: 700; color: #5A503A">{{s.meta}}</div>
+        </div>
+      </a>
+    </sc-for>
+  </div>
+  <p style="margin: 0; font-size: 13px; font-weight: 600; color: #5A503A; text-align: center">Lists made by Cocon families and by Trakt members. Opening a list pushes its page; Add to a list is a centred card here (spec 065).</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":768,"height":1024}}'>
+class Component extends DCLogic {
+  renderVals() {
+    function ps(a) { var tones = ['#F5D9A8', '#FFCF5C', '#D9E3A8', '#FFF0C9']; return a.map(function (l, i) { return { l: l, tone: tones[i % 4] }; }); }
+    return {
+      season: [
+        { name: 'Christmas classics for the whole family', meta: 'holly_jolly · 36 titles · ♥ 2.4k', posters: ps(['H', 'E', 'P', 'K', 'A']) },
+        { name: 'Cosy Christmas series', meta: 'Trakt · 18 titles · ♥ 1.1k', posters: ps(['D', 'G', 'T', 'C', 'S']) }
+      ],
+      popular: [
+        { name: 'Studio Ghibli, in order', meta: 'totoro_fan · 23 titles · Following', tone: '#D9E3A8', l: 'S' },
+        { name: 'Friday film club, ages 8+', meta: 'The Nguyen cocon · Cocon · 42 titles · 120 follow', tone: '#FFCF5C', l: 'F' },
+        { name: 'Oscar Best Picture winners', meta: 'Trakt · 96 titles · ♥ 9.1k', tone: '#FFCF5C', l: 'O' },
+        { name: 'Family movie night, ages 6+', meta: 'popcorn_dad · 54 titles · ♥ 3.2k', tone: '#FFF0C9', l: 'F' },
+        { name: 'Feel-good series to binge', meta: 'cleo.watches · 31 titles · ♥ 2.0k', tone: '#F5D9A8', l: 'T' },
+        { name: 'Road-trip films', meta: 'miles_away · 40 titles · ♥ 1.6k', tone: '#D9E3A8', l: 'R' },
+        { name: 'First films for little ones', meta: 'Mia & Tom · Cocon · 25 titles · 64 follow', tone: '#FFCF5C', l: 'M' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
