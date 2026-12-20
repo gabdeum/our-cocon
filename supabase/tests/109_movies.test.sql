@@ -4,7 +4,7 @@
 -- time zone, only the family's members; the film database's limit; the shared view (FR-009); and
 -- the Places type is gone.
 begin;
-select plan(50);
+select plan(58);
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -80,6 +80,7 @@ select throws_ok(format($$ select public.add_list_title(%L, '{"tmdb_id": 4, "kin
 select throws_ok(format($$ select public.add_list_title(%L, '{"tmdb_id": 5, "kind": "movie", "title": "Nope", "poster_path": "https://evil.example/x.jpg"}') $$, pg_temp.id('night')), '23514', null, 'a poster is a TMDB path, not an address');
 select throws_ok(format($$ select public.add_list_title(%L, '{"tmdb_id": 6, "kind": "movie", "title": "Nope", "trailer_youtube_key": "javascript:alert(1)"}') $$, pg_temp.id('night')), '23514', null, 'a trailer is a YouTube key');
 select throws_ok(format($$ select public.add_list_title(%L, '{"tmdb_id": 7, "kind": "movie", "title": "Theirs"}') $$, pg_temp.id('ninas')), '42501', null, 'no title on another family''s list');
+select throws_ok(format($$ select public.add_list_title(%L, jsonb_build_object('tmdb_id', 9, 'kind', 'movie', 'title', 'Long', 'genres', jsonb_build_array(repeat('x', 61)))) $$, pg_temp.id('night')), '23514', null, 'a genre is 60 characters at most');
 select throws_ok(format($$ insert into public.list_titles (list_id, tmdb_id, kind, title) values (%L, 516729, 'movie', 'Twice') $$, pg_temp.id('night')), '23505', null, 'a title is once in a list');
 select throws_ok(format($$ update public.list_titles set list_id = %L where id = %L $$, pg_temp.id('kids'), pg_temp.id('bear')), '42501', null, 'a title stays on its list');
 
@@ -147,8 +148,20 @@ select is(public.mark_title_watched(999, 'movie'), 'added', 'the creator logs a 
 select pg_temp.login('00000000-0000-0000-0000-00000000109b');
 select is((select count(*)::int from public.title_watches where tmdb_id = 999), 0, 'nobody else sees it');
 select throws_ok($$ select public.mark_title_watched(999, 'movie') $$, 'P0001', 'title_not_found', 'or marks it');
+update public.title_watches set who = array[pg_temp.id('eva_m')] where tmdb_id = 999;
+delete from public.title_watches where tmdb_id = 999;
+update public.list_titles set deleted_at = now() where id = pg_temp.id('secret');
+select pg_temp.server();
+select is((select (count(*), max(cardinality(who)))::text from public.title_watches where tmdb_id = 999), '(1,2)', 'nor changes or deletes it');
+select is((select deleted_at from public.list_titles where id = pg_temp.id('secret')), null, 'nor removes an Only me title');
 select pg_temp.login('00000000-0000-0000-0000-00000000109c');
 select is((select count(*)::int from public.title_watches), 0, 'another family reads no watches');
+update public.title_watches set who = array[pg_temp.id('nina_m')];
+delete from public.title_watches;
+select throws_ok($$ select public.mark_title_watched(516729, 'movie') $$, 'P0001', 'title_not_found', 'or marks one');
+select throws_ok('select * from public.title_calls', '42501', null, 'nor reads the call counts');
+select pg_temp.server();
+select is((select count(*)::int from public.title_watches where tmdb_id = 516729), 1, 'nor changes or deletes them');
 
 -- --- Shared view (FR-009) --------------------------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-00000000109a');
@@ -161,6 +174,11 @@ select is(
   '[["Paddington in Peru", "true"], ["The Bear", "false"]]'::jsonb, 'the shared page lists the titles and whether they were watched');
 select ok(public.shared_list((select token from tokens where name = 'night'))::text !~ '(who|created_by|watched_on|00000000-0000-0000-0000-00000000109)',
   'never who watched or added, or when');
+update public.list_titles set deleted_at = now() where id = pg_temp.id('bear');
+select is(jsonb_array_length(public.shared_list((select token from tokens where name = 'night')) -> 'titles'), 1, 'a removed title leaves the shared page');
+update public.lists set visibility = 'private' where id = pg_temp.id('night');
+select is(public.shared_list((select token from tokens where name = 'night')), null, 'an Only me list isn''t shared any more');
+update public.lists set visibility = 'family' where id = pg_temp.id('night');
 
 -- --- The film database's limit (FR-002) ------------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-00000000109a');
@@ -173,7 +191,9 @@ select ok(public.titles_call(), 'the next hour starts again');
 
 -- --- Grants --------------------------------------------------------------------------------------
 select ok(not has_function_privilege('anon', 'public.titles_call()', 'execute')
-  and not has_function_privilege('anon', 'public.mark_title_watched(integer, text, date, uuid[])', 'execute'), 'signed out calls none');
+  and not has_function_privilege('anon', 'public.mark_title_watched(integer, text, date, uuid[])', 'execute')
+  and not has_function_privilege('anon', 'public.add_list_title(uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public._sees_title(integer, text)', 'execute'), 'signed out calls none');
 select ok(not has_function_privilege('authenticated', 'public.purge_deleted_titles()', 'execute'), 'only the server purges');
 select pg_temp.login('00000000-0000-0000-0000-00000000109a');
 select throws_ok('select * from public.title_cache', '42501', null, 'film details are the server''s alone');

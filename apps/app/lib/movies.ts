@@ -1,5 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
+import { todayIn } from '@cocon/calendar';
 import { TitleDetails, TitleSearchResult, type TitleKind, type TitleLanguage, type TitleFilters } from '@cocon/schemas';
-import type { StoredTitle } from '@cocon/data';
+import { loadCalendarSettings, type StoredTitle } from '@cocon/data';
+import { calendarSettingsKey } from './calendar-header';
+import { useSession } from './session';
 import { getLanguage, strings } from '../strings';
 import type { Client } from './supabase';
 
@@ -87,4 +91,15 @@ export function yearsText(f: Pick<TitleFilters, 'from' | 'to'>): string | null {
   if (f.from !== null) return m.yearsFrom(f.from);
   if (f.to !== null) return m.yearsTo(f.to);
   return null;
+}
+
+/**
+ * FR-004: today in the family's home time zone (this phone's until the family has one), the day the
+ * database stamps a watch with, so the eye greys out on the same day it does.
+ */
+export function useFamilyToday(): string {
+  const { state, client } = useSession();
+  const familyId = state.status === 'ready' ? state.family.id : '';
+  const settings = useQuery({ queryKey: calendarSettingsKey(familyId), queryFn: () => loadCalendarSettings(client), enabled: familyId !== '' });
+  return todayIn(settings.data?.homeTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
 }

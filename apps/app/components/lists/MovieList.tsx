@@ -46,8 +46,8 @@ export interface MovieListProps {
   onSettings: () => void;
   onAdd: () => void;
   onOpen: (title: StoredTitle) => void;
-  /** FR-004: the eye. Resolves once saved; rejects when it couldn't be. */
-  onMark: (title: StoredTitle) => Promise<void>;
+  /** FR-004: the eye. Resolves true once saved, false when it couldn't be. */
+  onMark: (title: StoredTitle) => Promise<boolean>;
 }
 
 /** The poster, 2:3 with radius 10, or the title's initial on a soft tile when TMDB has none. */
@@ -121,8 +121,11 @@ export function MovieList({ list, titles, watches, failed, onRetry, today, initi
   const mark = (t: StoredTitle) => {
     const key = titleKey(t);
     setMarking((s) => new Set(s).add(key));
-    tracker.track('title_watched', { from: 'row' });
-    void onMark(t).finally(() =>
+    void onMark(t)
+      .then((ok) => {
+        if (ok) tracker.track('title_watched', { from: 'row' });
+      })
+      .finally(() =>
       setMarking((s) => {
         const next = new Set(s);
         next.delete(key);
@@ -139,7 +142,7 @@ export function MovieList({ list, titles, watches, failed, onRetry, today, initi
     const cast = hit ?? t.top_cast.slice(0, 2).join(', ');
     return (
       <View className="flex-row items-center gap-12 rounded-xl bg-surface-card p-12">
-        <Pressable role="link" aria-label={t.title} onPress={() => onOpen(t)} className={cn('min-w-0 flex-1 flex-row gap-12 rounded-md', focusRing)}>
+        <Pressable role="link" onPress={() => onOpen(t)} className={cn('min-w-0 flex-1 flex-row gap-12 rounded-md', focusRing)}>
           <Poster path={t.poster_path} title={t.title} width={60} />
           <View className="min-w-0 flex-1 justify-center gap-4">
             <Text size={16} weight="900" numberOfLines={2}>

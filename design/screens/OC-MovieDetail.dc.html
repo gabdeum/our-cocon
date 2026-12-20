@@ -61,7 +61,7 @@ a{color:#5A6820}a:hover{color:#424D17}
         <sc-for list="{{log}}" as="l" hint-placeholder-count="3">
           <div style="display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1.5px solid #F2E6C4; font-size: 15px; line-height: 1.4">
             <span style="font-weight: 800; font-variant-numeric: tabular-nums">{{l.date}}</span>
-            <span style="font-weight: 600; color: #5A503A">{{l.who}}</span>
+            <span style="display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end"><sc-for list="{{l.people}}" as="p" hint-placeholder-count="2"><span style="padding: 2px 8px; border-radius: 999px; background: #FFF0C9; font-size: 12px; font-weight: 800">{{p}}</span></sc-for></span>
           </div>
         </sc-for>
       </div>
@@ -79,14 +79,14 @@ a{color:#5A6820}a:hover{color:#424D17}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":960}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { log: [
-    { date: '14 Nov 2026', who: 'Gabriel, Eva, James' },
-    { date: '26 Oct 2026', who: 'Eva, James' },
-    { date: '4 Jan 2025', who: 'Gabriel, Eva' }
+    { date: 'Nov 14, 2026', people: ['Gabriel', 'Eva', 'James'] },
+    { date: 'Oct 26, 2026', people: ['Eva', 'James'] },
+    { date: 'Jan 4, 2025', people: ['Gabriel', 'Eva'] }
   ] }; }
   renderVals() {
     var self = this;
     var n = this.state.log.length;
-    var today = this.state.log[0].date === '15 Dec 2026';
+    var today = this.state.log[0].date === 'Dec 15, 2026';
     return {
       log: this.state.log,
       times: n === 1 ? 'once' : n + ' times',
@@ -94,7 +94,7 @@ class Component extends DCLogic {
       doneToday: today ? 'true' : 'false',
       againLabel: today ? 'Watched today' : 'Watched it today',
       againStyle: 'flex: 1; height: 48px; border-radius: 999px; border: none; font-family: inherit; font-size: 15px; font-weight: 900; ' + (today ? 'background: #FFF0C9; color: #8F866C; cursor: default' : 'background: #5A6820; color: #FFFFFF'),
-      again: function () { if (today) return; self.setState({ log: [{ date: '15 Dec 2026', who: 'Gabriel' }].concat(self.state.log) }); }
+      again: function () { if (today) return; self.setState({ log: [{ date: 'Dec 15, 2026', people: ['Gabriel', 'Eva', 'James'] }].concat(self.state.log) }); }
     };
   }
 }

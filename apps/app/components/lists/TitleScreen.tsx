@@ -1,11 +1,10 @@
 import { useMemo } from 'react';
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { todayIn } from '@cocon/calendar';
 import { deleteWatch, loadList, loadTitle, loadTitleWatches, markWatched, removeTitle, updateWatch } from '@cocon/data';
 import { useCalendarDisplay } from '../../lib/calendar-prefs';
 import { listKey } from '../../lib/lists';
-import { titleKeyOne, titleWatchesKey } from '../../lib/movies';
+import { titleKeyOne, titleWatchesKey, useFamilyToday } from '../../lib/movies';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
@@ -34,7 +33,7 @@ export function TitleScreen({ listId, titleId }: { listId: string | null; titleI
   );
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['list_titles', familyId] });
   const back = () => (router.canGoBack() ? router.back() : router.replace(`/lists/${listId ?? ''}` as Href));
-  const today = todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const today = useFamilyToday();
   const t = title.data;
 
   const save = async (run: () => Promise<unknown>): Promise<WatchSaveOutcome> => {
@@ -59,13 +58,16 @@ export function TitleScreen({ listId, titleId }: { listId: string | null; titleI
       online={online}
       onBack={back}
       onWatchedToday={async () => {
-        if (!t) return;
+        if (!t) return false;
+        let ok = true;
         try {
           await markWatched(client, t);
         } catch {
+          ok = false;
           toast.show({ text: strings.lists.movies.markFailed, tone: 'warn' });
         }
         await refresh();
+        return ok;
       }}
       onAddWatch={(change) => save(async () => (t ? markWatched(client, t, { on: change.watched_on, who: change.who }) : undefined))}
       onUpdateWatch={(id, change) => save(() => updateWatch(client, id, change))}

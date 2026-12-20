@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { todayIn } from '@cocon/calendar';
 import { titleKey, type FoundTitle } from '@cocon/schemas';
 import { addTitle, loadTitles, loadTitleWatches, markWatched, type StoredList } from '@cocon/data';
-import { fetchTitleDetails, searchTitles, titlesKey, titleWatchesKey } from '../../lib/movies';
+import { fetchTitleDetails, searchTitles, titlesKey, titleWatchesKey, useFamilyToday } from '../../lib/movies';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
@@ -33,7 +32,7 @@ export function MovieListScreen({ id, list, query, onBack, onSettings, onShare }
   const titles = useQuery({ queryKey: titlesKey(familyId, id), queryFn: () => loadTitles(client, id), enabled: familyId !== '' });
   const watches = useQuery({ queryKey: titleWatchesKey(familyId), queryFn: () => loadTitleWatches(client), enabled: familyId !== '' });
   const inList = useMemo(() => new Set((titles.data ?? []).map(titleKey)), [titles.data]);
-  const today = todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const today = useFamilyToday();
   const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey: ['list_titles', familyId] }), [queryClient, familyId]);
   const search = useCallback((q: string) => searchTitles(client, q), [client]);
 
@@ -70,12 +69,15 @@ export function MovieListScreen({ id, list, query, onBack, onSettings, onShare }
         onAdd={() => setAdding(true)}
         onOpen={(t) => router.push(`/lists/${id}/titles/${t.id}` as Href)}
         onMark={async (t) => {
+          let ok = true;
           try {
             await markWatched(client, t);
           } catch {
+            ok = false;
             toast.show({ text: strings.lists.movies.markFailed, tone: 'warn' });
           }
           await refresh();
+          return ok;
         }}
       />
       {adding ? <TitleSearchSheet search={search} inList={inList} onAdd={add} onClose={() => setAdding(false)} /> : null}

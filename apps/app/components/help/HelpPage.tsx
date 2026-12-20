@@ -128,7 +128,7 @@ export function HelpPage({ founders, appStoreUrl, version, onWrite, onOpenUrl, o
         <Text size={13} weight="900" color="ink-muted" uppercase role="heading" aria-level={2}>
           {h.about}
         </Text>
-        <Text size={12} weight="900" color="ink-muted" aria-label={h.tmdbLogo}>
+        <Text size={12} weight="900" color="ink-muted">
           {h.tmdbLogo}
         </Text>
         <Text size={12} weight="600" color="ink-muted" align="center">

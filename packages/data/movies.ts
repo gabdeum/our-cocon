@@ -1,4 +1,4 @@
-import { TitleDetails, TitleKind } from '@cocon/schemas';
+import { PosterPath, TitleDetails, TitleKind, YouTubeKey } from '@cocon/schemas';
 import { z } from 'zod';
 import type { Db } from './client';
 
@@ -21,8 +21,8 @@ const Stored = z.object({
   top_cast: z.array(z.string()),
   director: z.string().nullable(),
   overview: z.string(),
-  poster_path: z.string().nullable(),
-  trailer_youtube_key: z.string().nullable(),
+  poster_path: PosterPath.nullable(),
+  trailer_youtube_key: YouTubeKey.nullable(),
   created_by: z.uuid().nullable(),
   created_at: Instant,
   /** 'app' or the assistant's name ("Added by Eva via ChatGPT"). */

@@ -1956,7 +1956,6 @@ export const fr: Strings = {
         from: 'De',
         to: 'à',
         any: 'Toutes',
-        yearHint: 'Une année comme 1999',
         genre: 'Genre',
         pickAny: '· au choix',
         sort: 'Trier par',
@@ -2013,6 +2012,8 @@ export const fr: Strings = {
       [viewOnly ? 'Lecture seule' : null, `${viewOnly ? 'partagée' : 'Partagée'} ${until ? `jusqu’à ${until}` : 'jusqu’à l’arrêt du partage'}`, 'Fait avec Our Cocon'].filter(Boolean).join(' · '),
     empty: 'La liste est vide.',
     watched: 'Vu',
+    /** Spec 109: a chip with no titles on a shared movie list. */
+    noneHere: 'Rien ici pour l’instant.',
     stoppedTitle: 'Cette liste n’est plus partagée.',
     stoppedBody: 'Demandez un nouveau lien à la personne qui vous l’a envoyée.',
     loadFailedTitle: 'Impossible d’ouvrir cette liste.',

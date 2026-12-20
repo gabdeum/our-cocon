@@ -79,7 +79,7 @@ a{color:#5A6820}a:hover{color:#424D17}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":960}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { q: '', chip: 'all', watched: { paddington: '14 Nov 2026', inside: '15 Dec 2026' }, times: { paddington: 3, inside: 1 } }; }
+  constructor(props) { super(props); this.state = { q: '', chip: 'all', watched: { paddington: 'Nov 14, 2026', inside: 'Dec 15, 2026' }, times: { paddington: 3, inside: 1 } }; }
   renderVals() {
     var self = this;
     var all = [
@@ -101,22 +101,22 @@ class Component extends DCLogic {
       return (m.title + ' ' + m.cast.join(' ') + ' ' + m.dir + ' ' + m.genres + ' ' + m.year).toLowerCase().indexOf(q) !== -1;
     }).map(function (m) {
       var done = !!w[m.id];
-      var today = w[m.id] === '15 Dec 2026';
+      var today = w[m.id] === 'Dec 15, 2026';
       var t = (self.state.times || {})[m.id] || 0;
       var hit = q ? m.cast.concat([m.dir]).filter(function (p) { return p.toLowerCase().indexOf(q) !== -1; })[0] : null;
       return Object.assign({}, m, {
         initial: m.title.charAt(0),
-        meta: m.year + ' · ' + m.kind + ' · ' + m.len + ' · ' + m.genres,
-        castLine: hit ? ('With ' + hit) : m.cast.slice(0, 2).join(', '),
+        meta: m.kind + ' · ' + m.genres,
+        castLine: 'With ' + (hit || m.cast.slice(0, 2).join(', ')),
         watched: done, notWatched: !done,
-        lastWatched: done ? ((w[m.id] === '15 Dec 2026' ? 'Watched today' : 'Last watched ' + w[m.id]) + (t > 1 ? ' · ' + t + '×' : '')) : '',
+        lastWatched: done ? ((w[m.id] === 'Dec 15, 2026' ? 'Watched today' : 'Last watched ' + w[m.id]) + (t > 1 ? ' · ' + t + '×' : '')) : '',
         seenToday: today ? 'true' : 'false',
         seenLabel: today ? 'Already marked watched today' : 'Mark ' + m.title + ' as watched today',
-        seenStyle: 'width: 44px; height: 44px; flex-shrink: 0; border-radius: 999px; border: none; display: flex; align-items: center; justify-content: center; ' + (today ? 'background: #FFF0C9; color: #8F866C; opacity: 0.5; cursor: default' : 'background: #FFF0C9; color: #2A2414; cursor: pointer'),
+        seenStyle: 'width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 999px; display: flex; align-items: center; justify-content: center; ' + (today ? 'border: 2px solid #F2E6C4; background: #FFF0C9; color: #5A503A; opacity: 0.5; cursor: default' : 'border: 2px solid #5A6820; background: #FFFFFF; color: #424D17; cursor: pointer'),
         seen: function () {
           if (today) return;
           var n = Object.assign({}, self.state.watched), c = Object.assign({}, self.state.times);
-          n[m.id] = '15 Dec 2026'; c[m.id] = (c[m.id] || 0) + 1;
+          n[m.id] = 'Dec 15, 2026'; c[m.id] = (c[m.id] || 0) + 1;
           self.setState({ watched: n, times: c });
         }
       });
@@ -133,7 +133,7 @@ class Component extends DCLogic {
     return {
       q: this.state.q, onQ: function (e) { self.setState({ q: e.target.value }); },
       items: items, chips: chips, isEmpty: items.length === 0,
-      countLine: items.length + ' shown · 2000s–now · Drama, Sci-fi, Family, Animation'
+      countLine: items.length + ' shown · 2000–now · Drama, Sci-fi'
     };
   }
 }

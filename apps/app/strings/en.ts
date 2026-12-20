@@ -2003,7 +2003,6 @@ export const strings = {
         from: 'From',
         to: 'to',
         any: 'Any',
-        yearHint: 'A year like 1999',
         genre: 'Genre',
         pickAny: '· pick any',
         sort: 'Sort by',
@@ -2061,6 +2060,8 @@ export const strings = {
     empty: 'The list is empty.',
     /** Spec 109: a movie list's title the family has watched. */
     watched: 'Watched',
+    /** Spec 109: a chip with no titles on a shared movie list. */
+    noneHere: 'Nothing here yet.',
     stoppedTitle: 'This list is no longer shared.',
     stoppedBody: 'Ask the person who sent it for a new link.',
     loadFailedTitle: "We couldn't open this list.",

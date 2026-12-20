@@ -69,6 +69,13 @@ $$;
 -- Build plan NC-12: a title has `family_id`, and a private ("Only me") list's titles are as hidden
 -- as the list. `top_cast` is the spec's `cast` (a reserved word in SQL); `created_by` its `added_by`.
 
+-- Every text in an array is non-empty and at most `n` characters (a genre 60, a cast name 200), so
+-- a direct write can't store what the app would refuse; the shared page shows them.
+create function public._short_texts(xs text[], n integer) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(bool_and(x is not null and char_length(x) between 1 and n), true) from unnest(xs) x
+$$;
+
 create table public.list_titles (
   id uuid primary key default gen_random_uuid(),
   family_id uuid not null references public.families (id) on delete cascade,
@@ -98,7 +105,7 @@ create table public.list_titles (
   foreign key (list_id, family_id) references public.lists (id, family_id) on delete cascade,
   check (kind = 'movie' or runtime_min is null),
   check (kind = 'series' or seasons is null),
-  check (array_position(genres, null) is null and array_position(top_cast, null) is null)
+  check (public._short_texts(genres, 60) and public._short_texts(top_cast, 200))
 );
 -- FR-001: a title is once in a list; removing it and adding it again brings the same row back.
 create unique index list_titles_one_per_list on public.list_titles (list_id, tmdb_id, kind);
@@ -444,6 +451,6 @@ end;
 $$;
 
 grant execute on function public.add_list_title(uuid, jsonb), public.mark_title_watched(integer, text, date, uuid[]),
-  public.titles_call(), public._sees_title(integer, text) to authenticated;
+  public.titles_call(), public._sees_title(integer, text), public._short_texts(text[], integer) to authenticated;
 revoke execute on function public.purge_deleted_titles() from public, anon, authenticated;
 grant execute on function public.purge_deleted_titles() to service_role;

@@ -32,6 +32,7 @@ export function SharedMovieList({ list, use24h }: { list: SharedMovieListRespons
               <Pill key={k} label={m.chips[k]} selected={chip === k} onPress={() => setChip(k)} />
             ))}
           </PillRow>
+          {shown.length === 0 ? <Text color="ink-muted">{v.noneHere}</Text> : null}
           <View role="list" className="gap-10">
             {rows.map((r, i) => (
               <View key={i} className="flex-row gap-10">

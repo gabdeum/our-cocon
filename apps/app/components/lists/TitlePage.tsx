@@ -26,8 +26,8 @@ export interface TitlePageProps {
   online: boolean;
   /** Left out beside the Lists column from 960. */
   onBack?: () => void;
-  /** "Watched it today": resolves once saved. */
-  onWatchedToday: () => Promise<void>;
+  /** "Watched it today": resolves true once saved. */
+  onWatchedToday: () => Promise<boolean>;
   onAddWatch: (change: { watched_on: string; who: string[] }) => Promise<WatchSaveOutcome>;
   onUpdateWatch: (id: string, change: { watched_on: string; who: string[] }) => Promise<WatchSaveOutcome>;
   onDeleteWatch: (id: string) => Promise<boolean>;
@@ -195,8 +195,11 @@ export function TitlePage({ title, listName, watches, members, today, weekStarts
                 disabled={doneToday || !online}
                 onPress={() => {
                   setSaving(true);
-                  tracker.track('title_watched', { from: 'page' });
-                  void onWatchedToday().finally(() => setSaving(false));
+                  void onWatchedToday()
+                    .then((ok) => {
+                      if (ok) tracker.track('title_watched', { from: 'page' });
+                    })
+                    .finally(() => setSaving(false));
                 }}
               />
             </View>
@@ -228,8 +231,9 @@ export function TitlePage({ title, listName, watches, members, today, weekStarts
           online={online}
           onSave={async (change) => {
             if (sheet === 'new') {
-              tracker.track('title_watched', { from: 'other_day' });
-              return onAddWatch(change);
+              const outcome = await onAddWatch(change);
+              if (outcome === 'saved') tracker.track('title_watched', { from: 'other_day' });
+              return outcome;
             }
             return onUpdateWatch(sheet.id, change);
           }}

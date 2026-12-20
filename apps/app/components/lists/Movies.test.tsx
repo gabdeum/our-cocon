@@ -79,7 +79,7 @@ describe('Movie list page (spec 109 FR-003, FR-004)', () => {
       onSettings: vi.fn(),
       onAdd: vi.fn(),
       onOpen: vi.fn(),
-      onMark: vi.fn(async () => undefined),
+      onMark: vi.fn(async () => true),
       ...over,
     };
     render(<MovieList {...props} />, { wrapper: ToastProvider });
@@ -100,7 +100,7 @@ describe('Movie list page (spec 109 FR-003, FR-004)', () => {
     expect(screen.getByText('Movie · Sci-fi')).toBeTruthy();
     expect(screen.getByText('Series · Drama')).toBeTruthy();
     expect(screen.getByText('With Timothée Chalamet, Zendaya')).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: 'Oppenheimer' }));
+    fireEvent.click(screen.getByRole('link', { name: /^Oppenheimer/ }));
     expect(props.onOpen).toHaveBeenCalledWith(oppen);
     fireEvent.click(screen.getByRole('button', { name: 'Add a movie or series' }));
     expect(props.onAdd).toHaveBeenCalledOnce();
@@ -115,9 +115,17 @@ describe('Movie list page (spec 109 FR-003, FR-004)', () => {
     expect(done.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Mark Dune: Part Two as watched today' }));
     expect(props.onMark).toHaveBeenCalledWith(dune);
-    expect(props.tracker.track).toHaveBeenCalledWith('title_watched', { from: 'row' });
     expect(screen.getAllByRole('button', { name: 'Already marked watched today' })).toHaveLength(2);
     await flush();
+    // Counted once saved.
+    expect(props.tracker.track).toHaveBeenCalledWith('title_watched', { from: 'row' });
+  });
+
+  it('a mark that fails is not counted', async () => {
+    const props = setup({ onMark: vi.fn(async () => false) });
+    fireEvent.click(screen.getByRole('button', { name: 'Mark Dune: Part Two as watched today' }));
+    await flush();
+    expect(props.tracker.track).not.toHaveBeenCalledWith('title_watched', expect.anything());
   });
 
   it('"Last watched {date}" for an earlier watch; To watch is what was never watched; Series only series', () => {
@@ -216,7 +224,7 @@ describe('Title page (FR-006)', () => {
       tracker: fakeTracker(),
       online: true,
       onBack: vi.fn(),
-      onWatchedToday: vi.fn(async () => undefined),
+      onWatchedToday: vi.fn(async () => true),
       onAddWatch: vi.fn(async () => 'saved' as const),
       onUpdateWatch: vi.fn(async () => 'saved' as const),
       onDeleteWatch: vi.fn(async () => true),
@@ -246,8 +254,8 @@ describe('Title page (FR-006)', () => {
     expect(screen.getByText('Added by Alex via ChatGPT · Oct 2026')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Watched it today' }));
     expect(props.onWatchedToday).toHaveBeenCalledOnce();
-    expect(props.tracker.track).toHaveBeenCalledWith('title_watched', { from: 'page' });
     await flush();
+    expect(props.tracker.track).toHaveBeenCalledWith('title_watched', { from: 'page' });
     await expectAccessible();
   });
 
@@ -264,7 +272,7 @@ describe('Title page (FR-006)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Dec 18/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(props.onAddWatch).toHaveBeenCalledWith({ watched_on: '2026-12-18', who: [gabriel.id, alex.id] }));
-    expect(props.tracker.track).toHaveBeenCalledWith('title_watched', { from: 'other_day' });
+    await waitFor(() => expect(props.tracker.track).toHaveBeenCalledWith('title_watched', { from: 'other_day' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Other day' })).toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: 'Change the watch of Oct 26, 2026' }));
@@ -304,5 +312,8 @@ describe('Shared movie list (FR-009)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'To watch' }));
     expect(screen.getAllByRole('listitem').map((r) => r.textContent)).toEqual([expect.stringContaining('The Bear')]);
     await expectAccessible();
+    fireEvent.click(screen.getByRole('button', { name: 'Series' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(screen.queryByText('Nothing here yet.')).toBeNull();
   });
 });
