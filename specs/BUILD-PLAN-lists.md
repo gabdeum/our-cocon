@@ -85,7 +85,7 @@ Nothing else conflicts: no existing table, bucket, function or route uses the ne
 
 ## For you along the way
 
-- **Before 109**: the `TMDB_API_KEY` Supabase secret (TMDB's free key, 2026-12-19; Gabriel emailed TMDB about a paid licence).
+- **After 109's PR merges**: run `infra/bootstrap-from-laptop.sh` and paste TMDB's free key when it asks (109 adds the prompt to `infra/provision.sh`; Gabriel emailed TMDB about a paid licence).
 - **106, 107, 108, 109, 111** each get the `security-reviewer` before the PR.
 
 ## PR checklist
