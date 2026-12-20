@@ -412,6 +412,9 @@ deno_version = 2
 CONTACT_SITE_ORIGIN = "http://localhost:8090"
 CONTACT_HASH_SALT = "local-only-not-a-secret"
 CONTACT_MAILPIT_URL = "http://supabase_inbucket_our-cocon:8025"
+# Spec 109: the film database (TMDB) for the titles function. Locally from .env.local (env.example);
+# without it, adding a movie says "Couldn't reach the film database".
+TMDB_API_KEY = "env(TMDB_API_KEY)"
 
 [analytics]
 # Off locally, like staging, to keep the stack light.
@@ -469,6 +472,10 @@ verify_jwt = false
 
 # Spec 107 FR-010: a member's token, checked by the function as the member (it counts the call).
 [functions.gift-preview]
+verify_jwt = false
+
+# Spec 109 FR-002: the film database, a member's token, checked by the function as the member (it counts the call).
+[functions.titles]
 verify_jwt = false
 
 # Spec 083 FR-003: the check-in email's one-click unsubscribe, signed out; it checks its token itself.

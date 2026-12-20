@@ -37,18 +37,30 @@ button,input{font-family:inherit;color:inherit}
       </div>
       <a href="OC-MovieFilters.dc.html" style="height: 40px; padding: 0 14px; border-radius: 999px; background: #2A2414; color: #FFFFFF; display: flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; font-weight: 800"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters · 2</a>
     </div>
-    <div style="font-size: 13px; font-weight: 800; color: #5A503A">14 to watch · 9 watched</div>
-    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+    <div style="display: flex; gap: 8px">
+      <button type="button" aria-pressed="true" style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #5A6820; color: #FFFFFF; font-size: 15px; font-weight: 800">All</button>
+      <button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #FFF0C9; color: #2A2414; font-size: 15px; font-weight: 800">To watch</button>
+      <button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: #FFF0C9; color: #2A2414; font-size: 15px; font-weight: 800">Series</button>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
       <sc-for list="{{movies}}" as="m" hint-placeholder-count="8">
-        <a href="OC-MovieDetail.dc.html" style="display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #2A2414">
-          <span style="aspect-ratio: 2 / 3; border-radius: 16px; background: {{m.tone}}; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 900; position: relative">{{m.initial}}
-            <sc-if value="{{m.watched}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 999px; background: #D9E3A8; color: #424D17; font-size: 12px; font-weight: 900">Watched</span></sc-if>
-          </span>
-          <span style="font-size: 15px; font-weight: 900; line-height: 1.25">{{m.title}}</span>
-          <span style="font-size: 13px; font-weight: 600; color: #5A503A">{{m.meta}}</span>
-        </a>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 12px; background: #FFFFFF; border-radius: 22px">
+          <a href="OC-MovieDetail.dc.html" style="display: flex; gap: 12px; flex: 1; min-width: 0; text-decoration: none; color: #2A2414">
+            <span style="width: 60px; height: 90px; flex-shrink: 0; border-radius: 10px; background: {{m.tone}}; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900">{{m.initial}}</span>
+            <span style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <span style="font-size: 16px; line-height: 1.2; font-weight: 900">{{m.title}}</span>
+              <span style="font-size: 13px; font-weight: 600; color: #5A503A">{{m.meta}}</span>
+              <span style="font-size: 13px; font-weight: 600; color: #5A503A">{{m.cast}}</span>
+              <sc-if value="{{m.watched}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: #D9E3A8; color: #424D17; font-size: 12px; font-weight: 900">Last watched Nov 14, 2026</span></sc-if>
+            </span>
+          </a>
+          <button type="button" aria-label="Mark {{m.title}} as watched today" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 999px; border: 2px solid #5A6820; background: #FFFFFF; color: #424D17; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+        </div>
       </sc-for>
     </div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 24px 28px; background: #FFF8E3">
+    <a href="#" style="max-width: 720px; margin: 0 auto; height: 58px; border-radius: 999px; background: #2A2414; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-size: 17px; font-weight: 900"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add a movie or series</a>
   </div>
 </div>
 </x-dc>
@@ -56,10 +68,11 @@ button,input{font-family:inherit;color:inherit}
 class Component extends DCLogic {
   renderVals() {
     var m = [
-      ['Paddington in Peru', '2024 · Movie', '#F5D9A8', true], ['Dune: Part Two', '2024 · Movie', '#FFCF5C', false], ['The Bear', '2022 · Series', '#D9E3A8', false], ['Inside Out 2', '2024 · Movie', '#FFF0C9', true],
-      ['Oppenheimer', '2023 · Movie', '#FFF0C9', false], ['Bluey', '2018 · Series', '#D9E3A8', true], ['Wicked', '2024 · Movie', '#F5D9A8', false], ['The Wild Robot', '2024 · Movie', '#FFCF5C', true]
+      ['Paddington in Peru', 'Movie · Family', '#F5D9A8', true, 'With Ben Whishaw, Hugh Bonneville'], ['Dune: Part Two', 'Movie · Sci-fi', '#FFCF5C', false, 'With Timothée Chalamet, Zendaya'],
+      ['The Bear', 'Series · Drama', '#D9E3A8', false, 'With Jeremy Allen White'], ['Inside Out 2', 'Movie · Animation', '#FFF0C9', true, 'With Amy Poehler, Maya Hawke'],
+      ['Oppenheimer', 'Movie · Drama', '#FFF0C9', false, 'With Cillian Murphy, Emily Blunt'], ['Bluey', 'Series · Animation', '#D9E3A8', true, 'With Dave McCormack, Melanie Zanetti']
     ];
-    return { movies: m.map(function (x) { return { title: x[0], meta: x[1], tone: x[2], watched: x[3], initial: x[0].charAt(0) }; }) };
+    return { movies: m.map(function (x) { return { title: x[0], meta: x[1], tone: x[2], watched: x[3], cast: x[4], initial: x[0].charAt(0) }; }) };
   }
 }
 </script>

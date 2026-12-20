@@ -41,9 +41,9 @@ a{color:#5A6820}a:hover{color:#424D17}
       </div>
       <div style="display: flex; align-items: center; gap: 8px">
         <label for="yfrom" style="font-size: 15px; font-weight: 700; color: #5A503A">From</label>
-        <input id="yfrom" type="text" inputmode="numeric" value="{{from}}" style="width: 84px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px solid #EEDFB5; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #2A2414; font-variant-numeric: tabular-nums">
+        <input id="yfrom" type="text" inputmode="numeric" value="{{from}}" placeholder="Any" style="width: 84px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px solid #EEDFB5; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #2A2414; font-variant-numeric: tabular-nums">
         <label for="yto" style="font-size: 15px; font-weight: 700; color: #5A503A">to</label>
-        <input id="yto" type="text" inputmode="numeric" value="2026" style="width: 84px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px solid #EEDFB5; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #2A2414; font-variant-numeric: tabular-nums">
+        <input id="yto" type="text" inputmode="numeric" value="" placeholder="Any" style="width: 84px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px solid #EEDFB5; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #2A2414; font-variant-numeric: tabular-nums">
       </div>
     </div>
 
@@ -94,7 +94,7 @@ class Component extends DCLogic {
     var nG = Object.keys(this.state.gen).filter(function (k) { return self.state.gen[k]; }).length;
     var nD = Object.keys(this.state.dec).filter(function (k) { return self.state.dec[k]; }).length;
     return {
-      decades: decades, genres: genres, from: from === 2026 ? 'Any' : from,
+      decades: decades, genres: genres, from: from === 2026 ? '' : from,
       count: Math.max(1, 14 - nG - nD * 2),
       clear: function () { self.setState({ dec: {}, gen: {} }); }
     };

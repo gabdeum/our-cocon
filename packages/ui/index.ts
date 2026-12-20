@@ -32,6 +32,7 @@ export { IconButton, type IconButtonProps, type IconButtonVariant } from './comp
 export { AppGrid, AppTile, type AppTileProps } from './components/AppTile';
 export { IconTile, type IconTileProps, type IconTileTone } from './components/IconTile';
 export { ListTypeIcon, type ListTypeIconKind } from './components/ListTypeIcon';
+export { WatchedButton, type WatchedButtonProps } from './components/WatchedButton';
 export { GiftCard, GiftThumb, RaisedBar, type GiftCardProps } from './components/GiftCard';
 export { PhotoStrip, type PhotoStripItem, type PhotoStripProps } from './components/PhotoStrip';
 export { ChipInAppBadge, ChipInWayRow, type ChipInWayRowProps, type ChipInWayTone } from './components/ChipInWayRow';

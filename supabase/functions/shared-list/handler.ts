@@ -51,7 +51,7 @@ export interface GiftRules {
 }
 
 /** The list types a link can be for (packages/schemas/lists.ts › ListType). */
-const TYPES = ['classic', 'gift', 'movie', 'place'] as const;
+const TYPES = ['classic', 'gift', 'movie'] as const;
 type ListType = (typeof TYPES)[number];
 
 export interface Deps {

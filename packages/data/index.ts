@@ -19,3 +19,4 @@ export * from './plan';
 export * from './outgoing-calendars';
 export * from './lists';
 export * from './gifts';
+export * from './movies';

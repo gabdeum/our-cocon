@@ -7,6 +7,7 @@ import { toggleChecklistLine, type GiftGuestWrite, type SharedGift } from '@coco
 import { WebHead } from '../../components/WebHead';
 import { SharedList } from '../../components/shared/SharedList';
 import { SharedGiftList } from '../../components/shared/SharedGiftList';
+import { SharedMovieList } from '../../components/shared/SharedMovieList';
 import { GiftGiveSheet } from '../../components/shared/GiftGiveSheet';
 import { dateLabel } from '@cocon/calendar';
 import { device24h } from '../../lib/calendar-prefs';
@@ -129,6 +130,18 @@ export default function SharedListRoute() {
 
   const today = new Date();
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+  // Spec 109 FR-009: a movie list, view only.
+  if (shared.data?.kind === 'movie') {
+    return (
+      <>
+        <WebHead>
+          <meta name="robots" content="noindex" />
+        </WebHead>
+        <SharedMovieList list={shared.data.list} use24h={device24h()} />
+      </>
+    );
+  }
 
   if (giftList) {
     return (

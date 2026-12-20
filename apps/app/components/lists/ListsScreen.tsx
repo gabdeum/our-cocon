@@ -66,6 +66,8 @@ export interface ListsScreenProps {
   shared?: ReadonlySet<string>;
   /** Spec 107: each gift list's gift names, by list id. */
   gifts?: ReadonlyMap<string, readonly string[]>;
+  /** Spec 109: each movie list's titles (with cast and director), by list id. */
+  titles?: ReadonlyMap<string, readonly string[]>;
   now?: number;
   footer?: ReactNode;
 }
@@ -100,6 +102,7 @@ export function ListsScreen({
   currentKey,
   shared,
   gifts,
+  titles,
   now: fixedNow,
   footer,
 }: ListsScreenProps) {
@@ -130,8 +133,8 @@ export function ListsScreen({
   const filters = useMemo(() => listFilters(lists ?? [], shared), [lists, shared]);
   const activeFilter = tools && filters.includes(filter) ? filter : 'all';
   const arranged = useMemo(
-    () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now, shared, gifts }),
-    [lists, groceries, pins, tools, settled, activeFilter, members, me, now, shared, gifts],
+    () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now, shared, gifts, titles }),
+    [lists, groceries, pins, tools, settled, activeFilter, members, me, now, shared, gifts, titles],
   );
 
   // Once per settled search, never its text; a screen reader hears how many it found.

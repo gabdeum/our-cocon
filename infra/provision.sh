@@ -290,6 +290,9 @@ ask_pem() { # ask_pem <name> <question> <PEM label> <openssl command>
 ask resend-api-key "Resend API key (sign-in emails and alerts)"
 # Spec 090: the website's contact form gets its own key, so a flood of it can't stop sign-in emails.
 ask contact-resend-api-key "Resend API key for the website's contact form (a second key, sending access only)"
+# Spec 109: the film database behind Movies & series lists (supabase/functions/titles). TMDB's free
+# key for now; a paid licence or another source later changes only this key (or that function).
+ask tmdb-api-key "TMDB key (themoviedb.org > Settings > API: the API Key or the API Read Access Token)"
 ask_pem origin.pem "Cloudflare origin certificate" CERTIFICATE "openssl x509"
 ask_pem origin.key "Cloudflare origin private key" "PRIVATE KEY" "openssl pkey"
 
@@ -488,6 +491,19 @@ EOF
       [ $changed = 0 ] || note "contact form: settings updated"
     fi
     rm -f "$resend"
+    # Spec 109 FR-002: the film database's key (supabase/functions/titles), kept in step with the sealed one.
+    tmdb=$(mktemp)
+    opened+=("$tmdb")
+    if [ $dry = 1 ]; then note "would set the film database's key"
+    else
+      cocon-secrets open tmdb-api-key "$tmdb"
+      if [ "$(sed -n 's/^TMDB_API_KEY=//p' "$settings")" != "$(cat "$tmdb")" ]; then
+        set_env "$settings" TMDB_API_KEY "$(cat "$tmdb")"
+        changed=1
+        note "film database: key updated"
+      fi
+    fi
+    rm -f "$tmdb"
     # Spec 095 FR-009: the subscription (supabase/functions/app-store), asked once per environment,
     # also on servers set up before (docs/operations.md › In-App Purchase). The In-App Purchase key
     # reads a subscription's state from Apple; the app's Apple ID checks production purchases. Its

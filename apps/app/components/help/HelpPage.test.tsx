@@ -45,6 +45,9 @@ describe('Help & feedback (FR-001)', () => {
     view.rerender(<HelpPage {...p} />);
     expect(p.tracker.track).toHaveBeenCalledTimes(1);
     expect(p.tracker.track).toHaveBeenCalledWith('help_opened', {});
+    // Spec 109 FR-011: the film database's credit.
+    expect(screen.getByRole('group', { name: 'About' })).toBeTruthy();
+    expect(screen.getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.')).toBeTruthy();
     await expectAccessible(view.container);
   });
 

@@ -101,3 +101,20 @@ describe('Gift lists on the Lists tab (spec 107)', () => {
     expect(r.sections[0]?.entries[0]?.hits[0]).toEqual({ pre: 'Roller ', hit: 'skates', post: '' });
   });
 });
+
+describe('Movie lists on the Lists tab (spec 109 FR-010)', () => {
+  const night = list({ id: '00000000-0000-4000-8000-000000000010', type: 'movie', name: 'Movie night' });
+  const titles = new Map([[night.id, ['Oppenheimer · Cillian Murphy, Florence Pugh · Christopher Nolan', 'The Bear · Jeremy Allen White']]]);
+
+  it('the number of titles, once they are known', () => {
+    expect(listDetail(night, members, gabriel.user_id, now, undefined, 2)).toBe('2 titles');
+    expect(listDetail(night, members, gabriel.user_id, now, undefined, 1)).toBe('1 title');
+  });
+
+  it('search finds a title, an actor or a director', () => {
+    for (const query of ['oppenheimer', 'cillian', 'nolan']) {
+      const r = arrangeLists([night], groceries, [], { ...opts, query, titles });
+      expect(r.sections[0]?.entries.map((e) => e.name)).toEqual(['Movie night']);
+    }
+  });
+});

@@ -1,6 +1,6 @@
 # 109 — Movies & series lists
 
-**Status**: Ready: build now with TMDB's free key while TMDB answers (see Decisions) · **Depends on**: 105 (lists, search), 106 (share links), 065 (sheets and popovers), 103 (Help & feedback, for the credit)
+**Status**: Built 2026-12-20 (TMDB's free key while TMDB answers, see Decisions) · **Depends on**: 105 (lists, search), 106 (share links), 065 (sheets and popovers), 103 (Help & feedback, for the credit)
 
 A **Movies & series** list: titles with posters, year, genres, cast and director filled in from a film database (TMDB). The family marks what they watched with an eye button, which logs each watch instead of ticking the title off. Layout and copy: `design/ui/OC-Lists.md` § Movies (binding), sources `OC-Movies`, `OC-Movies-Medium`, `OC-MovieDetail`, `OC-MovieFilters`.
 
@@ -49,8 +49,15 @@ A **Movies & series** list: titles with posters, year, genres, cast and director
 - A series is one title; no per-episode tracking. *(default accepted)*
 - "Seen" is called "Watched" everywhere. *(changed by Gabriel on the canvas)*
 
+## Needs your attention
+
+- **Paste TMDB's key.** After the PR merges: `infra/bootstrap-from-laptop.sh <server-ip>` asks for it once ("TMDB key"), then re-run the staging deploy. Locally: `TMDB_API_KEY=` in `.env.local`, then restart `pnpm dev`.
+- **TMDB's logo.** FR-011 wants the logo; the credit is text only until you add TMDB's official logo file (from TMDB's brand page). 032-later L242.
+- **Deleting a watch is for good.** A watch has no Recently deleted (it's confirmed first, and the title and its other watches stay). Say if it should be kept 30 days like other deletes (constitution VI); then 111's assistant tools would delete softly too. 032-later L243.
+
 ## Changelog
 
 - 2026-12-15: Written from the Lists design hand-off (cocon-lists-handoff-20261215).
 - 2026-12-19: Build now with TMDB's free key (Gabriel emailed TMDB); Trakt replaces TVmaze + Wikidata as the fallback source; watches move to the family's title (for spec 112); FR-003 chips become All · To watch · Series (Gabriel). From the movie lists hand-off (cocon-movie-lists-follow-handoff-20261219).
 - 2026-12-20: FR-002: the TMDB key is set by the server setup script (asked once, sealed, copied to staging and prod), like the contact form's Resend key. *(Gabriel)*
+- 2026-12-20: Built. Tables `list_titles` (the spec's `cast` is `top_cast`, a reserved word in SQL; `added_by` is `created_by`) and `title_watches`, writes through `add_list_title` (adding a removed title again brings it back) and `mark_title_watched` (today in the family's home time zone; one a day; "Other day" joins that day's watch); the `titles` Edge Function with `title_cache` (7 days) and 300 calls per member per hour; the key sealed by `infra/provision.sh` (infra VERSION 23). Deviations: rows read "{Movie|Series} · {genre}" (OC-Lists.md) and the Medium source was redrawn as two columns of rows; Filters follow the screen (decade chips fill From / to); the count line shows only with a filter or search on; the title page's ⋯ holds "Remove from the list" (Undo); cast circles show initials (no photos kept); a honey band behind the poster; series say "Created by"; the TMDB credit is text only (L242); deleting a watch is for good (L243). Also removed the Places type (spec 110 dropped): `lists.type`, `ListType`, `ListKind`, `ListFilter`, `ListTypeIcon`, the copy and `shared-list`'s types; `list_share_links.trip_id` stays (L245). New component `WatchedButton`.

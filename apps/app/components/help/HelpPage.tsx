@@ -123,6 +123,18 @@ export function HelpPage({ founders, appStoreUrl, version, onWrite, onOpenUrl, o
         ) : null}
         <Link label={h.copyDetails} size={13} onPress={onCopyDetails} />
       </View>
+      {/* Spec 109 FR-011: the film database's credit, quieter than our own mark. */}
+      <View className="items-center gap-4" role="group" aria-label={h.about}>
+        <Text size={13} weight="900" color="ink-muted" uppercase role="heading" aria-level={2}>
+          {h.about}
+        </Text>
+        <Text size={12} weight="900" color="ink-muted">
+          {h.tmdbLogo}
+        </Text>
+        <Text size={12} weight="600" color="ink-muted" align="center">
+          {h.tmdbCredit}
+        </Text>
+      </View>
     </SettingsPage>
   );
 }

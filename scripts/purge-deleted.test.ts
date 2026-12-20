@@ -99,6 +99,14 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
          (values ('Old gift', now() - interval '31 days'), ('Recent gift', now() - interval '29 days'), ('Live gift', null::timestamptz)) g(name, at)`,
       [familyId],
     );
+    // Spec 109: on a movie list, a title taken off 31 days ago, one 29 days ago (Undo still offered)
+    // and one kept.
+    await db.query(
+      `with l as (insert into public.lists (family_id, type, name) values ($1, 'movie', 'Movie night') returning id)
+       insert into public.list_titles (family_id, list_id, tmdb_id, kind, title, deleted_at) select $1, l.id, t.id, 'movie', t.title, t.at from l,
+         (values (1, 'Old title', now() - interval '31 days'), (2, 'Recent title', now() - interval '29 days'), (3, 'Live title', null::timestamptz)) t(id, title, at)`,
+      [familyId],
+    );
     // Spec 049 (L118): sends and reminder deliveries 91 days and 1 day old.
     const member = await db.query<{ id: string }>("insert into public.members (family_id, role, display_name, color) values ($1, 'editor', 'James', 'sky') returning id", [familyId]);
     await db.query('insert into public.list_pins (family_id, member_id, list_key, pinned_at) select $1, $2, l.id::text, now() from unnest($3::uuid[]) l(id)', [familyId, member.rows[0]?.id, lists.rows.map((l) => l.id)]);
@@ -187,9 +195,14 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
     expect(rows).toEqual([{ name: 'Live gift' }, { name: 'Recent gift' }]);
   });
 
+  it('removes titles taken off a movie list more than 30 days ago (spec 109)', async () => {
+    const { rows } = await db.query<{ title: string }>('select title from public.list_titles where family_id = $1 order by title', [familyId]);
+    expect(rows).toEqual([{ title: 'Live title' }, { title: 'Recent title' }]);
+  });
+
   it('removes lists deleted more than 30 days ago, with their pins (spec 105)', async () => {
     const { rows } = await db.query<{ name: string }>('select name from public.lists where family_id = $1', [familyId]);
-    expect(rows.map((r) => r.name).sort()).toEqual(['Birthday', 'Recent jobs']);
+    expect(rows.map((r) => r.name).sort()).toEqual(['Birthday', 'Movie night', 'Recent jobs']);
     const pins = await db.query('select 1 from public.list_pins where family_id = $1', [familyId]);
     expect(pins.rowCount).toBe(1);
   });

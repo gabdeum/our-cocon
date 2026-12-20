@@ -86,7 +86,7 @@ describe('Share a list', () => {
     expect(screen.getByText('Nothing on the list yet.')).toBeTruthy();
   });
 
-  it('movies and places have no switch: always view-only', async () => {
+  it('movies have no switch: always view-only', async () => {
     const { api } = await setup(fakeApi(), 'movie');
     expect(screen.queryByRole('switch')).toBeNull();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create link' })));

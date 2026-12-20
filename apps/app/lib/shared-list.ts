@@ -1,10 +1,14 @@
-import { GiftDelivery, GiftGuestWrite, SharedGiftListResponse, SharedListResponse, SharedListWrite, ShareToken } from '@cocon/schemas';
+import { GiftDelivery, GiftGuestWrite, SharedGiftListResponse, SharedListResponse, SharedListWrite, SharedMovieListResponse, ShareToken } from '@cocon/schemas';
 import type { SharedEndpoint } from './shared-recipe';
 
 // Spec 106: the public page of a shared list (`/l/<token>`), signed out. It reads and ticks only
 // through the `shared-list` endpoint, which checks the link on every call (FR-005).
 
-export type SharedListLoad = { kind: 'shared'; list: SharedListResponse } | { kind: 'gift'; list: SharedGiftListResponse } | { kind: 'not_shared' };
+export type SharedListLoad =
+  | { kind: 'shared'; list: SharedListResponse }
+  | { kind: 'gift'; list: SharedGiftListResponse }
+  | { kind: 'movie'; list: SharedMovieListResponse }
+  | { kind: 'not_shared' };
 
 /** The page's query key. Not under `lists`, so a member's own sync never touches it. */
 export const sharedListKey = (token: string) => ['shared-list', token] as const;
@@ -64,6 +68,12 @@ export async function loadSharedList(token: string, guest: string | null, { supa
     // Photo links are relative to Supabase (the function only knows its internal address).
     const base = supabaseUrl.replace(/\/+$/, '');
     return { kind: 'gift', list: { ...gift.data, gifts: gift.data.gifts.map((g) => ({ ...g, photo: g.photo ? `${base}${g.photo}` : null })) } };
+  }
+  // Spec 109 FR-009: a movie list, view only.
+  if ((body as { type?: unknown } | null)?.type === 'movie') {
+    const movie = SharedMovieListResponse.safeParse(body);
+    if (!movie.success) throw new Error('Unexpected shared movie list');
+    return { kind: 'movie', list: movie.data };
   }
   const parsed = SharedListResponse.safeParse(body);
   if (!parsed.success) throw new Error('Unexpected shared list');
