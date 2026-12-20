@@ -93,6 +93,9 @@ services:
       CONTACT_SITE_ORIGIN: ${CONTACT_SITE_ORIGIN:-}
       CONTACT_HASH_SALT: ${CONTACT_HASH_SALT:-}
       CONTACT_RESEND_API_KEY: ${CONTACT_RESEND_API_KEY:-}
+      # Spec 109 FR-002: the film database's key (supabase/functions/titles), sealed as tmdb-api-key.
+      # Without it, adding a movie says "Couldn't reach the film database".
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
       # Spec 095 FR-009: the subscription (supabase/functions/app-store). The In-App Purchase key reads
       # a subscription's state from Apple; the app's Apple ID checks production payloads. Without them,
       # /verify trusts the signed transaction's own dates and production purchases are refused.

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteList, loadGiftNames, loadListPins, loadLists, setListPin, type StoredList } from '@cocon/data';
+import { deleteList, loadGiftNames, loadListPins, loadLists, loadTitleNames, setListPin, type StoredList } from '@cocon/data';
 import { router, type Href } from 'expo-router';
 import { GROCERIES_LIST_KEY, type Tracker } from '@cocon/schemas';
 import { Dialog, type LayoutTier } from '@cocon/ui';
@@ -8,6 +8,7 @@ import { combineRows, groceryListKey, loadGroceryList, shopper, toBuyCount } fro
 import { groceryShareKey, loadGroceryShare } from '../../lib/grocery-share';
 import { loadSharedListIds, sharedListIdsKey } from '../../lib/list-share';
 import { giftNamesKey } from '../../lib/gifts';
+import { titleNamesKey } from '../../lib/movies';
 import { listPinsKey, listsKey, markListOpened, type GroceriesSummary, type ListEntry } from '../../lib/lists';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
@@ -29,7 +30,7 @@ export function useMyMemberId(): string | null {
  * this member's pins and Groceries' count, each from the same query as its own screen, so they agree
  * and follow live changes.
  */
-export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared' | 'gifts'> {
+export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared' | 'gifts' | 'titles'> {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -59,6 +60,18 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     for (const g of giftNames.data) byList.set(g.list_id, [...(byList.get(g.list_id) ?? []), g.name]);
     return byList;
   }, [giftNames.data]);
+  // Spec 109 FR-010: a movie list's "12 titles" and its search over titles, cast and directors.
+  const hasMovieLists = (lists.data ?? []).some((x) => x.type === 'movie');
+  const titleNames = useQuery({ queryKey: titleNamesKey(familyId ?? ''), queryFn: () => loadTitleNames(client), enabled: enabled && hasMovieLists });
+  const titles = useMemo(() => {
+    if (!titleNames.data) return undefined;
+    const byList = new Map<string, string[]>();
+    for (const t of titleNames.data) {
+      const line = [t.title, t.top_cast.join(', '), t.director].filter(Boolean).join(strings.lists.join);
+      byList.set(t.list_id, [...(byList.get(t.list_id) ?? []), line]);
+    }
+    return byList;
+  }, [titleNames.data]);
   const now = useClock();
   const groceries = useMemo<GroceriesSummary>(() => {
     const items = grocery.data;
@@ -71,6 +84,7 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     groceries,
     shared,
     gifts,
+    titles,
     pins: pins.data ?? [],
     members,
     me,

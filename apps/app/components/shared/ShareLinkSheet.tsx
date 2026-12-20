@@ -30,7 +30,7 @@ export interface ShareLinkApi {
 export interface ShareLinkKind {
   title: string;
   info: (canEdit: boolean) => string;
-  /** The type's permission switch; null when links are always view-only (movies, places). */
+  /** The type's permission switch; null when links are always view-only (movies). */
   editSwitch: { label: string; hint?: string } | null;
   /** The pill preselected before a link exists: Today for groceries, Until I stop for lists. */
   defaultDuration: ShareDuration;

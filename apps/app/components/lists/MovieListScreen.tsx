@@ -1,0 +1,84 @@
+import { useCallback, useMemo, useState } from 'react';
+import { router, type Href } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { todayIn } from '@cocon/calendar';
+import { titleKey, type FoundTitle } from '@cocon/schemas';
+import { addTitle, loadTitles, loadTitleWatches, markWatched, type StoredList } from '@cocon/data';
+import { fetchTitleDetails, searchTitles, titlesKey, titleWatchesKey } from '../../lib/movies';
+import { useOnline } from '../../lib/online';
+import { useSession } from '../../lib/session';
+import { useToast } from '../../lib/toast';
+import { strings } from '../../strings';
+import { MovieList } from './MovieList';
+import { TitleSearchSheet, type AddOutcome } from './TitleSearchSheet';
+
+export interface MovieListScreenProps {
+  id: string;
+  list: StoredList | null | undefined;
+  /** A name tapped on a title page: the list opens searched for it (FR-006). */
+  query?: string;
+  onBack?: () => void;
+  onSettings: () => void;
+  onShare?: () => void;
+}
+
+/** The movie list's data: its titles, the family's watches, the eye and the add sheet (spec 109). */
+export function MovieListScreen({ id, list, query, onBack, onSettings, onShare }: MovieListScreenProps) {
+  const { state, client, tracker } = useSession();
+  const queryClient = useQueryClient();
+  const online = useOnline();
+  const toast = useToast();
+  const familyId = state.status === 'ready' ? state.family.id : '';
+  const [adding, setAdding] = useState(false);
+  const titles = useQuery({ queryKey: titlesKey(familyId, id), queryFn: () => loadTitles(client, id), enabled: familyId !== '' });
+  const watches = useQuery({ queryKey: titleWatchesKey(familyId), queryFn: () => loadTitleWatches(client), enabled: familyId !== '' });
+  const inList = useMemo(() => new Set((titles.data ?? []).map(titleKey)), [titles.data]);
+  const today = todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey: ['list_titles', familyId] }), [queryClient, familyId]);
+  const search = useCallback((q: string) => searchTitles(client, q), [client]);
+
+  const add = async (t: FoundTitle, from: 'search' | 'person'): Promise<AddOutcome> => {
+    const details = await fetchTitleDetails(client, t);
+    if (!details.ok) return details.reason;
+    try {
+      await addTitle(client, id, details.details);
+    } catch {
+      return 'failed';
+    }
+    tracker.track('title_added', { kind: t.kind, from });
+    void refresh();
+    return 'added';
+  };
+
+  return (
+    <>
+      <MovieList
+        // A name from a title page starts a fresh search.
+        key={`${id}:${query ?? ''}`}
+        list={list}
+        titles={titles.data}
+        watches={watches.data ?? []}
+        failed={titles.isError && titles.data === undefined}
+        onRetry={() => void titles.refetch()}
+        today={today}
+        initialQuery={query}
+        tracker={tracker}
+        online={online}
+        onBack={onBack}
+        onShare={onShare}
+        onSettings={onSettings}
+        onAdd={() => setAdding(true)}
+        onOpen={(t) => router.push(`/lists/${id}/titles/${t.id}` as Href)}
+        onMark={async (t) => {
+          try {
+            await markWatched(client, t);
+          } catch {
+            toast.show({ text: strings.lists.movies.markFailed, tone: 'warn' });
+          }
+          await refresh();
+        }}
+      />
+      {adding ? <TitleSearchSheet search={search} inList={inList} onAdd={add} onClose={() => setAdding(false)} /> : null}
+    </>
+  );
+}

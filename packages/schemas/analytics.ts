@@ -8,6 +8,7 @@ import { NotificationKind, TodoAction } from './notifications';
 import { AppLanguage, LanguageSetting } from './language';
 import { FilterKey } from './recipe-filters';
 import { ListFilter, ListKind, ListType, ListVisibility } from './lists';
+import { TitleKind } from './movies';
 import { ReminderActionSource, ReminderNotificationKind, ReminderRollover, ReminderSection, ReminderSnoozeOption } from './reminders';
 import { ConnectionAssistant, KnownAssistant, WriteSource } from './sources';
 
@@ -544,6 +545,11 @@ export const events = {
   gift_claim_released: z.strictObject({ reason: z.enum(['guest', 'expired', 'family']) }),
   gift_chip_in_sent: z.strictObject({ kind: z.enum(['fill', 'link', 'copy']), share: ChipInShare }),
   gift_tell_sent: z.strictObject({ has_message: z.boolean() }),
+  // Spec 109: Movies & series. Never a title, a name or a search.
+  title_added: z.strictObject({ kind: TitleKind, from: z.enum(['search', 'person']) }),
+  title_watched: z.strictObject({ from: z.enum(['row', 'page', 'other_day']) }),
+  title_trailer_opened: z.strictObject({}),
+  titles_filtered: z.strictObject({ count: z.int().min(0).max(4) }),
 } as const;
 
 export type EventName = keyof typeof events;

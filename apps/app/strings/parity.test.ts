@@ -32,6 +32,8 @@ function call(fn: (...a: unknown[]) => unknown): [unknown, unknown[]] {
 const SAME_EVERYWHERE = new Set([
   'Our Cocon', 'English', 'Français', 'Español', 'Claude', 'ChatGPT', 'Gemini', 'Google', 'Outlook', 'Apple', 'Menu', 'Notes', 'Pause', 'Agenda', 'Apps', 'Assistants', 'Color', 'Cuisine', 'Date', 'Europe', 'France', 'Imperial', 'imperial', 'Imperial · oz, °F', 'Instructions', 'Message',
   'Notifications', 'Photo', 'Plan', 'Rose', 'Social', 'Source', 'Sport', 'Suggestions', 'Surprise', 'Surprises', 'Type', 'Version', 'Volume',
+  // Spec 109: the film database's name, and words French or Spanish share.
+  'TMDB', 'Genre', 'Series',
 ]);
 /** No word to translate: symbols, joins, "8 min". */
 const wordless = (v: string) => !/\p{L}{4,}/u.test(v.replace(/https?/g, ''));

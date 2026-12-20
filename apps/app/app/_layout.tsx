@@ -329,6 +329,7 @@ export default function RootLayout() {
                   <Stack.Screen name="lists/[id]/gifts/new" options={card(presentation.fullScreen)} />
                   <Stack.Screen name="lists/[id]/gifts/[giftId]" options={card(presentation.fullScreen)} />
                   <Stack.Screen name="lists/[id]/chip-in" options={presentation.fullScreen} />
+                  <Stack.Screen name="lists/[id]/titles/[titleId]" options={presentation.stack} />
                   <Stack.Screen name="recipes/[id]/edit" options={card(presentation.fullScreen)} />
                   <Stack.Screen name="recipes/[id]/settings" options={presentation.stack} />
                   <Stack.Screen name="calendar/new" options={presentation.sheet} />

@@ -31,9 +31,9 @@ describe('New list (spec 105 FR-007)', () => {
     const onCreate = vi.fn(async () => undefined);
     render(<NewListSheet online onCreate={onCreate} onClose={vi.fn()} />, { wrapper: ToastProvider });
     expect(screen.getByText('Notes, checklists and links')).toBeTruthy();
-    // Spec 107 offers gift lists; movies (109), places (110) and trips (111) wait for their specs (NC-13).
+    // Spec 107 offers gift lists, spec 109 movies and series (NC-13).
     expect(screen.getByText('Gift ideas')).toBeTruthy();
-    expect(screen.queryByText('Movies & series')).toBeNull();
+    expect(screen.getByText('Movies & series')).toBeTruthy();
     expect(screen.getByText('You can change this later in the list’s menu')).toBeTruthy();
     const create = screen.getByRole('button', { name: 'Create list' });
     expect(create.getAttribute('aria-disabled')).toBe('true');

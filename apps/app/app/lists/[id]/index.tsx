@@ -9,6 +9,7 @@ import { RouteRail } from '../../../components/RouteRail';
 import { GroceriesScreen } from '../../../components/groceries/GroceriesScreen';
 import { ClassicList } from '../../../components/lists/ClassicList';
 import { GiftList } from '../../../components/lists/GiftList';
+import { MovieListScreen } from '../../../components/lists/MovieListScreen';
 import { listMenuPage } from '../../../components/lists/list-menu-pages';
 import { ListsScreen } from '../../../components/lists/ListsScreen';
 import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
@@ -21,10 +22,11 @@ import { useSession } from '../../../lib/session';
  * /lists/[id] (spec 105 FR-010–FR-015): a list. From 960 the rail and the Lists column sit beside
  * it, and picking another list swaps it on this same route; Groceries opens here too
  * (`/lists/groceries`), and below 960 that goes to the Groceries screen. `?edit=settings`: List
- * settings › Edit the list opens the editor.
+ * settings › Edit the list opens the editor. Spec 109: a movie list; `?q=` opens it searched for a
+ * name tapped on a title page.
  */
 export default function ListRoute() {
-  const params = useLocalSearchParams<{ id: string; edit?: string }>();
+  const params = useLocalSearchParams<{ id: string; edit?: string; q?: string }>();
   const groceries = params.id === GROCERIES_LIST_KEY;
   const id = z.uuid().safeParse(params.id).data ?? null;
   const { state, client, tracker } = useSession();
@@ -79,6 +81,15 @@ export default function ListRoute() {
     <SplitView rail={split ? <RouteRail active="lists" tracker={tracker} onOpenTimers={() => router.push('/timers')} /> : undefined} list={column} listWidth={theme.layout.panelMax}>
       {groceries ? (
         <GroceriesScreen />
+      ) : list.data?.type === 'movie' && id ? (
+        <MovieListScreen
+          id={id}
+          list={list.data}
+          query={params.q}
+          onBack={split ? undefined : back}
+          onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
+          onShare={list.data.visibility === 'family' ? () => router.push(`/lists/${id}/share` as Href) : undefined}
+        />
       ) : gift && id ? (
         <GiftList
           key={id}

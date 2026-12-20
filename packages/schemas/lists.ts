@@ -7,7 +7,7 @@ import { normalizeText, searchWords } from './search';
 // the exact format of Plan and To-do notes (notes.ts, notes-markdown.ts: FR-011). Shared by the app
 // and, from spec 111, the MCP server. Limits match supabase/migrations/*_lists.sql.
 
-export const ListType = z.enum(['classic', 'gift', 'movie', 'place']);
+export const ListType = z.enum(['classic', 'gift', 'movie']);
 export type ListType = z.infer<typeof ListType>;
 
 /** "The family" or "Only me" (FR-007). */
@@ -15,7 +15,7 @@ export const ListVisibility = z.enum(['family', 'private']);
 export type ListVisibility = z.infer<typeof ListVisibility>;
 
 /** The types the New list sheet offers: each spec adds its own once it has shipped (FR-007). */
-export const OFFERED_LIST_TYPES = ['classic', 'gift'] as const satisfies readonly ListType[];
+export const OFFERED_LIST_TYPES = ['classic', 'gift', 'movie'] as const satisfies readonly ListType[];
 
 /** Groceries' key in `list_pins` (FR-002): pinned for everyone until they unpin it. */
 export const GROCERIES_LIST_KEY = 'groceries';
@@ -37,20 +37,19 @@ export const ListBody = z.string().max(LIST_BODY_MAX, `Keep the list under ${LIS
 export const NewList = z.strictObject({ type: ListType, name: ListName, visibility: ListVisibility });
 export type NewList = z.infer<typeof NewList>;
 
-/** Each type's `settings` (FR-001). Classic lists have none yet; gift lists' are spec 107's; 109 and 110 add theirs. */
+/** Each type's `settings` (FR-001). Classic and movie lists have none; gift lists' are spec 107's. */
 export const ListSettings = {
   classic: z.strictObject({}),
   gift: GiftListSettings,
-  movie: z.object({}),
-  place: z.object({}),
+  movie: z.strictObject({}),
 } as const satisfies Record<ListType, z.ZodType>;
 
 /** For analytics: a list's type, or Groceries. */
-export const ListKind = z.enum(['classic', 'gift', 'movie', 'place', 'groceries']);
+export const ListKind = z.enum(['classic', 'gift', 'movie', 'groceries']);
 export type ListKind = z.infer<typeof ListKind>;
 
 /** The Lists tab's chips (FR-005): All, a type, or the lists with an active link. */
-export const ListFilter = z.enum(['all', 'classic', 'gift', 'movie', 'place', 'shared']);
+export const ListFilter = z.enum(['all', 'classic', 'gift', 'movie', 'shared']);
 export type ListFilter = z.infer<typeof ListFilter>;
 
 // --- Checklists in a body (FR-013) -------------------------------------------------------------

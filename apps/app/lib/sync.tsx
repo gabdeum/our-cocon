@@ -16,6 +16,8 @@ const alsoRefetches: Partial<Record<ChangeEvent['table'], string>> = {
   // Spec 108: a gift's claims and chip-ins are read with the gifts.
   gift_claims: 'gifts',
   gift_chip_ins: 'gifts',
+  // Spec 109: a title's watches are read with the list's titles.
+  title_watches: 'list_titles',
 };
 
 const loadingMore = (q: Query) => q.state.fetchStatus === 'fetching' && (q.state.fetchMeta as { fetchMore?: unknown } | null)?.fetchMore !== undefined;

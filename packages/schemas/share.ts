@@ -6,6 +6,7 @@ import { Aisle } from './groceries';
 import { ListBody } from './lists';
 import { CatalogKey, PhotoPath, SizeWord, Unit, VariantKind, type IngredientRow, type StepRow } from './recipes';
 import { parseVariantChanges, type RecipeVariant } from './variants';
+import { PosterPath, TitleKind } from './movies';
 
 /**
  * Spec 019: a view-only share link's token, 32 random bytes in base64url (FR-001). The database
@@ -230,6 +231,32 @@ export const SharedListResponse = z.object({
   version: z.string().regex(/^[0-9a-f]{32}$/),
 });
 export type SharedListResponse = z.infer<typeof SharedListResponse>;
+
+/** Spec 109 FR-009: a shared movie list, view only: its titles and whether the family watched each. */
+export const SharedMovieListResponse = z.object({
+  type: z.literal('movie'),
+  name: z.string().max(80),
+  shared_by: z.array(z.string()).max(4),
+  can_edit: z.literal(false),
+  duration: ShareDuration,
+  expires_at: z.string().nullable(),
+  titles: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: TitleKind,
+      title: z.string().max(300),
+      year: z.int().nullable(),
+      runtime_min: z.int().nullable(),
+      seasons: z.int().nullable(),
+      genres: z.array(z.string()),
+      top_cast: z.array(z.string()),
+      director: z.string().nullable(),
+      poster_path: PosterPath.nullable(),
+      watched: z.boolean(),
+    }),
+  ),
+});
+export type SharedMovieListResponse = z.infer<typeof SharedMovieListResponse>;
 
 /**
  * Spec 106 FR-007: a guest's tick, as the page sends it: the line (from 0, as the note parser

@@ -6,6 +6,7 @@
  * Spec 105: and the lists deleted more than 30 days ago, with what's in them and their pins.
  * Spec 107: and the gifts deleted more than 30 days ago (kept until then for Undo), then the gift
  * photos no gift uses any more (a replaced photo, a deleted gift's or list's, an abandoned upload).
+ * Spec 109: and the titles taken off a movie list more than 30 days ago, and film details over 7 days old.
  * Spec 049 (032-later L118): and the notification sends and reminder deliveries over 90 days old.
  * Spec 079 FR-006: and the days each feature was used, over 120 days old.
  * Spec 045 FR-009: and tries again to revoke the Sign in with Apple of deleted accounts, through the
@@ -40,6 +41,8 @@ export interface PurgeResult {
   gifts: number;
   /** Gift photos no gift uses any more (spec 107). */
   giftPhotos: number;
+  /** Titles removed from a movie list over 30 days ago (spec 109); also clears old film details. */
+  titles: number;
   /** Rows of `notification_log` and `reminder_deliveries` over 90 days old. */
   notifications: number;
   /** Feature use days over 120 days old (spec 079). */
@@ -92,6 +95,7 @@ export async function purgeDeleted({ url, serviceKey, fetch: http = fetch }: Pur
   const unused = await call<string[]>('POST', '/rest/v1/rpc/unused_gift_photos', {});
   if (unused.length > 0) await call('DELETE', `/storage/v1/object/${GIFT_BUCKET}`, { prefixes: unused });
   const giftPhotos = unused.length;
+  const titles = await call<number>('POST', '/rest/v1/rpc/purge_deleted_titles', {});
   const notifications = await call<number>('POST', '/rest/v1/rpc/purge_notification_history', {});
   const usage = await call<number>('POST', '/rest/v1/rpc/purge_feature_usage', {});
   const contacts = await call<number>('POST', '/rest/v1/rpc/purge_contact_attempts', {});
@@ -100,7 +104,7 @@ export async function purgeDeleted({ url, serviceKey, fetch: http = fetch }: Pur
     console.error(`Couldn't retry the Apple revokes: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   });
-  return { recipes, photos, groceries, events, reminders, lists, gifts, giftPhotos, notifications, usage, contacts, staleCooks, failed, apple };
+  return { recipes, photos, groceries, events, reminders, lists, gifts, giftPhotos, titles, notifications, usage, contacts, staleCooks, failed, apple };
 }
 
 /** Local development: the URL and service key from the Supabase CLI (never printed). */
@@ -124,7 +128,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1);
   }
   purgeDeleted(config).then(
-    ({ recipes, photos, groceries, events, reminders, lists, gifts, giftPhotos, notifications, usage, contacts, staleCooks, failed, apple }) => {
+    ({ recipes, photos, groceries, events, reminders, lists, gifts, giftPhotos, titles, notifications, usage, contacts, staleCooks, failed, apple }) => {
       if (recipes > 0 || photos > 0) console.log(`Removed ${recipes} recipe(s) deleted over 30 days ago, and ${photos} photo(s).`);
       if (groceries > 0) console.log(`Removed ${groceries} grocery item(s) cleared over a day ago.`);
       if (events > 0) console.log(`Removed ${events} event(s) deleted over 30 days ago.`);
@@ -132,6 +136,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (lists > 0) console.log(`Removed ${lists} list(s) deleted over 30 days ago.`);
       if (gifts > 0) console.log(`Removed ${gifts} gift(s) deleted over 30 days ago.`);
       if (giftPhotos > 0) console.log(`Removed ${giftPhotos} gift photo(s) no gift uses.`);
+      if (titles > 0) console.log(`Removed ${titles} title(s) taken off a movie list over 30 days ago.`);
       if (notifications > 0) console.log(`Removed ${notifications} notification record(s) over 90 days old.`);
       if (usage > 0) console.log(`Removed ${usage} feature use day(s) over 120 days old.`);
       if (contacts > 0) console.log(`Removed ${contacts} contact form attempt(s) over a day old.`);

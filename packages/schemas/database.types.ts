@@ -835,6 +835,80 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"list_titles": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"director": string | null,"family_id": string,"genres": string[],"id": string,"kind": string,"list_id": string,"overview": string,"poster_path": string | null,"runtime_min": number | null,"seasons": number | null,"source": string,"title": string,"tmdb_id": number,"top_cast": string[],"trailer_youtube_key": string | null,"updated_at": string,"updated_by": string | null,"year": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"director"?: string | null,"family_id": string,"genres"?: string[],"id"?: string,"kind": string,"list_id": string,"overview"?: string,"poster_path"?: string | null,"runtime_min"?: number | null,"seasons"?: number | null,"source"?: string,"title": string,"tmdb_id": number,"top_cast"?: string[],"trailer_youtube_key"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"year"?: number | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"director"?: string | null,"family_id"?: string,"genres"?: string[],"id"?: string,"kind"?: string,"list_id"?: string,"overview"?: string,"poster_path"?: string | null,"runtime_min"?: number | null,"seasons"?: number | null,"source"?: string,"title"?: string,"tmdb_id"?: number,"top_cast"?: string[],"trailer_youtube_key"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"year"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "list_titles_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "list_titles_list_id_family_id_fkey"
+      columns: ["list_id","family_id"]
+isOneToOne: false
+      referencedRelation: "lists"
+      referencedColumns: ["id","family_id"]
+    }
+                  ]
+                },"title_cache": {
+                  Row: {
+                    "body": Json,"fetched_at": string,"key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": Json,"fetched_at"?: string,"key": string
+                  }
+                  Update: {
+                    "body"?: Json,"fetched_at"?: string,"key"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"title_calls": {
+                  Row: {
+                    "calls": number,"user_id": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "calls"?: number,"user_id": string,"window_start"?: string
+                  }
+                  Update: {
+                    "calls"?: number,"user_id"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"title_watches": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"family_id": string,"id": string,"kind": string,"source": string,"tmdb_id": number,"updated_at": string,"updated_by": string | null,"watched_on": string,"who": string[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"id"?: string,"kind": string,"source"?: string,"tmdb_id": number,"updated_at"?: string,"updated_by"?: string | null,"watched_on": string,"who": string[]
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"id"?: string,"kind"?: string,"source"?: string,"tmdb_id"?: number,"updated_at"?: string,"updated_by"?: string | null,"watched_on"?: string,"who"?: string[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "title_watches_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"lists": {
                   Row: {
                     "body": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"edited_at": string,"edited_by": string | null,"edited_via_link": boolean,"family_id": string,"id": string,"name": string,"settings": NonNullable<Json>,"source": string,"type": string,"updated_at": string,"updated_by": string | null,"visibility": string
@@ -2083,6 +2157,18 @@ isOneToOne: false
                            },
 "free_gift_claim":
 { Args: { "p_claim": string }; Returns: boolean
+                           },
+"add_list_title":
+{ Args: { "p_list": string; "p_title": Json }; Returns: string
+                           },
+"mark_title_watched":
+{ Args: { "p_tmdb_id": number; "p_kind": string; "p_on"?: string; "p_who"?: string[] }; Returns: string
+                           },
+"purge_deleted_titles":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"titles_call":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "gift_preview_call":
 { Args: { "p_photo": boolean }; Returns: boolean

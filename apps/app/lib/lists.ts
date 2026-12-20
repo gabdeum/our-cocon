@@ -61,9 +61,10 @@ const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now -
 
 /**
  * FR-004: "3 of 7 done", else "Edited by Eva · 2 h ago"; a gift list (spec 107): "Sun, Jan 10 · 8
- * ideas" once its gifts are known. "only you" on an Only me list.
+ * ideas" once its gifts are known; a movie list (spec 109): "12 titles" once they are. "only you" on
+ * an Only me list.
  */
-export function listDetail(list: StoredList, members: readonly Pick<Member, 'user_id' | 'display_name'>[], me: string, now: number, gifts?: readonly string[]): string {
+export function listDetail(list: StoredList, members: readonly Pick<Member, 'user_id' | 'display_name'>[], me: string, now: number, gifts?: readonly string[], titles?: number): string {
   const parts: string[] = [];
   const { total, checked } = checklistCounts(list.body);
   if (list.type === 'classic' && total > 0) parts.push(l.progress(checked, total));
@@ -71,7 +72,8 @@ export function listDetail(list: StoredList, members: readonly Pick<Member, 'use
     const date = giftListSettings(list.settings).event_date;
     if (date) parts.push(dateLabel(date));
     parts.push(l.gifts.ideas(gifts.length));
-  } else parts.push(editedLine(list, members, me, now));
+  } else if (list.type === 'movie' && titles !== undefined) parts.push(l.titles(titles));
+  else parts.push(editedLine(list, members, me, now));
   if (list.visibility === 'private') parts.push(l.onlyYou);
   return parts.join(l.join);
 }
@@ -129,6 +131,8 @@ export function arrangeLists(
     shared?: ReadonlySet<string>;
     /** Spec 107: each gift list's gift names, by list id (its detail and its search). */
     gifts?: ReadonlyMap<string, readonly string[]>;
+    /** Spec 109 FR-010: each movie list's titles, one line each with the cast and director, by list id. */
+    titles?: ReadonlyMap<string, readonly string[]>;
   },
 ): ListSections {
   const all: (Omit<ListEntry, 'hits' | 'more'> & { lines: readonly string[] })[] = [
@@ -137,10 +141,17 @@ export function arrangeLists(
       key: list.id,
       kind: list.type,
       name: list.name,
-      sub: listDetail(list, opts.members, opts.me, opts.now, opts.gifts?.get(list.id) ?? (opts.gifts && list.type === 'gift' ? [] : undefined)),
+      sub: listDetail(
+        list,
+        opts.members,
+        opts.me,
+        opts.now,
+        opts.gifts?.get(list.id) ?? (opts.gifts && list.type === 'gift' ? [] : undefined),
+        opts.titles ? (opts.titles.get(list.id)?.length ?? 0) : undefined,
+      ),
       list,
       pinned: isPinned(pins, list.id),
-      lines: list.type === 'gift' ? (opts.gifts?.get(list.id) ?? []) : list.body.split(/\r?\n/),
+      lines: list.type === 'gift' ? (opts.gifts?.get(list.id) ?? []) : list.type === 'movie' ? (opts.titles?.get(list.id) ?? []) : list.body.split(/\r?\n/),
     })),
   ];
   const kept = all.filter((e) =>
@@ -168,7 +179,7 @@ export function arrangeLists(
 /** The chips worth showing (FR-005): a type's only when the family has one; Shared only with a link. */
 export function listFilters(lists: readonly StoredList[], shared: ReadonlySet<string> = new Set()): ListFilter[] {
   const types = new Set(lists.map((x) => x.type));
-  return (['all', 'classic', 'gift', 'movie', 'place', 'shared'] as const).filter((f) =>
+  return (['all', 'classic', 'gift', 'movie', 'shared'] as const).filter((f) =>
     f === 'all' ? true : f === 'shared' ? shared.size > 0 : types.has(f),
   );
 }

@@ -43,6 +43,7 @@ import {
   IconButton,
   IconTile,
   ListTypeIcon,
+  WatchedButton,
   GiftCard,
   AmountPills,
   type AmountUnit,
@@ -693,13 +694,19 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         />
       </Section>
 
+      <Section group="Controls" title="WatchedButton (spec 109)">
+        <PillRow>
+          <WatchedButton label="Mark Dune: Part Two as watched today" done={false} onPress={noop} />
+          <WatchedButton label="Already marked watched today" done onPress={noop} />
+        </PillRow>
+      </Section>
+
       <Section group="Display" title="ListTypeIcon (spec 105)">
         <PillRow>
           <ListTypeIcon kind="groceries" />
           <ListTypeIcon kind="classic" />
           <ListTypeIcon kind="gift" />
           <ListTypeIcon kind="movie" />
-          <ListTypeIcon kind="place" />
         </PillRow>
         <ListGroup>
           <ListRow title="Groceries" sub="7 items to buy · Eva is shopping" leading={{ kind: 'list', list: 'groceries' }} action={{ icon: 'more-vertical', accessibilityLabel: 'More for Groceries', onPress: noop }} />

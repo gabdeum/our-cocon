@@ -1,8 +1,8 @@
 import type { IconName } from './Icon';
 import { IconTile, type IconTileTone } from './IconTile';
 
-/** Groceries, or one of the list types of spec 105 (classic, gift, movie, place). */
-export type ListTypeIconKind = 'groceries' | 'classic' | 'gift' | 'movie' | 'place';
+/** Groceries, or one of the list types of spec 105 (classic, gift, movie). */
+export type ListTypeIconKind = 'groceries' | 'classic' | 'gift' | 'movie';
 
 /** Each kind's tone and icon (design/ui/OC-Lists.md): the tone says the kind, never decoration. */
 const looks: Record<ListTypeIconKind, { tone: IconTileTone; icon: IconName }> = {
@@ -10,7 +10,6 @@ const looks: Record<ListTypeIconKind, { tone: IconTileTone; icon: IconName }> = 
   classic: { tone: 'sage', icon: 'lists' },
   gift: { tone: 'peach', icon: 'gift' },
   movie: { tone: 'soft', icon: 'movie' },
-  place: { tone: 'sage', icon: 'pin' },
 };
 
 /**
