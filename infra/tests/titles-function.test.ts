@@ -3,7 +3,7 @@ import { TitleDetails, TitlesRequest } from '../../packages/schemas/movies';
 import { handle, readDetails, readSearch, TMDB_API, type Deps } from '../../supabase/functions/titles/handler';
 
 // Spec 109 FR-002: the titles function (supabase/functions/titles), with a fake TMDB and database.
-const KEY = 'tmdb-secret-key-123';
+const KEY = 'fake-tmdb-key';
 const TOKEN = 'eyJhbGciOiJIUzI1NiJ9.tmdb-read-access-token-which-is-long.sig';
 
 const paddington = {
