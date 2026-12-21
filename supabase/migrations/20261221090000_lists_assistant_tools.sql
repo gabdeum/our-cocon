@@ -163,8 +163,8 @@ language sql stable security definer set search_path = '' as $$
     and public._sees_list(l.id) and public.ai_allowed('lists')
 $$;
 
--- FR-002, FR-005: each gift's status as the family sees it, never who: taken (a guest holds it or
--- ordered it) and what guests chipped in so far, in the gift's currency. Gifts nobody touched have
+-- FR-002, FR-005: each gift's status as the family sees it, never who: taken (a guest holds it to
+-- buy or ordered it; a held chip-in doesn't take it) and what guests chipped in so far, in the gift's currency. Gifts nobody touched have
 -- no row.
 create function public.gift_statuses(p_list uuid) returns table (gift_id uuid, taken boolean, raised_cents bigint)
 language sql stable security definer set search_path = '' as $$
@@ -172,7 +172,7 @@ language sql stable security definer set search_path = '' as $$
     select 1 where public._sees_list(p_list) and public.ai_allowed('lists')
   ), claimed as (
     select distinct c.gift_id from public.gift_claims c
-    where c.list_id = p_list and c.family_id = public.my_family_id() and public._gift_claim_active(c) and exists (select 1 from seen)
+    where c.list_id = p_list and c.family_id = public.my_family_id() and c.kind = 'buy' and public._gift_claim_active(c) and exists (select 1 from seen)
   ), raised as (
     select c.gift_id, sum(c.amount_cents)::bigint as cents from public.gift_chip_ins c
     where c.list_id = p_list and c.family_id = public.my_family_id() and c.removed_at is null and exists (select 1 from seen)
@@ -209,6 +209,72 @@ create policy "assistants read the gift photos of lists their member sees" on st
   bucket_id = 'gift-photos' and public.ai_allowed('lists') and public._gift_folder(name, false));
 create policy "assistants add gift photos to lists their member sees" on storage.objects for insert to cocon_assistant with check (
   bucket_id = 'gift-photos' and public.ai_allowed('lists') and public._gift_folder(name, true) and public.my_family_writable());
+
+-- With Lists off, an assistant can't use the shop and film functions or ask whether a title is on a
+-- list either (FR-001). `ai_allowed` is true for the app, so members see no change.
+create or replace function public._sees_title(p_tmdb integer, p_kind text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.ai_allowed('lists') and exists (
+    select 1 from public.list_titles t join public.lists l on l.id = t.list_id
+    where t.family_id = public.my_family_id() and t.tmdb_id = p_tmdb and t.kind = p_kind
+      and t.deleted_at is null and l.deleted_at is null and public._sees_list(l.visibility, l.created_by)
+  )
+$$;
+
+create or replace function public.gift_preview_call(p_photo boolean) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  c public.gift_preview_calls;
+begin
+  if me is null or public.my_family_id() is null then
+    raise exception 'not_a_member' using errcode = '42501';
+  end if;
+  if not public.ai_allowed('lists') then
+    raise exception 'lists' using errcode = '42501', hint = 'ai_not_allowed';
+  end if;
+  insert into public.gift_preview_calls (user_id) values (me) on conflict (user_id) do nothing;
+  select * into c from public.gift_preview_calls x where x.user_id = me for update;
+  if c.window_start <= now() - interval '1 hour' then
+    update public.gift_preview_calls x set window_start = now(), pages = 0, photos = 0 where x.user_id = me;
+    c.pages := 0;
+    c.photos := 0;
+  end if;
+  if (case when p_photo then c.photos else c.pages end) >= 30 then
+    return false;
+  end if;
+  update public.gift_preview_calls x
+  set pages = c.pages + (case when p_photo then 0 else 1 end), photos = c.photos + (case when p_photo then 1 else 0 end)
+  where x.user_id = me;
+  return true;
+end;
+$$;
+
+create or replace function public.titles_call() returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  c public.title_calls;
+begin
+  if me is null or public.my_family_id() is null then
+    raise exception 'not_a_member' using errcode = '42501';
+  end if;
+  if not public.ai_allowed('lists') then
+    raise exception 'lists' using errcode = '42501', hint = 'ai_not_allowed';
+  end if;
+  insert into public.title_calls (user_id) values (me) on conflict (user_id) do nothing;
+  select * into c from public.title_calls x where x.user_id = me for update;
+  if c.window_start <= now() - interval '1 hour' then
+    update public.title_calls x set window_start = now(), calls = 0 where x.user_id = me;
+    c.calls := 0;
+  end if;
+  if c.calls >= 300 then
+    return false;
+  end if;
+  update public.title_calls x set calls = c.calls + 1 where x.user_id = me;
+  return true;
+end;
+$$;
 
 revoke all on function public.gift_list_dates(), public.gift_statuses(uuid), public.set_gift_list_date(uuid, date) from public, anon;
 grant execute on function public.gift_list_dates(), public.gift_statuses(uuid), public.set_gift_list_date(uuid, date) to authenticated, cocon_assistant;

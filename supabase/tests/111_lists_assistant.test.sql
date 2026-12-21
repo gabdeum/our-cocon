@@ -5,7 +5,7 @@
 -- the list's privacy (FR-008), and Undo works on lists, gifts and watches. The tools themselves are
 -- tested in apps/mcp/tools/lists.
 begin;
-select plan(30);
+select plan(37);
 
 create function pg_temp.login(uid uuid, r text default 'authenticated', client text default null) returns void language plpgsql as $$
 begin
@@ -60,6 +60,9 @@ insert into public.gift_claims (family_id, list_id, gift_id, guest_key, status, 
   values (pg_temp.id('family'), pg_temp.id('mamie'), pg_temp.id('teapot'), gen_random_uuid(), 'ordered', 'Mamie Claire', 'TRACK-1');
 insert into public.gift_chip_ins (family_id, list_id, gift_id, guest_key, amount_cents, currency, way_app, guest_name)
   values (pg_temp.id('family'), pg_temp.id('mamie'), pg_temp.id('kettle'), gen_random_uuid(), 2500, 'EUR', 'paypal', 'Mamie Claire');
+-- Another guest is chipping in on the kettle right now: a held chip-in doesn't take the gift.
+insert into public.gift_claims (family_id, list_id, gift_id, guest_key, kind, status, held_until, guest_name)
+  values (pg_temp.id('family'), pg_temp.id('mamie'), pg_temp.id('kettle'), gen_random_uuid(), 'chip', 'held', now() + interval '1 hour', 'Oncle Paul');
 
 -- --- FR-001, FR-002: what Gabriel's Claude reads ------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-00000000111a', 'cocon_assistant', 'c111');
@@ -87,6 +90,11 @@ select results_eq(
   $$ select event_date, chip_in from public.gift_list_dates() where list_id = pg_temp.id('mamie') $$,
   $$ values ('2026-12-24'::text, false) $$,
   'a gift list''s date and whether it takes chip-ins, and nothing else of its settings');
+select is((select count(*)::int from public.gift_list_dates() where list_id = pg_temp.id('evas')), 0, 'nor another member''s Only me list''s date');
+select lives_ok($$ insert into storage.objects (bucket_id, name) values ('gift-photos', pg_temp.id('family') || '/' || pg_temp.id('mamie') || '/' || gen_random_uuid() || '.jpg') $$,
+  'it stores a gift''s photo in the list''s folder');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('gift-photos', pg_temp.id('family') || '/' || pg_temp.id('evas') || '/' || gen_random_uuid() || '.jpg') $$,
+  '42501', null, 'not in another member''s Only me list''s');
 select is(public.set_gift_list_date(pg_temp.id('evas'), '2027-01-01'), false, 'it can''t date another member''s Only me list');
 select throws_ok($$ insert into public.gifts (family_id, list_id, name) values (public.my_family_id(), pg_temp.id('evas'), 'Watch') $$,
   '42501', null, 'nor add gifts to it');
@@ -134,6 +142,15 @@ select pg_temp.login('00000000-0000-0000-0000-00000000111a', 'cocon_assistant', 
 select is((select count(*)::int from public.lists), 0, 'off, an assistant reads no list');
 select throws_ok($$ insert into public.lists (family_id, type, name) values (public.my_family_id(), 'classic', 'Nope') $$,
   '42501', null, 'and adds none');
+
+select is(public._sees_title(42, 'movie'), false, 'nor learns whether a title is on a list');
+select throws_ok($$ select public.titles_call() $$, '42501', null, 'nor uses the film database');
+select throws_ok($$ select public.gift_preview_call(false) $$, '42501', null, 'nor reads shop pages through the server');
+
+-- Another family's assistant gets nothing of this family's photos.
+select pg_temp.login('00000000-0000-0000-0000-00000000111c', 'cocon_assistant', 'c111');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('gift-photos', pg_temp.id('family') || '/' || pg_temp.id('mamie') || '/' || gen_random_uuid() || '.jpg') $$,
+  '42501', null, 'another family''s assistant can''t store in this family''s folders');
 
 select * from finish();
 rollback;

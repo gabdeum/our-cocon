@@ -74,6 +74,22 @@ export const assistantName = (source: string) => ASSISTANTS[source] ?? 'an AI as
 
 // --- The server functions, as the member ------------------------------------------------------------
 
+/** The gift-photos bucket's limit (spec 107). */
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * The photo gift-preview read, as bytes to store, or null. The app resizes any photo to a JPEG; the
+ * server can't, so it keeps JPEGs only (the bucket's type), checked from the bytes (the shop says
+ * what it sends) and no bigger than the bucket takes.
+ */
+export function keptPhoto(answer: unknown): Uint8Array | null {
+  const a = answer as { status?: unknown; type?: unknown; data?: unknown } | null;
+  if (a?.status !== 'ok' || a.type !== 'image/jpeg' || typeof a.data !== 'string') return null;
+  const bytes = new Uint8Array(Buffer.from(a.data, 'base64'));
+  const jpeg = bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  return jpeg && bytes.length <= PHOTO_MAX_BYTES ? bytes : null;
+}
+
 export type PreviewResult = { ok: true; preview: GiftPreview } | { ok: false; reason: GiftPreviewFailure };
 export type TitlesFailure = 'unavailable' | 'too_many' | 'not_found';
 
@@ -114,10 +130,7 @@ export const services: ListServices = {
   async photo(ctx, url) {
     try {
       const { data, error } = await ctx.db.functions.invoke('gift-preview', { body: { op: 'photo', url } });
-      const answer = (error ? null : data) as { status?: unknown; type?: unknown; data?: unknown } | null;
-      // The app resizes any photo to a JPEG; the server can't, so it keeps JPEGs only (the bucket's type).
-      if (answer?.status !== 'ok' || answer.type !== 'image/jpeg' || typeof answer.data !== 'string') return null;
-      return new Uint8Array(Buffer.from(answer.data, 'base64'));
+      return keptPhoto(error ? null : data);
     } catch {
       return null;
     }
