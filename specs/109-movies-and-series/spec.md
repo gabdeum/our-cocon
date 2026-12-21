@@ -53,7 +53,7 @@ A **Movies & series** list: titles with posters, year, genres, cast and director
 
 - **Paste TMDB's key.** After the PR merges: `infra/bootstrap-from-laptop.sh <server-ip>` asks for it once ("TMDB key"), then re-run the staging deploy. Locally: `TMDB_API_KEY=` in `.env.local`, then restart `pnpm dev`.
 - **TMDB's logo.** FR-011 wants the logo; the credit is text only until you add TMDB's official logo file (from TMDB's brand page). 032-later L242.
-- **Deleting a watch is for good.** A watch has no Recently deleted (it's confirmed first, and the title and its other watches stay). Say if it should be kept 30 days like other deletes (constitution VI); then 111's assistant tools would delete softly too. 032-later L243.
+- ~~**Deleting a watch is for good.**~~ Decided 2026-12-21 (Gabriel, with 111): a watch has no Recently deleted, from the app or an assistant (undoing an assistant's watch removes it for good).
 
 ## Changelog
 

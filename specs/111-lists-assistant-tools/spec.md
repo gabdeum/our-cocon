@@ -1,6 +1,6 @@
 # 111 — Lists in AI assistants (MCP tools)
 
-**Status**: Ready · **Depends on**: 105–109, 024 + 025 (AI permissions, connections), 026 (AI activity and undo), 055 (assistants estimate instead of asking), 073 (note format), 107 FR-004/FR-010 (`gift-preview`), 109 FR-002 (`titles`)
+**Status**: Built 2026-12-21 · **Depends on**: 105–109, 024 + 025 (AI permissions, connections), 026 (AI activity and undo), 055 (assistants estimate instead of asking), 073 (note format), 107 FR-004/FR-010 (`gift-preview`), 109 FR-002 (`titles`)
 
 Read and write tools so a member's AI assistant (Claude, ChatGPT…) can work with the family's lists: keep classic lists, find gifts and bulk-add them to a gift list, recommend or compare gifts from what's listed, and add movies and series and recommend from what the family watched. Tool text stays English (CLAUDE.md).
 
@@ -45,3 +45,4 @@ Read and write tools so a member's AI assistant (Claude, ChatGPT…) can work wi
 
 - 2026-12-15: Written from the Lists design hand-off (cocon-lists-handoff-20261215), at Gabriel's request.
 - 2026-12-18: Places tools removed with spec 110 (places will be their own app). *(Gabriel)*
+- 2026-12-21: Built. Migration `lists_assistant_tools`: `ai_permissions.lists` (on by default) and its switch "Lists: read and change"; the assistant role reads lists without `settings`, and gifts only through `gift_statuses` (taken, or the amount chipped in so far: no guest, message, tracking or payment way) and `gift_list_dates`; `set_gift_list_date` changes only the date. Writes are logged as one activity entry per call with the list (new kinds `list_created`, `list_edited`, `gifts_added`, `gift_edited`, `gift_removed`, `titles_added`, `title_watched`, `title_removed`), Only me lists' entries show only to their owner, and Undo restores only the columns the member may change. Deviations: a gift's photo is stored only when the shop serves a JPEG (the server doesn't resize: 032-later L248); `list_id` also takes a list's exact name; no tool deletes a watch, and undoing `mark_watched` removes the watch for good (Gabriel: watches have no Recently deleted, for assistants too; was L243); activity rows for lists don't open the list (no row opens anything yet, L251); the assistant changes no gift list setting but the date. No new events (`mcp_tool_called`, `ai_permission_changed` with `lists`).

@@ -257,7 +257,13 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
     await call('list_lists', { query: 'Teapot' });
     await call('get_list', { list_id: list.id });
     await call('update_gift', { gift_id: shared.id, most_wanted: true });
-    for (const text of outputs) expect(text).not.toMatch(/Claire|claire@|TRACK-CLAIRE|paypal/i);
+    await call('add_gifts', { list_id: list.id, gifts: [{ name: 'Mug' }] });
+    const mug = (await loadGifts(gabriel, list.id)).find((g) => g.name === 'Mug');
+    await call('remove_gift', { gift_id: mug?.id as string });
+    await call('get_titles', { list_id: list.id });
+    expect(outputs.length).toBeGreaterThanOrEqual(7);
+    // Surprise is on (the default: no setting); names, contacts, messages, tracking and payment ways stay out.
+    for (const text of outputs) expect(text).not.toMatch(/Claire|claire@|Joyeux|TRACK-CLAIRE|paypal/i);
     // The tables behind it aren't the assistant's to read at all.
     const { token } = await connectAssistant(url, gabriel);
     const direct = await fetch(`${url}/rest/v1/gift_claims?select=guest_name`, { headers: { apikey: anonKey, authorization: `Bearer ${token}` } });
