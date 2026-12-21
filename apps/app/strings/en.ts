@@ -299,7 +299,7 @@ export const strings = {
     /** An app that connected but isn't one of the three (named by itself, so in quotes). */
     otherName: (name: string | null) => (name ? `“${name}”` : 'Another AI app'),
     permissionsHeading: 'What AI can do',
-    permissions: { recipes_edit: 'Create & edit recipes', groceries: 'Change the grocery list', events: 'Add & change plans', reminders: 'Add & change to-dos', recipes_delete: 'Delete recipes' },
+    permissions: { recipes_edit: 'Create & edit recipes', groceries: 'Change the grocery list', events: 'Add & change plans', reminders: 'Add & change to-dos', lists: 'Lists: read and change', recipes_delete: 'Delete recipes' },
     allowed: 'Allowed',
     notAllowed: 'Not allowed',
     permissionLead: 'For the AI assistants you connect. Everyone in your family chooses for their own.',
@@ -481,6 +481,15 @@ export const strings = {
       reminder_deleted: (who: string, reminder: string) => `${who} deleted ${reminder}`,
       reminder_restored: (who: string, reminder: string) => `${who} restored ${reminder}`,
       reminder_reopened: (who: string, reminder: string) => `${who} reopened ${reminder}`,
+      // Spec 111: lists, gifts and titles an assistant changed.
+      list_created: (who: string, list: string) => `${who} added ${list}`,
+      list_edited: (who: string, list: string) => `${who} edited ${list}`,
+      gifts_added: (who: string, n: number, name: string, list: string) => (n === 1 ? `${who} added ${name} to ${list}` : `${who} added ${n} gifts to ${list}`),
+      gift_edited: (who: string, name: string) => `${who} edited ${name}`,
+      gift_removed: (who: string, name: string) => `${who} removed ${name}`,
+      titles_added: (who: string, n: number, name: string, list: string) => (n === 1 ? `${who} added ${name} to ${list}` : `${who} added ${n} titles to ${list}`),
+      title_watched: (who: string, name: string) => `${who} marked ${name} watched`,
+      title_removed: (who: string, name: string) => `${who} removed ${name}`,
       other: (who: string, n: number) => (n === 1 ? `${who} made 1 change` : `${who} made ${n} changes`),
     },
     /** In a title when the reader may not see the event, or it's gone for good. */
@@ -488,7 +497,10 @@ export const strings = {
     anEvent: 'a plan',
     aRecipe: 'a recipe',
     aReminder: 'a to-do',
-    module: { recipes: 'Recipes', groceries: 'Groceries', calendar: 'Plans', reminders: 'To-dos' },
+    aList: 'a list',
+    aGift: 'a gift',
+    aTitle: 'a title',
+    module: { recipes: 'Recipes', groceries: 'Groceries', calendar: 'Plans', reminders: 'To-dos', lists: 'Lists' },
     /** "from Leek & bacon quiche", in the sub-line of grocery items added from a recipe. */
     fromRecipe: (recipe: string) => `from ${recipe}`,
     via: (assistant: string) => `via ${assistant}`,

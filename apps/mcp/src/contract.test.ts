@@ -74,7 +74,7 @@ describe('the tool contract (spec 091 FR-008)', () => {
 
   it('lets additive changes through: a new tool, a new optional field, a wider enum, new wording', () => {
     const changed = edit((tools) => {
-      tools.push({ name: 'list_lists', title: 'Lists', description: 'Lists.', inputSchema: { type: 'object', properties: {} } });
+      tools.push({ name: 'list_documents', title: 'Documents', description: 'Documents.', inputSchema: { type: 'object', properties: {} } });
       const search = schemaOf(tools, 'search_recipes');
       search.properties.kind = { type: 'string' };
       prop(search.properties, 'time').enum = ['under_30', '30_60', 'over_60', 'over_120'];

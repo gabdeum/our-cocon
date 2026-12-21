@@ -40,14 +40,22 @@ export const ActivityKind = z.enum([
   'reminder_deleted',
   'reminder_restored',
   'reminder_reopened',
+  'list_created',
+  'list_edited',
+  'gifts_added',
+  'gift_edited',
+  'gift_removed',
+  'titles_added',
+  'title_watched',
+  'title_removed',
   'other',
 ]);
 export type ActivityKind = z.infer<typeof ActivityKind>;
 /**
- * An AI delete that sent a recipe, an event (spec 044) or a reminder (spec 060) to Recently deleted:
- * Restored for 30 days, not undone (FR-004).
+ * An AI delete that sent a recipe, an event (spec 044), a reminder (spec 060), a gift or a title
+ * (spec 111) to Recently deleted: Restored for 30 days, not undone (FR-004).
  */
-export const RestoreKind = ActivityKind.extract(['recipe_deleted', 'event_deleted', 'reminder_deleted']);
+export const RestoreKind = ActivityKind.extract(['recipe_deleted', 'event_deleted', 'reminder_deleted', 'gift_removed', 'title_removed']);
 export type RestoreKind = z.infer<typeof RestoreKind>;
 /** The kinds Undo applies to, for 7 days. */
 export const UndoKind = ActivityKind.exclude([...RestoreKind.options, 'recipe_restored', 'reminder_restored', 'reminder_reopened']);
@@ -64,6 +72,7 @@ export const ActivityEntry = z.object({
   kind: ActivityKind,
   created_at: z.string(),
   count: z.int().min(0),
+  /** Grocery items, or (spec 111) the gifts and titles an entry changed: the first three. */
   names: z.array(z.string()),
   recipe_id: z.uuid().nullable(),
   recipe_name: z.string().nullable(),
@@ -81,6 +90,9 @@ export const ActivityEntry = z.object({
   /** The reminder an entry changed (spec 060), and its title: as it is now, else as logged. */
   reminder_id: z.uuid().nullable(),
   reminder_name: z.string().nullable(),
+  /** The list an entry changed (spec 111), and its name: as it is now, else as logged. */
+  list_id: z.uuid().nullable(),
+  list_name: z.string().nullable(),
   undone_by: z.uuid().nullable(),
   undone_at: z.string().nullable(),
   undo_action: z.enum(['undo', 'restore']).nullable(),

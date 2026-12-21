@@ -66,6 +66,22 @@ export async function updateGift(client: Pick<Db, 'from'>, id: string, input: Gi
   return Stored.parse(data);
 }
 
+/** Spec 111: change some of a gift's fields (never its photo), as an assistant does. */
+export async function patchGift(client: Pick<Db, 'from'>, id: string, patch: Partial<Omit<GiftInput, 'photo_path'>>): Promise<StoredGift> {
+  const change = GiftInput.omit({ photo_path: true }).partial().parse(patch);
+  const { data, error } = await client.from('gifts').update(change).eq('id', z.uuid().parse(id)).is('deleted_at', null).select(COLUMNS).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('gift_not_found');
+  return Stored.parse(data);
+}
+
+/** One gift, or null when it's gone, removed, or on someone else's Only me list. */
+export async function loadGift(client: Pick<Db, 'from'>, id: string): Promise<StoredGift | null> {
+  const { data, error } = await client.from('gifts').select(COLUMNS).eq('id', z.uuid().parse(id)).is('deleted_at', null).maybeSingle();
+  if (error) throw error;
+  return data ? Stored.parse(data) : null;
+}
+
 /** Delete a gift (soft: Undo brings it back; the nightly purge removes it after a day), or Undo. */
 export async function deleteGift(client: Pick<Db, 'from'>, id: string, deleted = true): Promise<void> {
   const { data, error } = await client
@@ -135,6 +151,17 @@ export async function loadGiftActivity(client: Pick<Db, 'from'>, listId: string)
   if (claims.error) throw claims.error;
   if (chipIns.error) throw chipIns.error;
   return { claims: z.array(Claim).parse(claims.data), chipIns: z.array(ChipIn).parse(chipIns.data) };
+}
+
+/**
+ * Spec 111 FR-005: each gift's status as an assistant reads it, never who: taken, and what guests
+ * chipped in so far. Gifts nobody touched aren't in the map.
+ */
+export async function loadGiftStatuses(client: Pick<Db, 'rpc'>, listId: string): Promise<Map<string, { taken: boolean; raised_cents: number }>> {
+  const { data, error } = await client.rpc('gift_statuses', { p_list: z.uuid().parse(listId) });
+  if (error) throw error;
+  const rows = z.array(z.object({ gift_id: z.uuid(), taken: z.boolean(), raised_cents: z.number().int() })).parse(data);
+  return new Map(rows.map((r) => [r.gift_id, { taken: r.taken, raised_cents: r.raised_cents }]));
 }
 
 /** FR-010 "Free this gift": false when nobody had it any more. */
