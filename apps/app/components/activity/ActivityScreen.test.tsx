@@ -27,6 +27,8 @@ const entry: ActivityEntry = {
   event_secret: false,
   reminder_id: null,
   reminder_name: null,
+  list_id: null,
+  list_name: null,
   undone_by: null,
   undone_at: null,
   undo_action: null,

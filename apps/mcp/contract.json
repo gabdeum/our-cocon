@@ -1,5 +1,81 @@
 [
   {
+    "name": "add_gifts",
+    "title": "Add gifts to a gift list",
+    "description": "Add up to 50 gifts to a gift list in one go. Each has a shop link (url) and/or a name. With a link, Our Cocon reads the shop’s page for its name, price, shop and first photo; what you send (name, price, currency, note) wins over the page.\nFind gifts the member asked for, then add the ones they pick. Each one says what was added; any that failed say why (fix and send those again).\nThey show straight away in the app as added via you, and the family can undo it. Reply with the list’s link.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The list’s id from list_lists (its exact name works too)."
+        },
+        "gifts": {
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "description": "The shop’s page for it (https)."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "What it is, short: \"Lego Botanical bonsai\"."
+              },
+              "price": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 999999999,
+                "description": "Its price in the currency’s main unit: 129.99."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "The price’s currency, ISO 4217: \"EUR\", \"USD\", \"GBP\"."
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 1000,
+                "description": "Markdown, shown to guests with the gift: size, colour, why it’s a good idea. A summary you wrote (reviews, a rating) starts “From {your name}:”."
+              },
+              "most_wanted": {
+                "type": "boolean",
+                "description": "The one they want most: shown first, with a mark."
+              },
+              "chip_in": {
+                "type": "boolean",
+                "description": "Whether guests can chip in on it (when the list takes chip-ins). Left out: the list’s setting."
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "list_id",
+        "gifts"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Add gifts to a gift list",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "add_groceries",
     "title": "Add to the grocery list",
     "description": "Add items to the family’s shared grocery list, one line each, as the member would type them: \"milk\", \"2 lemons\", \"500 g minced beef\", \"1 l oat milk\".\nEach line lands in its aisle. Something you already added that’s still to buy is topped up rather than added twice, and the result says what it now comes to. To add a recipe’s ingredients, use add_recipe_to_groceries instead.",
@@ -77,6 +153,72 @@
     },
     "annotations": {
       "title": "Add a recipe’s ingredients to the grocery list",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "add_titles",
+    "title": "Add movies or series to a list",
+    "description": "Add up to 50 movies or series to a movies & series list in one go, by tmdb_id and kind, or by title (with year and kind when you know them). Our Cocon fills in the poster, cast, genres and overview from the film database.\nWhen a title matches several, it comes back under ambiguous with candidates: ask the member which one (or pick the obvious one) and send it again by tmdb_id. Titles already on the list are left as they are.\nThey show straight away in the app as added via you, and the family can undo it. Reply with the list’s link.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The list’s id from list_lists (its exact name works too)."
+        },
+        "titles": {
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tmdb_id": {
+                "description": "The film database’s (TMDB) id, when you know it. Needs kind.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "title": {
+                "description": "Its title, when you don’t have the id: \"The Bear\".",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "year": {
+                "description": "Its year, to tell remakes apart.",
+                "type": "integer",
+                "minimum": 1870,
+                "maximum": 2100
+              },
+              "kind": {
+                "description": "movie or series.",
+                "type": "string",
+                "enum": [
+                  "movie",
+                  "series"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "list_id",
+        "titles"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Add movies or series to a list",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
@@ -414,6 +556,62 @@
     },
     "annotations": {
       "title": "Add an event",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_list",
+    "title": "Add a list",
+    "description": "Add a list for the family: a classic list (a note with checklists: packing, to-do, ideas), a gift list (type \"gift\", gifts added with add_gifts) or a movies & series list (type \"movie\", titles added with add_titles).\nDon’t ask for what you can estimate: a list is classic and seen by the whole family unless the member says it’s a gift or movie list, or that it’s private (\"only me\"). Name it as the family would: \"Packing for Lisbon\".\nIt shows straight away in the app as added via you, and the family can undo it. Reply with its link.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Short, as the family would name it. Up to 80 characters."
+        },
+        "type": {
+          "description": "classic (the default), gift or movie.",
+          "type": "string",
+          "enum": [
+            "classic",
+            "gift",
+            "movie"
+          ]
+        },
+        "visibility": {
+          "description": "family (the default) or only_me: only the member sees it. Only when the member says so.",
+          "type": "string",
+          "enum": [
+            "family",
+            "only_me"
+          ]
+        },
+        "body": {
+          "description": "Classic lists only: the note. Markdown, up to 20000 characters. The notes are where everything worth knowing about it lives: put every detail, piece of context and knowledge the member gives you or that you find here (addresses, door codes, who to call, prices, links, steps, what to bring), not only in your reply. Structure it with Markdown: **bold** for what matters most; \"- [ ] \" checklists for things to bring, buy or do, one per line (\"- [x] \" once done); \"1. \" for steps in order; \"- \" for lists; [text](https://…) for links; \"# \" headings to split sections; tables (\"| Day | Who |\", then \"|---|---|\", then one row a line) for schedules, rotas or comparisons; wide ones scroll sideways. Line breaks are kept. The app shows code and diagrams as typed. Changing notes replaces them: start from the current notes, keep what’s still true, and send the whole note. A list is mostly its checklist: one \"- [ ] \" line per thing to do, buy or pack, ticked \"- [x] \".",
+          "type": "string",
+          "maxLength": 20000
+        },
+        "event_date": {
+          "description": "Gift lists only: the day the gifts are for (a birthday, Christmas), YYYY-MM-DD.",
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Add a list",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
@@ -1467,6 +1665,62 @@
     }
   },
   {
+    "name": "get_gifts",
+    "title": "Read a gift list",
+    "description": "A gift list’s gifts: name, price and currency, shop and its link, note, most wanted, whether guests can chip in, and status: needed, taken (a guest is getting it) or chipped_in (with the amount so far). Who took it or chipped in is never shown: the family keeps surprises.\nRecommending, comparing or rating gifts is yours to do from what this returns (prices, notes, most wanted, what’s taken); there’s no tool for it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The list’s id from list_lists (its exact name works too)."
+        }
+      },
+      "required": [
+        "list_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Read a gift list",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_list",
+    "title": "Read a list",
+    "description": "Read a classic list: its name, who sees it, its note (Markdown: checklists, headings, links, tables) and how many items are ticked. Gift and movies & series lists have their own tools (get_gifts, get_titles); here they return only their name and link.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The list’s id from list_lists (its exact name works too)."
+        }
+      },
+      "required": [
+        "list_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Read a list",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "get_recipe",
     "title": "Get a recipe",
     "description": "Read one recipe, in two forms.\n- as_shown: what the member sees in the app, scaled to servings, in their units, with the variants you name applied. Quote its amounts and temperatures exactly; never work them out yourself.\n- for_editing: the saved recipe exactly as create_recipe and update_recipe take it (its own servings, no variants applied): ingredient rows, steps naming their ingredients as {ing:Name}, add-ons and variants. To change the recipe, edit this and send back the parts that change; step numbers are these.",
@@ -1511,6 +1765,34 @@
     },
     "annotations": {
       "title": "Get a recipe",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_titles",
+    "title": "Read a movies & series list",
+    "description": "A movies & series list’s titles: movie or series, year, genres, main cast, director, overview, who added it, and the family’s watch log (each day watched and who). A title watched from another list counts here too.\nRecommending what to watch is yours to do from what this returns (genres, cast, directors, what the family watched and when); there’s no tool for it. Add what the member picks with add_titles.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The list’s id from list_lists (its exact name works too)."
+        }
+      },
+      "required": [
+        "list_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Read a movies & series list",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -1569,6 +1851,40 @@
     },
     "annotations": {
       "title": "Read the grocery list",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_lists",
+    "title": "See the lists",
+    "description": "The family’s lists the member sees (and their own Only me lists): classic lists (notes with checklists), gift lists, and movies & series lists. The grocery list isn’t here: use list_groceries.\ntype keeps one kind; query searches names and what’s inside (checklist items, gift names, titles, cast and directors), as the app’s Lists search does.\nEach list comes with its id, a one-line summary, whether the member pinned it, and its link. Then read one with get_list, get_gifts or get_titles.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "Only lists of this kind: classic, gift, or movie (movies & series).",
+          "type": "string",
+          "enum": [
+            "classic",
+            "gift",
+            "movie"
+          ]
+        },
+        "query": {
+          "description": "Words to find in list names and inside lists.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "See the lists",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -1640,6 +1956,79 @@
     }
   },
   {
+    "name": "mark_watched",
+    "title": "Mark a title watched",
+    "description": "Log that the family watched a movie or series: today unless a date is given, by the whole family unless who says otherwise. One watch per title per day: a second one that day adds who watched to it.\nIt counts in every list that has the title. The family can undo it in the app.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "The title’s id, from get_titles."
+        },
+        "date": {
+          "description": "The day they watched it, YYYY-MM-DD (not in the future). Left out: today.",
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "who": {
+          "description": "Who watched: names or ids from list_members. Left out: the whole family.",
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      },
+      "required": [
+        "title_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Mark a title watched",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "remove_gift",
+    "title": "Remove a gift",
+    "description": "Take a gift off its list. It goes to Recently deleted: the family can restore it for 30 days. Ask the member before removing one they didn’t name.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "gift_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "The gift’s id, from get_gifts."
+        }
+      },
+      "required": [
+        "gift_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Remove a gift",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "remove_grocery",
     "title": "Remove a grocery item",
     "description": "Remove an item from the grocery list, whoever added it. Give its id from list_groceries. The member can undo it in the app for a day.",
@@ -1661,6 +2050,34 @@
     },
     "annotations": {
       "title": "Remove a grocery item",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "remove_title",
+    "title": "Remove a title from a list",
+    "description": "Take a movie or series off its list. Its watches stay. It goes to Recently deleted: the family can restore it for 30 days. Ask the member before removing one they didn’t name.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "The title’s id, from get_titles."
+        }
+      },
+      "required": [
+        "title_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Remove a title from a list",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": false,
@@ -2086,6 +2503,156 @@
     },
     "annotations": {
       "title": "Change an event",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "update_gift",
+    "title": "Change a gift",
+    "description": "Change a gift: send only what changes (null clears the price or the link).\nAsked to rate or compare gifts (from reviews, say)? Write your summary into note, starting “From {your name}:”, and keep what the note already said. Recommending, comparing or rating gifts is yours to do from what this returns (prices, notes, most wanted, what’s taken); there’s no tool for it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "gift_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "The gift’s id, from get_gifts."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "What it is, short: \"Lego Botanical bonsai\"."
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999999999,
+              "description": "Its price in the currency’s main unit: 129.99."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "description": "The price’s currency, ISO 4217: \"EUR\", \"USD\", \"GBP\"."
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "The shop’s page for it (https)."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Markdown, shown to guests with the gift: size, colour, why it’s a good idea. A summary you wrote (reviews, a rating) starts “From {your name}:”."
+        },
+        "most_wanted": {
+          "type": "boolean",
+          "description": "The one they want most: shown first, with a mark."
+        },
+        "chip_in": {
+          "type": "boolean",
+          "description": "Whether guests can chip in on it (when the list takes chip-ins). Left out: the list’s setting."
+        }
+      },
+      "required": [
+        "gift_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Change a gift",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "update_list",
+    "title": "Change a list",
+    "description": "Change a list: rename it (any list), or change a classic list’s note. Send only what changes.\nappend adds items to the list’s checklist (at the end of the note when it has no checklist, or several). tick and untick check items off or back by their text, as get_list shows it. body replaces the whole note: start from get_list’s body, keep what’s still true, and send the whole note.\nTicking here is the same as ticking in the app; the family sees it at once and can undo it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The list’s id from list_lists (its exact name works too)."
+        },
+        "name": {
+          "description": "A new name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "body": {
+          "description": "Classic lists only: the whole new note. Markdown, up to 20000 characters. The notes are where everything worth knowing about it lives: put every detail, piece of context and knowledge the member gives you or that you find here (addresses, door codes, who to call, prices, links, steps, what to bring), not only in your reply. Structure it with Markdown: **bold** for what matters most; \"- [ ] \" checklists for things to bring, buy or do, one per line (\"- [x] \" once done); \"1. \" for steps in order; \"- \" for lists; [text](https://…) for links; \"# \" headings to split sections; tables (\"| Day | Who |\", then \"|---|---|\", then one row a line) for schedules, rotas or comparisons; wide ones scroll sideways. Line breaks are kept. The app shows code and diagrams as typed. Changing notes replaces them: start from the current notes, keep what’s still true, and send the whole note. A list is mostly its checklist: one \"- [ ] \" line per thing to do, buy or pack, ticked \"- [x] \".",
+          "type": "string",
+          "maxLength": 20000
+        },
+        "append": {
+          "description": "Classic lists only: items to add to the checklist, one each: [\"Sunscreen\", \"Passports\"].",
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "tick": {
+          "description": "Classic lists only: checklist items to tick, by their text.",
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "untick": {
+          "description": "Classic lists only: checklist items to untick, by their text.",
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "required": [
+        "list_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Change a list",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,

@@ -67,12 +67,13 @@ describe('AI assistants', () => {
     expect(screen.getByRole('switch', { name: 'Create & edit recipes' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('switch', { name: 'Delete recipes' }).getAttribute('aria-checked')).toBe('false');
     // Spec 044: "Add & change events" sits between the grocery list and deleting recipes; spec 060's
-    // "Add & change reminders" right after it.
+    // "Add & change reminders" right after it, then spec 111's "Lists: read and change".
     expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual([
       'Create & edit recipes',
       'Change the grocery list',
       'Add & change plans',
       'Add & change to-dos',
+      'Lists: read and change',
       'Delete recipes',
     ]);
     expect(screen.getByText('Try saying')).toBeTruthy();

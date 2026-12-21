@@ -43,6 +43,56 @@ export async function loadList(client: Pick<Db, 'from'>, id: string): Promise<St
   return data ? Stored.parse(data) : null;
 }
 
+// --- Spec 111: what assistants read (never `settings`: payment handles, delivery address) ----------
+
+const Brief = Stored.omit({ settings: true });
+export type BriefList = z.infer<typeof Brief>;
+const BRIEF_COLUMNS = 'id, type, name, visibility, body, edited_by, edited_at, edited_via_link, created_by, created_at, source';
+
+/** The lists the member sees, without their settings, newest first. */
+export async function loadBriefLists(client: Pick<Db, 'from'>): Promise<BriefList[]> {
+  const { data, error } = await client.from('lists').select(BRIEF_COLUMNS).is('deleted_at', null).order('created_at', { ascending: false }).order('id');
+  if (error) throw error;
+  return z.array(Brief).parse(data);
+}
+
+/** One list without its settings, or null when it's gone, deleted, or someone else's Only me list. */
+export async function loadBriefList(client: Pick<Db, 'from'>, id: string): Promise<BriefList | null> {
+  const { data, error } = await client.from('lists').select(BRIEF_COLUMNS).eq('id', z.uuid().parse(id)).is('deleted_at', null).maybeSingle();
+  if (error) throw error;
+  return data ? Brief.parse(data) : null;
+}
+
+/** Create list, read back without its settings. */
+export async function createBriefList(client: Pick<Db, 'from'>, familyId: string, input: NewList, body = ''): Promise<BriefList> {
+  const { type, name, visibility } = NewList.parse(input);
+  const { data, error } = await client
+    .from('lists')
+    .insert({ family_id: z.uuid().parse(familyId), type, name, visibility, body: ListBody.parse(body) })
+    .select(BRIEF_COLUMNS)
+    .single();
+  if (error) throw error;
+  return Brief.parse(data);
+}
+
+/**
+ * Each gift list's date (YYYY-MM-DD or null) and whether it takes chip-ins, by list id: the only
+ * settings assistants read.
+ */
+export async function loadGiftListDates(client: Pick<Db, 'rpc'>): Promise<Map<string, { event_date: string | null; chip_in: boolean }>> {
+  const { data, error } = await client.rpc('gift_list_dates');
+  if (error) throw error;
+  const rows = z.array(z.object({ list_id: z.uuid(), event_date: z.iso.date().nullable(), chip_in: z.boolean() })).parse(data);
+  return new Map(rows.map((r) => [r.list_id, { event_date: r.event_date, chip_in: r.chip_in }]));
+}
+
+/** A gift list's date (null clears it): false when it isn't a gift list the member sees. */
+export async function setGiftListDate(client: Pick<Db, 'rpc'>, listId: string, date: string | null): Promise<boolean> {
+  const { data, error } = await client.rpc('set_gift_list_date', { p_list: z.uuid().parse(listId), p_date: date === null ? null : z.iso.date().parse(date) } as never);
+  if (error) throw error;
+  return data === true;
+}
+
 /** FR-007: Create list. */
 export async function createList(client: Pick<Db, 'from'>, familyId: string, input: NewList, body = ''): Promise<StoredList> {
   const { type, name, visibility } = NewList.parse(input);

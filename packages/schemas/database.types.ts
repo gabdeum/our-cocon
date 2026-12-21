@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"ai_permissions": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"events": boolean,"family_id": string,"groceries": boolean,"id": string,"recipes_delete": boolean,"recipes_edit": boolean,"reminders": boolean,"source": string,"updated_at": string,"updated_by": string | null,"user_id": string
+                    "created_at": string,"created_by": string | null,"events": boolean,"family_id": string,"groceries": boolean,"id": string,"lists": boolean,"recipes_delete": boolean,"recipes_edit": boolean,"reminders": boolean,"source": string,"updated_at": string,"updated_by": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"events"?: boolean,"family_id": string,"groceries"?: boolean,"id"?: string,"recipes_delete"?: boolean,"recipes_edit"?: boolean,"reminders"?: boolean,"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id": string
+                    "created_at"?: string,"created_by"?: string | null,"events"?: boolean,"family_id": string,"groceries"?: boolean,"id"?: string,"lists"?: boolean,"recipes_delete"?: boolean,"recipes_edit"?: boolean,"reminders"?: boolean,"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"events"?: boolean,"family_id"?: string,"groceries"?: boolean,"id"?: string,"recipes_delete"?: boolean,"recipes_edit"?: boolean,"reminders"?: boolean,"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string
+                    "created_at"?: string,"created_by"?: string | null,"events"?: boolean,"family_id"?: string,"groceries"?: boolean,"id"?: string,"lists"?: boolean,"recipes_delete"?: boolean,"recipes_edit"?: boolean,"reminders"?: boolean,"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -561,6 +561,78 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"gift_chip_ins": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"created_by": string | null,"currency": string,"family_id": string,"gift_id": string,"guest_contact": string | null,"guest_key": string,"guest_name": string | null,"id": string,"list_id": string,"message": string | null,"removed_at": string | null,"source": string,"updated_at": string,"updated_by": string | null,"way_app": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"created_by"?: string | null,"currency": string,"family_id": string,"gift_id": string,"guest_contact"?: string | null,"guest_key": string,"guest_name"?: string | null,"id"?: string,"list_id": string,"message"?: string | null,"removed_at"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"way_app": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"family_id"?: string,"gift_id"?: string,"guest_contact"?: string | null,"guest_key"?: string,"guest_name"?: string | null,"id"?: string,"list_id"?: string,"message"?: string | null,"removed_at"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null,"way_app"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gift_chip_ins_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gift_chip_ins_gift_id_list_id_family_id_fkey"
+      columns: ["gift_id","list_id","family_id"]
+isOneToOne: false
+      referencedRelation: "gifts"
+      referencedColumns: ["id","list_id","family_id"]
+    }
+                  ]
+                },"gift_claims": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"family_id": string,"gift_id": string,"guest_contact": string | null,"guest_key": string,"guest_name": string | null,"held_until": string | null,"id": string,"kind": string,"list_id": string,"message": string | null,"released_at": string | null,"released_reason": string | null,"source": string,"status": string,"tracking": string | null,"updated_at": string,"updated_by": string | null,"_gift_claim_active": boolean | null
+                  }
+                  ComputedFields: "_gift_claim_active"
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"gift_id": string,"guest_contact"?: string | null,"guest_key": string,"guest_name"?: string | null,"held_until"?: string | null,"id"?: string,"kind"?: string,"list_id": string,"message"?: string | null,"released_at"?: string | null,"released_reason"?: string | null,"source"?: string,"status"?: string,"tracking"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"gift_id"?: string,"guest_contact"?: string | null,"guest_key"?: string,"guest_name"?: string | null,"held_until"?: string | null,"id"?: string,"kind"?: string,"list_id"?: string,"message"?: string | null,"released_at"?: string | null,"released_reason"?: string | null,"source"?: string,"status"?: string,"tracking"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gift_claims_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gift_claims_gift_id_list_id_family_id_fkey"
+      columns: ["gift_id","list_id","family_id"]
+isOneToOne: false
+      referencedRelation: "gifts"
+      referencedColumns: ["id","list_id","family_id"]
+    }
+                  ]
+                },"gift_guest_writes": {
+                  Row: {
+                    "chip_ins": number,"claims": number,"guest_key": string,"link_id": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chip_ins"?: number,"claims"?: number,"guest_key": string,"link_id": string,"window_start"?: string
+                  }
+                  Update: {
+                    "chip_ins"?: number,"claims"?: number,"guest_key"?: string,"link_id"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gift_guest_writes_link_id_fkey"
+      columns: ["link_id"]
+isOneToOne: false
+      referencedRelation: "list_share_links"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"gift_preview_calls": {
                   Row: {
                     "pages": number,"photos": number,"user_id": string,"window_start": string
@@ -837,14 +909,14 @@ isOneToOne: true
                   ]
                 },"list_titles": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"director": string | null,"family_id": string,"genres": string[],"id": string,"kind": string,"list_id": string,"overview": string,"poster_path": string | null,"runtime_min": number | null,"seasons": number | null,"source": string,"title": string,"tmdb_id": number,"top_cast": string[],"trailer_youtube_key": string | null,"updated_at": string,"updated_by": string | null,"year": number | null
+                    "created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"director": string | null,"family_id": string,"genres": (string)[],"id": string,"kind": string,"list_id": string,"overview": string,"poster_path": string | null,"runtime_min": number | null,"seasons": number | null,"source": string,"title": string,"tmdb_id": number,"top_cast": (string)[],"trailer_youtube_key": string | null,"updated_at": string,"updated_by": string | null,"year": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"director"?: string | null,"family_id": string,"genres"?: string[],"id"?: string,"kind": string,"list_id": string,"overview"?: string,"poster_path"?: string | null,"runtime_min"?: number | null,"seasons"?: number | null,"source"?: string,"title": string,"tmdb_id": number,"top_cast"?: string[],"trailer_youtube_key"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"year"?: number | null
+                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"director"?: string | null,"family_id": string,"genres"?: (string)[],"id"?: string,"kind": string,"list_id": string,"overview"?: string,"poster_path"?: string | null,"runtime_min"?: number | null,"seasons"?: number | null,"source"?: string,"title": string,"tmdb_id": number,"top_cast"?: (string)[],"trailer_youtube_key"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"year"?: number | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"director"?: string | null,"family_id"?: string,"genres"?: string[],"id"?: string,"kind"?: string,"list_id"?: string,"overview"?: string,"poster_path"?: string | null,"runtime_min"?: number | null,"seasons"?: number | null,"source"?: string,"title"?: string,"tmdb_id"?: number,"top_cast"?: string[],"trailer_youtube_key"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"year"?: number | null
+                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"director"?: string | null,"family_id"?: string,"genres"?: (string)[],"id"?: string,"kind"?: string,"list_id"?: string,"overview"?: string,"poster_path"?: string | null,"runtime_min"?: number | null,"seasons"?: number | null,"source"?: string,"title"?: string,"tmdb_id"?: number,"top_cast"?: (string)[],"trailer_youtube_key"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"year"?: number | null
                   }
                   Relationships: [
                     {
@@ -859,54 +931,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "lists"
       referencedColumns: ["id","family_id"]
-    }
-                  ]
-                },"title_cache": {
-                  Row: {
-                    "body": Json,"fetched_at": string,"key": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "body": Json,"fetched_at"?: string,"key": string
-                  }
-                  Update: {
-                    "body"?: Json,"fetched_at"?: string,"key"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"title_calls": {
-                  Row: {
-                    "calls": number,"user_id": string,"window_start": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "calls"?: number,"user_id": string,"window_start"?: string
-                  }
-                  Update: {
-                    "calls"?: number,"user_id"?: string,"window_start"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"title_watches": {
-                  Row: {
-                    "created_at": string,"created_by": string | null,"family_id": string,"id": string,"kind": string,"source": string,"tmdb_id": number,"updated_at": string,"updated_by": string | null,"watched_on": string,"who": string[]
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"id"?: string,"kind": string,"source"?: string,"tmdb_id": number,"updated_at"?: string,"updated_by"?: string | null,"watched_on": string,"who": string[]
-                  }
-                  Update: {
-                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"id"?: string,"kind"?: string,"source"?: string,"tmdb_id"?: number,"updated_at"?: string,"updated_by"?: string | null,"watched_on"?: string,"who"?: string[]
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "title_watches_family_id_fkey"
-      columns: ["family_id"]
-isOneToOne: false
-      referencedRelation: "families"
-      referencedColumns: ["id"]
     }
                   ]
                 },"lists": {
@@ -1555,6 +1579,54 @@ isOneToOne: false
       referencedColumns: ["instance_id","member_id"]
     }
                   ]
+                },"title_cache": {
+                  Row: {
+                    "body": NonNullable<Json>,"fetched_at": string,"key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": NonNullable<Json>,"fetched_at"?: string,"key": string
+                  }
+                  Update: {
+                    "body"?: NonNullable<Json>,"fetched_at"?: string,"key"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"title_calls": {
+                  Row: {
+                    "calls": number,"user_id": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "calls"?: number,"user_id": string,"window_start"?: string
+                  }
+                  Update: {
+                    "calls"?: number,"user_id"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"title_watches": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"family_id": string,"id": string,"kind": string,"source": string,"tmdb_id": number,"updated_at": string,"updated_by": string | null,"watched_on": string,"who": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"id"?: string,"kind": string,"source"?: string,"tmdb_id": number,"updated_at"?: string,"updated_by"?: string | null,"watched_on": string,"who": (string)[]
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"id"?: string,"kind"?: string,"source"?: string,"tmdb_id"?: number,"updated_at"?: string,"updated_by"?: string | null,"watched_on"?: string,"who"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "title_watches_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -1700,8 +1772,61 @@ isOneToOne: false
 "_forced_sets_ok":
 { Args: { "v": Json }; Returns: boolean
                            },
+"_gift_chip_ins_visible":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "amount_cents": number,"created_at": string,"currency": string,"family_id": string,"gift_id": string,"guest_contact": string,"guest_name": string,"id": string,"list_id": string,"message": string,"revealed": boolean,"updated_at": string,"way_app": string
+            }[]
+                           },
+"_gift_claim_active":
+{ Args: { "c": Omit<Database["public"]['Tables']["gift_claims"]['Row'], Database["public"]['Tables']["gift_claims"]['ComputedFields']> }; Returns: boolean
+                           },
+"_gift_claims_visible":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"family_id": string,"gift_id": string,"guest_contact": string,"guest_name": string,"held_until": string,"id": string,"list_id": string,"message": string,"revealed": boolean,"status": string,"tracking": string,"updated_at": string
+            }[]
+                           },
+"_gift_delivery":
+{ Args: { "p_guest": string,"p_list": string }; Returns: Json
+                           },
+"_gift_expire":
+{ Args: { "p_list": string }; Returns: number
+                           },
 "_gift_folder":
 { Args: { "adding": boolean,"path": string }; Returns: boolean
+                           },
+"_gift_for_guest":
+{ Args: { "p_gift": string,"p_token": string }; Returns: {
+              "can_edit": boolean,
+"created_at": string,
+"created_by": string | null,
+"duration": string,
+"expires_at": string | null,
+"family_id": string,
+"id": string,
+"list_id": string,
+"source": string,
+"stopped_at": string | null,
+"stopped_by": string | null,
+"stopped_source": string | null,
+"token": string,
+"trip_id": string | null,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "list_share_links"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"_gift_guest_count":
+{ Args: { "p_chip_in": boolean,"p_guest": string,"p_link": string }; Returns: undefined
+                           },
+"_gift_list_closed":
+{ Args: { "p_list": string }; Returns: boolean
+                           },
+"_gift_reveal":
+{ Args: { "p_list": string }; Returns: boolean
                            },
 "_grocery_share_link":
 { Args: { "p_token": string,"p_write": boolean }; Returns: {
@@ -1776,6 +1901,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"_list_share_ping_list":
+{ Args: { "p_list": string }; Returns: undefined
+                           },
 "_load_catalog":
 { Args: { "data": Json }; Returns: undefined
                            },
@@ -1967,11 +2095,23 @@ isOneToOne: false
 "_sees_logged_event":
 { Args: { "actor": string,"eid": string,"secret": boolean }; Returns: boolean
                            },
+"_sees_logged_list":
+{ Args: { "actor": string,"lid": string,"private": boolean }; Returns: boolean
+                           },
+"_sees_logged_watch":
+{ Args: { "actor": string,"p_kind": string,"p_tmdb": number }; Returns: boolean
+                           },
+"_sees_title":
+{ Args: { "p_kind": string,"p_tmdb": number }; Returns: boolean
+                           },
 "_series_last_bound":
 { Args: { "recurrence": Json,"starts_on": string }; Returns: string
                            },
 "_shared_recipe_base":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"_short_texts":
+{ Args: { "n": number,"xs": (string)[] }; Returns: boolean
                            },
 "_slot_times_ok":
 { Args: { "t": Json }; Returns: boolean
@@ -2008,13 +2148,16 @@ isOneToOne: false
                            },
 "activity_entries":
 { Args: { "p_actor"?: string,"p_before"?: string,"p_before_key"?: string,"p_limit"?: number,"p_source"?: string }; Returns: {
-              "actor_id": string,"can_restore": boolean,"can_undo": boolean,"count": number,"created_at": string,"event_id": string,"event_name": string,"event_secret": boolean,"event_when": Json,"from_recipe_name": string,"key": string,"kind": string,"names": (string)[],"recipe_id": string,"recipe_name": string,"reminder_id": string,"reminder_name": string,"source": string,"undo_action": string,"undone_at": string,"undone_by": string
+              "actor_id": string,"can_restore": boolean,"can_undo": boolean,"count": number,"created_at": string,"event_id": string,"event_name": string,"event_secret": boolean,"event_when": Json,"from_recipe_name": string,"key": string,"kind": string,"list_id": string,"list_name": string,"names": (string)[],"recipe_id": string,"recipe_name": string,"reminder_id": string,"reminder_name": string,"source": string,"undo_action": string,"undone_at": string,"undone_by": string
             }[]
                            },
 "activity_filters":
 { Args: Record<PropertyKey, never>; Returns: {
               "actor_id": string,"source": string
             }[]
+                           },
+"add_list_title":
+{ Args: { "p_list": string,"p_title": Json }; Returns: string
                            },
 "add_managed_member":
 { Args: { "name": string,"pick"?: Database["public"]['Enums']["member_color"] }; Returns: string
@@ -2152,26 +2295,42 @@ isOneToOne: false
 "founders_places_left":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
-"get_outgoing_calendar_plans":
-{ Args: { "p_token": string }; Returns: Json
-                           },
 "free_gift_claim":
 { Args: { "p_claim": string }; Returns: boolean
                            },
-"add_list_title":
-{ Args: { "p_list": string; "p_title": Json }; Returns: string
+"get_outgoing_calendar_plans":
+{ Args: { "p_token": string }; Returns: Json
                            },
-"mark_title_watched":
-{ Args: { "p_tmdb_id": number; "p_kind": string; "p_on"?: string; "p_who"?: string[] }; Returns: string
+"gift_chip_hold":
+{ Args: { "p_gift": string,"p_guest": string,"p_token": string }; Returns: Json
                            },
-"purge_deleted_titles":
-{ Args: Record<PropertyKey, never>; Returns: number
+"gift_chip_in":
+{ Args: { "p_amount_cents": number,"p_currency": string,"p_gift": string,"p_guest": string,"p_token": string,"p_way_app": string }; Returns: string
                            },
-"titles_call":
-{ Args: Record<PropertyKey, never>; Returns: boolean
+"gift_claim":
+{ Args: { "p_gift": string,"p_guest": string,"p_ordered": boolean,"p_token": string }; Returns: Json
+                           },
+"gift_claim_confirm":
+{ Args: { "p_gift": string,"p_guest": string,"p_token": string }; Returns: Json
+                           },
+"gift_claim_release":
+{ Args: { "p_gift": string,"p_guest": string,"p_token": string }; Returns: boolean
+                           },
+"gift_list_dates":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "chip_in": boolean,"event_date": string,"list_id": string
+            }[]
                            },
 "gift_preview_call":
 { Args: { "p_photo": boolean }; Returns: boolean
+                           },
+"gift_statuses":
+{ Args: { "p_list": string }; Returns: {
+              "gift_id": string,"raised_cents": number,"taken": boolean
+            }[]
+                           },
+"gift_tell":
+{ Args: { "p_chip_in": string,"p_contact": string,"p_gift": string,"p_guest": string,"p_message": string,"p_name": string,"p_token": string,"p_tracking": string }; Returns: boolean
                            },
 "invite_status":
 { Args: { "token": string }; Returns: Json
@@ -2196,6 +2355,9 @@ isOneToOne: false
                            },
 "mark_survey_checked":
 { Args: { "p_day": string,"p_family": string }; Returns: undefined
+                           },
+"mark_title_watched":
+{ Args: { "p_kind": string,"p_on"?: string,"p_tmdb_id": number,"p_who"?: (string)[] }; Returns: string
                            },
 "match_ingredients":
 { Args: { "queries": Json }; Returns: {
@@ -2243,6 +2405,9 @@ isOneToOne: false
 "purge_deleted_reminders":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"purge_deleted_titles":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "purge_feature_usage":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2282,6 +2447,9 @@ isOneToOne: false
                            },
 "reminders_section":
 { Args: { "p_after_id"?: string,"p_after_sort"?: string,"p_assignee"?: string,"p_limit": number,"p_mine": boolean,"p_section": string,"p_tz"?: string }; Returns: Json[]
+                           },
+"remove_gift_chip_in":
+{ Args: { "p_id": string }; Returns: boolean
                            },
 "remove_managed_member":
 { Args: { "member_id": string }; Returns: undefined
@@ -2336,6 +2504,9 @@ isOneToOne: false
                            },
 "set_event_notes":
 { Args: { "p_date": string,"p_event": string,"p_from": string,"p_to": string }; Returns: boolean
+                           },
+"set_gift_list_date":
+{ Args: { "p_date": string,"p_list": string }; Returns: boolean
                            },
 "set_home_time_zone":
 { Args: { "tz": string }; Returns: undefined
@@ -2399,9 +2570,6 @@ isOneToOne: false
 "shared_grocery_restore":
 { Args: { "p_ids": (string)[],"p_token": string }; Returns: number
                            },
-"remove_gift_chip_in":
-{ Args: { "p_id": string }; Returns: boolean
-                           },
 "shared_list":
 { Args: { "p_guest"?: string,"p_token": string }; Returns: Json
                            },
@@ -2461,6 +2629,9 @@ isOneToOne: false
                            },
 "survey_override_used":
 { Args: { "p_family": string }; Returns: undefined
+                           },
+"titles_call":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "todo_candidates":
 { Args: { "p_now": string }; Returns: {

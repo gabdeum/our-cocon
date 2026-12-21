@@ -86,13 +86,17 @@ type Members = readonly Pick<Member, 'id' | 'user_id' | 'display_name' | 'color'
 const nameOf = (id: string | null, members: Members) => members.find((m) => m.user_id === id)?.display_name ?? strings.recipe.formerMember;
 
 /** "Eva added Pumpkin soup", "Gabriel ticked 4 items", "Eva added a private event", "Eva ticked off Water the plants". */
-export function entryTitle(entry: Pick<ActivityEntry, 'kind' | 'count' | 'names' | 'recipe_name' | 'event_name' | 'event_secret' | 'reminder_name'>, who: string): string {
+export function entryTitle(
+  entry: Pick<ActivityEntry, 'kind' | 'count' | 'names' | 'recipe_name' | 'event_name' | 'event_secret' | 'reminder_name'> & Partial<Pick<ActivityEntry, 'list_name'>>,
+  who: string,
+): string {
   const t = strings.activity.title;
   const a = strings.activity;
   const recipe = entry.recipe_name ?? a.aRecipe;
   const event = entry.event_name ?? (entry.event_secret ? a.privateEvent : a.anEvent);
   const reminder = entry.reminder_name ?? a.aReminder;
   const first = entry.names[0] ?? '';
+  const list = entry.list_name ?? a.aList;
   const kind: ActivityKind = entry.kind;
   switch (kind) {
     case 'recipe_created':
@@ -120,13 +124,27 @@ export function entryTitle(entry: Pick<ActivityEntry, 'kind' | 'count' | 'names'
     case 'reminder_restored':
     case 'reminder_reopened':
       return t[kind](who, reminder);
+    case 'list_created':
+    case 'list_edited':
+      return t[kind](who, list);
+    case 'gifts_added':
+      return t.gifts_added(who, entry.count, first || a.aGift, list);
+    case 'titles_added':
+      return t.titles_added(who, entry.count, first || a.aTitle, list);
+    case 'gift_edited':
+    case 'gift_removed':
+      return t[kind](who, first || a.aGift);
+    case 'title_watched':
+    case 'title_removed':
+      return t[kind](who, first || a.aTitle);
     case 'other':
       return t.other(who, entry.count);
   }
 }
 
 const moduleOf = (kind: ActivityKind): keyof typeof strings.activity.module | null =>
-  kind.startsWith('recipe_') ? 'recipes' : kind.startsWith('groceries_') ? 'groceries' : kind.startsWith('event_') ? 'calendar' : kind.startsWith('reminder_') ? 'reminders' : null;
+  kind.startsWith('recipe_') ? 'recipes' : kind.startsWith('groceries_') ? 'groceries' : kind.startsWith('event_') ? 'calendar' : kind.startsWith('reminder_') ? 'reminders'
+    : /^(list_|gifts?_|titles?_)/.test(kind) ? 'lists' : null;
 
 /** "Wed, 10:00": when the entry's event is, as the reader may see it. */
 function eventWhen(when: NonNullable<ActivityEntry['event_when']>, use24h: boolean): string {

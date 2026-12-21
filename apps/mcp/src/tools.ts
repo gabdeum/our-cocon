@@ -44,6 +44,7 @@ const permissionWords: Record<AiPermission, string> = {
   groceries: 'change the grocery list',
   events: 'change the calendar',
   reminders: 'change reminders',
+  lists: 'read or change lists',
   recipes_delete: 'delete recipes',
 };
 
