@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import type { StoredList } from '@cocon/data';
-import { alex, fakeTracker, gabriel } from '../../test/fakes';
+import { alex, fakeTracker, gabriel, notFollowed } from '../../test/fakes';
 import { render } from '../../test/render';
 import { expectAccessible } from '../../test/axe';
 import { BottomSheet, Text } from '@cocon/ui';
@@ -35,6 +35,7 @@ function list(over: Partial<StoredList> = {}): StoredList {
     edited_by: alex.user_id,
     edited_at: new Date(now - 2 * 3_600_000).toISOString(),
     edited_via_link: false,
+    ...notFollowed,
     created_by: gabriel.user_id,
     created_at: new Date(now - n * 60_000).toISOString(),
     source: 'app',

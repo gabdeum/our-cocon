@@ -63,6 +63,12 @@ After each PR (step 3e): I can't run `/compact` myself, so I'll stop, name the n
 ### 6 · 111 Lists assistant tools (classic, gifts, movies)
 - `ai_permissions.lists` + AI assistants switch; `apps/mcp/tools/lists/`: `list_lists`, `get_list`, `create_list`, `update_list`, `get_gifts`, `add_gifts`, `update_gift`, `remove_gift`, `get_titles`, `add_titles`, `mark_watched`, `remove_title`. Note guidance shared with the event/reminder tools. AI activity + Undo (spec 026). `contract.json` regenerated (additive, no `mcp-breaking` label expected). Security review.
 
+### 7 · 112 Public movie lists, browsing and following
+- **Database**: 112 FR-001's columns on `lists`; a followed list's titles written only by the sync; one function carries a public Cocon list's changes to its followers (rows with no author, read-only families skipped); public reads only through functions that return FR-011's fields; the word filter in the database. A public list's title details come from the film database cache, never from a member's device.
+- **Edge Function** `list-sources` (Trakt browse, search, preview, follow, copy, sync, publish); the daily sync runs in the nightly job; `TRAKT_CLIENT_ID` in `infra/provision.sh` (VERSION 24).
+- **App**: `/lists/follow`, `/lists/follow/[source]/[ref]`, Add to a list, followed list settings, the Public list card; new components `ListCard` and `PosterTile`.
+- **Security review** (public data between families, a new function with a secret).
+
 ## Questions, conflicts and unclear points
 
 Each has the default I'll use if you just say "OK".
@@ -81,6 +87,21 @@ Each has the default I'll use if you just say "OK".
 - **NC-12 Child tables and privacy.** The specs list `gifts`, `list_titles`, `places`… without `family_id`. The `add-table` skill requires it, and a private list's contents must be as hidden as the list. **Default:** every child table gets `family_id`, and its RLS also checks `can_see_list(list_id)`, with a test per table that another member can't read a private list's rows.
 - **NC-13 New list types before their spec ships.** 105 offers only "List"; 107 adds Gift ideas, 109 Movies & series. With one type, the New list sheet still shows the single card (as drawn, just shorter).
 
+Spec 112 (answered 2026-12-22, see Answers and decisions):
+
+- **NC-14 Taking a public list down.** Apple's rules for shared content ask for a way to block abusive users. **Default:** no tool, but a `public_blocked_at` column set by hand with a documented SQL script, so the family can't switch the list back on.
+- **NC-15 Trakt content.** **Default:** the word filter also hides Trakt lists; adult titles are skipped.
+- **NC-16 Very long lists.** **Default:** follow or copy takes the first 500 titles.
+- **NC-17 Unfollow.** **Default:** no confirmation, a toast with Undo, 30 days in Recently deleted.
+- **NC-18 Undoing the deletion of a public list.** **Default:** it comes back not public (its followers already have their own copies).
+- **NC-19 A Trakt list that disappears.** **Default:** as a Cocon one: it becomes the family's own copy, with the same message.
+- **NC-20 The "isn't shared any more" message.** **Default:** once per family, to whoever opens the list first.
+- **NC-21 A followed list set to Only me.** **Default:** someone else in the family can still follow the same list.
+- **NC-22 Tapping "Added".** **Default:** takes the title off again, as drawn.
+- **NC-23 Our own public lists.** **Default:** left out of our Lists to follow.
+- **NC-24 Languages.** **Default:** Cocon titles stay in the maker's language, Trakt titles use the language of whoever followed; the season search uses English on Trakt and all three languages for Cocon lists.
+- **NC-25 Assistants.** **Default:** they read followed lists and log watches; changing the titles gets a clear refusal. No new tools.
+
 Nothing else conflicts: no existing table, bucket, function or route uses the new names (`places` is unrelated to `founders_places`); no `032-later` task names these specs; the offline fixes in CONTEXT's "In progress" are already on `main`.
 
 ## For you along the way
@@ -96,9 +117,11 @@ Nothing else conflicts: no existing table, bucket, function or route uses the ne
 - [x] 4 · 108 Gift guest page: [#195](https://github.com/gabdeum/our-cocon/pull/195). Branched from main (107 merged as #193). Decisions made: the hold starts when the sheet opens on Buy it; amounts in whole units; only a browser that opened the link writes (10 claims and 10 chip-ins an hour each); "Remove this part" keeps the row; under Surprise a guest's name stays off the share sheet's "opened by"; `gift_claim_released {family}` sent by the app. Left: a script with the link within the limits (032-later L241).
 - [x] 5 · 109 Movies & series: PR open, branched from main (108 merged as #195). Decisions made: watches are written only through `mark_title_watched` (family day, one a day); film details cached 7 days in `title_cache`; 300 film-database calls per member per hour; the key sealed by `provision.sh` (infra VERSION 23: bootstrap after merging); text-only TMDB credit until the logo file (032-later L242); deleting a watch is for good (L243). Places type removed.
 - [x] 6 · 111 Lists assistant tools (classic, gifts, movies)
+- [x] 7 · 112 Public movie lists, browsing and following: branched from main (111 merged). Decisions made: NC-14 to NC-25.
 
 ## Answers and decisions
 
 - 2026-12-16: Gabriel accepted the plan and every default (NC-1 to NC-13) as written above.
 - 2026-12-18: Gabriel dropped Places (spec 110): places and trips will be their own app, later. New order: 109 Movies & series next, then 111 with movie tools included. The `place` type still in the code is removed at the start of 109's PR.
 - 2026-12-19: Gabriel: build 109 now with TMDB's free key (he emailed TMDB). Watches move to the family's title (109 FR-001) for spec 112. Spec 112 (public movie lists, browsing and following) has its own hand-off and build plan, after 111.
+- 2026-12-22: Gabriel accepted the plan for 112 and every default (NC-14 to NC-25) as written above.

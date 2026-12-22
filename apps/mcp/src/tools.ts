@@ -62,6 +62,14 @@ function refusedPermission(error: unknown): AiPermission | null {
 /** Spec 095 Warnings and errors: the family's free period has ended (the database's `read_only` refusal). */
 export const READ_ONLY_SENTENCE = "Your Cocon's free period has ended. Subscribe in the Our Cocon iPhone app to keep adding things.";
 
+/** What the database refuses about a list, as the assistant can act on it (spec 112, build plan NC-25). */
+const listRefusals: Record<string, string> = {
+  list_followed:
+    'The family follows this list: its name and titles change only when its maker changes them. Use another list, or ask the member to tap “Make it ours” in its List settings first. You can still mark its titles watched.',
+  blocked_words: 'This list is public and that name isn’t allowed. Ask the member for other words.',
+};
+const listRefusal = (error: unknown): string | null => listRefusals[String((error as { message?: unknown } | null)?.message)] ?? null;
+
 export interface Tool {
   name: string;
   title: string;
@@ -134,6 +142,8 @@ export function errorSentence(error: unknown): string {
   const refused = refusedPermission(error);
   if (refused) return notAllowedSentence(refused);
   if (isReadOnlyError(error)) return READ_ONLY_SENTENCE;
+  const list = listRefusal(error);
+  if (list) return list;
   return "Something went wrong on Our Cocon's side. Try again in a moment.";
 }
 
@@ -156,7 +166,7 @@ export function logCall(entry: CallLog, write: (line: string) => void = (line) =
 
 /** A failure the assistant reads as its own to fix, or a refusal: not one to track as an error. */
 function expected(error: unknown): boolean {
-  return error instanceof ToolError || error instanceof z.ZodError || error instanceof QuantityError || refusedPermission(error) !== null || isReadOnlyError(error);
+  return error instanceof ToolError || error instanceof z.ZodError || error instanceof QuantityError || refusedPermission(error) !== null || isReadOnlyError(error) || listRefusal(error) !== null;
 }
 
 /** tools/call: validate, run, answer with JSON, and record that it was called (never its input). */

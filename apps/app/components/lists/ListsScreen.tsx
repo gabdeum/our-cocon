@@ -1,10 +1,14 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { View, type HostInstance } from 'react-native';
+import { Pressable, View, type HostInstance } from 'react-native';
 import {
   announce,
   BottomSheet,
   Button,
   ColumnScreen,
+  cn,
+  focusRing,
+  Icon,
+  IconTile,
   ListGroup,
   ListRow,
   ListRowSkeleton,
@@ -68,6 +72,11 @@ export interface ListsScreenProps {
   gifts?: ReadonlyMap<string, readonly string[]>;
   /** Spec 109: each movie list's titles (with cast and director), by list id. */
   titles?: ReadonlyMap<string, readonly string[]>;
+  /** Spec 112: how many of each followed list's titles are watched; how many families follow each public one. */
+  watched?: ReadonlyMap<string, number>;
+  followers?: Readonly<Record<string, number>>;
+  /** FR-004: "Find movie lists to follow", under the lists once the family has a movie list. */
+  onFindFollow?: () => void;
   now?: number;
   footer?: ReactNode;
 }
@@ -103,6 +112,9 @@ export function ListsScreen({
   shared,
   gifts,
   titles,
+  watched,
+  followers,
+  onFindFollow,
   now: fixedNow,
   footer,
 }: ListsScreenProps) {
@@ -133,8 +145,8 @@ export function ListsScreen({
   const filters = useMemo(() => listFilters(lists ?? [], shared), [lists, shared]);
   const activeFilter = tools && filters.includes(filter) ? filter : 'all';
   const arranged = useMemo(
-    () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now, shared, gifts, titles }),
-    [lists, groceries, pins, tools, settled, activeFilter, members, me, now, shared, gifts, titles],
+    () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now, shared, gifts, titles, watched, followers }),
+    [lists, groceries, pins, tools, settled, activeFilter, members, me, now, shared, gifts, titles, watched, followers],
   );
 
   // Once per settled search, never its text; a screen reader hears how many it found.
@@ -274,6 +286,20 @@ export function ListsScreen({
           </View>
         ))
       )}
+      {onFindFollow && !settled ? (
+        <Pressable role="link" aria-label={`${l.follow.find}, ${l.follow.findHint}`} onPress={onFindFollow} className={cn('min-h-[64px] flex-row items-center gap-12 rounded-xl border-2 border-dashed border-line p-12 active:bg-surface-soft', focusRing)}>
+          <IconTile icon="search" tone="honey" />
+          <View className="min-w-0 flex-1">
+            <Text size={16} weight="800">
+              {l.follow.find}
+            </Text>
+            <Text size={13} weight="700" color="ink-muted">
+              {l.follow.findHint}
+            </Text>
+          </View>
+          <Icon name="chevron-right" size={18} color="inkMuted" />
+        </Pressable>
+      ) : null}
       {footer}
       {open && menu ? (
         <ListMenu
@@ -318,6 +344,7 @@ export function ListsScreen({
 /**
  * FR-006: the row's ⋮ (the grocery row pattern): Share, Pin to top / Unpin, List settings, then
  * Delete list in red. Groceries: Share and Unpin only. Spec 106 FR-004: no Share on Only me lists.
+ * Spec 112: a followed list has no Share, and Unfollow in place of Delete list.
  */
 function ListMenu({
   entry,
@@ -344,7 +371,8 @@ function ListMenu({
 }) {
   const m = l.menu;
   const groceries = entry.kind === 'groceries';
-  const shareable = groceries || entry.list?.visibility === 'family';
+  const followed = Boolean(entry.list?.follows_source);
+  const shareable = groceries || (entry.list?.visibility === 'family' && !followed);
   return (
     <BottomSheet visible={visible} kind="menu" anchorRef={anchorRef} onClose={onClose} onDismissed={onDismissed} page={page} title={entry.name} closeLabel={m.close}>
       <ListGroup>
@@ -352,7 +380,7 @@ function ListMenu({
         <ListRow title={entry.pinned ? m.unpin : m.pin} leading={{ kind: 'icon', icon: 'pushpin' }} onPress={onPin} last={groceries} />
         {groceries ? null : <ListRow title={m.settings} leading={{ kind: 'icon', icon: 'settings' }} trailing={{ kind: 'chevron' }} onPress={onSettings} last />}
       </ListGroup>
-      {groceries ? null : <Button label={m.delete} variant="danger" icon="trash" block onPress={onDelete} />}
+      {groceries ? null : <Button label={followed ? l.follow.unfollow : m.delete} variant="danger" icon={followed ? undefined : 'trash'} block onPress={onDelete} />}
     </BottomSheet>
   );
 }

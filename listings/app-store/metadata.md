@@ -54,6 +54,8 @@ Link ChatGPT, Claude or Gemini and ask: "What's on this week?", "Remind Alex to 
 ONE SUBSCRIPTION FOR THE WHOLE FAMILY
 Start free. After that, one monthly subscription covers everyone in your family, on every device. Payment is charged to your Apple Account when you confirm. The subscription renews every month unless you cancel at least 24 hours before the end of the period. Manage or cancel it in your Apple Account settings.
 
+Our Cocon uses Trakt but is not endorsed or certified by Trakt.
+
 Terms of Use: https://ourcocon.com/terms
 Privacy Policy: https://ourcocon.com/privacy
 

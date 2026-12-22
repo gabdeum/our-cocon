@@ -248,6 +248,8 @@ export const theme = {
     "panelMax": 380,
     "reading": 960,
     "listBody": 720,
+    "followList": 440,
+    "listCard": 260,
     "rail": 104,
     "popover": 360,
     "card": 540,

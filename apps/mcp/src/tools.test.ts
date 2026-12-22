@@ -69,6 +69,8 @@ describe('errors read as one plain sentence (spec 023 Warnings and errors)', () 
   it('keeps tool errors as written and hides internal ones', () => {
     expect(errorSentence(new ToolError('Pick one.'))).toBe('Pick one.');
     expect(errorSentence(new QuantityError('invalid_quantity', 'Amount must be a number'))).toBe('Amount must be a number. Check the amounts and units and try again.');
+    // Spec 112: a followed list's titles are its maker's.
+    expect(errorSentence({ code: 'P0001', message: 'list_followed' })).toContain('its name and titles change only when its maker changes them');
     expect(errorSentence(new Error('relation "recipes" does not exist'))).toBe("Something went wrong on Our Cocon's side. Try again in a moment.");
   });
 });

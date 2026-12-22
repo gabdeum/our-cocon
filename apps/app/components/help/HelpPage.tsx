@@ -134,6 +134,12 @@ export function HelpPage({ founders, appStoreUrl, version, onWrite, onOpenUrl, o
         <Text size={12} weight="600" color="ink-muted" align="center">
           {h.tmdbCredit}
         </Text>
+        <Text size={12} weight="900" color="ink-muted">
+          {h.traktLogo}
+        </Text>
+        <Text size={12} weight="600" color="ink-muted" align="center">
+          {h.traktCredit}
+        </Text>
       </View>
     </SettingsPage>
   );

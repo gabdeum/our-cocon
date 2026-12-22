@@ -12,6 +12,7 @@ import { GiftList } from '../../../components/lists/GiftList';
 import { MovieListScreen } from '../../../components/lists/MovieListScreen';
 import { listMenuPage } from '../../../components/lists/list-menu-pages';
 import { ListsScreen } from '../../../components/lists/ListsScreen';
+import { useUnfollow } from '../../../components/lists/use-follow';
 import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
 import { giftActivityKey, giftsKey, useGiftPhotoUrls } from '../../../lib/gifts';
 import { listHintKey, listKey, listsKey, markListOpened, takeListOpened } from '../../../lib/lists';
@@ -46,6 +47,7 @@ export default function ListRoute() {
   const activity = useQuery({ queryKey: giftActivityKey(familyId ?? '', id ?? ''), queryFn: () => loadGiftActivity(client, id ?? ''), enabled: enabled && gift });
   const lists = useListsData();
   const del = useDeleteList(() => router.dismissTo('/lists' as Href));
+  const unfollow = useUnfollow();
   const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(familyId ?? '') });
   // A list opened from outside the app (a notification, a link): `list_opened` from 'link', once.
   const type = groceries ? 'groceries' : list.data?.type;
@@ -72,7 +74,11 @@ export default function ListRoute() {
       onSettings={(entry) => router.push(`/lists/${entry.key}/settings` as Href)}
       menuPage={listMenuPage}
       onDelete={(entry) => {
-        if (entry.list) del.ask(entry.list);
+        if (entry.list?.follows_source) {
+          void unfollow(entry.list).then((ok) => {
+            if (ok && entry.key === id) router.dismissTo('/lists' as Href);
+          });
+        } else if (entry.list) del.ask(entry.list);
       }}
     />
   ) : undefined;
@@ -88,7 +94,7 @@ export default function ListRoute() {
           query={params.q}
           onBack={split ? undefined : back}
           onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
-          onShare={list.data.visibility === 'family' ? () => router.push(`/lists/${id}/share` as Href) : undefined}
+          onShare={list.data.visibility === 'family' && !list.data.follows_source ? () => router.push(`/lists/${id}/share` as Href) : undefined}
         />
       ) : gift && id ? (
         <GiftList

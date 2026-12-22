@@ -42,7 +42,9 @@ import {
   Icon,
   IconButton,
   IconTile,
+  ListCard,
   ListTypeIcon,
+  PosterTile,
   WatchedButton,
   GiftCard,
   AmountPills,
@@ -698,6 +700,23 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         <PillRow>
           <WatchedButton label="Mark Dune: Part Two as watched today" done={false} onPress={noop} />
           <WatchedButton label="Already marked watched today" done onPress={noop} />
+        </PillRow>
+      </Section>
+
+      <Section group="Display" title="ListCard (spec 112)">
+        <ListCard layout="tile" name="Our Christmas week, film by film" meta="Les Martin · Cocon · 14 titles · 38 follow" posters={[]} onPress={noop} />
+        <ListCard layout="row" name="Studio Ghibli, in order" meta="totoro_fan · Trakt · 23 titles · ♥ 5.8k" posters={[]} tag="Following" onPress={noop} />
+        <ListCard layout="compact" name="Friday film club, ages 8+" meta="The Nguyen cocon · Cocon · 42 titles · 120 follow" posters={[]} selected onPress={noop} />
+      </Section>
+
+      <Section group="Display" title="PosterTile (spec 112)">
+        <PillRow>
+          <View className="w-1/3">
+            <PosterTile title="Klaus" sub="2019" poster={null} addLabel="Add Klaus to one of your lists" onAdd={noop} />
+          </View>
+          <View className="w-1/3">
+            <PosterTile title="Elf" sub="2003" poster={null} addLabel="Add Elf to one of your lists" onAdd={noop} disabled />
+          </View>
         </PillRow>
       </Section>
 

@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { titleKey, type FoundTitle } from '@cocon/schemas';
-import { addTitle, loadTitles, loadTitleWatches, markWatched, type StoredList } from '@cocon/data';
+import { SYNC_AFTER_HOURS, SyncResult, titleKey, type FoundTitle } from '@cocon/schemas';
+import { addTitle, loadTitles, loadTitleWatches, markWatched, takeFollowEnded, type StoredList } from '@cocon/data';
+import { askSources } from '../../lib/list-sources';
+import { listsKey } from '../../lib/lists';
 import { fetchTitleDetails, searchTitles, titlesKey, titleWatchesKey, useFamilyToday } from '../../lib/movies';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
@@ -35,6 +37,31 @@ export function MovieListScreen({ id, list, query, onBack, onSettings, onShare }
   const today = useFamilyToday();
   const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey: ['list_titles', familyId] }), [queryClient, familyId]);
   const search = useCallback((q: string) => searchTitles(client, q), [client]);
+
+  // Spec 112 FR-006: a followed list syncs when opened, if its last sync is over 6 hours old.
+  const refreshAll = useCallback(() => Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: listsKey(familyId) })]), [refresh, queryClient, familyId]);
+  const source = list?.follows_source ?? null;
+  const sync = useEffectEvent(async () => {
+    const age = list?.synced_at ? Date.now() - Date.parse(list.synced_at) : Infinity;
+    if (!source || !online || age < SYNC_AFTER_HOURS * 3_600_000) return;
+    const r = await askSources(client, { op: 'sync', list_id: id }, SyncResult);
+    if (r.ok && r.data.result !== 'fresh') await refreshAll();
+  });
+  useEffect(() => {
+    if (source) void sync();
+  }, [id, source]);
+  // FR-011: a list that isn't shared any more says so once, to the first who opens it.
+  const ended = list?.follow_ended_at ?? null;
+  const sayEnded = useEffectEvent(async () => {
+    const name = list?.name ?? '';
+    const mine = await takeFollowEnded(client, id).catch(() => false);
+    if (!mine) return;
+    toast.show({ text: strings.lists.follow.ended(name) });
+    await refreshAll();
+  });
+  useEffect(() => {
+    if (ended) void sayEnded();
+  }, [id, ended]);
 
   const add = async (t: FoundTitle, from: 'search' | 'person'): Promise<AddOutcome> => {
     const details = await fetchTitleDetails(client, t);

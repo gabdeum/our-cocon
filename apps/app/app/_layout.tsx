@@ -323,6 +323,9 @@ export default function RootLayout() {
                   <Stack.Screen name="groceries/share" options={presentation.sheet} />
                   {/* Spec 105: a list beside the Lists column from 960, as a recipe beside Recipes. */}
                   <Stack.Screen name="lists/new" options={presentation.sheet} />
+                  {/* Spec 112: from 960, Lists to follow with the open list beside it. */}
+                  <Stack.Screen name="lists/follow/index" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
+                  <Stack.Screen name="lists/follow/[source]/[ref]" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
                   <Stack.Screen name="lists/[id]/index" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
                   <Stack.Screen name="lists/[id]/settings" options={presentation.sheet} />
                   <Stack.Screen name="lists/[id]/share" options={presentation.sheet} />

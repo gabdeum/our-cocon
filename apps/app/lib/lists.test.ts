@@ -2,7 +2,7 @@
 // (FR-002), chips (FR-005) and search inside lists (FR-005, SC-003).
 import { describe, expect, it } from 'vitest';
 import type { StoredList } from '@cocon/data';
-import { alex, gabriel } from '../test/fakes';
+import { alex, gabriel, notFollowed } from '../test/fakes';
 import { arrangeLists, editedLine, isPinned, listDetail, listFilters, type GroceriesSummary } from './lists';
 
 const now = Date.parse('2026-12-16T12:00:00Z');
@@ -19,6 +19,7 @@ function list(over: Partial<StoredList> = {}): StoredList {
     edited_by: alex.user_id,
     edited_at: hoursAgo(2),
     edited_via_link: false,
+    ...notFollowed,
     created_by: gabriel.user_id,
     created_at: hoursAgo(48),
     source: 'app',

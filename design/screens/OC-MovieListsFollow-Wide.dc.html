@@ -33,7 +33,7 @@ a{color:#5A6820}a:hover{color:#424D17}
       <label for="wq" style="position: absolute; left: -9999px">Search lists</label>
       <input id="wq" type="search" placeholder="Search lists, like “Ghibli”" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 16px">
     </div>
-  <div role="group" aria-label="Show lists from" style="display: flex; gap: 8px"><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #2A2414; color: #FFFFFF">All</span><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFF0C9; color: #2A2414">Cocon families</span><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFF0C9; color: #2A2414">Trakt</span></div>
+  <div role="group" aria-label="Show lists from" style="display: flex; gap: 8px"><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFCF5C; color: #2A2414">All</span><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFF0C9; color: #2A2414">Cocon families</span><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFF0C9; color: #2A2414">Trakt</span></div>
     <h2 style="margin: 4px 0 0 0; font-size: 13px; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">For the season</h2>
     <sc-for list="{{season}}" as="s" hint-placeholder-count="2">
       <div style="{{s.style}}">
@@ -83,13 +83,13 @@ class Component extends DCLogic {
     return {
       rail: tabs.map(function (t) { var sel = t === 'Lists'; return { label: t, style: 'width: 72px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; ' + (sel ? 'background: #5A6820; color: #FFFFFF;' : 'color: #5A503A;') }; }),
       season: [
-        row({ name: 'Christmas classics for the whole family', meta: 'holly_jolly · 36 titles · ♥ 2.4k', tone: '#F5D9A8', l: 'C' }, true),
+        row({ name: 'Christmas classics for the whole family', meta: 'holly_jolly · Trakt · 36 titles · ♥ 2.4k', tone: '#F5D9A8', l: 'C' }, true),
         row({ name: 'Cosy Christmas series', meta: 'Trakt · 18 titles · ♥ 1.1k', tone: '#D9E3A8', l: 'C' }, false)
       ],
       popular: [
-        row({ name: 'Studio Ghibli, in order', meta: 'totoro_fan · 23 titles · Following', tone: '#D9E3A8', l: 'S' }),
+        row({ name: 'Studio Ghibli, in order', meta: 'totoro_fan · Trakt · 23 titles · Following', tone: '#D9E3A8', l: 'S' }),
         row({ name: 'Friday film club, ages 8+', meta: 'The Nguyen cocon · Cocon · 42 titles', tone: '#FFCF5C', l: 'F' }),
-        row({ name: 'Family movie night, ages 6+', meta: 'popcorn_dad · 54 titles · ♥ 3.2k', tone: '#FFF0C9', l: 'F' })
+        row({ name: 'Family movie night, ages 6+', meta: 'popcorn_dad · Trakt · 54 titles · ♥ 3.2k', tone: '#FFF0C9', l: 'F' })
       ],
       grid: titles.map(function (t, i) { return { title: t[0], year: t[1], l: t[0].charAt(0), tone: tones[i % 4], addLabel: 'Add ' + t[0] + ' to one of your lists' }; })
     };

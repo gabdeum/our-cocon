@@ -1,6 +1,6 @@
 # Our Cocon — context
 
-Last updated: 21 Dec 2026 (main @ bbba927).
+Last updated: 22 Dec 2026 (main @ 61dfe51).
 
 This is the living, one-page summary of Our Cocon. Design handoffs update it (decisions, open items, in-progress work, new canvases) and Claude Code builds update it (what's built). Keep it short: replace stale lines rather than adding history. The repo holds the full detail and wins over this file: `CLAUDE.md`, `specs/constitution.md`, `specs/README.md` (build order and decision log), `design/README.md`, `design/flows.md`.
 
@@ -8,7 +8,7 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 - Our Cocon is a family household app for non-technical families of every age. It's used daily by Gabriel, Eva and their son James.
 - **Built:** recipes and cooking mode (timers, Live Activities), groceries (US and EU store profiles), the shared calendar ("Plans": private and surprise plans, travel and time zones, repeating plans), To-dos (reminders: snooze, rollover, quiet hours), Home v2 and the activity feed, Markdown notes, notifications, layouts for larger screens (iPad and laptop), languages (EN/FR/ES), outbound calendar feeds (.ics), the AI assistant connection through MCP, the App Store release with a subscription and free period, and Menu and settings grouped by who they affect, with the Plan page and Help & feedback (specs 100–103). Spec 104: 4+ reminders due at once on one phone arrive as one summary notification. Spec 105: the Lists tab and classic lists (Markdown notes with checklists); Groceries opens from Lists on phones. Spec 106: a family list shared by link (`/l/…`, web only), guests tick boxes when allowed. Spec 107: gift lists (paste a shop link, the photo and price fill in; Surprise mode; ways to chip in), the family side. Spec 108: the gift list's guest page: a guest taps a gift, then buys it on the shop's site or chips in through the family's payment apps (either holds it for an hour, then "ordered" or the part is recorded), and says who it's from; the family sees it taken at once and who once Surprise mode allows (after the date, or once they close the list: closed lists take no guest changes). Spec 109: Movies & series lists (titles from TMDB through our server, free key for now: posters, cast, trailers; the Watched eye logs each watch for the family across lists; filters; a view-only shared page). Spec 111: AI assistants read and change lists, gifts and movies (12 MCP tools) behind the "Lists: read and change" switch; guests and payment details stay hidden.
 - **In progress (as of 14 Dec):** offline fixes (branch `claude/funny-ptolemy-lkovac`): grocery ticks hold on a bad connection and work offline, the app opens offline (expired sign-in token; a web service worker), and the bobbing Peapod loader shows until the app is ready.
-- **In progress (Lists, specs 105–111):** 105–111 built; public movie lists (112) to follow. TMDB's answer on a paid licence is still pending (109 runs on the free key). Places and trips (was 110) were dropped on 2026-12-18: they'll be their own app, later.
+- **Lists (specs 105–112):** all built. 112: families make a movie list public, and follow or copy lists from other Cocon families and from Trakt (it needs Trakt's free Client ID on the server; not yet checked against the real Trakt). TMDB's answer on a paid licence is still pending (109 runs on the free key). Places and trips (was 110) were dropped on 2026-12-18: they'll be their own app, later.
 - **Designed outside the repo:** inbound calendar sync (V2/V3), the iPad and laptop onboarding screens (`OC-Onboarding-Wide-*`, which no spec references), and feedback surveys.
 - **Naming in the app:** Events are "Plans", Reminders are "To-dos", Home is "Today".
 - **Positioning:** "your assistant knows you best". The main assistant examples are adding plans, adding to-dos and creating recipes.
@@ -56,6 +56,7 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 | Our Cocon — Onboarding | 03d7197e-821b-4e16-bd9b-afb60bed71c7 | Specs 084–089 |
 | Our Cocon — Feedback survey mockups | e792e4eb-bba9-4c0a-a9af-b802a3087b72 | Specs 080–083 |
 | Our Cocon — Lists | d82b9ea9-6410-4bc3-8dde-079b21a3dd83 | Specs 105–111, built |
+| Our Cocon — Movie lists to follow | (see spec 112) | Spec 112, built |
 | Cocon — Lists & Movie Watchlist | 2bed6960-f156-47a9-8b06-d89edfdb2529 | Earlier Lists exploration |
 | Cocon — Reminders | 158246bb-31ca-4883-a206-9c471ca1c187 | Specs 056–060 and Home v2 (096), built |
 | Our Cocon — Home redesign | c2f6a375-5f42-41bc-9c0f-7ba976d971a0 | Home v2 explorations |

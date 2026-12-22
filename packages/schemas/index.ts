@@ -15,6 +15,7 @@ export * from './notifications';
 export * from './outgoing-calendars';
 export * from './plan';
 export * from './language';
+export * from './list-sources';
 export * from './lists';
 export * from './movies';
 export * from './movie-list';

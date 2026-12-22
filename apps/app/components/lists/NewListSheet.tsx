@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ListName, OFFERED_LIST_TYPES, type ListType, type ListVisibility, type NewList } from '@cocon/schemas';
-import { BottomSheet, Button, ListGroup, ListRow, SegmentedControl, Text, TextField } from '@cocon/ui';
+import { BottomSheet, Button, cn, focusRing, Icon, ListGroup, ListRow, SegmentedControl, Text, TextField } from '@cocon/ui';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 
@@ -11,9 +11,23 @@ const n = strings.lists.newList;
  * New list (spec 105 FR-007, OC-ListNew): the kind, the name, who sees it. A kind is offered once
  * its spec has shipped (build plan NC-13). "Create list" stays off until there's a name.
  */
-export function NewListSheet({ onCreate, onClose, online }: { onCreate: (list: NewList) => Promise<void>; onClose: () => void; online: boolean }) {
+export function NewListSheet({
+  onCreate,
+  onClose,
+  online,
+  initialType = OFFERED_LIST_TYPES[0],
+  onFollow,
+}: {
+  onCreate: (list: NewList) => Promise<void>;
+  onClose: () => void;
+  online: boolean;
+  /** Spec 112 FR-008: Movies & series, from Add to a list. */
+  initialType?: ListType;
+  /** FR-004: "Or follow a list people made", while Movies & series is picked. */
+  onFollow?: () => void;
+}) {
   const toast = useToast();
-  const [type, setType] = useState<ListType>(OFFERED_LIST_TYPES[0]);
+  const [type, setType] = useState<ListType>(initialType);
   const [name, setName] = useState('');
   const [visibility, setVisibility] = useState<ListVisibility>('family');
   const [saving, setSaving] = useState(false);
@@ -59,6 +73,19 @@ export function NewListSheet({ onCreate, onClose, online }: { onCreate: (list: N
           ))}
         </ListGroup>
       </View>
+      {type === 'movie' && onFollow ? (
+        <Pressable role="link" aria-label={`${strings.lists.follow.orFollow}, ${strings.lists.follow.findHint}`} onPress={onFollow} className={cn('min-h-control-md flex-row items-center gap-12 rounded-[18px] bg-surface-soft px-14 py-12 active:bg-surface-soft-pressed', focusRing)}>
+          <View className="min-w-0 flex-1">
+            <Text size={15} weight="900">
+              {strings.lists.follow.orFollow}
+            </Text>
+            <Text size={13} weight="700" color="ink-muted">
+              {strings.lists.follow.findHint}
+            </Text>
+          </View>
+          <Icon name="chevron-right" size={18} color="inkMuted" />
+        </Pressable>
+      ) : null}
       <TextField label={n.name} value={name} onChangeText={setName} maxLength={80} autoFocus returnKeyType="done" onSubmitEditing={() => void create()} />
       <VisibilityField value={visibility} onChange={setVisibility} label={n.who} hint={n.whoHint} />
     </BottomSheet>

@@ -1,6 +1,6 @@
 # 112 — Public movie lists, browsing and following
 
-**Status**: Ready (after 109) · **Depends on**: 109 (movie lists, `titles`, watches per family), 105 (lists, List settings, New list), 103 (Help & feedback: About credit, Report), 065 (sheets and popovers), 067 (split view)
+**Status**: Built 2026-12-22 · **Depends on**: 109 (movie lists, `titles`, watches per family), 105 (lists, List settings, New list), 103 (Help & feedback: About credit, Report), 065 (sheets and popovers), 067 (split view)
 
 Families get ready-made movie and series lists for inspiration. **Lists to follow** shows lists made by other Cocon families (lists they made public) and by Trakt members (Trakt's public lists, such as its Christmas lists). A family can **Follow** a list: it sits in their Lists, can't be edited, and updates when its maker changes it. Or they can **Make a copy**: a normal Movies & series list of their own. They can also add one title to one of their lists. A family can make any of its own movie lists **public**. Layout and copy: `design/ui/OC-MovieListsFollow.md` (binding), with screen sources `OC-MovieListsFollow`, `-Medium`, `-Wide`, `OC-MovieListFollowPreview`, `OC-MovieAddToList`, `OC-MovieListFollowed`, `OC-MovieListFollowedSettings`, `OC-MovieListSettingsPublic`, `OC-ListsFollowRow`, `OC-ListNewFollow`.
 
@@ -76,3 +76,4 @@ No list names, makers or search words go to PostHog.
 
 - 2026-12-19: Written from the movie lists hand-off (cocon-movie-lists-follow-handoff-20261219), canvas "Our Cocon — Movie lists to follow".
 - 2026-12-19: Gabriel's answers: Trakt only for now (open to more sources), Report this list pre-fills Write to us with the list's name, id and "Reason: ", no hiding tool; other defaults accepted.
+- 2026-12-22: Built, with the twelve defaults Gabriel accepted (NC-14 to NC-25 in `specs/BUILD-PLAN-lists.md`). A list taken down by hand gets `public_blocked_at` (docs/operations.md, "Taking a public movie list down"). Deviations, all "existing component wins": selected chips are honey and Filters is ink, as on 109's page. A seasonal list isn't repeated under Popular this week. A change to a Cocon list reaches its first 50 followers at once and the others on opening it (every 6 hours) or at night, so the maker's own change never times out. The expanded grid has fewer than 6 columns under about 1180. Trakt was checked against a stand-in, not the real service: see 032-later L252.

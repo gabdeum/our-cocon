@@ -67,10 +67,12 @@ const YOUTUBE = /^[A-Za-z0-9_-]{6,20}$/;
 type Raw = Record<string, unknown>;
 const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {});
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+/** Without half an emoji, which a cut can leave and the database refuses. */
+export const whole = (t: string): string => t.replace(/\p{Surrogate}/gu, '');
 function text(v: unknown, max: number): string | null {
   if (typeof v !== 'string') return null;
-  const t = v.replace(/\s+/g, ' ').trim();
-  return t ? t.slice(0, max).trim() : null;
+  const t = whole(v.replace(/[\s\p{Cc}]+/gu, ' ').trim().slice(0, max)).trim();
+  return t || null;
 }
 const id = (v: unknown): number | null => (Number.isInteger(v) && (v as number) > 0 && (v as number) <= 2_147_483_647 ? (v as number) : null);
 const year = (date: unknown): number | null => {
@@ -117,7 +119,8 @@ export function readDetails(raw: unknown, kind: Kind): Details | null {
   const r = obj(raw);
   const tmdb = id(r.id);
   const title = text(kind === 'series' ? r.name : r.title, 300);
-  if (!tmdb || !title) return null;
+  // Never an adult title: the search leaves them out, and a list to follow may hold one (spec 112).
+  if (!tmdb || !title || r.adult === true) return null;
   const credits = obj(r.credits);
   const cast = arr(credits.cast)
     .map(obj)
@@ -148,11 +151,11 @@ export function readDetails(raw: unknown, kind: Kind): Details | null {
 
 // --- Calling TMDB ---------------------------------------------------------------------------------
 
-class Unavailable extends Error {}
-class NotFound extends Error {}
+export class Unavailable extends Error {}
+export class NotFound extends Error {}
 
 /** One TMDB call. The key goes in a header (v4 token) or the query (v3 key), never in an answer. */
-async function tmdb(path: string, params: Record<string, string>, deps: Deps): Promise<unknown> {
+async function tmdb(path: string, params: Record<string, string>, deps: FilmDeps): Promise<unknown> {
   const token = deps.key.length > 40;
   const query = new URLSearchParams({ ...params, ...(token ? {} : { api_key: deps.key }) });
   let res: Response;
@@ -174,7 +177,10 @@ async function tmdb(path: string, params: Record<string, string>, deps: Deps): P
   }
 }
 
-async function details(req: Extract<TitlesRequest, { op: 'details' }>, deps: Deps): Promise<Details> {
+/** What the film database needs: `list-sources` (spec 112) reads a list's titles with it too. */
+export type FilmDeps = Pick<Deps, 'key' | 'checkDetails' | 'cacheGet' | 'cachePut' | 'fetch'>;
+
+export async function details(req: Omit<Extract<TitlesRequest, { op: 'details' }>, 'op'>, deps: FilmDeps): Promise<Details> {
   const cacheKey = `${req.kind}:${req.tmdb_id}:${req.language}`;
   const cached = deps.checkDetails(await deps.cacheGet(cacheKey).catch(() => null));
   if (cached && cached.tmdb_id === req.tmdb_id && cached.kind === req.kind) return cached;

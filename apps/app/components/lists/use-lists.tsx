@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteList, loadGiftNames, loadListPins, loadLists, loadTitleNames, setListPin, type StoredList } from '@cocon/data';
+import { deleteList, loadGiftNames, loadListPins, loadLists, loadPublicFollowers, loadTitleNames, loadTitleWatches, setListPin, type StoredList } from '@cocon/data';
 import { router, type Href } from 'expo-router';
-import { GROCERIES_LIST_KEY, type Tracker } from '@cocon/schemas';
+import { GROCERIES_LIST_KEY, titleKey, type Tracker } from '@cocon/schemas';
 import { Dialog, type LayoutTier } from '@cocon/ui';
 import { combineRows, groceryListKey, loadGroceryList, shopper, toBuyCount } from '../../lib/groceries';
 import { groceryShareKey, loadGroceryShare } from '../../lib/grocery-share';
 import { loadSharedListIds, sharedListIdsKey } from '../../lib/list-share';
 import { giftNamesKey } from '../../lib/gifts';
-import { titleNamesKey } from '../../lib/movies';
+import { followersKey } from '../../lib/list-sources';
+import { titleNamesKey, titleWatchesKey } from '../../lib/movies';
 import { listPinsKey, listsKey, markListOpened, type GroceriesSummary, type ListEntry } from '../../lib/lists';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
@@ -30,7 +31,7 @@ export function useMyMemberId(): string | null {
  * this member's pins and Groceries' count, each from the same query as its own screen, so they agree
  * and follow live changes.
  */
-export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared' | 'gifts' | 'titles'> {
+export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared' | 'gifts' | 'titles' | 'watched' | 'followers' | 'onFindFollow'> {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -72,6 +73,18 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     }
     return byList;
   }, [titleNames.data]);
+  // Spec 112: a followed list's "1 watched" and a public one's "12 families follow".
+  const followsAny = (lists.data ?? []).some((x) => x.follows_source !== null);
+  const watches = useQuery({ queryKey: titleWatchesKey(familyId ?? ''), queryFn: () => loadTitleWatches(client), enabled: enabled && followsAny });
+  const watched = useMemo(() => {
+    if (!watches.data || !titleNames.data) return undefined;
+    const seen = new Set(watches.data.map(titleKey));
+    const byList = new Map<string, number>();
+    for (const t of titleNames.data) if (seen.has(titleKey(t))) byList.set(t.list_id, (byList.get(t.list_id) ?? 0) + 1);
+    return byList;
+  }, [watches.data, titleNames.data]);
+  const publicAny = (lists.data ?? []).some((x) => x.public);
+  const followers = useQuery({ queryKey: followersKey(familyId ?? ''), queryFn: () => loadPublicFollowers(client), enabled: enabled && publicAny });
   const now = useClock();
   const groceries = useMemo<GroceriesSummary>(() => {
     const items = grocery.data;
@@ -85,6 +98,10 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     shared,
     gifts,
     titles,
+    watched,
+    followers: followers.data,
+    // FR-004: once the family has a movie list.
+    onFindFollow: hasMovieLists ? () => router.push('/lists/follow?from=lists_row' as Href) : undefined,
     pins: pins.data ?? [],
     members,
     me,

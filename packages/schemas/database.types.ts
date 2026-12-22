@@ -125,6 +125,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"blocked_words": {
+                  Row: {
+                    "language": string,"word": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "language": string,"word": string
+                  }
+                  Update: {
+                    "language"?: string,"word"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"catalog_ingredients": {
                   Row: {
                     "aisle": Database["public"]['Enums']["aisle"],"default_size": Database["public"]['Enums']["size_word"] | null,"density_g_per_ml": number | null,"diet": (string)[],"key": string,"names": NonNullable<Json>,"noun_names": NonNullable<Json>,"noun_plural": string | null,"noun_singular": string | null,"size_large_g": number | null,"size_medium_g": number | null,"size_small_g": number | null,"synonyms": NonNullable<Json>,"updated_at": string,"whole_only": boolean
@@ -907,16 +921,30 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"list_titles": {
+                },"list_source_cache": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"director": string | null,"family_id": string,"genres": (string)[],"id": string,"kind": string,"list_id": string,"overview": string,"poster_path": string | null,"runtime_min": number | null,"seasons": number | null,"source": string,"title": string,"tmdb_id": number,"top_cast": (string)[],"trailer_youtube_key": string | null,"updated_at": string,"updated_by": string | null,"year": number | null
+                    "body": NonNullable<Json>,"fetched_at": string,"key": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"director"?: string | null,"family_id": string,"genres"?: (string)[],"id"?: string,"kind": string,"list_id": string,"overview"?: string,"poster_path"?: string | null,"runtime_min"?: number | null,"seasons"?: number | null,"source"?: string,"title": string,"tmdb_id": number,"top_cast"?: (string)[],"trailer_youtube_key"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"year"?: number | null
+                    "body": NonNullable<Json>,"fetched_at"?: string,"key": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"director"?: string | null,"family_id"?: string,"genres"?: (string)[],"id"?: string,"kind"?: string,"list_id"?: string,"overview"?: string,"poster_path"?: string | null,"runtime_min"?: number | null,"seasons"?: number | null,"source"?: string,"title"?: string,"tmdb_id"?: number,"top_cast"?: (string)[],"trailer_youtube_key"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"year"?: number | null
+                    "body"?: NonNullable<Json>,"fetched_at"?: string,"key"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"list_titles": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"director": string | null,"family_id": string,"genres": (string)[],"id": string,"kind": string,"list_id": string,"new_at": string | null,"overview": string,"poster_path": string | null,"runtime_min": number | null,"seasons": number | null,"source": string,"title": string,"tmdb_id": number,"top_cast": (string)[],"trailer_youtube_key": string | null,"updated_at": string,"updated_by": string | null,"verified": boolean,"verify_failed_at": string | null,"year": number | null,"_title_details": Json | null
+                  }
+                  ComputedFields: "_title_details"
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"director"?: string | null,"family_id": string,"genres"?: (string)[],"id"?: string,"kind": string,"list_id": string,"new_at"?: string | null,"overview"?: string,"poster_path"?: string | null,"runtime_min"?: number | null,"seasons"?: number | null,"source"?: string,"title": string,"tmdb_id": number,"top_cast"?: (string)[],"trailer_youtube_key"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"verified"?: boolean,"verify_failed_at"?: string | null,"year"?: number | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"director"?: string | null,"family_id"?: string,"genres"?: (string)[],"id"?: string,"kind"?: string,"list_id"?: string,"new_at"?: string | null,"overview"?: string,"poster_path"?: string | null,"runtime_min"?: number | null,"seasons"?: number | null,"source"?: string,"title"?: string,"tmdb_id"?: number,"top_cast"?: (string)[],"trailer_youtube_key"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"verified"?: boolean,"verify_failed_at"?: string | null,"year"?: number | null
                   }
                   Relationships: [
                     {
@@ -935,14 +963,14 @@ isOneToOne: false
                   ]
                 },"lists": {
                   Row: {
-                    "body": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"edited_at": string,"edited_by": string | null,"edited_via_link": boolean,"family_id": string,"id": string,"name": string,"settings": NonNullable<Json>,"source": string,"type": string,"updated_at": string,"updated_by": string | null,"visibility": string
+                    "body": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"edited_at": string,"edited_by": string | null,"edited_via_link": boolean,"family_id": string,"follow_ended_at": string | null,"follows_maker": string | null,"follows_ref": string | null,"follows_source": string | null,"id": string,"name": string,"public": boolean,"public_about": string | null,"public_at": string | null,"public_blocked_at": string | null,"public_name": string | null,"settings": NonNullable<Json>,"source": string,"sync_failed_at": string | null,"synced_at": string | null,"titles_language": string,"type": string,"updated_at": string,"updated_by": string | null,"visibility": string,"_public_list_head": Json | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "_public_list_head"
                   Insert: {
-                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"edited_via_link"?: boolean,"family_id": string,"id"?: string,"name": string,"settings"?: NonNullable<Json>,"source"?: string,"type": string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"edited_via_link"?: boolean,"family_id": string,"follow_ended_at"?: string | null,"follows_maker"?: string | null,"follows_ref"?: string | null,"follows_source"?: string | null,"id"?: string,"name": string,"public"?: boolean,"public_about"?: string | null,"public_at"?: string | null,"public_blocked_at"?: string | null,"public_name"?: string | null,"settings"?: NonNullable<Json>,"source"?: string,"sync_failed_at"?: string | null,"synced_at"?: string | null,"titles_language"?: string,"type": string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
                   }
                   Update: {
-                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"edited_via_link"?: boolean,"family_id"?: string,"id"?: string,"name"?: string,"settings"?: NonNullable<Json>,"source"?: string,"type"?: string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"edited_via_link"?: boolean,"family_id"?: string,"follow_ended_at"?: string | null,"follows_maker"?: string | null,"follows_ref"?: string | null,"follows_source"?: string | null,"id"?: string,"name"?: string,"public"?: boolean,"public_about"?: string | null,"public_at"?: string | null,"public_blocked_at"?: string | null,"public_name"?: string | null,"settings"?: NonNullable<Json>,"source"?: string,"sync_failed_at"?: string | null,"synced_at"?: string | null,"titles_language"?: string,"type"?: string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -1713,7 +1741,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "_activity_key":
+            "_act_as":
+{ Args: { "claims": string }; Returns: string
+                           },
+"_activity_key":
 { Args: { "id": string,"payload": Json }; Returns: string
                            },
 "_activity_kind":
@@ -1724,6 +1755,15 @@ isOneToOne: false
                            },
 "_assistant_for_redirects":
 { Args: { "uris": string }; Returns: string
+                           },
+"_assistant_sees_list":
+{ Args: { "creator": string,"vis": string }; Returns: boolean
+                           },
+"_behind":
+{ Args: { "l": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']>,"s": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']> }; Returns: boolean
+                           },
+"_blocked_words":
+{ Args: { "t": string }; Returns: boolean
                            },
 "_checkin_answer_ok":
 { Args: { "q": Json,"v": Json }; Returns: boolean
@@ -1745,6 +1785,9 @@ isOneToOne: false
                            },
 "_demo_id":
 { Args: { "key": string,"ns": string }; Returns: string
+                           },
+"_end_follows":
+{ Args: { "p_ref": string,"p_source": string }; Returns: undefined
                            },
 "_event_changed_outside":
 { Args: { "at": string,"eid": string,"p_key": string }; Returns: Json
@@ -1768,6 +1811,9 @@ isOneToOne: false
                            },
 "_fold":
 { Args: { "t": string }; Returns: string
+                           },
+"_follower_count":
+{ Args: { "p_list": string }; Returns: number
                            },
 "_forced_sets_ok":
 { Args: { "v": Json }; Returns: boolean
@@ -1872,6 +1918,9 @@ isOneToOne: false
                            },
 "_leaving":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"_list_followed":
+{ Args: { "lid": string }; Returns: boolean
                            },
 "_list_share_count_write":
 { Args: { "p_link": string }; Returns: undefined
@@ -2035,6 +2084,15 @@ isOneToOne: false
 "_override_keys_ok":
 { Args: { "o": Json }; Returns: boolean
                            },
+"_plain_text":
+{ Args: { "t": string }; Returns: string
+                           },
+"_public_list_head":
+{ Args: { "l": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']> }; Returns: Json
+                           },
+"_public_titles":
+{ Args: { "p_list": string }; Returns: Json
+                           },
 "_push_prefs_ok":
 { Args: { "p": Json }; Returns: boolean
                            },
@@ -2107,6 +2165,9 @@ isOneToOne: false
 "_series_last_bound":
 { Args: { "recurrence": Json,"starts_on": string }; Returns: string
                            },
+"_set_list_titles":
+{ Args: { "p_author"?: string,"p_first": boolean,"p_list": string,"p_titles": Json }; Returns: boolean
+                           },
 "_shared_recipe_base":
 { Args: { "p_token": string }; Returns: Json
                            },
@@ -2122,8 +2183,14 @@ isOneToOne: false
 "_subscription_counts":
 { Args: { "s": Omit<Database["public"]['Tables']["family_subscriptions"]['Row'], Database["public"]['Tables']["family_subscriptions"]['ComputedFields']> }; Returns: boolean
                            },
+"_sync_cocon_followers":
+{ Args: { "p_final"?: boolean,"p_only"?: string,"p_source": string }; Returns: undefined
+                           },
 "_take_founders_place":
 { Args: { "fam": string }; Returns: number
+                           },
+"_title_details":
+{ Args: { "t": Omit<Database["public"]['Tables']["list_titles"]['Row'], Database["public"]['Tables']["list_titles"]['ComputedFields']> }; Returns: Json
                            },
 "_token_hash":
 { Args: { "token": string }; Returns: string
@@ -2200,6 +2267,9 @@ isOneToOne: false
 "assistant_for_redirect":
 { Args: { "uri": string }; Returns: string
                            },
+"blocked_texts":
+{ Args: { "p_texts": (string)[] }; Returns: (boolean)[]
+                           },
 "cancel_stale_cook_sessions":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2260,6 +2330,9 @@ isOneToOne: false
 "dismiss_founders_invite":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"end_trakt_follows":
+{ Args: { "p_ref": string }; Returns: undefined
+                           },
 "expire_survey_instances":
 { Args: { "p_now": string }; Returns: number
                            },
@@ -2288,6 +2361,12 @@ isOneToOne: false
 { Args: { "p_family": string }; Returns: {
               "feature": Database["public"]['Enums']["usage_feature"],"first_day": string,"last_day": string
             }[]
+                           },
+"find_public_lists":
+{ Args: { "p_limit"?: number,"p_terms"?: (string)[],"p_words"?: (string)[] }; Returns: Json
+                           },
+"followed_list":
+{ Args: { "p_list": string,"p_user": string }; Returns: Json
                            },
 "founders_cap":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -2344,8 +2423,14 @@ isOneToOne: false
 "leave_founders_circle":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"list_sources_call":
+{ Args: { "p_op": string }; Returns: Json
+                           },
 "lookup_invite":
 { Args: { "code": string }; Returns: Json
+                           },
+"make_list_ours":
+{ Args: { "p_list": string }; Returns: undefined
                            },
 "make_owner":
 { Args: { "member_id": string }; Returns: undefined
@@ -2383,6 +2468,14 @@ isOneToOne: false
                            },
 "password_attempt_hook":
 { Args: { "event": Json }; Returns: Json
+                           },
+"public_list":
+{ Args: { "p_ref": string }; Returns: Json
+                           },
+"public_list_followers":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "follows": number,"list_id": string
+            }[]
                            },
 "purge_cleared_groceries":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -2496,6 +2589,9 @@ isOneToOne: false
 "save_recipe_variants":
 { Args: { "p_recipe_id": string,"p_variants": Json }; Returns: undefined
                            },
+"save_source_list":
+{ Args: { "p_language": string,"p_maker"?: string,"p_mode": string,"p_name"?: string,"p_ref": string,"p_source": string,"p_titles"?: Json,"p_user": string }; Returns: string
+                           },
 "set_away_time_zone":
 { Args: { "p_asked": string,"p_away": string,"p_scope"?: string }; Returns: number
                            },
@@ -2513,6 +2609,9 @@ isOneToOne: false
                            },
 "set_list_body":
 { Args: { "p_from": string,"p_list": string,"p_to": string }; Returns: boolean
+                           },
+"set_list_public":
+{ Args: { "p_about"?: string,"p_language"?: string,"p_list": string,"p_name"?: string,"p_public": boolean }; Returns: undefined
                            },
 "set_list_settings":
 { Args: { "p_list": string,"p_patch": Json }; Returns: boolean
@@ -2630,6 +2729,18 @@ isOneToOne: false
 "survey_override_used":
 { Args: { "p_family": string }; Returns: undefined
                            },
+"sync_cocon_follow":
+{ Args: { "p_list": string }; Returns: undefined
+                           },
+"sync_cocon_follows":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"sync_trakt_followers":
+{ Args: { "p_language": string,"p_maker": string,"p_name": string,"p_ref": string,"p_titles": Json }; Returns: number
+                           },
+"take_follow_ended":
+{ Args: { "p_list": string }; Returns: boolean
+                           },
 "titles_call":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -2649,6 +2760,14 @@ isOneToOne: false
 "track_usage":
 { Args: { "p_feature": Database["public"]['Enums']["usage_feature"] }; Returns: undefined
                            },
+"trakt_follows_due":
+{ Args: { "p_limit": number }; Returns: {
+              "language": string,"ref": string
+            }[]
+                           },
+"trakt_sync_failed":
+{ Args: { "p_language": string,"p_ref": string }; Returns: undefined
+                           },
 "trial_reminder_candidates":
 { Args: { "p_now": string }; Returns: {
               "device_lang": string,"email": string,"family_id": string,"free_until": string,"language": string,"name": string,"time_zone": string,"track": string
@@ -2665,6 +2784,14 @@ isOneToOne: false
                            },
 "unused_gift_photos":
 { Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"unverified_titles":
+{ Args: { "p_limit"?: number,"p_list"?: string }; Returns: {
+              "kind": string,"language": string,"list_id": string,"tmdb_id": number
+            }[]
+                           },
+"verify_titles":
+{ Args: { "p_asked"?: Json,"p_list": string,"p_titles": Json }; Returns: undefined
                            }
           }
           Enums: {

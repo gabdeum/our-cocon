@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { dateLabel, type WeekStartsOn } from '@cocon/calendar';
 import { giftListSettings, ListName, type GiftSettingsPatch, type ListVisibility } from '@cocon/schemas';
-import type { StoredList } from '@cocon/data';
+import { publicRefusal, type StoredList } from '@cocon/data';
 import { BottomSheet, Button, Card, DateGrid, Link, ListGroup, ListRow, PickerField, SegmentedControl, SettingRow, Text, TextField } from '@cocon/ui';
 import { weekdayLetters } from '../../lib/calendar-month';
 import { dateGridMonth, shiftMonth } from '../../lib/event-form';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { VisibilityField } from './NewListSheet';
+import { PublicListCard, type PublicListProps } from './PublicListCard';
 
 const s = strings.lists.settings;
 const gs = strings.lists.gifts.settings;
@@ -40,6 +41,7 @@ export function ListSettingsSheet({
   onChange,
   onDelete,
   gift,
+  publicList,
   visible = true,
   onDismissed,
 }: {
@@ -56,6 +58,8 @@ export function ListSettingsSheet({
   onDismissed?: () => void;
   /** A gift list: Date, Show gifts as, Surprise mode, chip in and delivery (spec 107 FR-007). */
   gift?: GiftSettingsProps;
+  /** A movie list of ours: the Public list card (spec 112 FR-011). */
+  publicList?: PublicListProps;
 }) {
   const toast = useToast();
   const [name, setName] = useState(list.name);
@@ -65,8 +69,11 @@ export function ListSettingsSheet({
   const save = async (change: { name?: string; visibility?: ListVisibility }) => {
     try {
       await onChange(change);
-    } catch {
-      toast.show({ text: s.saveFailed, tone: 'warn' });
+    } catch (error) {
+      // Spec 112 FR-012: a public list's name goes through the word filter too.
+      const words = publicRefusal(error) === 'blocked_words';
+      toast.show({ text: words ? strings.lists.publicList.otherWords : s.saveFailed, tone: 'warn' });
+      if (words) setName(list.name);
       if (change.visibility) setVisibility(list.visibility);
     }
   };
@@ -96,6 +103,7 @@ export function ListSettingsSheet({
         hint={visibility === 'private' ? s.meHint : mine ? s.familyHint : s.notYours}
         disabled={!online || (!mine && visibility === 'family')}
       />
+      {publicList ? <PublicListCard list={list} online={online} {...publicList} /> : null}
       {list.type === 'gift' && gift ? <GiftSettings list={list} gift={gift} online={online} /> : null}
       <View className="pt-6">
         <Button label={s.delete} variant="danger-outline" icon="trash" block onPress={onDelete} disabled={!online} />

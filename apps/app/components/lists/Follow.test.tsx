@@ -1,0 +1,407 @@
+// Spec 112 in the app: Lists to follow (FR-003), a list before following it (FR-005), Add to a list
+// (FR-008), a followed list and its settings (FR-007, FR-009), the Public list card (FR-011), Report
+// this list (FR-012, SC-006) and what each says when it can't.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import type { SourceList, TitleDetails } from '@cocon/schemas';
+import type { StoredList, StoredTitle } from '@cocon/data';
+import { expectAccessible } from '../../test/axe';
+import { fakeTracker, family, gabriel, notFollowed } from '../../test/fakes';
+import { render } from '../../test/render';
+
+const h = vi.hoisted(() => ({
+  width: 390,
+  params: {} as Record<string, string>,
+  router: { push: vi.fn(), replace: vi.fn(), back: vi.fn(), canGoBack: () => true, setParams: vi.fn(), dismissTo: vi.fn(), navigate: vi.fn() },
+  invoke: vi.fn(),
+  tracker: { track: vi.fn() },
+  online: true,
+  data: {} as Record<string, ReturnType<typeof vi.fn>>,
+}));
+vi.mock('react-native', async (actual) => ({ ...(await actual<typeof import('react-native')>()), useWindowDimensions: () => ({ width: h.width, height: 844, scale: 2, fontScale: 1 }) }));
+vi.mock('expo-router', () => ({ router: h.router, useLocalSearchParams: () => h.params, usePathname: () => '/lists/follow', Redirect: () => null }));
+vi.mock('expo-linking', () => ({ createURL: (p: string) => `ourcocon://${p}` }));
+vi.mock('expo-clipboard', () => ({ setStringAsync: vi.fn() }));
+vi.mock('expo-crypto', () => ({ randomUUID: () => 'x' }));
+vi.mock('expo-image-picker', () => ({}));
+vi.mock('expo-image-manipulator', () => ({}));
+vi.mock('../../lib/language', () => ({ useLanguage: () => ({ language: 'en' }) }));
+vi.mock('../../lib/online', () => ({ useOnline: () => h.online }));
+vi.mock('../RouteRail', () => ({ RouteRail: () => null }));
+vi.mock('../../lib/app-details', () => ({ appDetails: () => ({}) }));
+vi.mock('../../lib/session', () => ({
+  useSession: () => ({
+    state: { status: 'ready', family: { ...family, name: 'The Demanges' }, members: [gabriel], me: gabriel, userId: gabriel.user_id },
+    client: { functions: { invoke: h.invoke }, auth: { getSession: async () => ({ data: { session: null } }) } },
+    tracker: h.tracker,
+  }),
+}));
+vi.mock('@cocon/data', async (actual) => {
+  const real = await actual<typeof import('@cocon/data')>();
+  const fakes = Object.fromEntries(
+    ['loadLists', 'loadList', 'loadTitles', 'loadTitle', 'loadTitleNames', 'loadTitleWatches', 'loadCalendarSettings', 'loadPublicFollowers', 'addTitle', 'removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'takeFollowEnded', 'updateList', 'createList'].map((k) => [k, vi.fn()]),
+  );
+  Object.assign(h.data, fakes);
+  return { ...real, ...fakes };
+});
+
+const { FollowScreen } = await import('./FollowScreen');
+const { MovieListScreen } = await import('./MovieListScreen');
+const { ListSettingsPanel } = await import('./ListSettingsPanel');
+const { ListsScreen } = await import('./ListsScreen');
+const { NewListSheet } = await import('./NewListSheet');
+const { TitleScreen } = await import('./TitleScreen');
+const { default: NewListRoute } = await import('../../app/lists/new');
+const { default: FollowListsRoute } = await import('../../app/lists/follow/index');
+const { HelpWriteRoute } = await import('../help/HelpWriteRoute');
+
+const LIST = '00000000-0000-4000-8000-000000000001';
+const FOLLOWED = '00000000-0000-4000-8000-000000000002';
+const own: StoredList = {
+  id: LIST, type: 'movie', name: 'Movie night', visibility: 'family', body: '', settings: {}, edited_by: gabriel.user_id, edited_at: '2026-12-16T10:00:00Z',
+  edited_via_link: false, ...notFollowed, created_by: gabriel.user_id, created_at: '2026-12-15T10:00:00Z', source: 'app',
+};
+const followed: StoredList = { ...own, id: FOLLOWED, name: 'Christmas classics', follows_source: 'trakt', follows_ref: '77', follows_maker: 'holly_jolly', synced_at: new Date().toISOString() };
+const details = (n: number, title: string): TitleDetails => ({
+  tmdb_id: n, kind: 'movie', title, year: 2019, runtime_min: 96, seasons: null, genres: ['Family'], top_cast: [], director: null, overview: '', poster_path: null, trailer_youtube_key: null,
+});
+const klaus = details(1, 'Klaus');
+const elf = details(2, 'Elf');
+const trakt: SourceList = { source: 'trakt', ref: '77', name: 'Christmas classics', maker: 'holly_jolly', about: 'For all ages.', titles: 2, likes: 2400, follows: null, updated_at: '2026-12-18T10:00:00Z', posters: [] };
+const cocon: SourceList = { source: 'cocon', ref: LIST.replace(/1$/, '9'), name: 'Friday film club', maker: 'The Nguyen cocon', about: null, titles: 42, likes: null, follows: 120, updated_at: null, posters: [] };
+
+/** The function's answer, by op; a number is that status. */
+let answers: Record<string, unknown>;
+beforeEach(() => {
+  h.width = 390;
+  h.online = true;
+  h.params = {};
+  vi.clearAllMocks();
+  answers = {
+    browse: { season: [trakt], popular: [cocon], trakt: true },
+    preview: { list: trakt, all: [{ tmdb_id: 1, kind: 'movie' }, { tmdb_id: 2, kind: 'movie' }], items: [klaus, elf] },
+    follow: { list_id: FOLLOWED },
+    copy: { list_id: FOLLOWED },
+    sync: { result: 'synced' },
+    publish: { status: 'ok' },
+  };
+  h.invoke.mockImplementation(async (_name: string, { body }: { body: { op: string } }) => {
+    const a = answers[body.op];
+    if (typeof a !== 'number') return { data: a, error: null };
+    return { data: null, error: { context: new Response(JSON.stringify({ status: a === 404 ? 'not_found' : 'unavailable' }), { status: a }) } };
+  });
+  h.data.loadLists?.mockResolvedValue([own]);
+  h.data.loadList?.mockResolvedValue(followed);
+  h.data.loadTitles?.mockResolvedValue([]);
+  h.data.loadTitleNames?.mockResolvedValue([{ id: '00000000-0000-4000-8000-0000000000a1', list_id: LIST, tmdb_id: 1, kind: 'movie', title: 'Klaus', top_cast: [], director: null }]);
+  h.data.loadTitleWatches?.mockResolvedValue([{ id: 'w', tmdb_id: 1, kind: 'movie', watched_on: '2026-12-01', who: [], created_by: gabriel.user_id }]);
+  h.data.loadCalendarSettings?.mockResolvedValue({ homeTimeZone: 'Europe/Paris' });
+  h.data.loadPublicFollowers?.mockResolvedValue({ [LIST]: 12 });
+  h.data.addTitle?.mockResolvedValue('00000000-0000-4000-8000-0000000000b1');
+  for (const k of ['removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'updateList']) h.data[k]?.mockResolvedValue(undefined);
+  h.data.takeFollowEnded?.mockResolvedValue(true);
+});
+afterEach(cleanup);
+
+const show = (node: ReactNode) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
+};
+const asked = (op: string) => h.invoke.mock.calls.filter((c) => (c[1] as { body: { op: string } }).body.op === op).map((c) => (c[1] as { body: unknown }).body);
+
+describe('Lists to follow (FR-003)', () => {
+  it('season and popular cards with who made them; a card opens its list; the chips keep one source', async () => {
+    const onSelect = vi.fn();
+    show(<FollowScreen selected={null} onSelect={onSelect} />);
+    expect(await screen.findByText('For the season')).toBeTruthy();
+    expect(screen.getByText('holly_jolly · Trakt · 2 titles · ♥ 2.4k')).toBeTruthy();
+    expect(screen.getByText('The Nguyen cocon · Cocon · 42 titles · 120 follow')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Christmas classics, holly_jolly · Trakt · 2 titles · 2.4k likes' })).toBeTruthy();
+    expect(screen.getByText('Lists made by Cocon families and by Trakt members.')).toBeTruthy();
+    await expectAccessible();
+    fireEvent.click(screen.getByRole('button', { name: 'Cocon families' }));
+    expect(screen.queryByText('Christmas classics')).toBeNull();
+    fireEvent.click(screen.getByText('Friday film club'));
+    expect(onSelect).toHaveBeenCalledWith(cocon);
+  });
+
+  it('Trakt down says so and keeps the Cocon lists; a search with nothing says so', async () => {
+    answers.browse = { season: [], popular: [cocon], trakt: false };
+    answers.search = { lists: [], trakt: true };
+    show(<FollowScreen selected={null} onSelect={vi.fn()} />);
+    expect(await screen.findByText("Couldn't reach Trakt. Lists from Cocon families still show.")).toBeTruthy();
+    expect(screen.getByText('Friday film club')).toBeTruthy();
+    expect(screen.queryByText('For the season')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Search lists to follow'), { target: { value: 'zzz' } });
+    expect(await screen.findByText('No lists match “zzz”.', {}, { timeout: 3000 })).toBeTruthy();
+    expect(asked('search')).toEqual([{ op: 'search', query: 'zzz', language: 'en' }]);
+  });
+
+  it('from 960: the column beside the first list, its titles as posters with a +, without counting it as opened', async () => {
+    h.width = 1280;
+    show(<FollowScreen selected={null} onSelect={vi.fn()} />);
+    expect(await screen.findByRole('button', { name: 'Add Elf to one of your lists' })).toBeTruthy();
+    expect(screen.getByText(/^2 titles · ♥ 2.4k .*1 already in your lists$/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Christmas classics/ }).getAttribute('aria-current')).toBe('page');
+    expect(h.tracker.track).not.toHaveBeenCalledWith('follow_list_viewed', expect.anything());
+    await expectAccessible();
+  });
+});
+
+describe('A list before following it (FR-005)', () => {
+  const preview = () => show(<FollowScreen selected={{ source: 'trakt', ref: '77' }} onSelect={vi.fn()} />);
+
+  it('who made it, what we have already, and Follow, which then reads Following with Open', async () => {
+    preview();
+    expect(await screen.findByText('By holly_jolly on Trakt')).toBeTruthy();
+    expect(await screen.findByText('In Movie night · watched')).toBeTruthy();
+    expect(screen.getByText('1 already in your lists')).toBeTruthy();
+    expect(screen.getByText(/Following keeps it in your Lists as holly_jolly made it/)).toBeTruthy();
+    await expectAccessible();
+    h.data.loadLists?.mockResolvedValue([own, followed]);
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(await screen.findByText('Following. It’s in your Lists.')).toBeTruthy();
+    expect(asked('follow')).toEqual([{ op: 'follow', source: 'trakt', ref: '77', language: 'en' }]);
+    expect(h.tracker.track.mock.calls).toEqual([['follow_list_viewed', { source: 'trakt' }], ['list_followed', { source: 'trakt' }]]);
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }));
+    expect(h.router.push).toHaveBeenCalledWith(`/lists/${FOLLOWED}`);
+  });
+
+  it('Make a copy says it is ours; failures say which one failed; a list that is gone says so', async () => {
+    preview();
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a copy' }));
+    expect(await screen.findByText('Copied. It’s yours to change.')).toBeTruthy();
+    expect(h.tracker.track).toHaveBeenCalledWith('list_copied', { source: 'trakt', from: 'preview' });
+    answers.copy = 503;
+    fireEvent.click(screen.getByRole('button', { name: 'Make a copy' }));
+    expect(await screen.findByText("Couldn't copy this list. Try again.")).toBeTruthy();
+    answers.follow = 503;
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(await screen.findByText("Couldn't follow this list. Try again.")).toBeTruthy();
+    answers.follow = 404;
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(await screen.findByText('This list isn’t shared any more.')).toBeTruthy();
+  });
+
+  it('"+ n more" loads the rest', async () => {
+    const all = Array.from({ length: 60 }, (_, i) => details(i + 1, `Film ${i + 1}`));
+    h.invoke.mockImplementation(async (_: string, { body }: { body: { offset: number } }) => ({
+      data: { list: { ...trakt, titles: 60 }, all: all.map((t) => ({ tmdb_id: t.tmdb_id, kind: t.kind })), items: all.slice(body.offset, body.offset + 50) },
+      error: null,
+    }));
+    preview();
+    fireEvent.click(await screen.findByText('+ 10 more'));
+    expect(await screen.findByText('Film 60')).toBeTruthy();
+    expect(screen.queryByText(/^\+ /)).toBeNull();
+  });
+
+  it('SC-006: Report this list opens Write to us with the list’s name, id and "Reason: " filled in', async () => {
+    preview();
+    fireEvent.click(await screen.findByText('Report this list'));
+    expect(h.tracker.track).toHaveBeenCalledWith('list_reported', { source: 'trakt' });
+    // The name never goes in the address.
+    expect(h.router.push).toHaveBeenCalledWith('/settings/help/write?topic=problem');
+    cleanup();
+    show(<HelpWriteRoute />);
+    const field = await screen.findByLabelText<HTMLTextAreaElement>('What happened?');
+    expect(field.value).toBe('Report a list\nList: Christmas classics (Trakt · 77)\nReason: ');
+    cleanup();
+    show(<HelpWriteRoute />);
+    expect((await screen.findByLabelText<HTMLTextAreaElement>('What happened?')).value).toBe('');
+  });
+
+  it('FR-008: Add to a list: ours only, Add then Added, which takes it off again; New list takes the title along', async () => {
+    h.data.loadLists?.mockResolvedValue([own, followed]);
+    preview();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Elf to one of your lists' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Add Elf to…' }));
+    expect(sheet.queryByText('Christmas classics')).toBeNull();
+    fireEvent.click(await sheet.findByRole('button', { name: 'Add to Movie night' }));
+    const on = await sheet.findByRole('button', { name: 'Added to Movie night' });
+    expect(on.getAttribute('aria-pressed')).toBe('true');
+    expect(sheet.getByText('2 titles')).toBeTruthy();
+    expect(h.data.addTitle).toHaveBeenCalledWith(expect.anything(), LIST, elf);
+    expect(h.tracker.track).toHaveBeenCalledWith('follow_title_added', { source: 'trakt' });
+    await expectAccessible();
+    fireEvent.click(on);
+    await sheet.findByRole('button', { name: 'Add to Movie night' });
+    expect(h.data.removeTitle).toHaveBeenCalledWith(expect.anything(), '00000000-0000-4000-8000-0000000000b1');
+    fireEvent.click(sheet.getByText('New list'));
+    await waitFor(() => expect(h.router.push).toHaveBeenCalledWith('/lists/new?type=movie&add=movie:2&source=trakt'));
+  });
+});
+
+describe('Offline, and the routes', () => {
+  it('offline: Follow, Make a copy and + are off', async () => {
+    h.online = false;
+    show(<FollowScreen selected={{ source: 'trakt', ref: '77' }} onSelect={vi.fn()} />);
+    for (const name of ['Follow', 'Make a copy', 'Add Elf to one of your lists']) expect((await screen.findByRole('button', { name })).getAttribute('aria-disabled') ?? 'true').toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(asked('follow')).toEqual([]);
+  });
+
+  it('opening Lists to follow says where from', async () => {
+    h.params = { from: 'new_list' };
+    show(<FollowListsRoute />);
+    expect(await screen.findByText('For the season')).toBeTruthy();
+    expect(h.tracker.track.mock.calls).toEqual([['follow_lists_opened', { from: 'new_list' }]]);
+  });
+
+  it('FR-008: the new list gets the title it was made for', async () => {
+    h.params = { type: 'movie', add: 'movie:2', source: 'trakt' };
+    h.data.createList?.mockResolvedValue(own);
+    h.invoke.mockResolvedValue({ data: elf, error: null });
+    show(<NewListRoute />);
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Movie night' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create list' }));
+    await waitFor(() => expect(h.router.replace).toHaveBeenCalledWith(`/lists/${LIST}`));
+    expect(h.data.addTitle).toHaveBeenCalledWith(expect.anything(), LIST, elf);
+    expect(h.tracker.track).toHaveBeenCalledWith('follow_title_added', { source: 'trakt' });
+  });
+});
+
+describe('A followed list (FR-007)', () => {
+  const stored = (n: number, title: string, new_at: string | null): StoredTitle => ({ ...details(n, title), id: `00000000-0000-4000-8000-0000000001${n}0`, list_id: FOLLOWED, created_by: null, created_at: '2026-12-15T10:00:00Z', source: 'app', new_at });
+  const page = (list: StoredList) => show(<MovieListScreen id={FOLLOWED} list={list} onSettings={vi.fn()} />);
+
+  it('says whose it is and what is new; no Share, no Add; not read again within 6 hours', async () => {
+    h.data.loadTitles?.mockResolvedValue([stored(2, 'Elf', new Date().toISOString()), stored(3, 'Gremlins', null)]);
+    page(followed);
+    expect(await screen.findByText('New in this list')).toBeTruthy();
+    expect(screen.getByText('Following · by holly_jolly')).toBeTruthy();
+    expect(screen.getByText('Updates by itself · 1 new this week')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add a movie or series' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Share/ })).toBeNull();
+    expect(asked('sync')).toEqual([]);
+  });
+
+  it('a title’s page has Add to a list, and no way to remove it', async () => {
+    const t = stored(2, 'Elf', null);
+    h.data.loadTitle?.mockResolvedValue(t);
+    show(<TitleScreen listId={FOLLOWED} titleId={t.id} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to a list' }));
+    expect(await screen.findByRole('dialog', { name: 'Add Elf to…' })).toBeTruthy();
+    expect(screen.queryByText('Remove from the list')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^More/ })).toBeNull();
+  });
+
+  it('syncs when opened over 6 hours after the last time, then reads its titles again', async () => {
+    page({ ...followed, synced_at: '2026-01-01T00:00:00Z' });
+    await waitFor(() => expect(asked('sync')).toEqual([{ op: 'sync', list_id: FOLLOWED }]));
+    await waitFor(() => expect(h.data.loadTitles?.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('a list that is not shared any more says so once, to whoever is told first', async () => {
+    page({ ...own, id: FOLLOWED, name: 'Christmas classics', follow_ended_at: '2026-12-20T10:00:00Z' });
+    expect(await screen.findByText('Christmas classics isn’t shared any more, so it’s now your own copy.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add a movie or series' })).toBeTruthy();
+    cleanup();
+    h.data.takeFollowEnded?.mockResolvedValue(false);
+    page({ ...own, id: FOLLOWED, name: 'Christmas classics', follow_ended_at: '2026-12-20T10:00:00Z' });
+    await act(async () => Promise.resolve());
+    expect(screen.queryByText(/isn’t shared any more/)).toBeNull();
+  });
+
+  it('FR-009: settings: Make it ours, See it on Trakt, Unfollow with Undo', async () => {
+    const onClose = vi.fn();
+    show(<ListSettingsPanel id={FOLLOWED} onClose={onClose} leave={(go) => go()} />);
+    expect(await screen.findByText('Made by holly_jolly on Trakt. Its name and titles change only when they change them.')).toBeTruthy();
+    expect(screen.queryByLabelText('Name')).toBeNull();
+    expect(screen.getByRole('link', { name: 'See it on Trakt' })).toBeTruthy();
+    await expectAccessible();
+    fireEvent.click(screen.getByRole('button', { name: /^Make it ours/ }));
+    expect(await screen.findByText('Copied. It’s yours to change.')).toBeTruthy();
+    expect(h.tracker.track).toHaveBeenCalledWith('list_copied', { source: 'trakt', from: 'settings' });
+    expect(onClose).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Unfollow' }));
+    expect(await screen.findByText('You no longer follow Christmas classics')).toBeTruthy();
+    expect(h.data.deleteList).toHaveBeenLastCalledWith(expect.anything(), FOLLOWED);
+    expect(h.tracker.track).toHaveBeenCalledWith('list_unfollowed', { source: 'trakt' });
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(h.data.deleteList).toHaveBeenLastCalledWith(expect.anything(), FOLLOWED, false));
+  });
+});
+
+describe('Public list (FR-011, FR-012)', () => {
+  it('the switch makes it public under the cocon’s name and has its titles checked; words refused say so', async () => {
+    h.data.loadList?.mockResolvedValue(own);
+    show(<ListSettingsPanel id={LIST} onClose={vi.fn()} leave={(go) => go()} />);
+    fireEvent.click(await screen.findByRole('switch', { name: /^Public list/ }));
+    const shown = await screen.findByLabelText<HTMLInputElement>('Shown as');
+    expect(shown.value).toBe('The Demanges');
+    expect(h.data.setListPublic).toHaveBeenCalledWith(expect.anything(), LIST, { public: true, name: 'The Demanges', about: '', language: 'en' });
+    await waitFor(() => expect(asked('publish')).toEqual([{ op: 'publish', list_id: LIST }]));
+    expect(h.tracker.track).toHaveBeenCalledWith('list_made_public', {});
+    await expectAccessible();
+    h.data.setListPublic?.mockRejectedValueOnce({ message: 'blocked_words' });
+    fireEvent.change(shown, { target: { value: 'Something rude' } });
+    fireEvent.blur(shown);
+    expect(await screen.findByText('Please choose other words.')).toBeTruthy();
+  });
+
+  it('refused as it is switched on: the words can be changed, and saving them makes it public', async () => {
+    h.data.loadList?.mockResolvedValue(own);
+    h.data.setListPublic?.mockRejectedValueOnce({ message: 'blocked_words' });
+    show(<ListSettingsPanel id={LIST} onClose={vi.fn()} leave={(go) => go()} />);
+    fireEvent.click(await screen.findByRole('switch', { name: /^Public list/ }));
+    expect(await screen.findByText('Please choose other words.')).toBeTruthy();
+    expect(screen.getByRole('switch', { name: /^Public list/ }).getAttribute('aria-checked')).toBe('false');
+    const shown = screen.getByLabelText('Shown as');
+    fireEvent.change(shown, { target: { value: 'Film fans' } });
+    fireEvent.blur(shown);
+    await waitFor(() => expect(h.data.setListPublic).toHaveBeenLastCalledWith(expect.anything(), LIST, { public: true, name: 'Film fans', about: '', language: 'en' }));
+    await waitFor(() => expect(screen.getByRole('switch', { name: /^Public list/ }).getAttribute('aria-checked')).toBe('true'));
+  });
+
+  it('a public list says how many families follow it; turning it off is one tap', async () => {
+    h.data.loadList?.mockResolvedValue({ ...own, public: true, public_name: 'The Demanges', public_about: 'Fridays' });
+    show(<ListSettingsPanel id={LIST} onClose={vi.fn()} leave={(go) => go()} />);
+    expect(await screen.findByText('12 families follow it')).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: /^Public list/ }));
+    await waitFor(() => expect(h.tracker.track).toHaveBeenCalledWith('list_made_private', {}));
+    expect(h.data.setListPublic).toHaveBeenCalledWith(expect.anything(), LIST, { public: false });
+  });
+});
+
+describe('Ways in (FR-004) and the Lists tab', () => {
+  const tab = (over: Partial<Parameters<typeof ListsScreen>[0]> = {}) => {
+    const props: Parameters<typeof ListsScreen>[0] = {
+      lists: [{ ...own, public: true }, followed], groceries: { toBuy: 0, names: [], shopper: null }, pins: [], members: [gabriel], me: gabriel.user_id ?? '', tracker: fakeTracker(),
+      titles: new Map([[LIST, ['Klaus']], [FOLLOWED, ['Klaus', 'Elf']]]), watched: new Map([[FOLLOWED, 1]]), followers: { [LIST]: 12 }, onFindFollow: vi.fn(),
+      onOpen: vi.fn(), onNew: vi.fn(), onPin: vi.fn(), onShare: vi.fn(), onSettings: vi.fn(), onDelete: vi.fn(), ...over,
+    };
+    render(<ListsScreen {...props} />);
+    return props;
+  };
+
+  it('row details, the way in, and a followed list’s menu: Unfollow, no Share', async () => {
+    const props = tab();
+    expect(screen.getByText('Public · 1 title · 12 families follow')).toBeTruthy();
+    expect(screen.getByText('Following · 2 titles · 1 watched')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: /^Find movie lists to follow/ }));
+    expect(props.onFindFollow).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'More for Christmas classics' }));
+    const menu = within(screen.getByRole('dialog', { name: 'Christmas classics' }));
+    expect(menu.queryByText('Share')).toBeNull();
+    expect(menu.queryByText('Delete list')).toBeNull();
+    fireEvent.click(menu.getByRole('button', { name: 'Unfollow' }));
+    expect(props.onDelete).toHaveBeenCalledWith(expect.objectContaining({ key: FOLLOWED }));
+    await expectAccessible();
+  });
+
+  it('no way in without a movie list', () => {
+    tab({ onFindFollow: undefined });
+    expect(screen.queryByText('Find movie lists to follow')).toBeNull();
+  });
+
+  it('New list offers it while Movies & series is picked', () => {
+    const onFollow = vi.fn();
+    render(<NewListSheet online onCreate={vi.fn()} onClose={vi.fn()} onFollow={onFollow} />);
+    expect(screen.queryByText('Or follow a list people made')).toBeNull();
+    fireEvent.click(screen.getByText('Movies & series'));
+    fireEvent.click(screen.getByText('Or follow a list people made'));
+    expect(onFollow).toHaveBeenCalledOnce();
+  });
+});

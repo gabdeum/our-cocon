@@ -34,7 +34,8 @@ export function watchReadOnly(base: typeof fetch): typeof fetch {
     const response = await base(input, init);
     if (response.status === 403) {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      if (url.includes('/rest/v1/')) {
+      // Following a list writes through its function, which passes the refusal on (spec 112).
+      if (url.includes('/rest/v1/') || url.includes('/functions/v1/list-sources')) {
         const body = (await response.clone().json().catch(() => null)) as { hint?: unknown } | null;
         if (body?.hint === READ_ONLY_HINT) noteReadOnly();
       }

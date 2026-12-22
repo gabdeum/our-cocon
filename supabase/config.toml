@@ -415,6 +415,8 @@ CONTACT_MAILPIT_URL = "http://supabase_inbucket_our-cocon:8025"
 # Spec 109: the film database (TMDB) for the titles function. Locally from .env.local (env.example);
 # without it, adding a movie says "Couldn't reach the film database".
 TMDB_API_KEY = "env(TMDB_API_KEY)"
+# Spec 112: Trakt's movie lists for the list-sources function; same way.
+TRAKT_CLIENT_ID = "env(TRAKT_CLIENT_ID)"
 
 [analytics]
 # Off locally, like staging, to keep the stack light.
@@ -476,6 +478,10 @@ verify_jwt = false
 
 # Spec 109 FR-002: the film database, a member's token, checked by the function as the member (it counts the call).
 [functions.titles]
+verify_jwt = false
+
+# Spec 112: checks the token itself (a member's, or the nightly job's service key).
+[functions.list-sources]
 verify_jwt = false
 
 # Spec 083 FR-003: the check-in email's one-click unsubscribe, signed out; it checks its token itself.

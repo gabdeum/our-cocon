@@ -22,8 +22,8 @@ For spec 112. Designed on the claude.ai canvas "Our Cocon — Movie lists to fol
 
 ## Design system check (against main @ 751edb6)
 
-- **Existing, unchanged**: TopBar (round 40 buttons), BottomSheet `kind="flow"`, ListRow / ListGroup with `selected` and check, SegmentedControl (Who sees it), Switch, TextField, Button (olive, soft, outlined danger), Toast, chips as on the Lists tab (40 high, ink when selected), section overlines (13/900 uppercase `ink-muted`).
-- **From 109 (not built yet)**: the movie row, `WatchedButton`, filters, title page.
+- **Existing, unchanged**: TopBar (round 40 buttons), BottomSheet `kind="flow"`, ListRow / ListGroup with `selected` and check, SegmentedControl (Who sees it), Switch, TextField, Button (olive, soft, outlined danger), Toast, chips as on the Lists tab (40 high, honey when selected), section overlines (13/900 uppercase `ink-muted`).
+- **From 109**: the movie row, `WatchedButton`, filters, title page.
 - **New components** (use `add-component`): `ListCard` (poster fan of 3–5 posters, name 16/900, meta 13/700 `ink-muted`, optional Following tag on sage; horizontal 260 wide in For the season, full width in Popular), `PosterTile` (2:3, radius 10, a 36 round white + button bottom right; expanded grid only).
 - **Changed**: New list sheet (one link card under the kinds while Movies & series is picked); Lists tab (one dashed row "Find movie lists to follow" under All lists; row detail prefixes "Following · " and "Public · "); List settings for movie lists (the Public list card under Who sees it).
 - **Drift settled (code wins)**: the code's New list is a column of rows with a tick (ListGroup), not the 2×2 tiles of `OC-ListNew`; `OC-ListNewFollow` follows the code. `OC-Movies` draws chips, spec 109's old FR-003 said a segmented control: 109 now follows the chips.
@@ -47,7 +47,7 @@ For spec 112. Designed on the claude.ai canvas "Our Cocon — Movie lists to fol
 
 ## Followed list (FR-007) and its settings (FR-009)
 
-- As the 109 list page, with only List settings on the right, overline "Following · by {maker}", line "Updates by itself · {n} new this week", the Filters button soft (no count until used), no bottom Add button. Tag "New in this list" on honey; "Last watched …" on sage, as 109.
+- As the 109 list page, with only List settings on the right, overline "Following · by {maker}", line "Updates by itself · {n} new this week", the Filters button as on 109's page (ink, no count until used), no bottom Add button. Tag "New in this list" on honey; "Last watched …" on sage, as 109.
 - Settings sheet: the list card (type tile, name 16/900, "Made by …" 13/700), Who sees it, a white card with **Make it ours** (copy icon, sub-line, chevron) and **See it on Trakt** (external icon; Trakt only), then **Unfollow** outlined red 54 with its hint centred.
 
 ## Add to a list (FR-008)
@@ -69,3 +69,18 @@ For spec 112. Designed on the claude.ai canvas "Our Cocon — Movie lists to fol
 - Compact < 600: as drawn at 390.
 - Medium 600–959: Lists to follow as at 768: For the season in 2 columns, Popular in 2 columns of compact rows (single poster). Sheets become centred cards (spec 065).
 - Expanded ≥ 960: rail; Lists to follow as a 440 column (the open card outlined olive) beside the open list; the list's titles as a 6-column `PosterTile` grid.
+
+## As built (112, 2026-12-22)
+
+- Selected chips are honey and the Filters button is ink: the existing `Pill` and 109's page win.
+- A list shown under For the season isn't repeated under Popular this week. Our own public lists are left out.
+- Meta always names the source ("· Trakt" / "· Cocon"), at every width. A list nobody follows yet leaves out "{n} follow".
+- **Unfollow** asks nothing: the list leaves, with the toast "You no longer follow {name}" and Undo. The Lists row menu of a followed list offers Pin to top, List settings and Unfollow.
+- When the maker stops sharing, the list becomes the family's own and the first member who opens it reads "{name} isn’t shared any more, so it’s now your own copy." (toast).
+- Tapping **Added** takes the title off again.
+- **Report this list** opens Write to us on A problem, with "Report a list / List: {name} ({Trakt|Cocon} · {id}) / Reason: " and the cursor after it.
+- Below 960 the followed list's page and settings use the 109 page and the 105 sheet; from 960 a list to follow opens beside the 440 column, the first one open to start with.
+- The expanded grid has 6 columns from a window about 1180 wide, then 4 and 3 in a narrower panel, where 6 posters would be too small to read.
+- A refused word while switching Public list on keeps Shown as and the line open, so they can be changed; saving them switches it on.
+- A change reaches the first 50 families that follow a Cocon list at once, and the others when they open it or that night.
+- **Help & feedback** › About adds "Trakt" and "Our Cocon uses Trakt but is not endorsed or certified by Trakt." under TMDB's credit.
