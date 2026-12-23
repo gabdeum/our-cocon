@@ -125,12 +125,12 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-Movies · OC-Movies-Medium | `/lists/[id]` (movies) | stack | 109 |
 | OC-MovieDetail | `/lists/[id]/titles/[titleId]` | stack | 109 |
 | OC-MovieFilters | over the movies list | sheet (popover from 600) | 109 |
-| OC-MovieListsFollow · OC-MovieListsFollow-Medium · OC-MovieListsFollow-Wide | `/lists/follow` | stack | 112 |
-| OC-MovieListFollowPreview | `/lists/follow/[source]/[ref]` | stack | 112 |
-| OC-MovieAddToList | over a list to follow or a title page | sheet (centred card from 600) | 112 |
-| OC-MovieListFollowed | `/lists/[id]` (a followed movie list) | stack | 112 |
-| OC-MovieListFollowedSettings · OC-MovieListSettingsPublic | `/lists/[id]/settings` (followed list · own movie list) | sheet | 112 |
-| OC-ListsFollowRow · OC-ListNewFollow | changed parts of `/lists` and `/lists/new` | tab · sheet | 112 |
+| OC-MovieListsFollow · OC-MovieListsFollow-Medium · OC-MovieListsFollow-Wide | `/lists/follow` | stack | 112 (built) |
+| OC-MovieListFollowPreview | `/lists/follow/[source]/[ref]` | stack | 112 (built) |
+| OC-MovieAddToList | over a list to follow or a title page | sheet (centred card from 600) | 112 (built) |
+| OC-MovieListFollowed | `/lists/[id]` (a followed movie list) | stack | 112 (built) |
+| OC-MovieListFollowedSettings · OC-MovieListSettingsPublic | `/lists/[id]/settings` (followed list · own movie list) | sheet | 112 (built) |
+| OC-ListsFollowRow · OC-ListNewFollow | changed parts of `/lists` and `/lists/new` | tab · sheet | 112 (built) |
 | Recently deleted (lists) | `/settings/deleted` | stack | 018, 105 |
 
 Places (spec 110) was removed on 2026-12-18: places and trips will be their own app.

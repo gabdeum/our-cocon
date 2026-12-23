@@ -10,6 +10,7 @@ import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { TitlePage } from './TitlePage';
+import { useAddToList } from './use-follow';
 import type { WatchSaveOutcome } from './WatchSheet';
 
 const p = strings.lists.movies.page;
@@ -35,6 +36,7 @@ export function TitleScreen({ listId, titleId }: { listId: string | null; titleI
   const back = () => (router.canGoBack() ? router.back() : router.replace(`/lists/${listId ?? ''}` as Href));
   const today = useFamilyToday();
   const t = title.data;
+  const addToList = useAddToList(list.data?.follows_source ?? 'trakt');
 
   const save = async (run: () => Promise<unknown>): Promise<WatchSaveOutcome> => {
     try {
@@ -47,6 +49,7 @@ export function TitleScreen({ listId, titleId }: { listId: string | null; titleI
   };
 
   return (
+    <>
     <TitlePage
       title={title.isError && t === undefined ? null : t}
       listName={list.data?.name ?? strings.lists.title}
@@ -81,6 +84,7 @@ export function TitleScreen({ listId, titleId }: { listId: string | null; titleI
         }
       }}
       onFind={(name) => router.navigate(`/lists/${listId ?? ''}?q=${encodeURIComponent(name)}` as Href)}
+      onAddToList={t && list.data?.follows_source ? () => addToList.open(t) : undefined}
       onRemove={() => {
         if (!t) return;
         void removeTitle(client, t.id)
@@ -99,5 +103,7 @@ export function TitleScreen({ listId, titleId }: { listId: string | null; titleI
           .catch(() => toast.show({ text: p.removeFailed, tone: 'warn' }));
       }}
     />
+    {addToList.sheet}
+    </>
   );
 }

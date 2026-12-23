@@ -293,6 +293,8 @@ ask contact-resend-api-key "Resend API key for the website's contact form (a sec
 # Spec 109: the film database behind Movies & series lists (supabase/functions/titles). TMDB's free
 # key for now; a paid licence or another source later changes only this key (or that function).
 ask tmdb-api-key "TMDB key (themoviedb.org > Settings > API: the API Key or the API Read Access Token)"
+# Spec 112 FR-001: Trakt's movie lists (supabase/functions/list-sources). A free Trakt app's client id.
+ask trakt-client-id "Trakt Client ID (trakt.tv > Settings > Your API Apps > your app: the Client ID, not the secret)"
 ask_pem origin.pem "Cloudflare origin certificate" CERTIFICATE "openssl x509"
 ask_pem origin.key "Cloudflare origin private key" "PRIVATE KEY" "openssl pkey"
 
@@ -504,6 +506,19 @@ EOF
       fi
     fi
     rm -f "$tmdb"
+    # Spec 112 FR-001: Trakt's client id (supabase/functions/list-sources), kept in step the same way.
+    trakt=$(mktemp)
+    opened+=("$trakt")
+    if [ $dry = 1 ]; then note "would set Trakt's client id"
+    else
+      cocon-secrets open trakt-client-id "$trakt"
+      if [ "$(sed -n 's/^TRAKT_CLIENT_ID=//p' "$settings")" != "$(cat "$trakt")" ]; then
+        set_env "$settings" TRAKT_CLIENT_ID "$(cat "$trakt")"
+        changed=1
+        note "Trakt: client id updated"
+      fi
+    fi
+    rm -f "$trakt"
     # Spec 095 FR-009: the subscription (supabase/functions/app-store), asked once per environment,
     # also on servers set up before (docs/operations.md › In-App Purchase). The In-App Purchase key
     # reads a subscription's state from Apple; the app's Apple ID checks production purchases. Its

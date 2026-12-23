@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { StoredList } from '@cocon/data';
-import { alex, flush, gabriel } from '../../test/fakes';
+import { alex, flush, gabriel, notFollowed } from '../../test/fakes';
 import { render } from '../../test/render';
 import { expectAccessible } from '../../test/axe';
 import { ToastProvider } from '../../lib/toast';
@@ -21,6 +21,7 @@ const list: StoredList = {
   edited_by: gabriel.user_id,
   edited_at: '2026-12-16T10:00:00Z',
   edited_via_link: false,
+  ...notFollowed,
   created_by: gabriel.user_id,
   created_at: '2026-12-15T10:00:00Z',
   source: 'app',

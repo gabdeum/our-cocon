@@ -62,18 +62,33 @@ const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now -
 /**
  * FR-004: "3 of 7 done", else "Edited by Eva · 2 h ago"; a gift list (spec 107): "Sun, Jan 10 · 8
  * ideas" once its gifts are known; a movie list (spec 109): "12 titles" once they are. "only you" on
- * an Only me list.
+ * an Only me list. Spec 112: "Following · 36 titles · 1 watched", "Public · 24 titles · 12 families
+ * follow".
  */
-export function listDetail(list: StoredList, members: readonly Pick<Member, 'user_id' | 'display_name'>[], me: string, now: number, gifts?: readonly string[], titles?: number): string {
+export function listDetail(
+  list: StoredList,
+  members: readonly Pick<Member, 'user_id' | 'display_name'>[],
+  me: string,
+  now: number,
+  gifts?: readonly string[],
+  titles?: number,
+  /** Spec 112: a followed list's titles the family has watched; a public list's followers. */
+  more: { watched?: number; followers?: number } = {},
+): string {
   const parts: string[] = [];
   const { total, checked } = checklistCounts(list.body);
+  if (list.follows_source) parts.push(l.follow.following);
+  else if (list.public) parts.push(l.follow.public);
   if (list.type === 'classic' && total > 0) parts.push(l.progress(checked, total));
   else if (list.type === 'gift' && gifts) {
     const date = giftListSettings(list.settings).event_date;
     if (date) parts.push(dateLabel(date));
     parts.push(l.gifts.ideas(gifts.length));
-  } else if (list.type === 'movie' && titles !== undefined) parts.push(l.titles(titles));
-  else parts.push(editedLine(list, members, me, now));
+  } else if (list.type === 'movie' && titles !== undefined) {
+    parts.push(l.titles(titles));
+    if (list.follows_source && more.watched !== undefined) parts.push(l.follow.watched(more.watched));
+    if (list.public && more.followers) parts.push(l.follow.familiesFollow(more.followers));
+  } else parts.push(editedLine(list, members, me, now));
   if (list.visibility === 'private') parts.push(l.onlyYou);
   return parts.join(l.join);
 }
@@ -133,6 +148,9 @@ export function arrangeLists(
     gifts?: ReadonlyMap<string, readonly string[]>;
     /** Spec 109 FR-010: each movie list's titles, one line each with the cast and director, by list id. */
     titles?: ReadonlyMap<string, readonly string[]>;
+    /** Spec 112: how many of each followed list's titles are watched; how many families follow each public one. */
+    watched?: ReadonlyMap<string, number>;
+    followers?: Readonly<Record<string, number>>;
   },
 ): ListSections {
   const all: (Omit<ListEntry, 'hits' | 'more'> & { lines: readonly string[] })[] = [
@@ -148,6 +166,7 @@ export function arrangeLists(
         opts.now,
         opts.gifts?.get(list.id) ?? (opts.gifts && list.type === 'gift' ? [] : undefined),
         opts.titles ? (opts.titles.get(list.id)?.length ?? 0) : undefined,
+        { watched: opts.watched ? (opts.watched.get(list.id) ?? 0) : undefined, followers: opts.followers?.[list.id] },
       ),
       list,
       pinned: isPinned(pins, list.id),

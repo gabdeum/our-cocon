@@ -35,6 +35,8 @@ export interface TitlePageProps {
   onFind: (name: string) => void;
   /** ⋯ › Remove from the list (Undo in the toast). */
   onRemove: () => void;
+  /** On a followed list (spec 112 FR-007): "Add to a list", in place of ⋯ › Remove. */
+  onAddToList?: () => void;
   openUrl?: (url: string) => unknown;
 }
 
@@ -44,7 +46,7 @@ export interface TitlePageProps {
  * list search), the watch log with "Watched it today" and "Other day", "Watch the trailer" only
  * when TMDB has one (SC-004), and "Added by {name} via {assistant} · {month}".
  */
-export function TitlePage({ title, listName, watches, members, today, weekStartsOn, tracker, online, onBack, onWatchedToday, onAddWatch, onUpdateWatch, onDeleteWatch, onFind, onRemove, openUrl = (url) => Linking.openURL(url) }: TitlePageProps) {
+export function TitlePage({ title, listName, watches, members, today, weekStartsOn, tracker, online, onBack, onWatchedToday, onAddWatch, onUpdateWatch, onDeleteWatch, onFind, onRemove, onAddToList, openUrl = (url) => Linking.openURL(url) }: TitlePageProps) {
   const [sheet, setSheet] = useState<null | 'new' | TitleWatch>(null);
   const [saving, setSaving] = useState(false);
   const back = onBack ? { label: p.back(listName), onPress: onBack } : undefined;
@@ -96,7 +98,7 @@ export function TitlePage({ title, listName, watches, members, today, weekStarts
           back,
           title: title.title,
           titleMode: 'onScroll',
-          actions: <ActionMenu label={p.more(title.title)} closeLabel={p.close} disabled={!online} items={[{ label: p.remove, tone: 'danger', onPress: onRemove }]} />,
+          actions: onAddToList ? undefined : <ActionMenu label={p.more(title.title)} closeLabel={p.close} disabled={!online} items={[{ label: p.remove, tone: 'danger', onPress: onRemove }]} />,
         }}
       >
         <View className="-mt-control-xl flex-row items-end gap-14">
@@ -218,9 +220,11 @@ export function TitlePage({ title, listName, watches, members, today, weekStarts
             }}
           />
         ) : null}
-        <Text size={13} weight="600" color="ink-muted">
+        {onAddToList ? <Button label={strings.lists.follow.addToList} variant="outline" icon="plus" block onPress={onAddToList} disabled={!online} /> : null}
+        {/* Nobody here added a followed list's titles. */}
+        {onAddToList ? null : <Text size={13} weight="600" color="ink-muted">
           {p.addedBy(creator, assistantName(title.source), addedMonth(title.created_at))}
-        </Text>
+        </Text>}
       </PhotoScreen>
       {sheet !== null ? (
         <WatchSheet

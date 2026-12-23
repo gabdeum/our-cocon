@@ -103,7 +103,7 @@ class Component extends DCLogic {
       chips: defs.map(function (d) {
         var sel = d.id === src;
         return { label: d.label, sel: sel ? 'true' : 'false', pick: function () { self.setState({ src: d.id }); },
-          style: 'height: 40px; padding: 0 14px; border: none; border-radius: 999px; font-size: 15px; font-weight: 800; cursor: pointer; ' + (sel ? 'background: #2A2414; color: #FFFFFF;' : 'background: #FFF0C9; color: #2A2414;') };
+          style: 'height: 40px; padding: 0 14px; border: none; border-radius: 999px; font-size: 15px; font-weight: 800; cursor: pointer; ' + (sel ? 'background: #FFCF5C; color: #2A2414;' : 'background: #FFF0C9; color: #2A2414;') };
       })
     };
   }

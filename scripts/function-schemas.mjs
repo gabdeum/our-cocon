@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Source in packages/schemas → copy in supabase/functions/_shared. Sources may import only zod. */
-export const FUNCTION_SCHEMAS = { 'contact.ts': 'contact.ts', 'gifts.ts': 'gifts.ts', 'movies.ts': 'movies.ts' };
+/** Source in packages/schemas → copy in supabase/functions/_shared. Sources may import only zod and each other. */
+export const FUNCTION_SCHEMAS = { 'contact.ts': 'contact.ts', 'gifts.ts': 'gifts.ts', 'movies.ts': 'movies.ts', 'list-sources.ts': 'list-sources.ts' };
 
 export function zodVersion() {
   const require = createRequire(join(root, 'packages/schemas/package.json'));
@@ -19,11 +19,15 @@ export function zodVersion() {
 
 export function functionSchema(source, version) {
   const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
-  const other = imports.filter((name) => name !== 'zod' && name !== 'zod/mini');
+  // Another copied schema: Deno needs its extension.
+  const sibling = (name) => name.startsWith('./') && `${name.slice(2)}.ts` in FUNCTION_SCHEMAS;
+  const other = imports.filter((name) => name !== 'zod' && name !== 'zod/mini' && !sibling(name));
   if (other.length > 0) throw new Error(`A function schema may import only zod, not ${other.join(', ')}`);
   const header =
     '// Generated from packages/schemas by `node scripts/function-schemas.mjs` (spec 090). Do not edit by hand.\n';
-  return header + source.replaceAll(/from 'zod(\/mini)?'/g, (_, mini = '') => `from 'npm:zod@${version}${mini}'`);
+  return header + source
+    .replaceAll(/from 'zod(\/mini)?'/g, (_, mini = '') => `from 'npm:zod@${version}${mini}'`)
+    .replaceAll(/from '(\.\/[^']+)'/g, (_, name) => `from '${name}.ts'`);
 }
 
 export function generate() {

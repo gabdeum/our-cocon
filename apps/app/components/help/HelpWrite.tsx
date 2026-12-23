@@ -11,6 +11,8 @@ const w = strings.help.form;
 export interface HelpWriteProps {
   /** The topic the row picked (`?topic=`); "A problem" otherwise. */
   initialTopic: HelpTopic;
+  /** Filled in already, the cursor after it (spec 112 FR-012, Report this list). */
+  initialMessage?: string;
   /** The account's email, for "We'll reply to …"; the line is left out until it's known. */
   email?: string | null;
   /** FR-004: the details "Include app details" adds. */
@@ -27,10 +29,12 @@ export interface HelpWriteProps {
  * "Include app details" (on). Sent: the sheet closes and a toast thanks them; failed: a toast, the
  * text stays.
  */
-export function HelpWrite({ initialTopic, email, details, send, onClose, tracker }: HelpWriteProps) {
+export function HelpWrite({ initialTopic, initialMessage = '', email, details, send, onClose, tracker }: HelpWriteProps) {
   const toast = useToast();
   const [topic, setTopic] = useState<HelpTopic>(initialTopic);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(initialMessage);
+  // Where the cursor starts; it's the member's from the first move on.
+  const [cursor, setCursor] = useState(initialMessage ? { start: initialMessage.length, end: initialMessage.length } : undefined);
   const [withDetails, setWithDetails] = useState(true);
   const [sending, setSending] = useState(false);
   const empty = message.trim() === '';
@@ -77,6 +81,9 @@ export function HelpWrite({ initialTopic, email, details, send, onClose, tracker
         hint={topic === 'problem' ? w.problemHint : undefined}
         value={message}
         onChangeText={setMessage}
+        autoFocus={initialMessage !== ''}
+        selection={cursor}
+        onSelectionChange={cursor ? () => setCursor(undefined) : undefined}
         multiline
         numberOfLines={6}
         tall

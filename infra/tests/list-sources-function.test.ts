@@ -1,0 +1,294 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { BrowseResult, ListSourcesRequest, SearchListsResult, SEASONS_TO_FOLLOW, seasonToFollow, SourceListPage, type SourceList } from '../../packages/schemas/list-sources';
+import { TitleDetails } from '../../packages/schemas/movies';
+import { handle, readTraktList, TRAKT_API, type Deps } from '../../supabase/functions/list-sources/handler';
+import { TMDB_API } from '../../supabase/functions/titles/handler';
+
+// Spec 112: the list-sources function (supabase/functions/list-sources), with a fake Trakt, TMDB and
+// database. The answers are shaped like Trakt's documentation.
+const CLIENT_ID = 'fake-trakt-client-id';
+const SERVICE = 'service-key';
+const NOW = Date.parse('2026-12-22T12:00:00Z');
+const COCON_ID = '11111111-1111-4111-8111-111111111111';
+const LIST_ID = '22222222-2222-4222-8222-222222222222';
+
+const rawList = (id: number, over: object = {}) => ({
+  name: `List ${id}`, description: 'A line.', privacy: 'public', type: 'personal', likes: 100, item_count: 60, updated_at: '2026-12-01T10:00:00.000Z',
+  ids: { trakt: id, slug: `list-${id}` }, user: { username: 'holly', name: 'Holly' }, ...over,
+});
+const item = (tmdb: number | null, type: 'movie' | 'show' = 'movie') => ({ rank: 1, type, [type]: { title: `Film ${tmdb}`, year: 2001, ids: { trakt: 1, tmdb } } });
+const cocon = (over: Partial<SourceList> = {}): SourceList => ({ source: 'cocon', ref: COCON_ID, name: 'Friday film club', maker: 'The Demange cocon', about: null, titles: 5, likes: null, follows: 3, updated_at: '2026-12-01T10:00:00+00:00', posters: ['/a.jpg'], ...over });
+
+type Route = (url: URL) => { status?: number; body?: unknown; pages?: number } | 'down';
+function setup(routes: Record<string, Route> = {}, db: Record<string, (args: Record<string, unknown>) => unknown> = {}, over: Partial<Deps> = {}) {
+  const cache = new Map<string, unknown>();
+  const calls: { fn: string; args: Record<string, unknown> }[] = [];
+  const run = async (fn: string, args: Record<string, unknown>) => {
+    calls.push({ fn, args });
+    if (db[fn]) return db[fn](args);
+    if (fn === 'blocked_texts') return (args.p_texts as string[]).map((t) => /shit/i.test(t));
+    return fn === 'find_public_lists' ? [] : null;
+  };
+  const fetch = vi.fn(async (target: string, _init: RequestInit) => {
+    const url = new URL(target);
+    if (target.startsWith(TMDB_API)) {
+      const [, , kind, id] = url.pathname.split('/');
+      const custom = routes[`tmdb:${id}`]?.(url);
+      if (custom === 'down') throw new TypeError('refused');
+      if (custom) return Response.json(custom.body ?? {}, { status: custom.status ?? 200 });
+      return Response.json({ id: Number(id), [kind === 'tv' ? 'name' : 'title']: `Film ${id}`, overview: '', poster_path: `/p${id}.jpg`, genres: [] });
+    }
+    const got = routes[url.pathname]?.(url) ?? { status: 404 };
+    if (got === 'down') throw new TypeError('refused');
+    return Response.json(got.body ?? {}, { status: got.status ?? 200, headers: { 'X-Pagination-Page-Count': String(got.pages ?? 1) } });
+  });
+  const deps: Deps = {
+    traktClientId: CLIENT_ID,
+    serviceKey: SERVICE,
+    now: () => NOW,
+    rules: { titlesMin: 5, titlesMax: 500, likesMin: 25, page: 50, syncAfterHours: 6, season: (m) => ((season) => (season ? SEASONS_TO_FOLLOW[season] : null))(seasonToFollow(m)) },
+    film: {
+      key: 'fake-tmdb-key',
+      checkDetails: (v) => (TitleDetails.safeParse(v).success ? (v as never) : null),
+      cacheGet: async (key) => cache.get(key) ?? null,
+      cachePut: async (key, body) => void cache.set(key, body),
+      fetch,
+    },
+    parse: (body) => {
+      const r = ListSourcesRequest.safeParse(body);
+      return r.success ? r.data : null;
+    },
+    allow: async (jwt) => (jwt === 'member' ? { allowed: true, user: 'user-1' } : null),
+    asMember: (_jwt, fn, args) => run(fn, args),
+    asServer: run,
+    cacheGet: async (key) => cache.get(key) ?? null,
+    cachePut: async (key, body) => void cache.set(key, body),
+    fetch,
+    ...over,
+  };
+  const call = async (body: unknown, token = 'member') => {
+    const res = await handle(new Request('http://kong/functions/v1/list-sources', { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) }), deps);
+    return { status: res.status, text: await res.clone().text(), body: await res.json() };
+  };
+  return { call, calls, fetch, cache, traktCalls: () => fetch.mock.calls.filter(([url]) => url.startsWith(TRAKT_API)) };
+}
+const follow = { op: 'follow', source: 'trakt', ref: '42', language: 'fr' };
+
+describe('browse and search (FR-002, FR-003)', () => {
+  const routes = {
+    '/lists/trending': () => ({ body: [
+      { like_count: 5, list: rawList(1) },
+      { like_count: 5, list: rawList(2, { likes: 24 }) },
+      { like_count: 5, list: rawList(3, { likes: 0, type: 'official' }) },
+      { like_count: 5, list: rawList(4, { item_count: 4 }) },
+      { like_count: 5, list: rawList(5, { name: 'Shit films' }) },
+      { like_count: 5, list: rawList(6, { privacy: 'private' }) },
+    ] }),
+    '/lists/popular': () => ({ body: [{ list: rawList(1) }] }),
+    '/lists/1/items/movie,show': () => ({ body: [item(7), item(8)] }),
+    '/lists/3/items/movie,show': () => ({ body: [item(9)] }),
+    '/search/list': (url: URL) => ({ body: [{ type: 'list', list: rawList(url.searchParams.get('query') === 'Christmas' ? 10 : 11) }] }),
+  };
+
+  it('Popular mixes Cocon and Trakt: 25 likes or Trakt’s own, 5 titles, no blocked word', async () => {
+    const t = setup(routes, { find_public_lists: () => [cocon()] });
+    const { status, body } = await t.call({ op: 'browse', month: 5, language: 'en' });
+    expect(status).toBe(200);
+    const got = BrowseResult.parse(body);
+    expect(got.popular.map((l) => [l.source, l.name, l.maker])).toEqual([['cocon', 'Friday film club', 'The Demange cocon'], ['trakt', 'List 1', 'holly'], ['trakt', 'List 3', null]]);
+    expect(got.popular[1]?.posters).toEqual(['/p7.jpg', '/p8.jpg']);
+    expect(got).toMatchObject({ season: [], trakt: true });
+  });
+
+  it('For the season follows the month', async () => {
+    const t = setup(routes);
+    const got = BrowseResult.parse((await t.call({ op: 'browse', month: 12, language: 'en' })).body);
+    expect(got.season.map((l) => l.ref)).toEqual(['10']);
+    expect(t.calls.find((c) => c.args.p_terms)?.args.p_terms).toEqual(['christmas', 'noel', 'navidad']);
+  });
+
+  it('a cut never leaves half an emoji or a control character, which the database refuses', () => {
+    const list = readTraktList(rawList(1, { name: `${'a'.repeat(78)}😀😀`, description: `a\u0000b\ud83d ${'x'.repeat(494)}😀😀` }));
+    expect(list?.name).toBe(`${'a'.repeat(78)}…`);
+    expect(list?.about).toMatch(/^a b x+…$/);
+    expect(list?.about?.length).toBeLessThanOrEqual(500);
+  });
+
+  it('asks Trakt once for the same lists', async () => {
+    const t = setup(routes);
+    await t.call({ op: 'browse', month: 5, language: 'en' });
+    const before = t.traktCalls().length;
+    await t.call({ op: 'browse', month: 5, language: 'en' });
+    expect(t.traktCalls().length).toBe(before);
+  });
+
+  it('with Trakt down, or no client id, Cocon lists still show', async () => {
+    for (const over of [{}, { traktClientId: '' }]) {
+      const t = setup({ '/lists/trending': () => 'down' as const, '/search/list': () => ({ status: 502 }) }, { find_public_lists: () => [cocon()] }, over);
+      expect((await t.call({ op: 'browse', month: 12, language: 'en' })).body).toMatchObject({ trakt: false, popular: [{ source: 'cocon' }] });
+      expect((await t.call({ op: 'search', query: 'film', language: 'en' })).body).toMatchObject({ trakt: false, lists: [{ source: 'cocon' }] });
+    }
+  });
+
+  it('a search asks both with its words', async () => {
+    const t = setup(routes);
+    const got = SearchListsResult.parse((await t.call({ op: 'search', query: 'Studio  Ghibli', language: 'en' })).body);
+    expect(got.lists.map((l) => l.ref)).toEqual(['11']);
+    expect(t.calls.find((c) => c.fn === 'find_public_lists')?.args.p_words).toEqual(['studio', 'ghibli']);
+  });
+});
+
+describe('a list’s page (FR-005)', () => {
+  it('a Trakt list: every title’s id, 50 rows at a time, one without a TMDB id skipped', async () => {
+    const page = (n: number) => Array.from({ length: 100 }, (_, i) => item((n - 1) * 100 + i + 1, i % 2 ? 'show' : 'movie'));
+    const t = setup({ '/lists/42': () => ({ body: rawList(42) }), '/lists/42/items/movie,show': (url) => ({ pages: 2, body: url.searchParams.get('page') === '1' ? page(1) : [...page(2).slice(0, 19), item(null)] }) });
+    const first = SourceListPage.parse((await t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 0 })).body);
+    expect([first.list.titles, first.all.length, first.items.length, first.items[1]?.kind]).toEqual([119, 119, 50, 'series']);
+    const last = SourceListPage.parse((await t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 100 })).body);
+    expect(last.items.map((x) => x.tmdb_id)).toEqual(Array.from({ length: 19 }, (_, i) => 101 + i));
+  });
+
+  it('a Trakt list Lists to follow wouldn’t show can’t be opened, followed or copied by its address', async () => {
+    for (const over of [{ likes: 24 }, { item_count: 4 }]) {
+      const t = setup({ '/lists/42': () => ({ body: rawList(42, over) }), '/lists/42/items/movie,show': () => ({ body: [item(1)] }) });
+      for (const op of ['follow', 'copy']) expect((await t.call({ ...follow, op })).status).toBe(404);
+      expect((await t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 0 })).status).toBe(404);
+      expect(t.calls.some((c) => c.fn === 'save_source_list')).toBe(false);
+    }
+  });
+
+  it('a Cocon list that isn’t shared any more is not found', async () => {
+    expect((await setup().call({ op: 'preview', source: 'cocon', ref: COCON_ID, language: 'en', offset: 0 })).status).toBe(404);
+  });
+});
+
+describe('follow and copy (FR-006, FR-010)', () => {
+  const routes = { '/lists/42': () => ({ body: rawList(42) }), '/lists/42/items/movie,show': () => ({ body: [item(1), item(2), item(3)] }) };
+
+  it('a Trakt list is written by the database, for the caller, without adult titles', async () => {
+    const t = setup({ ...routes, 'tmdb:2': () => ({ body: { id: 2, title: 'Film 2', adult: true } }) }, { save_source_list: () => LIST_ID });
+    expect((await t.call(follow)).body).toEqual({ list_id: LIST_ID });
+    const args = t.calls.find((c) => c.fn === 'save_source_list')?.args;
+    expect(args).toMatchObject({ p_user: 'user-1', p_mode: 'follow', p_source: 'trakt', p_ref: '42', p_language: 'fr', p_name: 'List 42', p_maker: 'holly' });
+    expect((args?.p_titles as { tmdb_id: number }[]).map((x) => x.tmdb_id)).toEqual([1, 3]);
+  });
+
+  it('nothing is written when the film database can’t be reached', async () => {
+    const t = setup({ ...routes, 'tmdb:3': () => 'down' }, { save_source_list: () => LIST_ID });
+    expect((await t.call(follow)).status).toBe(503);
+    expect(t.calls.some((c) => c.fn === 'save_source_list')).toBe(false);
+  });
+
+  it('a read-only family is told so, as the database says it (spec 095)', async () => {
+    const t = setup({}, { save_source_list: () => { throw { code: '42501', message: 'read_only', hint: 'read_only' }; } });
+    expect(await t.call({ op: 'follow', source: 'cocon', ref: COCON_ID, language: 'en' })).toMatchObject({ status: 403, body: { hint: 'read_only' } });
+  });
+
+  it('a Cocon list sends only its id; one no longer shared is not found', async () => {
+    const t = setup();
+    expect((await t.call({ op: 'copy', source: 'cocon', ref: COCON_ID, language: 'en' })).status).toBe(404);
+    expect(t.calls.at(-1)?.args).toEqual({ p_user: 'user-1', p_mode: 'copy', p_source: 'cocon', p_ref: COCON_ID, p_language: 'en' });
+  });
+});
+
+describe('sync (FR-006)', () => {
+  const routes = { '/lists/42': () => ({ body: rawList(42) }), '/lists/42/items/movie,show': () => ({ body: [item(1)] }) };
+  const followed = (hours: number, over: object = {}) => ({ followed_list: () => ({ source: 'trakt', ref: '42', language: 'en', writable: true, synced_at: new Date(NOW - hours * 3_600_000).toISOString(), ...over }) });
+  const sync = { op: 'sync', list_id: LIST_ID };
+
+  it('a list opened 6 hours after its last sync is read again, not before', async () => {
+    const fresh = setup(routes, followed(5));
+    expect((await fresh.call(sync)).body).toEqual({ result: 'fresh' });
+    expect(fresh.fetch).not.toHaveBeenCalled();
+    const t = setup(routes, followed(7));
+    expect((await t.call(sync)).body).toEqual({ result: 'synced' });
+    expect(t.calls.at(-1)).toMatchObject({ fn: 'sync_trakt_followers', args: { p_ref: '42', p_language: 'en', p_titles: [{ tmdb_id: 1 }] } });
+  });
+
+  it('a read-only family’s list and a Cocon list aren’t read', async () => {
+    expect((await setup(routes, followed(7, { writable: false })).call(sync)).body).toEqual({ result: 'fresh' });
+    const late = setup(routes, followed(7, { source: 'cocon' }));
+    expect((await late.call(sync)).body).toEqual({ result: 'synced' });
+    expect(late.calls.at(-1)).toEqual({ fn: 'sync_cocon_follow', args: { p_list: LIST_ID } });
+  });
+
+  it('a list Trakt has no more ends for its followers; Trakt or TMDB down changes nothing', async () => {
+    const gone = setup({}, followed(7));
+    expect((await gone.call(sync)).body).toEqual({ result: 'ended' });
+    expect(gone.calls.at(-1)).toEqual({ fn: 'end_trakt_follows', args: { p_ref: '42' } });
+    for (const down of [{ '/lists/42': () => 'down' as const }, { '/lists/42': routes['/lists/42'] }, { ...routes, '/lists/42/items/movie,show': () => ({ body: { error: 'x' } }) }, { ...routes, 'tmdb:1': () => ({ status: 500 }) }]) {
+      const t = setup(down, followed(7));
+      expect((await t.call(sync)).status).toBe(503);
+      expect(t.calls.some((c) => /sync_|end_/.test(c.fn))).toBe(false);
+    }
+  });
+
+  it('the nightly job syncs what is due, 8 lists at a time, with the service key only', async () => {
+    const due = Array.from({ length: 9 }, () => ({ ref: '42', language: 'en' }));
+    const t = setup(routes, { trakt_follows_due: () => due, sync_cocon_follows: () => 2 });
+    expect((await t.call({ op: 'sync_due' })).status).toBe(401);
+    expect(t.calls).toEqual([]);
+    expect((await t.call({ op: 'sync_due' }, SERVICE)).body).toEqual({ cocon: 2, trakt: 8, left: true });
+    const down = setup({ '/lists/42': () => 'down' }, { trakt_follows_due: () => due });
+    expect((await down.call({ op: 'sync_due' }, SERVICE)).body).toEqual({ cocon: 0, trakt: 0, left: false });
+  });
+
+  it('one list that fails goes to the back and doesn’t stop the others; a full page of followers is called again', async () => {
+    const t = setup({ ...routes, '/lists/7': () => ({ body: rawList(7) }), '/lists/7/items/movie,show': () => ({ body: [item(1)] }) }, {
+      trakt_follows_due: () => [{ ref: '7', language: 'en' }, { ref: '42', language: 'en' }],
+      sync_trakt_followers: (a) => {
+        if (a.p_ref === '7') throw new Error('refused');
+        return 100;
+      },
+      unverified_titles: () => {
+        throw new Error('refused');
+      },
+    });
+    expect((await t.call({ op: 'sync_due' }, SERVICE)).body).toEqual({ cocon: 0, trakt: 1, left: true });
+    expect(t.calls.filter((c) => c.fn === 'trakt_sync_failed').map((c) => c.args)).toEqual([{ p_ref: '7', p_language: 'en' }]);
+  });
+});
+
+describe('publish', () => {
+  it('only for a public list the caller has, and asks the film database about the titles that need it', async () => {
+    const t = setup({}, { public_list_followers: () => [{ list_id: LIST_ID, follows: 0 }], unverified_titles: () => [{ list_id: LIST_ID, language: 'fr', tmdb_id: 6, kind: 'movie' }] });
+    expect((await t.call({ op: 'publish', list_id: COCON_ID })).status).toBe(404);
+    expect((await t.call({ op: 'publish', list_id: LIST_ID })).status).toBe(200);
+    expect(t.fetch.mock.calls[0]?.[0]).toContain('language=fr');
+    expect(t.calls.at(-1)).toMatchObject({ fn: 'verify_titles', args: { p_list: LIST_ID, p_titles: [{ tmdb_id: 6, title: 'Film 6' }] } });
+  });
+});
+
+describe('who may call, and Trakt’s client id (SC-001)', () => {
+  it('members, within their calls, with a request it knows', async () => {
+    const t = setup();
+    expect((await t.call(follow, '')).status).toBe(401);
+    expect((await t.call(follow, 'stranger')).status).toBe(401);
+    expect((await setup({}, {}, { allow: async () => ({ allowed: false, user: 'user-1' }) }).call(follow)).status).toBe(429);
+    for (const body of [null, { ...follow, ref: '../users' }, { ...follow, ref: '42?x=1' }, { ...follow, ref: COCON_ID }, { ...follow, source: 'cocon' }, { op: 'browse', month: 13, language: 'en' }, { ...follow, p_user: 'x' }]) expect((await t.call(body)).status).toBe(400);
+    expect(t.fetch).not.toHaveBeenCalled();
+  });
+
+  it('goes to Trakt in a header, and never into an answer, an address or the app', async () => {
+    const t = setup({ '/lists/42': () => ({ body: rawList(42) }), '/lists/42/items/movie,show': () => ({ body: [item(1)] }) }, { save_source_list: () => LIST_ID });
+    const answers = await Promise.all([t.call({ op: 'browse', month: 12, language: 'en' }), t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 0 }), t.call(follow)]);
+    expect(answers.map((a) => a.text).join()).not.toContain(CLIENT_ID);
+    for (const [url, init] of t.fetch.mock.calls) {
+      expect(url).not.toContain(CLIENT_ID);
+      expect(JSON.stringify(init.headers).includes(CLIENT_ID)).toBe(url.startsWith(`${TRAKT_API}/`));
+    }
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        if (name === 'node_modules' || name.startsWith('.')) continue;
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else if (/\.(ts|tsx|js|json)$/.test(name) && /TRAKT_CLIENT_ID|api\.trakt\.tv/.test(readFileSync(path, 'utf8'))) hits.push(path);
+      }
+    };
+    walk(join(__dirname, '../../apps/app'));
+    expect(hits).toEqual([]);
+  });
+});

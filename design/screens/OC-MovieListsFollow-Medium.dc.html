@@ -30,7 +30,7 @@ a{color:#5A6820}a:hover{color:#424D17}
     <input id="mq" type="search" placeholder="Search lists, like “Ghibli” or “road trip”" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 16px">
   </div>
 
-  <div role="group" aria-label="Show lists from" style="display: flex; gap: 8px"><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #2A2414; color: #FFFFFF">All</span><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFF0C9; color: #2A2414">Cocon families</span><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFF0C9; color: #2A2414">Trakt</span></div>
+  <div role="group" aria-label="Show lists from" style="display: flex; gap: 8px"><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFCF5C; color: #2A2414">All</span><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFF0C9; color: #2A2414">Cocon families</span><span style="height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; display: flex; align-items: center; background: #FFF0C9; color: #2A2414">Trakt</span></div>
   <h2 style="margin: 4px 0 0 0; font-size: 13px; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">For the season</h2>
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
     <sc-for list="{{season}}" as="s" hint-placeholder-count="2">
@@ -67,16 +67,16 @@ class Component extends DCLogic {
     function ps(a) { var tones = ['#F5D9A8', '#FFCF5C', '#D9E3A8', '#FFF0C9']; return a.map(function (l, i) { return { l: l, tone: tones[i % 4] }; }); }
     return {
       season: [
-        { name: 'Christmas classics for the whole family', meta: 'holly_jolly · 36 titles · ♥ 2.4k', posters: ps(['H', 'E', 'P', 'K', 'A']) },
+        { name: 'Christmas classics for the whole family', meta: 'holly_jolly · Trakt · 36 titles · ♥ 2.4k', posters: ps(['H', 'E', 'P', 'K', 'A']) },
         { name: 'Cosy Christmas series', meta: 'Trakt · 18 titles · ♥ 1.1k', posters: ps(['D', 'G', 'T', 'C', 'S']) }
       ],
       popular: [
-        { name: 'Studio Ghibli, in order', meta: 'totoro_fan · 23 titles · Following', tone: '#D9E3A8', l: 'S' },
+        { name: 'Studio Ghibli, in order', meta: 'totoro_fan · Trakt · 23 titles · Following', tone: '#D9E3A8', l: 'S' },
         { name: 'Friday film club, ages 8+', meta: 'The Nguyen cocon · Cocon · 42 titles · 120 follow', tone: '#FFCF5C', l: 'F' },
         { name: 'Oscar Best Picture winners', meta: 'Trakt · 96 titles · ♥ 9.1k', tone: '#FFCF5C', l: 'O' },
-        { name: 'Family movie night, ages 6+', meta: 'popcorn_dad · 54 titles · ♥ 3.2k', tone: '#FFF0C9', l: 'F' },
-        { name: 'Feel-good series to binge', meta: 'cleo.watches · 31 titles · ♥ 2.0k', tone: '#F5D9A8', l: 'T' },
-        { name: 'Road-trip films', meta: 'miles_away · 40 titles · ♥ 1.6k', tone: '#D9E3A8', l: 'R' },
+        { name: 'Family movie night, ages 6+', meta: 'popcorn_dad · Trakt · 54 titles · ♥ 3.2k', tone: '#FFF0C9', l: 'F' },
+        { name: 'Feel-good series to binge', meta: 'cleo.watches · Trakt · 31 titles · ♥ 2.0k', tone: '#F5D9A8', l: 'T' },
+        { name: 'Road-trip films', meta: 'miles_away · Trakt · 40 titles · ♥ 1.6k', tone: '#D9E3A8', l: 'R' },
         { name: 'First films for little ones', meta: 'Mia & Tom · Cocon · 25 titles · 64 follow', tone: '#FFCF5C', l: 'M' }
       ]
     };

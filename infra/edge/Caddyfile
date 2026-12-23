@@ -44,7 +44,7 @@
 # with a path (RFC 8414: /.well-known/oauth-authorization-server/auth/v1); Supabase answers it
 # without the suffix.
 (api) {
-	@private not path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /graphql/v1 /graphql/v1/* /.well-known/oauth-authorization-server* /functions/v1/shared-recipe /functions/v1/shared-event /functions/v1/shared-groceries /functions/v1/shared-list /functions/v1/gift-preview /functions/v1/titles /functions/v1/apple-sign-in /functions/v1/delete-account /functions/v1/checkin-unsubscribe /functions/v1/contact /functions/v1/app-store/verify /functions/v1/app-store/notifications
+	@private not path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /graphql/v1 /graphql/v1/* /.well-known/oauth-authorization-server* /functions/v1/shared-recipe /functions/v1/shared-event /functions/v1/shared-groceries /functions/v1/shared-list /functions/v1/gift-preview /functions/v1/titles /functions/v1/list-sources /functions/v1/apple-sign-in /functions/v1/delete-account /functions/v1/checkin-unsubscribe /functions/v1/contact /functions/v1/app-store/verify /functions/v1/app-store/notifications
 	respond @private 404
 	# Spec 106: a shared list's guest sends a token and one tick, never more than 4 KB.
 	@shared_list path /functions/v1/shared-list
@@ -59,6 +59,11 @@
 	# Spec 109: a member sends one search or one title, never more than 4 KB.
 	@titles path /functions/v1/titles
 	request_body @titles {
+		max_size 4KB
+	}
+	# Spec 112: a member sends one search or one list's id, never more than 4 KB.
+	@list_sources path /functions/v1/list-sources
+	request_body @list_sources {
 		max_size 4KB
 	}
 	# Spec 095 FR-009: a signed transaction from the app, or Apple's signed notification: never over 64 KB.

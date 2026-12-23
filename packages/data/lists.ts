@@ -1,4 +1,4 @@
-import { ListBody, ListName, ListPinKey, ListType, ListVisibility, NewList } from '@cocon/schemas';
+import { ListBody, ListName, ListPinKey, ListSource, ListType, ListVisibility, NewList } from '@cocon/schemas';
 import { z } from 'zod';
 import type { Db } from './client';
 
@@ -24,10 +24,21 @@ const Stored = z.object({
   created_at: Instant,
   /** 'app' or the assistant's name. */
   source: z.string(),
+  /** Spec 112 FR-011: other families find and follow it, under `public_name` ("Shown as"). */
+  public: z.boolean(),
+  public_name: z.string().nullable(),
+  public_about: z.string().nullable(),
+  /** FR-006: the list it follows ("cocon" or "trakt", its id there) and who made that; null for the family's own. */
+  follows_source: ListSource.nullable(),
+  follows_ref: z.string().nullable(),
+  follows_maker: z.string().nullable(),
+  synced_at: Instant.nullable(),
+  /** The list it followed isn't shared any more: said once, then cleared (`takeFollowEnded`). */
+  follow_ended_at: Instant.nullable(),
 });
 export type StoredList = z.infer<typeof Stored>;
 
-const COLUMNS = 'id, type, name, visibility, body, settings, edited_by, edited_at, edited_via_link, created_by, created_at, source';
+const COLUMNS = 'id, type, name, visibility, body, settings, edited_by, edited_at, edited_via_link, created_by, created_at, source, public, public_name, public_about, follows_source, follows_ref, follows_maker, synced_at, follow_ended_at';
 
 /** The family's lists this member sees, newest first (FR-004's "All lists"). */
 export async function loadLists(client: Pick<Db, 'from'>): Promise<StoredList[]> {
@@ -45,7 +56,7 @@ export async function loadList(client: Pick<Db, 'from'>, id: string): Promise<St
 
 // --- Spec 111: what assistants read (never `settings`: payment handles, delivery address) ----------
 
-const Brief = Stored.omit({ settings: true });
+const Brief = Stored.omit({ settings: true, public: true, public_name: true, public_about: true, follows_source: true, follows_ref: true, follows_maker: true, synced_at: true, follow_ended_at: true });
 export type BriefList = z.infer<typeof Brief>;
 const BRIEF_COLUMNS = 'id, type, name, visibility, body, edited_by, edited_at, edited_via_link, created_by, created_at, source';
 

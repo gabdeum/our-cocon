@@ -48,6 +48,7 @@ describe('Help & feedback (FR-001)', () => {
     // Spec 109 FR-011: the film database's credit.
     expect(screen.getByRole('group', { name: 'About' })).toBeTruthy();
     expect(screen.getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.')).toBeTruthy();
+    expect(screen.getByText('Our Cocon uses Trakt but is not endorsed or certified by Trakt.')).toBeTruthy();
     await expectAccessible(view.container);
   });
 

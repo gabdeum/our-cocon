@@ -110,6 +110,8 @@
   --layout-panel-max: 380px;
   --layout-reading: 960px;
   --layout-list-body: 720px;
+  --layout-follow-list: 440px;
+  --layout-list-card: 260px;
   --layout-rail: 104px;
   --layout-popover: 360px;
   --layout-card: 540px;

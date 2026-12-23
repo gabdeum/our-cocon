@@ -34,6 +34,8 @@ const SAME_EVERYWHERE = new Set([
   'Notifications', 'Photo', 'Plan', 'Rose', 'Social', 'Source', 'Sport', 'Suggestions', 'Surprise', 'Surprises', 'Type', 'Version', 'Volume',
   // Spec 109: the film database's name, and words French or Spanish share.
   'TMDB', 'Genre', 'Series',
+  // Spec 112: where a list to follow comes from.
+  'Trakt', 'Cocon',
 ]);
 /** No word to translate: symbols, joins, "8 min". */
 const wordless = (v: string) => !/\p{L}{4,}/u.test(v.replace(/https?/g, ''));

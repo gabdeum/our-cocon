@@ -34,7 +34,7 @@ a{color:#5A6820}a:hover{color:#424D17}
       <label for="fsq" style="position: absolute; left: -9999px">Search titles, actors, directors</label>
       <input id="fsq" type="search" placeholder="Title, actor, director…" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 16px; color: #2A2414">
     </div>
-    <a href="#" style="align-self: center; height: 40px; padding: 0 14px; border-radius: 999px; background: #FFF0C9; color: #2A2414; display: flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; font-weight: 800; flex: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters</a>
+    <a href="#" style="align-self: center; height: 40px; padding: 0 14px; border-radius: 999px; background: #2A2414; color: #FFFFFF; display: flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; font-weight: 800; flex: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters</a>
   </div>
 
   <div style="display: flex; gap: 8px; flex-wrap: wrap">
@@ -98,7 +98,7 @@ class Component extends DCLogic {
       chips: defs.map(function (d) {
         var sel = d.id === chip;
         return { label: d.label, sel: sel ? 'true' : 'false', pick: function () { self.setState({ chip: d.id }); },
-          style: 'height: 40px; padding: 0 14px; border: none; border-radius: 999px; font-size: 15px; font-weight: 800; cursor: pointer; ' + (sel ? 'background: #5A6820; color: #FFFFFF;' : 'background: #FFF0C9; color: #2A2414;') };
+          style: 'height: 40px; padding: 0 14px; border: none; border-radius: 999px; font-size: 15px; font-weight: 800; cursor: pointer; ' + (sel ? 'background: #FFCF5C; color: #2A2414;' : 'background: #FFF0C9; color: #2A2414;') };
       })
     };
   }

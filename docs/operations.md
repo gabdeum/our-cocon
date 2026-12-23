@@ -57,6 +57,8 @@ It copies `infra/` to the server and runs `infra/provision.sh`, which installs D
 | sudo password for gabriel | New: generate one, save it as "cocon-1 sudo" |
 | Resend API key | Resend → API keys (sending access) |
 | Resend API key for the website's contact form (spec 090) | Resend → API keys → Create API key, named `contact-form`, "Sending access", domain `ourcocon.com`: a second key, so a flood of the form can't stop sign-in emails |
+| TMDB key (spec 109) | themoviedb.org → Settings → API: the film database behind Movies & series lists |
+| Trakt Client ID (spec 112) | trakt.tv → Settings → Your API Apps → New Application (free; any redirect address, no permissions), then copy its **Client ID**, not the secret. It lets Lists to follow show Trakt members' public lists |
 | Cloudflare origin certificate, then its private key | Your password manager (paste from `-----BEGIN` to `-----END`) |
 | R2 access key ID, secret, endpoint | Your password manager (R2 token) |
 | Photo backup passphrase | Step 2 above |
@@ -258,6 +260,18 @@ Anything older than 30 days is deleted. Backups are encrypted to two keys: yours
 **Reviewer demo families.** Every night at 04:00 UTC, `cocon-review@<env>` puts the four "The Martins" families (one per review account: `review-apple@`, `review-openai@`, `review-anthropic@`, `review-google@ourcocon.com`) back to their full content, dated around today (spec 093). Reviewers stay signed in and their assistants stay connected. It needs the review password sealed (section 3). Run it now: `sudo systemctl start cocon-review@prod`.
 
 **Deleted recipes.** Every night (between 04:30 and 05:00 UTC, after the backups), `cocon-purge@<env>` removes for good the recipes deleted more than 30 days ago, with their photos (spec 018). Until then families can restore them from Settings › Recently deleted. Run it now: `sudo systemctl start cocon-purge@prod`.
+
+**Followed movie lists.** The same nightly job brings every followed list up to date (spec 112): it also happens when a member opens a list not checked for 6 hours. If Trakt or TMDB is down, lists stay as they were until the next night.
+
+### Taking a public movie list down (spec 112)
+
+**Report this list** arrives in the feedback inbox with the list's name, where it's from (Cocon or Trakt) and its id. For a Cocon list, log in (`ssh gabriel@<server-ip>`), open the database's Studio (or `sudo cocon-stack prod exec db psql -U postgres`) and run, with the id from the message:
+
+```sql
+update public.lists set public_blocked_at = now() where id = '<the list id>';
+```
+
+The list leaves Lists to follow at once, its followers keep what they have as their own list, and its family can't make it public again; they still have the list. To allow it again, set `public_blocked_at = null`: the family can then switch it back on. A Trakt list can't be taken down from here: report it to Trakt.
 
 ### If the server is lost
 

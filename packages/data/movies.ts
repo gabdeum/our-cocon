@@ -27,10 +27,12 @@ const Stored = z.object({
   created_at: Instant,
   /** 'app' or the assistant's name ("Added by Eva via ChatGPT"). */
   source: z.string(),
+  /** Spec 112: when a followed list's sync brought it; null for what was there at first. */
+  new_at: Instant.nullable(),
 });
 export type StoredTitle = z.infer<typeof Stored>;
 
-const COLUMNS = 'id, list_id, tmdb_id, kind, title, year, runtime_min, seasons, genres, top_cast, director, overview, poster_path, trailer_youtube_key, created_by, created_at, source';
+const COLUMNS = 'id, list_id, tmdb_id, kind, title, year, runtime_min, seasons, genres, top_cast, director, overview, poster_path, trailer_youtube_key, created_by, created_at, source, new_at';
 
 /** A list's titles, most recently added first. */
 export async function loadTitles(client: Pick<Db, 'from'>, listId: string): Promise<StoredTitle[]> {
@@ -46,14 +48,30 @@ export async function loadTitle(client: Pick<Db, 'from'>, id: string): Promise<S
   return data ? Stored.parse(data) : null;
 }
 
-const Searchable = z.object({ list_id: z.uuid(), title: z.string(), top_cast: z.array(z.string()), director: z.string().nullable() });
+const Searchable = z.object({ id: z.uuid(), list_id: z.uuid(), tmdb_id: z.int(), kind: TitleKind, title: z.string(), top_cast: z.array(z.string()), director: z.string().nullable() });
 export type SearchableTitle = z.infer<typeof Searchable>;
 
-/** Every title's name, cast and director, by list: the Lists tab's detail and its search (FR-010). */
+/** The API answers at most this many rows at once (supabase/config.toml, max_rows). */
+const NAMES_PAGE = 1000;
+
+/**
+ * Every title's name, cast and director, by list: the Lists tab's detail and its search (FR-010),
+ * and which lists have a title (spec 112). In pages: a few followed lists can pass 1,000 titles.
+ */
 export async function loadTitleNames(client: Pick<Db, 'from'>): Promise<SearchableTitle[]> {
-  const { data, error } = await client.from('list_titles').select('list_id, title, top_cast, director').is('deleted_at', null).order('created_at', { ascending: false });
-  if (error) throw error;
-  return z.array(Searchable).parse(data);
+  const all: SearchableTitle[] = [];
+  for (;;) {
+    const { data, error } = await client
+      .from('list_titles')
+      .select('id, list_id, tmdb_id, kind, title, top_cast, director')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(all.length, all.length + NAMES_PAGE - 1);
+    if (error) throw error;
+    all.push(...z.array(Searchable).parse(data));
+    if (data.length < NAMES_PAGE) return all;
+  }
 }
 
 /** FR-005: add a title with its details; one removed from this list before comes back. */

@@ -3,6 +3,7 @@ import { Image, Pressable, View, type HostInstance } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import {
   arrangeTitles,
+  isNewTitle,
   NO_TITLE_FILTERS,
   personHit,
   posterUrl,
@@ -17,6 +18,7 @@ import {
 import type { StoredList, StoredTitle, TitleWatch } from '@cocon/data';
 import { Button, FilterButton, focusRing, IconButton, Pill, PillRow, PushedScreen, SearchField, Tag, Text, TopBarHeading, WatchedButton, cn, theme, useLayoutTier } from '@cocon/ui';
 import { watchDay, yearsText } from '../../lib/movies';
+import { useClock } from '../../lib/use-clock';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
 import { MovieFiltersSheet } from './MovieFiltersSheet';
@@ -44,7 +46,10 @@ export interface MovieListProps {
   /** Family lists only (spec 106 FR-004). */
   onShare?: () => void;
   onSettings: () => void;
+  /** Not on a followed list: its titles are its maker's (spec 112 FR-007). */
   onAdd: () => void;
+  /** For "New in this list", 7 days from the sync that brought it (spec 112 FR-006). */
+  now?: number;
   onOpen: (title: StoredTitle) => void;
   /** FR-004: the eye. Resolves true once saved, false when it couldn't be. */
   onMark: (title: StoredTitle) => Promise<boolean>;
@@ -73,9 +78,11 @@ export function watchLabel(summary: WatchSummary | undefined, today: string): st
  * A Movies & series list (spec 109 FR-003, FR-004, FR-007, FR-008; OC-Movies, OC-Movies-Medium):
  * "Movies & series", the title, the search and Filters, the chips All · To watch · Series, then the
  * rows (poster, title, "{type} · {genre}", "With {cast}", the Watched eye), two columns from 600;
- * "Add a movie or series" fixed at the bottom.
+ * "Add a movie or series" fixed at the bottom. A followed list (spec 112 FR-007, OC-MovieListFollowed):
+ * "Following · by {maker}", "Updates by itself", its new titles tagged; no Share, no Add.
  */
-export function MovieList({ list, titles, watches, failed, onRetry, today, initialQuery = '', tracker, online, onBack, onShare, onSettings, onAdd, onOpen, onMark }: MovieListProps) {
+export function MovieList({ list, titles, watches, failed, onRetry, today, initialQuery = '', tracker, online, onBack, onShare, onSettings, onAdd, now: fixedNow, onOpen, onMark }: MovieListProps) {
+  const now = useClock(fixedNow);
   const { tier } = useLayoutTier();
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const [chip, setChip] = useState<TitleChip>('all');
@@ -113,6 +120,8 @@ export function MovieList({ list, titles, watches, failed, onRetry, today, initi
     );
   }
 
+  const followed = list.follows_source !== null;
+  const fresh = (titles ?? []).filter((t) => followed && isNewTitle(t.new_at, now)).length;
   const count = titleFilterCount(filters);
   const wide = tier !== 'compact';
   const columns = wide ? 2 : 1;
@@ -156,6 +165,7 @@ export function MovieList({ list, titles, watches, failed, onRetry, today, initi
                 {m.withCast(cast)}
               </Text>
             ) : null}
+            {followed && isNewTitle(t.new_at, now) && !done ? <Tag label={strings.lists.follow.newTag} tone="honey" className="self-start" /> : null}
             {label ? <Tag label={label} tone="sage" className="self-start" /> : null}
           </View>
         </Pressable>
@@ -171,11 +181,16 @@ export function MovieList({ list, titles, watches, failed, onRetry, today, initi
           <OfflineBanner screen="list" tracker={tracker} />
           <TopBarHeading className="gap-4">
             <Text variant="overline" color="ink-muted" uppercase>
-              {m.eyebrow}
+              {followed ? strings.lists.follow.followingBy(list.follows_maker ?? strings.lists.follow.source[list.follows_source ?? 'trakt']) : m.eyebrow}
             </Text>
             <Text variant="displayLg" role="heading" aria-level={1}>
               {list.name}
             </Text>
+            {followed ? (
+              <Text size={14} weight="700" color="ink-muted">
+                {[strings.lists.follow.updates, fresh > 0 ? strings.lists.follow.newThisWeek(fresh) : null].filter(Boolean).join(strings.lists.join)}
+              </Text>
+            ) : null}
           </TopBarHeading>
           {titles && titles.length > 0 ? (
             <>
@@ -211,7 +226,7 @@ export function MovieList({ list, titles, watches, failed, onRetry, today, initi
               <Text size={17} weight="900">
                 {m.empty}
               </Text>
-              <Text color="ink-muted">{m.emptyBody}</Text>
+              {followed ? null : <Text color="ink-muted">{m.emptyBody}</Text>}
             </View>
           ) : shown.length === 0 ? (
             <View className="rounded-xl bg-surface-card px-16 py-24">
@@ -235,11 +250,13 @@ export function MovieList({ list, titles, watches, failed, onRetry, today, initi
           )}
         </View>
       </PushedScreen>
-      <View className="bg-surface-page px-20 pt-12" style={{ paddingBottom: Math.max(12, bottomInset), boxShadow: theme.shadow.bar }}>
-        <View className="w-full self-center" style={wide ? { maxWidth: theme.layout.listBody } : undefined}>
-          <Button label={m.add} variant="ink" icon="plus" block onPress={onAdd} disabled={!online} />
+      {followed ? null : (
+        <View className="bg-surface-page px-20 pt-12" style={{ paddingBottom: Math.max(12, bottomInset), boxShadow: theme.shadow.bar }}>
+          <View className="w-full self-center" style={wide ? { maxWidth: theme.layout.listBody } : undefined}>
+            <Button label={m.add} variant="ink" icon="plus" block onPress={onAdd} disabled={!online} />
+          </View>
         </View>
-      </View>
+      )}
       {filtering ? (
         <MovieFiltersSheet
           titles={titles ?? []}

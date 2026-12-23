@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { SharedMovieListResponse } from '@cocon/schemas';
 import type { StoredList, StoredTitle, TitleWatch } from '@cocon/data';
-import { alex, fakeTracker, flush, gabriel } from '../../test/fakes';
+import { alex, fakeTracker, flush, gabriel, notFollowed } from '../../test/fakes';
 import { render } from '../../test/render';
 import { expectAccessible } from '../../test/axe';
 import { ToastProvider } from '../../lib/toast';
@@ -35,6 +35,7 @@ const list: StoredList = {
   edited_by: gabriel.user_id,
   edited_at: '2026-12-16T10:00:00Z',
   edited_via_link: false,
+  ...notFollowed,
   created_by: gabriel.user_id,
   created_at: '2026-12-15T10:00:00Z',
   source: 'app',
@@ -57,6 +58,7 @@ const title = (n: number, over: Partial<StoredTitle> = {}): StoredTitle => ({
   created_by: gabriel.user_id,
   created_at: `2026-12-${String(n).padStart(2, '0')}T10:00:00Z`,
   source: 'app',
+  new_at: null,
   ...over,
 });
 const dune = title(5, { title: 'Dune: Part Two', genres: ['Sci-fi'], top_cast: ['Timothée Chalamet', 'Zendaya', 'Florence Pugh'], director: 'Denis Villeneuve' });

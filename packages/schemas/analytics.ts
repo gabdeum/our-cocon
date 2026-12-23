@@ -8,6 +8,7 @@ import { NotificationKind, TodoAction } from './notifications';
 import { AppLanguage, LanguageSetting } from './language';
 import { FilterKey } from './recipe-filters';
 import { ListFilter, ListKind, ListType, ListVisibility } from './lists';
+import { ListSource } from './list-sources';
 import { TitleKind } from './movies';
 import { ReminderActionSource, ReminderNotificationKind, ReminderRollover, ReminderSection, ReminderSnoozeOption } from './reminders';
 import { ConnectionAssistant, KnownAssistant, WriteSource } from './sources';
@@ -550,6 +551,16 @@ export const events = {
   title_watched: z.strictObject({ from: z.enum(['row', 'page', 'other_day']) }),
   title_trailer_opened: z.strictObject({}),
   titles_filtered: z.strictObject({ count: z.int().min(0).max(4) }),
+  // Spec 112: movie lists to follow. Never a list's name, its maker or a search.
+  follow_lists_opened: z.strictObject({ from: z.enum(['lists_row', 'new_list']) }),
+  follow_list_viewed: z.strictObject({ source: ListSource }),
+  list_followed: z.strictObject({ source: ListSource }),
+  list_unfollowed: z.strictObject({ source: ListSource }),
+  list_copied: z.strictObject({ source: ListSource, from: z.enum(['preview', 'settings']) }),
+  follow_title_added: z.strictObject({ source: ListSource }),
+  list_made_public: z.strictObject({}),
+  list_made_private: z.strictObject({}),
+  list_reported: z.strictObject({ source: ListSource }),
 } as const;
 
 export type EventName = keyof typeof events;

@@ -3,6 +3,7 @@ import { useLayoutTier } from '@cocon/ui';
 import { DebugFooter } from '../../components/DebugFooter';
 import { listMenuPage } from '../../components/lists/list-menu-pages';
 import { ListsScreen } from '../../components/lists/ListsScreen';
+import { useUnfollow } from '../../components/lists/use-follow';
 import { openList, shareHref, useDeleteList, useListsData } from '../../components/lists/use-lists';
 import { config } from '../../lib/tracker';
 
@@ -11,6 +12,7 @@ export default function ListsTab() {
   const data = useListsData();
   const { tier } = useLayoutTier();
   const del = useDeleteList();
+  const unfollow = useUnfollow();
   return (
     <>
       <ListsScreen
@@ -21,7 +23,8 @@ export default function ListsTab() {
         onSettings={(entry) => router.push(`/lists/${entry.key}/settings` as Href)}
         menuPage={listMenuPage}
         onDelete={(entry) => {
-          if (entry.list) del.ask(entry.list);
+          if (entry.list?.follows_source) void unfollow(entry.list);
+          else if (entry.list) del.ask(entry.list);
         }}
         footer={<DebugFooter config={config} />}
       />

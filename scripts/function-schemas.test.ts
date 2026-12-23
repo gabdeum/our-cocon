@@ -14,6 +14,7 @@ describe('function schemas (spec 090)', () => {
   it('pins zod and refuses any other import', () => {
     expect(functionSchema("import { z } from 'zod';\n", '4.6.7')).toContain("from 'npm:zod@4.6.7'");
     expect(functionSchema("import * as z from 'zod/mini';\n", '4.6.7')).toContain("from 'npm:zod@4.6.7/mini'");
+    expect(functionSchema("import { a } from './movies';\n", '4.6.7'), 'another copied schema').toContain("from './movies.ts'");
     expect(() => functionSchema("import { a } from './calendar';\n", '4.6.7')).toThrow(/only zod/);
   });
 });

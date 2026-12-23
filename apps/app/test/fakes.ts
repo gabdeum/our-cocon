@@ -221,3 +221,6 @@ export function outgoingCalendar(over: Partial<OutgoingCalendar> = {}): Outgoing
     ...over,
   };
 }
+
+/** A list of the family's own, neither public nor followed (spec 112). */
+export const notFollowed = { public: false, public_name: null, public_about: null, follows_source: null, follows_ref: null, follows_maker: null, synced_at: null, follow_ended_at: null } as const;

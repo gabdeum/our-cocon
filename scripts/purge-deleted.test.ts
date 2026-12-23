@@ -231,6 +231,11 @@ describe.skipIf(!local)('the nightly purge against local Supabase', () => {
     expect(result.apple).toEqual({ revoked: 0, left: expect.any(Number) });
   });
 
+  it('syncs the followed movie lists; none due, none synced (spec 112)', async () => {
+    const result = await purgeDeleted({ url, serviceKey });
+    expect(result.follows).toEqual(expect.any(Number));
+  });
+
   it('refuses a caller without the service key', async () => {
     await expect(purgeDeleted({ url, serviceKey: 'not-a-key' })).rejects.toThrow();
   });
