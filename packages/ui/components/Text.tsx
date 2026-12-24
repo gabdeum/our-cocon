@@ -97,7 +97,9 @@ export function Text({
           lineHeight: size ? undefined : t.lineHeight,
           letterSpacing: t.letterSpacing,
           textAlign: align,
-          fontVariant: tabular ? ['tabular-nums'] : undefined,
+          // Left out, never `undefined`: React Native crashes when fontVariant goes from a value to
+          // `undefined` (Home's cooking card did that when its timer was paused or stopped).
+          ...(tabular ? { fontVariant: ['tabular-nums' as const] } : null),
         },
         fit ? fits[fit] : undefined,
         style,
