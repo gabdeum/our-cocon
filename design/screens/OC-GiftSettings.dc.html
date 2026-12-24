@@ -37,8 +37,8 @@ button,input{font-family:inherit;color:inherit}
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 6px">
-      <div style="font-size: 15px; font-weight: 800">Show gifts as</div>
-      <div role="group" aria-label="Show gifts as" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; background: #FFF0C9; border-radius: 14px; padding: 3px">
+      <div style="font-size: 15px; font-weight: 800">Show items as</div>
+      <div role="group" aria-label="Show items as" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; background: #FFF0C9; border-radius: 14px; padding: 3px">
         <button aria-pressed="{{boxOn}}" onClick="{{pickBox}}" style="{{boxStyle}}">Boxes</button>
         <button aria-pressed="{{rowOn}}" onClick="{{pickRow}}" style="{{rowStyle}}">List</button>
       </div>
@@ -47,8 +47,8 @@ button,input{font-family:inherit;color:inherit}
 
     <div style="background: #FFFFFF; border-radius: 22px; padding: 4px 16px">
       <div style="min-height: 60px; display: flex; align-items: center; gap: 12px">
-        <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 800">Surprise mode</span><span style="display: block; font-size: 13px; font-weight: 600; color: #5A503A">The family sees “Taken”, not who’s getting it</span></span>
-        <button role="switch" aria-checked="true" aria-label="Surprise mode" style="width: 52px; height: 32px; flex: none; border-radius: 999px; border: none; padding: 3px; display: flex; background: #5A6820; justify-content: flex-end"><span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(42,36,20,0.25)"></span></button>
+        <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 800">Gift list mode</span><span style="display: block; font-size: 13px; font-weight: 600; color: #5A503A">People with the link can say what they’re getting, chip in and see where to send it</span></span>
+        <button role="switch" aria-checked="true" aria-label="Gift list mode" style="width: 52px; height: 32px; flex: none; border-radius: 999px; border: none; padding: 3px; display: flex; background: #5A6820; justify-content: flex-end"><span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(42,36,20,0.25)"></span></button>
       </div>
       <div style="min-height: 72px; display: flex; align-items: center; gap: 12px; border-top: 1.5px solid #F2E6C4">
         <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 800">Let guests chip in</span><span style="display: block; font-size: 13px; font-weight: 600; color: #5A503A">Guests can pay part of a gift instead of buying it. Each gift can change this.</span></span>

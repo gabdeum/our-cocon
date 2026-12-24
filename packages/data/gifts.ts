@@ -1,4 +1,4 @@
-import { GiftInput, GiftSettingsPatch } from '@cocon/schemas';
+import { GiftInput, GiftSettingsPatch, GiftTags } from '@cocon/schemas';
 import { z } from 'zod';
 import type { Db } from './client';
 
@@ -19,6 +19,8 @@ const Stored = z.object({
   note: z.string(),
   most_wanted: z.boolean(),
   chip_in: z.boolean(),
+  /** Spec 113 (`GiftTags`). */
+  tags: z.array(z.string()),
   position: z.number().int(),
   created_by: z.uuid().nullable(),
   created_at: Instant,
@@ -28,7 +30,7 @@ const Stored = z.object({
 });
 export type StoredGift = z.infer<typeof Stored>;
 
-const COLUMNS = 'id, list_id, name, price_cents, currency, shop_url, shop_name, photo_path, note, most_wanted, chip_in, position, created_by, created_at, updated_at, source';
+const COLUMNS = 'id, list_id, name, price_cents, currency, shop_url, shop_name, photo_path, note, most_wanted, chip_in, tags, position, created_by, created_at, updated_at, source';
 
 /** A list's gifts, in the order they were added (most wanted first is the page's choice). */
 export async function loadGifts(client: Pick<Db, 'from'>, listId: string): Promise<StoredGift[]> {
@@ -91,6 +93,19 @@ export async function deleteGift(client: Pick<Db, 'from'>, id: string, deleted =
     .select('id');
   if (error) throw error;
   if (data.length === 0) throw new Error('gift_not_found');
+}
+
+/** Spec 113: replaces the tags of one of a list's items, false when it isn't on that list (any more). */
+export async function setGiftTags(client: Pick<Db, 'from'>, listId: string, id: string, tags: readonly string[]): Promise<boolean> {
+  const { data, error } = await client
+    .from('gifts')
+    .update({ tags: GiftTags.parse(tags) })
+    .eq('id', z.uuid().parse(id))
+    .eq('list_id', z.uuid().parse(listId))
+    .is('deleted_at', null)
+    .select('id');
+  if (error) throw error;
+  return data.length > 0;
 }
 
 /** FR-002, FR-007: one of a gift list's settings, merged into the others. */

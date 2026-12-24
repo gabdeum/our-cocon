@@ -45,6 +45,7 @@ const gift = (n: number, over: Partial<StoredGift> = {}): StoredGift => ({
   note: '',
   most_wanted: false,
   chip_in: true,
+  tags: [],
   position: n,
   created_by: gabriel.user_id,
   created_at: '2026-12-16T10:00:00Z',
@@ -88,6 +89,7 @@ describe('The gift list with guests (FR-002, FR-009)', () => {
       gifts: [gift(1), gift(2), gift(3)],
       activity,
       photoUrls: {},
+      today: '2026-12-24',
       tracker: fakeTracker(),
       online: true,
       onBack: vi.fn(),
@@ -131,7 +133,7 @@ describe('What guests did, on Edit gift (FR-010)', () => {
   it('SC-003: with Surprise mode on, no name, contact or note shows', async () => {
     setup();
     expect(screen.getByText('A guest is getting it.')).toBeTruthy();
-    expect(screen.getByText('Surprise mode: you’ll see who after Sun, Jan 10.')).toBeTruthy();
+    expect(screen.getByText('You’ll see who after Sun, Jan 10.')).toBeTruthy();
     expect(screen.getByText('$45 · Venmo')).toBeTruthy();
     expect(screen.queryByText(/^From (?!guests)/)).toBeNull();
     await expectAccessible();

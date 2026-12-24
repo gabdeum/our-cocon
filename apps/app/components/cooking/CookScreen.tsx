@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View, type HostInstance, type ScrollViewInstance } from 'react-native';
-import { announce, BottomSheet, Button, Callout, CookLayout, CookProgress, CookSection, CookStepList, CookTimerCard, cookStepHeight, ListRow, Overline, PhotoViewer, PushedScreen, StepPhoto, StepText, Text, useLayoutTier, useReduceMotion, useSheetPresentation, type TopBarConfig } from '@cocon/ui';
+import { announce, BottomSheet, Button, Callout, CookLayout, CookProgress, CookSection, CookStepList, CookTimerCard, cookStepHeight, ListGroup, ListRow, PhotoViewer, PushedScreen, StepPhoto, StepText, Text, useLayoutTier, useReduceMotion, useSheetPresentation, type TopBarConfig } from '@cocon/ui';
 import { MAX_TRACKED_STEPS, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import type { RecipeDetail } from '../../lib/recipe';
@@ -458,8 +458,7 @@ function Cooking({
       title={c.options}
       closeLabel={c.closeOptions}
     >
-      <View>
-        <Overline>{c.scaling}</Overline>
+      <ListGroup inset title={c.scaling}>
         <ListRow flush title={c.servings} trailing={{ kind: 'node', node: <ServingsStepper shown={view.servings} scaled={scaled != null} max={max} onChange={changeServings} /> }} />
         {scaled ? (
           <View className="pb-8">
@@ -467,10 +466,8 @@ function Cooking({
           </View>
         ) : null}
         <ListRow flush last title={strings.recipePage.more.scaleByIngredient} trailing={{ kind: 'chevron' }} onPress={openSheet('scale', onScaleByIngredient)} />
-      </View>
-      {/* One list: the sheet's gap would space the rows apart. */}
-      <View>
-        <Overline>{c.optionsSection}</Overline>
+      </ListGroup>
+      <ListGroup inset title={c.optionsSection}>
         <ListRow
           flush
           title={c.editStep(at + 1)}
@@ -491,7 +488,7 @@ function Cooking({
           onUnits={setVisitUnits}
           presentation={optionsAs}
         />
-      </View>
+      </ListGroup>
     </BottomSheet>
     </>
   );

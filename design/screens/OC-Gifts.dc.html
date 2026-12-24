@@ -26,7 +26,7 @@ a{color:#5A6820}a:hover{color:#424D17}
   </div>
 
   <div style="display: flex; flex-direction: column; gap: 4px">
-    <div style="font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">Gift ideas</div>
+    <div style="font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A">Gift list</div>
     <h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 900; letter-spacing: -0.5px">James’s 1st birthday</h1>
     <div style="font-size: 15px; line-height: 1.45; font-weight: 600; color: #5A503A">Sat 10 Jan · 8 ideas · 3 taken</div>
   </div>
@@ -34,14 +34,16 @@ a{color:#5A6820}a:hover{color:#424D17}
   <div style="display: flex; gap: 8px">
     <div style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 16px; background: #D9E3A8; color: #424D17; font-size: 13px; line-height: 1.35; font-weight: 800">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><path d="M4 4l16 16"></path></svg>
-      Surprise mode: you won’t see who took what.
+      You’ll see who took what after 10 January, or once you close the list.
     </div>
   </div>
 
-  <div role="tablist" aria-label="Show" style="display: flex; gap: 4px; padding: 4px; background: #FFF0C9; border-radius: 14px">
-    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
-      <button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
-    </sc-for>
+  <div aria-label="Filter" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 0 20px">
+    <button type="button" aria-pressed="true" style="height: 40px; flex: none; padding: 0 16px; border-radius: 999px; border: none; background: #2A2414; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 800">All</button>
+    <button type="button" aria-pressed="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 999px; border: none; background: #FFF0C9; color: #2A2414; font-family: inherit; font-size: 15px; font-weight: 800">Still needed</button>
+    <button type="button" aria-pressed="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 999px; border: none; background: #FFF0C9; color: #2A2414; font-family: inherit; font-size: 15px; font-weight: 800">Toys</button>
+    <button type="button" aria-pressed="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 999px; border: none; background: #FFF0C9; color: #2A2414; font-family: inherit; font-size: 15px; font-weight: 800">Books</button>
+    <button type="button" aria-pressed="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 999px; border: none; background: #FFF0C9; color: #2A2414; font-family: inherit; font-size: 15px; font-weight: 800">Clothes</button>
   </div>
 
   <sc-if value="{{asList}}" hint-placeholder-val="{{false}}">

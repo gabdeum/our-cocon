@@ -24,6 +24,7 @@ const gift = (over: Partial<SharedGift> = {}): SharedGift => ({
   photo: null,
   note: 'Any natural wood one is fine, no need for this exact shop.',
   most_wanted: false,
+  tags: [],
   case: 2,
   taken: false,
   held: false,
@@ -48,6 +49,7 @@ const list = (over: Partial<SharedGiftListResponse> = {}): SharedGiftListRespons
   event_date: '2027-01-10',
   layout: 'boxes',
   surprise: true,
+  gift_mode: true,
   closed: false,
   ways,
   delivery: { name: 'Gabriel & Eva Demange', address: '12 rue des Lilas\n75011 Paris, France', phone: '+33 6 12 34 56 78' },
@@ -64,6 +66,7 @@ function page(over: Partial<SharedGiftListProps> = {}) {
   const props: SharedGiftListProps = {
     list: list(),
     use24h: true,
+    today: '2026-12-24',
     onOpen: vi.fn(),
     ...over,
   };
@@ -113,6 +116,16 @@ describe('The guest page (FR-002, FR-003)', () => {
     expect(screen.getByText('Taken by Mamie')).toBeTruthy();
   });
 
+  it('spec 113: tags filter the page, one at a time; a plain wish list has no banner', async () => {
+    page({ list: list({ gift_mode: false, can_edit: false, event_date: null, ways: [], gifts: [gift({ tags: ['Salon'] }), gift({ id: id(2), name: 'Teapot', tags: ['Cuisine'] })] }) });
+    expect(screen.queryByText(/won’t see who/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cuisine' }));
+    expect(screen.getAllByRole('listitem').map((x) => x.textContent)).toEqual([expect.stringContaining('Teapot')]);
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    await expectAccessible();
+  });
+
   it('the guest’s own gifts: “You’re getting it”, “You’re chipping in”', () => {
     page({ list: list({ layout: 'list', gifts: [gift({ taken: true, mine: 'ordered' }), gift({ id: id(2), name: 'Swimming', taken: true, held: true, mine: 'chipping' })] }) });
     expect(screen.getByText('You’re getting it')).toBeTruthy();
@@ -131,6 +144,14 @@ describe('The guest page (FR-002, FR-003)', () => {
 });
 
 describe('The gift’s sheet (changed 2026-12-18)', () => {
+  it('spec 113: view only, it opens the shop and holds nothing', () => {
+    const props = sheet({ list: list({ gift_mode: false, can_edit: false, ways: [] }) });
+    expect(screen.queryByRole('button', { name: /^Buy on/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'See it on lepetitatelier.com' }));
+    expect(props.openUrl).toHaveBeenCalledWith('https://lepetitatelier.com/bike');
+    expect(props.write).not.toHaveBeenCalled();
+  });
+
   it('holds nothing as it opens; Buy on the shop opens it and holds the gift, then Welcome back!, ordered, Tell, Thank you', async () => {
     const props = sheet({ gift: gift({ case: 1 }), list: list({ ways: [] }), write: vi.fn(async (w: GiftGuestWrite) => (w.op === 'claim' ? ok({ delivery: list().delivery, chipIn: null }) : ok())) });
     await act(async () => undefined);

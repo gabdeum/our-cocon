@@ -10,6 +10,8 @@ describe('French', () => {
     ['200 g de farine', { quantity: 200, unit: 'g', name: 'Farine' }],
     ['3 gousses d’ail', { quantity: 3, unit: 'piece', name: 'Ail' }],
     ['1 gros oignon', { quantity: 1, unit: 'piece', size_word: 'large', name: 'Oignon' }],
+    ['20 cl de lait', { quantity: 200, unit: 'ml', name: 'Lait' }],
+    ['1,5 dl de crème', { quantity: 150, unit: 'ml', name: 'Crème' }],
     ['une pincée de sel', { quantity: 1, unit: 'pinch', name: 'Sel' }],
   ])('%s', (line, expected) => expect(parseIngredientLine(line)).toMatchObject(expected));
 });
@@ -27,5 +29,6 @@ describe('Spanish', () => {
 it('keeps English as it was', () => {
   expect(parseIngredientLine('2 cups of flour')).toMatchObject({ quantity: 2, unit: 'cup', name: 'Flour' });
   expect(parsePastedList('200 g lardons\n3 eggs')).toHaveLength(2);
+  expect(parseGroceryLine('crème 20 cl')).toMatchObject({ name: 'Crème', quantity: 200, unit: 'ml' });
   expect(parseGroceryLine('lait 1 l')).toMatchObject({ name: 'Lait', quantity: 1, unit: 'l' });
 });

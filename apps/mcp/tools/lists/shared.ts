@@ -20,7 +20,7 @@ export const giftLink = (ctx: Pick<ToolContext, 'appUrl'>, listId: string, id: s
 export const titleLink = (ctx: Pick<ToolContext, 'appUrl'>, listId: string, id: string) => `${ctx.appUrl}/lists/${listId}/titles/${id}`;
 
 /** How a type reads in a sentence. */
-export const typeWords: Record<ListType, string> = { classic: 'list', gift: 'gift list', movie: 'movies & series list' };
+export const typeWords: Record<ListType, string> = { classic: 'list', gift: 'wish list', movie: 'movies & series list' };
 
 export const ListRef = z
   .string()
@@ -28,14 +28,14 @@ export const ListRef = z
   .min(1)
   .max(120)
   .describe('The list’s id from list_lists (its exact name works too).');
-export const GiftId = z.uuid({ error: 'Use a gift id from get_gifts.' }).describe('The gift’s id, from get_gifts.');
+export const GiftId = z.uuid({ error: 'Use an item’s id from get_gifts.' }).describe('The item’s id, from get_gifts.');
 export const TitleId = z.uuid({ error: 'Use a title id from get_titles.' }).describe('The title’s id, from get_titles.');
 
 const isId = (value: string) => z.uuid().safeParse(value).success;
 
 /**
  * The list a reference means, of the type a tool works on: by id, or by its exact name (case and
- * accents ignored). Each refusal says what to do: "No gift list named “Mamie”. These exist: …".
+ * accents ignored). Each refusal says what to do: "No wish list named “Mamie”. These exist: …".
  */
 export async function findList(ctx: Pick<ToolContext, 'db'>, ref: string, type?: ListType): Promise<BriefList> {
   const what = type ? typeWords[type] : 'list';
@@ -59,7 +59,7 @@ export async function findList(ctx: Pick<ToolContext, 'db'>, ref: string, type?:
 /** The tools that read a type, for a refusal. */
 const toolsFor: Record<ListType, string> = {
   classic: 'Use get_list and update_list for it.',
-  gift: 'Use get_gifts, add_gifts, update_gift and remove_gift for it.',
+  gift: 'Use get_gifts, add_gifts, tag_gifts, update_gift and remove_gift for it.',
   movie: 'Use get_titles, add_titles, mark_watched and remove_title for it.',
 };
 
@@ -90,7 +90,7 @@ export function keptPhoto(answer: unknown): Uint8Array | null {
   return jpeg && bytes.length <= PHOTO_MAX_BYTES ? bytes : null;
 }
 
-export type PreviewResult = { ok: true; preview: GiftPreview } | { ok: false; reason: GiftPreviewFailure };
+export type PreviewResult = { ok: true; preview: GiftPreview; /** The page couldn't be read: only the name in its address. */ unread?: GiftPreviewFailure } | { ok: false; reason: GiftPreviewFailure };
 export type TitlesFailure = 'unavailable' | 'too_many' | 'not_found';
 
 /** The shop and film database calls, replaced in tests (they reach the internet). */
@@ -117,10 +117,11 @@ export const services: ListServices = {
     try {
       const { data, error } = await ctx.db.functions.invoke('gift-preview', { body: { op: 'preview', url } });
       if (error) return { ok: false, reason: (error as { name?: string }).name === 'FunctionsHttpError' ? 'blocked' : 'timeout' };
-      const answer = (data ?? {}) as { status?: unknown; preview?: unknown; reason?: unknown };
+      const answer = (data ?? {}) as { status?: unknown; preview?: unknown; reason?: unknown; unread?: unknown };
       if (answer.status === 'ok') {
+        const unread = GiftPreviewFailure.safeParse(answer.unread);
         const preview = GiftPreview.safeParse(answer.preview);
-        return preview.success ? { ok: true, preview: preview.data } : { ok: false, reason: 'no_data' };
+        return preview.success ? { ok: true, preview: preview.data, ...(unread.success ? { unread: unread.data } : {}) } : { ok: false, reason: 'no_data' };
       }
       return { ok: false, reason: GiftPreviewFailure.catch('no_data').parse(answer.reason) };
     } catch {

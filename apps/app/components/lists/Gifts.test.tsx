@@ -2,6 +2,7 @@
 // adding a gift from a link with only the picked photo stored (FR-004, FR-005, SC-005), the gift's
 // options (FR-006) and the ways to chip in (FR-008).
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Linking } from 'react-native';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { StoredGift, StoredList } from '@cocon/data';
 import { fakeTracker, flush, gabriel, notFollowed } from '../../test/fakes';
@@ -47,6 +48,7 @@ const gift = (n: number, over: Partial<StoredGift> = {}): StoredGift => ({
   note: '',
   most_wanted: false,
   chip_in: true,
+  tags: [],
   position: n,
   created_by: gabriel.user_id,
   created_at: '2026-12-16T10:00:00Z',
@@ -62,6 +64,7 @@ describe('Gift list page (spec 107 FR-003)', () => {
       gifts: [gift(1), gift(2, { most_wanted: true, price_cents: 12900, currency: 'USD', shop_name: 'LEGO' })],
       photoUrls: {},
       tracker: fakeTracker(),
+      today: '2026-12-24',
       online: true,
       onBack: vi.fn(),
       onShare: vi.fn(),
@@ -74,12 +77,12 @@ describe('Gift list page (spec 107 FR-003)', () => {
     return props;
   };
 
-  it('eyebrow, title, date and count, Surprise callout, filters; most wanted first; Add a gift', async () => {
+  it('eyebrow, title, date and count, Surprise callout, filters; most wanted first; Add an item', async () => {
     const props = setup();
-    expect(screen.getByText('Gift ideas')).toBeTruthy();
+    expect(screen.getByText('Gift list')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Léa’s 7th birthday', level: 1 })).toBeTruthy();
     expect(screen.getByText('Sun, Jan 10 · 2 ideas')).toBeTruthy();
-    expect(screen.getByText('Surprise mode: you won’t see who took what until the date or until you close the list.')).toBeTruthy();
+    expect(screen.getByText('You’ll see who took what after Sun, Jan 10, or once you close the list.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Still needed' })).toBeTruthy();
     const items = screen.getAllByRole('listitem');
@@ -88,31 +91,59 @@ describe('Gift list page (spec 107 FR-003)', () => {
     expect(items[0]?.textContent).toContain('$129');
     fireEvent.click(screen.getByText('Gift 1'));
     expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ name: 'Gift 1' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add a gift' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add an item' }));
     expect(props.onAdd).toHaveBeenCalledOnce();
     await expectAccessible();
   });
 
-  it('Surprise off: no callout; no gifts yet: the empty line', () => {
+  it('Surprise turned off before (spec 107): no callout; nothing yet: the empty line', () => {
     setup({ list: list({ surprise: false }), gifts: [] });
-    expect(screen.queryByText('Surprise mode: you won’t see who took what until the date or until you close the list.')).toBeNull();
-    expect(screen.getByText('No gift ideas yet.')).toBeTruthy();
+    expect(screen.queryByText('You’ll see who took what after Sun, Jan 10, or once you close the list.')).toBeNull();
+    expect(screen.getByText('Nothing on the list yet.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Still needed' })).toBeNull();
   });
 
-  it('List layout: rows; offline: Add a gift and List settings are off; loading and not found', () => {
+  it('List layout: rows; offline: Add an item and List settings are off; loading and not found', () => {
     const props = setup({ list: list({ layout: 'list' }), online: false });
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Add a gift' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Add an item' }).getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByRole('button', { name: 'List settings' }).getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Add a gift' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add an item' }));
     expect(props.onAdd).not.toHaveBeenCalled();
     cleanup();
     setup({ gifts: undefined });
-    expect(screen.getByRole('progressbar', { name: 'Loading the gifts' })).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Loading the list' })).toBeTruthy();
     cleanup();
     setup({ list: null });
     expect(screen.getByText('This list isn’t here any more.')).toBeTruthy();
+  });
+
+  it('spec 113: no date, or a date that has passed: nothing to keep secret', () => {
+    setup({ list: list({ event_date: null }) });
+    expect(screen.queryByText(/^You’ll see who took what/)).toBeNull();
+    cleanup();
+    setup({ list: list({ event_date: '2026-12-23' }) });
+    expect(screen.queryByText(/^You’ll see who took what/)).toBeNull();
+  });
+
+  it('spec 113: a plain wish list has no date, guests or Still needed; its tags filter it', async () => {
+    const claim = { id: listId, list_id: listId, gift_id: gift(1).id, status: 'ordered' as const, held_until: null, guest_name: null, guest_contact: null, tracking: null, message: null, revealed: true, created_at: '2026-12-16T10:00:00Z' };
+    setup({
+      list: list({ gift_mode: false }),
+      gifts: [gift(1, { tags: ['Salon'] }), gift(2, { tags: ['Cuisine', 'Salon'] }), gift(3)],
+      activity: { claims: [claim], chipIns: [] },
+    });
+    expect(screen.getByText('Wish list')).toBeTruthy();
+    expect(screen.getByText('3 ideas')).toBeTruthy();
+    expect(screen.queryByText('Taken')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Still needed' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cuisine' }));
+    expect(screen.getAllByRole('listitem').map((x) => x.textContent)).toEqual([expect.stringContaining('Gift 2')]);
+    fireEvent.click(screen.getByRole('button', { name: 'Salon' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    await expectAccessible();
   });
 
   it('the gifts fail to load: Try again', () => {
@@ -185,6 +216,7 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
       note: '',
       most_wanted: false,
       chip_in: true,
+      tags: [],
     });
     expect(tracker.track).toHaveBeenCalledWith('gift_added', { from_link: true, filled: ['name', 'price', 'photo'], photo: 'shop' });
     expect(props.onClose).toHaveBeenCalledOnce();
@@ -204,6 +236,45 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
     expect(openUrl).toHaveBeenCalledWith('https://shop.example/p/41682');
   });
 
+  it('Open link opens the shop with the phone’s own Linking, and says so when it can’t (it crashed the app)', async () => {
+    // React Native's openURL reads `this`: called off Linking it threw.
+    const seen: unknown[] = [];
+    const open = vi.spyOn(Linking, 'openURL').mockImplementation(function (this: unknown) {
+      seen.push(this);
+      return Promise.reject(new Error('no app'));
+    });
+    setup({ gift: gift(4, { shop_url: 'https://shop.example/p/4' }) });
+    fireEvent.click(screen.getByRole('button', { name: 'Open link' }));
+    expect(open).toHaveBeenCalledWith('https://shop.example/p/4');
+    expect(seen).toEqual([Linking]);
+    await waitFor(() => expect(screen.getByText("Couldn't open that link")).toBeTruthy());
+    open.mockRestore();
+  });
+
+  it('spec 113: a page that gives only some of it says so', async () => {
+    setup({ io: io({ preview: vi.fn(async () => ({ ok: true as const, preview: { name: 'Lampe Tay', price_cents: null, currency: null, shop_name: 'Kave Home', images: [] } })) }) });
+    fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/1' } });
+    await waitFor(() => expect(screen.getByText('Filled in what the shop shares. Add the rest yourself.')).toBeTruthy());
+  });
+
+  it('spec 113: tags are picked from the list’s or added, written as the list writes them', async () => {
+    const { props } = setup({ list: list({ gift_mode: false }), gift: gift(5, { tags: ['Salon'] }), tags: ['Cuisine', 'Salon'] });
+    // A plain wish list has no chip in, and its note isn't for guests.
+    expect(screen.queryByRole('switch', { name: 'Let guests chip in' })).toBeNull();
+    expect(screen.getByLabelText('Note')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Salon' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Salon' }));
+    const field = screen.getByLabelText(/^Tags/);
+    fireEvent.change(field, { target: { value: 'cuisine' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }));
+    expect(screen.getByRole('button', { name: 'Cuisine' }).getAttribute('aria-pressed')).toBe('true');
+    // Typed but not added: saved with the item.
+    fireEvent.change(field, { target: { value: ' Entrée ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await flush();
+    expect(props.save).toHaveBeenCalledWith(expect.objectContaining({ tags: ['Cuisine', 'Entrée'] }));
+  });
+
   it('the page can’t be read: the failed callout, the event, and the gift typed by hand', async () => {
     const { props, tracker } = setup({ io: io({ preview: vi.fn(async () => ({ ok: false as const, reason: 'blocked' as const })) }) });
     fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/1' } });
@@ -212,7 +283,7 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Roller skates' } });
     fireEvent.click(screen.getByRole('switch', { name: 'Most wanted' }));
     fireEvent.click(screen.getByRole('switch', { name: 'Let guests chip in' }));
-    expect(screen.getByText('Only this gift: guests can only buy it.')).toBeTruthy();
+    expect(screen.getByText('Only this item: guests can only buy it.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await flush();
     expect(props.io.upload).not.toHaveBeenCalled();
@@ -246,7 +317,7 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
     expect(screen.getByText('Type a price, like 129 or 129.99.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await flush();
-    expect(screen.getByText('Give the gift a name.')).toBeTruthy();
+    expect(screen.getByText('Give it a name.')).toBeTruthy();
     expect(props.save).not.toHaveBeenCalled();
     await expectAccessible();
   });
@@ -282,7 +353,7 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
     await flush();
     expect(props.save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Gift 3', photo_path: 'fam/old.jpg' }));
     expect(props.io.remove).not.toHaveBeenCalled();
-    expect(screen.getByText("The photo didn't upload. The gift was saved without it.")).toBeTruthy();
+    expect(screen.getByText("The photo didn't upload. The item was saved without it.")).toBeTruthy();
   });
 });
 

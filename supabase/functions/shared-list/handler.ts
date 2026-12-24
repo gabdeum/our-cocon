@@ -39,7 +39,7 @@ type GiftWrite =
  * itself): one set of rules for the app, the page and this endpoint (L239).
  */
 export interface GiftRules {
-  giftListSettings: (raw: unknown) => { event_date?: string | null; layout: 'boxes' | 'list'; surprise: boolean; chip_in: boolean; ways: Way[]; delivery: Record<string, string | undefined> };
+  giftListSettings: (raw: unknown) => { gift_mode: boolean; event_date?: string | null; layout: 'boxes' | 'list'; surprise: boolean; chip_in: boolean; ways: Way[]; delivery: Record<string, string | undefined> };
   chipInEffective: (s: { chip_in: boolean; ways: Way[] }) => boolean;
   shopUrl: (raw: string) => string | null;
   giftCase: (chipIn: boolean, hasShop: boolean) => 1 | 2 | 3 | 4;
@@ -155,6 +155,7 @@ interface RawGiftList {
     photo_path: string | null;
     note: string;
     most_wanted: boolean;
+    tags?: string[];
     chip_in: boolean;
     taken: boolean;
     held?: boolean;
@@ -194,6 +195,8 @@ async function giftPage(list: RawGiftList, deps: Deps) {
     event_date: settings.event_date ?? null,
     layout: settings.layout,
     surprise: settings.surprise,
+    // Spec 113: off, the database already gives no ways, claims or right to change anything.
+    gift_mode: settings.gift_mode,
     closed: list.closed === true,
     ways: deps.gifts.chipInEffective(settings) ? settings.ways : [],
     // Only for a guest buying a gift whose shop link checks out (FR-004), as the claim's answer does.
@@ -208,6 +211,7 @@ async function giftPage(list: RawGiftList, deps: Deps) {
       photo: (g.photo_path && signed[g.photo_path]) || null,
       note: g.note,
       most_wanted: g.most_wanted,
+      tags: g.tags ?? [],
       case: g.case,
       taken: g.taken,
       held: g.held === true,

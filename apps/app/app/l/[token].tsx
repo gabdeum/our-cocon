@@ -149,7 +149,7 @@ export default function SharedListRoute() {
         <WebHead>
           <meta name="robots" content="noindex" />
         </WebHead>
-        <SharedGiftList list={giftList} use24h={device24h()} onOpen={openSheet} />
+        <SharedGiftList list={giftList} today={todayIso} use24h={device24h()} onOpen={openSheet} />
         {openGift && !lost ? (
           <GiftGiveSheet
             key={openGift.id}

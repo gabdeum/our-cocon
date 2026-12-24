@@ -15,7 +15,7 @@ const s = strings.lists.settings;
 const gs = strings.lists.gifts.settings;
 
 /** What `gift_list_settings_changed` reports. */
-export type GiftSettingField = 'event_date' | 'layout' | 'surprise' | 'chip_in' | 'delivery_address' | 'delivery_phone' | 'closed';
+export type GiftSettingField = 'gift_mode' | 'event_date' | 'layout' | 'chip_in' | 'delivery_address' | 'delivery_phone' | 'closed';
 
 /** A gift list's extra settings (spec 107 FR-007). */
 export interface GiftSettingsProps {
@@ -56,7 +56,7 @@ export function ListSettingsSheet({
   visible?: boolean;
   /** Once it has gone from the screen (BottomSheet `onDismissed`). */
   onDismissed?: () => void;
-  /** A gift list: Date, Show gifts as, Surprise mode, chip in and delivery (spec 107 FR-007). */
+  /** A wish list: Gift list mode with its Date, chip in, delivery and close, and Show items as (spec 107 FR-007, spec 113). */
   gift?: GiftSettingsProps;
   /** A movie list of ours: the Public list card (spec 112 FR-011). */
   publicList?: PublicListProps;
@@ -64,6 +64,7 @@ export function ListSettingsSheet({
   const toast = useToast();
   const [name, setName] = useState(list.name);
   const [visibility, setVisibility] = useState(list.visibility);
+  const [giftMode, setGiftMode] = useState(() => giftListSettings(list.settings).gift_mode);
   const mine = list.created_by === me;
 
   const save = async (change: { name?: string; visibility?: ListVisibility }) => {
@@ -92,7 +93,27 @@ export function ListSettingsSheet({
         </ListGroup>
       ) : null}
       <TextField label={s.name} value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} maxLength={80} returnKeyType="done" editable={online} />
-      {list.type === 'gift' && gift ? <GiftDate list={list} gift={gift} online={online} /> : null}
+      {list.type === 'gift' && gift ? (
+        <>
+          <Card>
+            <SettingRow
+              label={gs.giftMode}
+              hint={gs.giftModeHint}
+              value={giftMode}
+              onValueChange={(next) => {
+                setGiftMode(next);
+                gift.onChange({ gift_mode: next }, 'gift_mode').catch(() => {
+                  setGiftMode(!next);
+                  toast.show({ text: s.saveFailed, tone: 'warn' });
+                });
+              }}
+              disabled={!online}
+              last
+            />
+          </Card>
+          {giftMode ? <GiftDate list={list} gift={gift} online={online} /> : null}
+        </>
+      ) : null}
       <VisibilityField
         label={s.who}
         value={visibility}
@@ -104,7 +125,7 @@ export function ListSettingsSheet({
         disabled={!online || (!mine && visibility === 'family')}
       />
       {publicList ? <PublicListCard list={list} online={online} {...publicList} /> : null}
-      {list.type === 'gift' && gift ? <GiftSettings list={list} gift={gift} online={online} /> : null}
+      {list.type === 'gift' && gift ? <GiftSettings list={list} gift={gift} online={online} giftMode={giftMode} /> : null}
       <View className="pt-6">
         <Button label={s.delete} variant="danger-outline" icon="trash" block onPress={onDelete} disabled={!online} />
       </View>
@@ -156,16 +177,15 @@ function GiftDate({ list, gift, online }: { list: StoredList; gift: GiftSettings
 }
 
 /**
- * FR-007: Show gifts as, Surprise mode, Let guests chip in (off and disabled until a way exists)
- * with its "{n} ways to chip in" row, the delivery address and phone, then Close the list (guests
- * only look; Surprise mode shows who, changed 2026-12-18). Each saves on its own
+ * FR-007: Show items as and, in gift list mode (spec 113), Let guests chip in (off and disabled
+ * until a way exists) with its "{n} ways to chip in" row, the delivery address and phone, then Close
+ * the list (guests only look; the family sees who, changed 2026-12-18). Each saves on its own
  * (a merge into the list's settings), at once or when the field is left.
  */
-function GiftSettings({ list, gift, online }: { list: StoredList; gift: GiftSettingsProps; online: boolean }) {
+function GiftSettings({ list, gift, online, giftMode }: { list: StoredList; gift: GiftSettingsProps; online: boolean; giftMode: boolean }) {
   const toast = useToast();
   const saved = giftListSettings(list.settings);
   const [layout, setLayout] = useState(saved.layout);
-  const [surprise, setSurprise] = useState(saved.surprise);
   const [chipIn, setChipIn] = useState(saved.chip_in);
   const [address, setAddress] = useState(saved.delivery.address ?? '');
   const [phone, setPhone] = useState(saved.delivery.phone ?? '');
@@ -208,67 +228,61 @@ function GiftSettings({ list, gift, online }: { list: StoredList; gift: GiftSett
           {gs.layoutHint}
         </Text>
       </View>
-      <Card>
-        <SettingRow
-          label={gs.surprise}
-          hint={gs.surpriseHint}
-          value={surprise}
-          onValueChange={(next) => {
-            setSurprise(next);
-            void save({ surprise: next }, 'surprise', () => setSurprise(!next));
-          }}
-          disabled={!online}
-        />
-        <SettingRow
-          label={gs.chipIn}
-          hint={ways === 0 ? gs.chipInNeedsWay : gs.chipInHint}
-          value={ways > 0 && chipIn}
-          onValueChange={(next) => {
-            setChipIn(next);
-            void save({ chip_in: next }, 'chip_in', () => setChipIn(!next));
-          }}
-          disabled={!online || ways === 0}
-          last
-        />
-      </Card>
-      {/* The canvas puts it in the chip-in hint; a link of its own keeps the switch's tap target whole. */}
-      <Link label={gs.ways(ways)} icon={ways === 0 ? 'plus' : 'chevron-right'} onPress={gift.onWays} disabled={!online} className="-mt-8" />
-      <TextField
-        label={gs.address}
-        optionalLabel={gs.optional}
-        value={address}
-        onChangeText={setAddress}
-        onBlur={saveDelivery}
-        multiline
-        maxLength={300}
-        editable={online}
-      />
-      <TextField
-        label={gs.phone}
-        optionalLabel={gs.optional}
-        hint={gs.deliveryHint}
-        value={phone}
-        onChangeText={setPhone}
-        onBlur={saveDelivery}
-        onSubmitEditing={saveDelivery}
-        keyboardType="phone-pad"
-        maxLength={40}
-        returnKeyType="done"
-        editable={online}
-      />
-      <Card>
-        <SettingRow
-          label={gs.closeList}
-          hint={gs.closeHint}
-          value={closed}
-          onValueChange={(next) => {
-            setClosed(next);
-            void save({ closed_at: next ? new Date().toISOString() : null }, 'closed', () => setClosed(!next));
-          }}
-          disabled={!online}
-          last
-        />
-      </Card>
+      {giftMode ? (
+        <>
+          <Card>
+            <SettingRow
+              label={gs.chipIn}
+              hint={ways === 0 ? gs.chipInNeedsWay : gs.chipInHint}
+              value={ways > 0 && chipIn}
+              onValueChange={(next) => {
+                setChipIn(next);
+                void save({ chip_in: next }, 'chip_in', () => setChipIn(!next));
+              }}
+              disabled={!online || ways === 0}
+              last
+            />
+          </Card>
+          {/* The canvas puts it in the chip-in hint; a link of its own keeps the switch's tap target whole. */}
+          <Link label={gs.ways(ways)} icon={ways === 0 ? 'plus' : 'chevron-right'} onPress={gift.onWays} disabled={!online} className="-mt-8" />
+          <TextField
+            label={gs.address}
+            optionalLabel={gs.optional}
+            value={address}
+            onChangeText={setAddress}
+            onBlur={saveDelivery}
+            multiline
+            maxLength={300}
+            editable={online}
+          />
+          <TextField
+            label={gs.phone}
+            optionalLabel={gs.optional}
+            hint={gs.deliveryHint}
+            value={phone}
+            onChangeText={setPhone}
+            onBlur={saveDelivery}
+            onSubmitEditing={saveDelivery}
+            keyboardType="phone-pad"
+            maxLength={40}
+            returnKeyType="done"
+            editable={online}
+          />
+          <Card>
+            <SettingRow
+              label={gs.closeList}
+              hint={gs.closeHint}
+              value={closed}
+              onValueChange={(next) => {
+                setClosed(next);
+                void save({ closed_at: next ? new Date().toISOString() : null }, 'closed', () => setClosed(!next));
+              }}
+              disabled={!online}
+              last
+            />
+          </Card>
+        </>
+      ) : null}
     </>
   );
 }

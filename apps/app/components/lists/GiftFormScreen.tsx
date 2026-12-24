@@ -1,6 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { giftListSettings, listTags } from '@cocon/schemas';
 import { createGift, deleteGift, freeGiftClaim, loadGiftActivity, loadGifts, loadList, removeGiftChipIn, updateGift } from '@cocon/data';
 import { View } from 'react-native';
 import { Text } from '@cocon/ui';
@@ -29,7 +30,7 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
   const familyId = state.status === 'ready' ? state.family.id : null;
   const enabled = familyId !== null && listId !== null;
   const list = useQuery({ queryKey: listKey(familyId ?? '', listId ?? ''), queryFn: () => (listId ? loadList(client, listId) : null), enabled });
-  const gifts = useQuery({ queryKey: giftsKey(familyId ?? '', listId ?? ''), queryFn: () => loadGifts(client, listId ?? ''), enabled: enabled && giftId !== undefined });
+  const gifts = useQuery({ queryKey: giftsKey(familyId ?? '', listId ?? ''), queryFn: () => loadGifts(client, listId ?? ''), enabled });
   const gift = giftId === undefined ? undefined : gifts.data?.find((g) => g.id === giftId);
   // Spec 108 FR-010: what guests did, through the views that keep the surprise.
   const activity = useQuery({ queryKey: giftActivityKey(familyId ?? '', listId ?? ''), queryFn: () => loadGiftActivity(client, listId ?? ''), enabled: enabled && giftId !== undefined });
@@ -57,6 +58,7 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
       key={gift?.id ?? 'new'}
       list={list.data}
       gift={gift}
+      tags={listTags(gifts.data ?? [])}
       photoUri={gift?.photo_path ? photoUrls[gift.photo_path] : undefined}
       tracker={tracker}
       online={online}
@@ -97,7 +99,7 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
       }
       onClose={close}
       guests={
-        gift && activity.data ? (
+        gift && activity.data && giftListSettings(list.data.settings).gift_mode ? (
           <GiftGuests
             list={list.data}
             activity={{ claims: activity.data.claims.filter((c) => c.gift_id === gift.id), chipIns: activity.data.chipIns.filter((c) => c.gift_id === gift.id) }}

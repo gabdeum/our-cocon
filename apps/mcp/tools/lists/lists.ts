@@ -8,6 +8,7 @@ import {
   loadListPins,
   loadTitleNames,
   setGiftListDate,
+  setGiftMode,
   setListBody,
   updateList,
   type BriefList,
@@ -56,12 +57,12 @@ export const listListsTool = defineTool({
   access: 'read',
   needs: 'lists',
   description: [
-    'The family’s lists the member sees (and their own Only me lists): classic lists (notes with checklists), gift lists, and movies & series lists. The grocery list isn’t here: use list_groceries.',
-    'type keeps one kind; query searches names and what’s inside (checklist items, gift names, titles, cast and directors), as the app’s Lists search does.',
+    'The family’s lists the member sees (and their own Only me lists): classic lists (notes with checklists), wish lists (type gift: things to buy or be given), and movies & series lists. The grocery list isn’t here: use list_groceries.',
+    'type keeps one kind; query searches names and what’s inside (checklist items, wish list items, titles, cast and directors), as the app’s Lists search does.',
     'Each list comes with its id, a one-line summary, whether the member pinned it, and its link. Then read one with get_list, get_gifts or get_titles.',
   ].join('\n'),
   input: z.strictObject({
-    type: ListTypeArg.optional().describe('Only lists of this kind: classic, gift, or movie (movies & series).'),
+    type: ListTypeArg.optional().describe('Only lists of this kind: classic, gift (wish lists), or movie (movies & series).'),
     query: z.string().trim().min(1).max(100).optional().describe('Words to find in list names and inside lists.'),
   }),
   async run(args, ctx) {
@@ -112,7 +113,7 @@ export const getListTool = defineTool({
   access: 'read',
   needs: 'lists',
   description:
-    'Read a classic list: its name, who sees it, its note (Markdown: checklists, headings, links, tables) and how many items are ticked. Gift and movies & series lists have their own tools (get_gifts, get_titles); here they return only their name and link.',
+    'Read a classic list: its name, who sees it, its note (Markdown: checklists, headings, links, tables) and how many items are ticked. Wish lists and movies & series lists have their own tools (get_gifts, get_titles); here they return only their name and link.',
   input: z.strictObject({ list_id: ListRef }),
   async run(args, ctx) {
     const list = await findList(ctx, args.list_id);
@@ -125,7 +126,7 @@ export const getListTool = defineTool({
       edited: { by: byWhom(list.edited_by, 'app', cal.members), at: list.edited_at },
       link: listLink(ctx, list.id),
     };
-    if (list.type === 'gift') return { ...base, note: 'A gift list: read its gifts with get_gifts.' };
+    if (list.type === 'gift') return { ...base, note: 'A wish list: read its items with get_gifts.' };
     if (list.type === 'movie') return { ...base, note: 'A movies & series list: read its titles with get_titles.' };
     const { total, checked } = checklistCounts(list.body);
     return { ...base, body: list.body, checklist: { items: total, ticked: checked } };
@@ -138,32 +139,41 @@ export const createListTool = defineTool({
   access: 'write',
   needs: 'lists',
   description: [
-    'Add a list for the family: a classic list (a note with checklists: packing, to-do, ideas), a gift list (type "gift", gifts added with add_gifts) or a movies & series list (type "movie", titles added with add_titles).',
-    'Don’t ask for what you can estimate: a list is classic and seen by the whole family unless the member says it’s a gift or movie list, or that it’s private ("only me"). Name it as the family would: "Packing for Lisbon".',
+    'Add a list for the family: a classic list (a note with checklists: packing, to-do, ideas), a wish list (type "gift": products to buy for the home, ideas, presents; items added with add_gifts) or a movies & series list (type "movie", titles added with add_titles).',
+    'Don’t ask for what you can estimate: a list is classic and seen by the whole family unless it’s for products, presents or films, or the member says it’s private ("only me"). Name it as the family would: "Packing for Lisbon".',
+    'A wish list is a plain list of products unless gift_mode is on: then people outside the family with its link can take items, chip in and see the delivery address. Turn it on for a birthday, a wedding or another occasion others give for; leave it off for things the family buys itself (furniture, a home project).',
     'It shows straight away in the app as added via you, and the family can undo it. Reply with its link.',
   ].join('\n'),
   input: z.strictObject({
     name: ListName.describe('Short, as the family would name it. Up to 80 characters.'),
-    type: ListTypeArg.optional().describe('classic (the default), gift or movie.'),
+    type: ListTypeArg.optional().describe('classic (the default), gift (a wish list) or movie.'),
     visibility: z.enum(['family', 'only_me']).optional().describe('family (the default) or only_me: only the member sees it. Only when the member says so.'),
     body: z.string().max(LIST_BODY_MAX).optional().describe(`Classic lists only: the note. ${BODY_HELP}`),
-    event_date: z.iso.date().optional().describe('Gift lists only: the day the gifts are for (a birthday, Christmas), YYYY-MM-DD.'),
+    gift_mode: z.boolean().optional().describe('Wish lists only: whether people with the link can buy from it or chip in. Left out: on with an event_date, off without.'),
+    event_date: z.iso.date().optional().describe('Wish lists in gift list mode only: the day the gifts are for (a birthday, Christmas), YYYY-MM-DD.'),
   }),
   async run(args, ctx) {
     const type = args.type ?? 'classic';
     if (args.body !== undefined && type !== 'classic') throw new ToolError('Only a classic list has a note. Leave body out, or make it a classic list.');
-    if (args.event_date !== undefined && type !== 'gift') throw new ToolError('Only a gift list has a date. Leave event_date out, or make it a gift list.');
+    if (args.event_date !== undefined && type !== 'gift') throw new ToolError('Only a wish list has a date. Leave event_date out, or make it a wish list (type gift).');
+    if (args.gift_mode !== undefined && type !== 'gift') throw new ToolError('Only a wish list has a gift list mode. Leave gift_mode out, or make it a wish list (type gift).');
+    if (args.gift_mode === false && args.event_date !== undefined) throw new ToolError('Only a list in gift list mode has a date. Leave event_date out, or turn gift_mode on.');
+    const giftMode = args.gift_mode ?? args.event_date !== undefined;
     const body = args.body === undefined ? '' : checkedBody(args.body);
     const list = await createBriefList(ctx.db, ctx.familyId, { type, name: args.name, visibility: args.visibility === 'only_me' ? 'private' : 'family' }, body);
+    // A list without the setting reads as on (spec 113): never say it's off when it isn't.
+    if (type === 'gift' && !(await setGiftMode(ctx.db, list.id, giftMode).catch(() => false)))
+      throw new ToolError(`“${list.name}” was created, but its gift list mode couldn’t be set. Don’t create it again: ask the member to check Gift list mode in its List settings (${listLink(ctx, list.id)}).`);
     if (args.event_date) await setGiftListDate(ctx.db, list.id, args.event_date);
     return {
       id: list.id,
       type: list.type,
       name: list.name,
       visibility: list.visibility === 'private' ? 'only_me' : 'family',
+      ...(type === 'gift' ? { gift_mode: giftMode } : {}),
       ...(args.event_date ? { event_date: args.event_date } : {}),
       link: listLink(ctx, list.id),
-      next: type === 'gift' ? 'Add gifts with add_gifts.' : type === 'movie' ? 'Add titles with add_titles.' : undefined,
+      next: type === 'gift' ? 'Add items with add_gifts, with tags when there are several kinds.' : type === 'movie' ? 'Add titles with add_titles.' : undefined,
     };
   },
 });

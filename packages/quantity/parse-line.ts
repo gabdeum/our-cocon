@@ -68,6 +68,13 @@ export function splitPastedList(text: string, words: ParserWords = parserWords):
 
 const unitOf = (word: string, words: ParserWords): Unit | undefined => words.units[word.toLowerCase().replace(/\.$/, '')];
 
+/** Centilitres and decilitres, as French and Spanish recipes write them: kept as millilitres. */
+const ML_IN: Record<string, number> = {
+  cl: 10, centilitre: 10, centilitres: 10, centilitro: 10, centilitros: 10,
+  dl: 100, decilitre: 100, decilitres: 100, decilitro: 100, decilitros: 100,
+};
+const mlIn = (word: string): number | undefined => ML_IN[foldText(word)];
+
 /**
  * One recipe line ("200 g lardons", "3 eggs", "1½ cups flour", "2 small onions"), or null when
  * it's empty. "100 g Gruyère, grated": the name is "Gruyère" and the detail "grated".
@@ -110,7 +117,12 @@ function readLine(line: string, words: ParserWords, maxName = 80): ParsedLine | 
     const asUnit = unitOf(word, words);
     const noun = words.countNouns[word.toLowerCase()];
     const size = words.sizes[word.toLowerCase()];
-    if (asUnit && after) {
+    const ml = mlIn(word);
+    if (ml && after) {
+      unit = 'ml';
+      quantity = Math.round(quantity * ml * 1000) / 1000;
+      rest = after;
+    } else if (asUnit && after) {
       unit = asUnit;
       rest = after;
     } else if (noun && after) {
@@ -186,7 +198,7 @@ export function parseGroceryLine(line: string, words: ParserWords = parserWords)
     const amount = readAmount(tail);
     if (!amount || !(amount.value > 0)) continue;
     const rest = tail.slice(amount.length).trim().toLowerCase().replace(/\.$/, '');
-    if (rest && !unitOf(rest, words)) continue;
+    if (rest && !unitOf(rest, words) && !mlIn(rest)) continue;
     const reordered = readLine(`${tail} ${tokens.slice(0, i).join(' ')}`, words);
     if (reordered && reordered.quantity !== null && reordered.name) return reordered;
   }

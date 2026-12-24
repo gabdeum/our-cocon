@@ -2,7 +2,7 @@ import { useContext, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { dateLabel } from '@cocon/calendar';
-import { formatPrice, giftListSettings, type Tracker } from '@cocon/schemas';
+import { formatPrice, giftListSettings, hasTag, keepsSurprise, listTags, type Tracker } from '@cocon/schemas';
 import type { GiftActivity, StoredGift, StoredList } from '@cocon/data';
 import { Button, Callout, GiftCard, IconButton, Pill, PillRow, PushedScreen, Text, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
 import { giftPrice, sortGifts } from '../../lib/gifts';
@@ -13,20 +13,23 @@ import { OfflineBanner } from '../sync/OfflineBanner';
 const c = strings.lists.classic;
 const g = strings.lists.gifts;
 
-type Filter = 'all' | 'open';
+/** All, Still needed (gift list mode), or a tag (spec 113). */
+type Filter = { kind: 'all' | 'open' } | { kind: 'tag'; tag: string };
 
 export interface GiftListProps {
   /** Undefined while it loads; null when it's gone (deleted, or someone else's Only me list). */
   list: StoredList | null | undefined;
   /** Undefined while they load. */
   gifts: readonly StoredGift[] | undefined;
-  /** Spec 108: guests' claims and chip-ins (who only once Surprise mode allows, SC-003). */
+  /** Spec 108: guests' claims and chip-ins (who only once the date has passed or the list is closed, SC-003). */
   activity?: GiftActivity;
   failed?: boolean;
   onRetry?: () => void;
   /** Signed links to the gifts' photos, by path. */
   photoUrls: PhotoUrls;
   tracker: Tracker;
+  /** The family's day, YYYY-MM-DD. */
+  today: string;
   online: boolean;
   /** Left out beside the Lists column from 960 (spec 105 FR-015). */
   onBack?: () => void;
@@ -38,15 +41,16 @@ export interface GiftListProps {
 }
 
 /**
- * A gift list, the family's side (spec 107 FR-003; OC-Gifts): "Gift ideas", the title, "{date} ·
- * {n} ideas", the Surprise callout, All · Still needed, then the gifts as boxes (2 columns, 3 from
- * 600, 4 beside the Lists column) or rows, most wanted first; "Add a gift" fixed at the bottom.
- * Who took a gift (spec 108) never shows while Surprise mode is on (SC-003).
+ * A wish list, the family's side (spec 107 FR-003, spec 113; OC-Gifts): "Wish list" or, in gift
+ * list mode, "Gift list", the title, "{date} · {n} ideas", when the family learns who took what,
+ * All · Still needed (gift list mode) · the tags, then the items as boxes (2 columns, 3 from 600, 4
+ * beside the Lists column) or rows, most wanted first; "Add an item" fixed at the bottom. Who took a
+ * gift (spec 108) never shows before the date or the list is closed (SC-003).
  */
-export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tracker, online, onBack, onShare, onSettings, onAdd, onOpen }: GiftListProps) {
+export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tracker, today, online, onBack, onShare, onSettings, onAdd, onOpen }: GiftListProps) {
   const { tier } = useLayoutTier();
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const sorted = useMemo(() => sortGifts(gifts ?? []), [gifts]);
 
   const back = onBack ? { label: c.back, onPress: onBack } : undefined;
@@ -76,15 +80,20 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
 
   const settings = giftListSettings(list.settings);
   // Spec 108: a gift is taken by an active claim; chip-ins add up towards its price.
-  const claims = new Map((activity?.claims ?? []).map((c) => [c.gift_id, c]));
+  const guests = settings.gift_mode ? activity : undefined;
+  const claims = new Map((guests?.claims ?? []).map((c) => [c.gift_id, c]));
   const raised = new Map<string, number>();
-  for (const c of activity?.chipIns ?? []) raised.set(c.gift_id, (raised.get(c.gift_id) ?? 0) + c.amount_cents);
+  for (const c of guests?.chipIns ?? []) raised.set(c.gift_id, (raised.get(c.gift_id) ?? 0) + c.amount_cents);
   const funded = (gift: StoredGift) => gift.price_cents !== null && gift.price_cents > 0 && (raised.get(gift.id) ?? 0) >= gift.price_cents;
   const taken = (gifts ?? []).filter((x) => claims.has(x.id)).length;
-  const line = [settings.event_date ? dateLabel(settings.event_date) : null, gifts ? g.ideas(gifts.length) : null, taken > 0 ? g.taken(taken) : null]
+  const line = [settings.gift_mode && settings.event_date ? dateLabel(settings.event_date) : null, gifts ? g.ideas(gifts.length) : null, taken > 0 ? g.taken(taken) : null]
     .filter(Boolean)
     .join(strings.lists.join);
-  const shown = filter === 'open' ? sorted.filter((x) => !claims.has(x.id) && !funded(x)) : sorted;
+  const tags = listTags(gifts ?? []);
+  // A filter that's gone (its last item lost the tag, gift list mode went off) shows everything again.
+  const active: Filter =
+    (filter.kind === 'open' && !settings.gift_mode) || (filter.kind === 'tag' && !tags.some((t) => hasTag({ tags: [t] }, filter.tag))) ? { kind: 'all' } : filter;
+  const shown = active.kind === 'open' ? sorted.filter((x) => !claims.has(x.id) && !funded(x)) : active.kind === 'tag' ? sorted.filter((x) => hasTag(x, active.tag)) : sorted;
   const columns = settings.layout === 'list' ? 1 : tier === 'compact' ? 2 : tier === 'medium' ? 3 : 4;
   const rows = Array.from({ length: Math.ceil(shown.length / columns) }, (_, i) => shown.slice(i * columns, i * columns + columns));
   const wide = tier !== 'compact';
@@ -121,7 +130,7 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
           <OfflineBanner screen="list" tracker={tracker} />
           <TopBarHeading className="gap-4">
             <Text variant="overline" color="ink-muted" uppercase>
-              {g.eyebrow}
+              {settings.gift_mode ? g.eyebrowGift : g.eyebrow}
             </Text>
             <Text variant="displayLg" role="heading" aria-level={1}>
               {list.name}
@@ -132,15 +141,18 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
               </Text>
             ) : null}
           </TopBarHeading>
-          {settings.closed_at ? (
+          {settings.gift_mode && settings.closed_at ? (
             <Callout variant="context" icon="view-only" text={g.closedNotice} />
-          ) : settings.surprise ? (
-            <Callout variant="context" icon="view-only" text={g.surprise} />
+          ) : keepsSurprise(settings, today) && settings.event_date ? (
+            <Callout variant="context" icon="view-only" text={g.surprise(dateLabel(settings.event_date))} />
           ) : null}
-          {gifts && gifts.length > 0 ? (
+          {gifts && gifts.length > 0 && (settings.gift_mode || tags.length > 0) ? (
             <PillRow wrap={false}>
-              <Pill label={g.all} selected={filter === 'all'} onPress={() => setFilter('all')} />
-              <Pill label={g.open} selected={filter === 'open'} onPress={() => setFilter('open')} />
+              <Pill label={g.all} selected={active.kind === 'all'} onPress={() => setFilter({ kind: 'all' })} />
+              {settings.gift_mode ? <Pill label={g.open} selected={active.kind === 'open'} onPress={() => setFilter({ kind: 'open' })} /> : null}
+              {tags.map((tag) => (
+                <Pill key={tag} label={tag} selected={active.kind === 'tag' && hasTag({ tags: [tag] }, active.tag)} onPress={() => setFilter({ kind: 'tag', tag })} />
+              ))}
             </PillRow>
           ) : null}
           {gifts === undefined ? (

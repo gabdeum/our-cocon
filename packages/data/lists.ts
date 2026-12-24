@@ -87,14 +87,14 @@ export async function createBriefList(client: Pick<Db, 'from'>, familyId: string
 }
 
 /**
- * Each gift list's date (YYYY-MM-DD or null) and whether it takes chip-ins, by list id: the only
- * settings assistants read.
+ * Each gift list's date (YYYY-MM-DD or null), whether it takes chip-ins and is in gift list mode
+ * (spec 113), by list id: the only settings assistants read.
  */
-export async function loadGiftListDates(client: Pick<Db, 'rpc'>): Promise<Map<string, { event_date: string | null; chip_in: boolean }>> {
+export async function loadGiftListDates(client: Pick<Db, 'rpc'>): Promise<Map<string, { event_date: string | null; chip_in: boolean; gift_mode: boolean }>> {
   const { data, error } = await client.rpc('gift_list_dates');
   if (error) throw error;
-  const rows = z.array(z.object({ list_id: z.uuid(), event_date: z.iso.date().nullable(), chip_in: z.boolean() })).parse(data);
-  return new Map(rows.map((r) => [r.list_id, { event_date: r.event_date, chip_in: r.chip_in }]));
+  const rows = z.array(z.object({ list_id: z.uuid(), event_date: z.iso.date().nullable(), chip_in: z.boolean(), gift_mode: z.boolean() })).parse(data);
+  return new Map(rows.map((r) => [r.list_id, { event_date: r.event_date, chip_in: r.chip_in, gift_mode: r.gift_mode }]));
 }
 
 /** A gift list's date (null clears it): false when it isn't a gift list the member sees. */
@@ -104,12 +104,19 @@ export async function setGiftListDate(client: Pick<Db, 'rpc'>, listId: string, d
   return data === true;
 }
 
-/** FR-007: Create list. */
-export async function createList(client: Pick<Db, 'from'>, familyId: string, input: NewList, body = ''): Promise<StoredList> {
+/** Spec 113: turns a gift list's gift list mode on or off: false when it isn't a gift list the member sees. */
+export async function setGiftMode(client: Pick<Db, 'rpc'>, listId: string, on: boolean): Promise<boolean> {
+  const { data, error } = await client.rpc('set_gift_mode', { p_list: z.uuid().parse(listId), p_on: z.boolean().parse(on) });
+  if (error) throw error;
+  return data === true;
+}
+
+/** FR-007: Create list. A gift list says from the start whether it's in gift list mode (spec 113). */
+export async function createList(client: Pick<Db, 'from'>, familyId: string, input: NewList, body = '', giftMode = false): Promise<StoredList> {
   const { type, name, visibility } = NewList.parse(input);
   const { data, error } = await client
     .from('lists')
-    .insert({ family_id: z.uuid().parse(familyId), type, name, visibility, body: ListBody.parse(body) })
+    .insert({ family_id: z.uuid().parse(familyId), type, name, visibility, body: ListBody.parse(body), ...(type === 'gift' ? { settings: { gift_mode: giftMode } } : {}) })
     .select(COLUMNS)
     .single();
   if (error) throw error;

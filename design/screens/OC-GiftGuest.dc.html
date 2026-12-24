@@ -28,6 +28,13 @@ a{color:#5A6820}a:hover{color:#424D17}
     {{banner}}
   </div>
 
+  <div aria-label="Filter" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 0 20px">
+    <button type="button" aria-pressed="true" style="height: 40px; flex: none; padding: 0 16px; border-radius: 999px; border: none; background: #2A2414; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 800">All</button>
+    <button type="button" aria-pressed="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 999px; border: none; background: #FFF0C9; color: #2A2414; font-family: inherit; font-size: 15px; font-weight: 800">Toys</button>
+    <button type="button" aria-pressed="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 999px; border: none; background: #FFF0C9; color: #2A2414; font-family: inherit; font-size: 15px; font-weight: 800">Books</button>
+    <button type="button" aria-pressed="false" style="height: 40px; flex: none; padding: 0 16px; border-radius: 999px; border: none; background: #FFF0C9; color: #2A2414; font-family: inherit; font-size: 15px; font-weight: 800">Clothes</button>
+  </div>
+
   <sc-if value="{{asBoxes}}" hint-placeholder-val="{{true}}">
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
     <sc-for list="{{items}}" as="g" hint-placeholder-count="4">

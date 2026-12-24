@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { dateLabel } from '@cocon/calendar';
-import { formatPrice, type SharedGift, type SharedGiftListResponse } from '@cocon/schemas';
-import { Callout, GiftCard, Icon, PublicListScreen, Text, useLayoutTier } from '@cocon/ui';
+import { formatPrice, hasTag, keepsSurprise, listTags, type SharedGift, type SharedGiftListResponse } from '@cocon/schemas';
+import { Callout, GiftCard, Icon, Pill, PillRow, PublicListScreen, Text, useLayoutTier } from '@cocon/ui';
 import { endsText } from '../../lib/grocery-share';
 import { getLanguage, strings } from '../../strings';
 
@@ -12,6 +12,8 @@ const s = strings.sharedList;
 export interface SharedGiftListProps {
   list: SharedGiftListResponse;
   use24h: boolean;
+  /** Today, YYYY-MM-DD. */
+  today: string;
   /** A gift tapped: its sheet, with what the guest can do with it (or why they can't). */
   onOpen: (gift: SharedGift) => void;
 }
@@ -24,12 +26,16 @@ export const funded = (gift: Pick<SharedGift, 'price_cents' | 'raised_cents'>) =
 
 /**
  * A shared gift list's guest page (spec 108 FR-002; OC-GiftGuest) on spec 106's public shell: the
- * event's date, a banner, then the gifts as rows or boxes. Each gift opens its sheet (changed
+ * event's date, a banner, the tags to filter by (spec 113), then the gifts as rows or boxes. Each gift opens its sheet (changed
  * 2026-12-18: no button on the card); the guest's own shows "You’re getting it", others' "Taken".
  */
-export function SharedGiftList({ list, use24h, onOpen }: SharedGiftListProps) {
+export function SharedGiftList({ list, use24h, today, onOpen }: SharedGiftListProps) {
   const { tier } = useLayoutTier();
-  const gifts = useMemo(() => sorted(list.gifts), [list.gifts]);
+  // Spec 113: the list's tags filter it, one at a time.
+  const tags = useMemo(() => listTags(list.gifts), [list.gifts]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const tag = picked !== null && tags.some((t) => hasTag({ tags: [t] }, picked)) ? picked : null;
+  const gifts = useMemo(() => sorted(tag === null ? list.gifts : list.gifts.filter((g) => hasTag(g, tag))), [list.gifts, tag]);
   // The banner says "Gabriel and Eva" (OC-GiftGuest); the sheet's notes "Gabriel & Eva".
   const family = list.shared_by.length > 0 ? v.apps(list.shared_by) : v.family(list.shared_by);
   const language = getLanguage();
@@ -38,7 +44,7 @@ export function SharedGiftList({ list, use24h, onOpen }: SharedGiftListProps) {
   const boxes = list.layout === 'boxes';
   const columns = boxes ? (tier === 'compact' ? 2 : 3) : 1;
   const rows = Array.from({ length: Math.ceil(gifts.length / columns) }, (_, i) => gifts.slice(i * columns, i * columns + columns));
-  const banner = list.closed ? v.closedBanner(family) : list.can_edit && list.surprise ? v.banner(family) : null;
+  const banner = list.closed ? v.closedBanner(family) : list.can_edit && keepsSurprise({ ...list, closed_at: null }, today) ? v.banner(family) : null;
 
   const footer = (gift: SharedGift) =>
     gift.mine ? (
@@ -59,6 +65,14 @@ export function SharedGiftList({ list, use24h, onOpen }: SharedGiftListProps) {
       footer={s.footer(!list.can_edit, ends)}
     >
       {banner ? <Callout variant="context" icon="gift" text={banner} /> : null}
+      {tags.length > 0 ? (
+        <PillRow wrap={false}>
+          <Pill label={strings.lists.gifts.all} selected={tag === null} onPress={() => setPicked(null)} />
+          {tags.map((t) => (
+            <Pill key={t} label={t} selected={tag !== null && hasTag({ tags: [t] }, tag)} onPress={() => setPicked(t)} />
+          ))}
+        </PillRow>
+      ) : null}
       {gifts.length === 0 ? (
         <Text color="ink-muted">{v.empty}</Text>
       ) : (

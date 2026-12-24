@@ -148,8 +148,14 @@ export type GiftDelivery = z.infer<typeof GiftDelivery>;
 
 /** What `lists.settings` holds for a gift list. Every field has its default (FR-002). */
 export const GiftListSettings = z.object({
+  /**
+   * Spec 113: gift list mode. On, guests take things, chip in and get the delivery details; off,
+   * it's a plain wish list and its link is view only. Lists from before have no value: on.
+   */
+  gift_mode: z.boolean().default(true),
   event_date: Day.nullable().optional(),
   layout: GiftLayout.default('list'),
+  /** Spec 113: no switch any more; a list whose family turned it off before keeps showing who. */
   surprise: z.boolean().default(true),
   chip_in: z.boolean().default(true),
   ways: z.array(ChipInWay).max(GIFT_WAYS_MAX).default([]),
@@ -161,6 +167,7 @@ export type GiftListSettings = z.infer<typeof GiftListSettings>;
 
 /** One setting at a time (`set_list_settings` merges it into the others). */
 export const GiftSettingsPatch = z.strictObject({
+  gift_mode: z.boolean().optional(),
   event_date: Day.nullable().optional(),
   layout: GiftLayout.optional(),
   surprise: z.boolean().optional(),
@@ -183,6 +190,7 @@ export function giftListSettings(raw: unknown): GiftListSettings {
   };
   const ways = Array.isArray(source.ways) ? source.ways.flatMap((w) => field(ChipInWay.nullable(), w, null) ?? []).filter(isValidWay) : [];
   return {
+    gift_mode: field(z.boolean(), source.gift_mode, true),
     event_date: field(Day.nullable(), source.event_date ?? null, null),
     layout: field(GiftLayout, source.layout, 'list'),
     surprise: field(z.boolean(), source.surprise, true),
@@ -198,6 +206,10 @@ export const chipInEffective = (s: Pick<GiftListSettings, 'chip_in' | 'ways'>) =
 
 /** The new list's settings: what FR-002 says until someone changes them. */
 export const newGiftListSettings = (): GiftListSettings => GiftListSettings.parse({});
+
+/** What guests see of who takes what matters only until the date: the family learns who after it (spec 113). */
+export const keepsSurprise = (s: Pick<GiftListSettings, 'gift_mode' | 'surprise' | 'event_date' | 'closed_at'>, today: string) =>
+  s.gift_mode && s.surprise && !s.closed_at && Boolean(s.event_date) && (s.event_date ?? '') >= today;
 
 // --- A gift (FR-001) -------------------------------------------------------------------------------
 
@@ -221,6 +233,15 @@ export function shopUrl(raw: string): string | null {
   return out.length <= GIFT_URL_MAX ? out : null;
 }
 
+/** Spec 113: an item's tags. Limits match the migration's `_gift_tags_ok`. */
+export const GIFT_TAG_MAX = 30;
+export const GIFT_TAGS_MAX = 10;
+export const GiftTag = z.string().trim().min(1).max(GIFT_TAG_MAX).regex(/^\P{Cc}+$/u);
+export const GiftTags = z
+  .array(GiftTag)
+  .max(GIFT_TAGS_MAX)
+  .refine((tags) => new Set(tags.map((t) => t.toLowerCase())).size === tags.length, 'Each tag once');
+
 export const GiftInput = z.strictObject({
   name: GiftName,
   price_cents: z.int().min(0).max(GIFT_PRICE_MAX_CENTS).nullable(),
@@ -231,6 +252,7 @@ export const GiftInput = z.strictObject({
   note: z.string().max(GIFT_NOTE_MAX),
   most_wanted: z.boolean(),
   chip_in: z.boolean(),
+  tags: GiftTags,
 });
 export type GiftInput = z.infer<typeof GiftInput>;
 
@@ -358,6 +380,8 @@ export const SharedGift = z.object({
   photo: z.string().regex(/^\/storage\/v1\/object\/sign\/\S+$/).nullable(),
   note: z.string().max(GIFT_NOTE_MAX),
   most_wanted: z.boolean(),
+  /** Spec 113: a page newer than the endpoint gets none. */
+  tags: GiftTags.default([]),
   case: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   taken: z.boolean(),
   /** Someone has it for the hour they're buying it or chipping in, not for good. */
@@ -386,6 +410,8 @@ export const SharedGiftListResponse = z.object({
   event_date: Day.nullable(),
   layout: GiftLayout,
   surprise: z.boolean(),
+  /** Spec 113: off, a plain wish list: guests look, open links and filter. */
+  gift_mode: z.boolean().default(true),
   /** The family closed it: guests only look. */
   closed: z.boolean(),
   ways: z.array(ChipInWay).max(GIFT_WAYS_MAX),

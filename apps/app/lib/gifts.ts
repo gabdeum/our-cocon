@@ -74,7 +74,7 @@ export function sortGifts<T extends Pick<StoredGift, 'most_wanted' | 'position'>
 }
 
 /** What `gift-preview` answered: the page's fields, or why nothing came back (`gift_preview_failed`). */
-export type PreviewResult = { ok: true; preview: Preview } | { ok: false; reason: Failure };
+export type PreviewResult = { ok: true; preview: Preview; /** The page couldn't be read: only the name in its address. */ unread?: Failure } | { ok: false; reason: Failure };
 
 /** FR-004: reads the shop's page through our server (never from the device: FR-010). */
 export async function fetchGiftPreview(client: Functions, url: string): Promise<PreviewResult> {
@@ -84,10 +84,12 @@ export async function fetchGiftPreview(client: Functions, url: string): Promise<
     // (the hourly limit, a refused call) as blocked.
     if (error) return { ok: false, reason: (error as { name?: string }).name === 'FunctionsHttpError' ? 'blocked' : 'timeout' };
     if (!data || typeof data !== 'object') return { ok: false, reason: 'no_data' };
-    const answer = data as { status?: unknown; preview?: unknown; reason?: unknown };
+    const answer = data as { status?: unknown; preview?: unknown; reason?: unknown; unread?: unknown };
     if (answer.status === 'ok') {
       const preview = GiftPreview.safeParse(answer.preview);
-      return preview.success ? { ok: true, preview: preview.data } : { ok: false, reason: 'no_data' };
+      if (!preview.success) return { ok: false, reason: 'no_data' };
+      const unread = GiftPreviewFailure.safeParse(answer.unread);
+      return { ok: true, preview: preview.data, ...(unread.success ? { unread: unread.data } : {}) };
     }
     return { ok: false, reason: GiftPreviewFailure.catch('no_data').parse(answer.reason) };
   } catch {

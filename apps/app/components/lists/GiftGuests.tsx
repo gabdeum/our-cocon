@@ -18,8 +18,8 @@ export interface GiftGuestsProps {
 }
 
 /**
- * What guests did with a gift, on Edit gift (spec 108 FR-010): "Taken" with, once Surprise mode lets
- * the family see it, who, their contact, tracking and note; the chip-ins with amount, app and name.
+ * What guests did with a gift, on Edit gift (spec 108 FR-010): "Taken" with, once the date has passed
+ * or the list is closed, who, their contact, tracking and note; the chip-ins with amount, app and name.
  * "Free this gift" and "Remove this part" each ask first. Nothing here decides what's hidden: the
  * database's views do (FR-009, SC-003).
  */
