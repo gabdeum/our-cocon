@@ -46,3 +46,9 @@ Every push runs the checks on GitHub. A merge to `main` builds the images and de
 ## Where things are
 
 `apps/app` (Expo, web and iOS) · `apps/mcp` (MCP server) · `packages/` (shared code) · `supabase/` (migrations, policies, tests) · `infra/` (server and deploy) · `design/` · `specs/`. Project rules for Claude Code are in `CLAUDE.md`.
+
+## Credits
+
+Our Cocon uses Trakt but is not endorsed or certified by Trakt.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
