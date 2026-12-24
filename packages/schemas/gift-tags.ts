@@ -11,14 +11,20 @@ const clean = (tag: string) => {
   return chars.join('').trim();
 };
 
+/**
+ * An item with its tags. None on one the device saved before spec 113 (lib/query.ts keeps lists for a
+ * week): it shows until the fresh one loads.
+ */
+type Tagged = { tags?: readonly string[] };
+
 /** The list's tags, each once, by name. */
-export function listTags(gifts: readonly { tags: readonly string[] }[]): string[] {
+export function listTags(gifts: readonly Tagged[]): string[] {
   const seen = new Map<string, string>();
-  for (const gift of gifts) for (const tag of gift.tags) if (!seen.has(normalizeText(tag))) seen.set(normalizeText(tag), tag);
+  for (const gift of gifts) for (const tag of gift.tags ?? []) if (!seen.has(normalizeText(tag))) seen.set(normalizeText(tag), tag);
   return [...seen.values()].sort((a, b) => a.localeCompare(b));
 }
 
-export const hasTag = (gift: { tags: readonly string[] }, tag: string) => gift.tags.some((t) => normalizeText(t) === normalizeText(tag));
+export const hasTag = (gift: Tagged, tag: string) => (gift.tags ?? []).some((t) => normalizeText(t) === normalizeText(tag));
 
 /**
  * Tags to save: empty ones left out, each once, and one the list already has under other capitals or

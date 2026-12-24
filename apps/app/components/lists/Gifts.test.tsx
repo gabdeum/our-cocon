@@ -146,6 +146,15 @@ describe('Gift list page (spec 107 FR-003)', () => {
     await expectAccessible();
   });
 
+  it('spec 113: items saved on the phone before tags existed show, with no tag filter (they crashed the app)', () => {
+    const { tags: _tags, ...saved } = gift(1);
+    setup({ gifts: [saved as StoredGift, gift(2, { tags: ['Salon'] })] });
+    expect(screen.getByText('Gift 1')).toBeTruthy();
+    fireEvent.click(screen.getByText('Salon'));
+    expect(screen.queryByText('Gift 1')).toBeNull();
+    expect(screen.getByText('Gift 2')).toBeTruthy();
+  });
+
   it('the gifts fail to load: Try again', () => {
     const onRetry = vi.fn();
     setup({ gifts: undefined, failed: true, onRetry });
