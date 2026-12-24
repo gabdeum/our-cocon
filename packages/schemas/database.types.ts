@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "activity": {
                   Row: {
-                    "action": string,"actor_id": string | null,"created_at": string,"family_id": string,"id": string,"payload": NonNullable<Json>,"seq": number,"source": string,"target_id": string | null,"target_kind": string
+                    "action": string,"actor_id": string | null,"created_at": string,"entry_key": string | null,"family_id": string,"id": string,"payload": NonNullable<Json>,"seq": number,"source": string,"target_id": string | null,"target_kind": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": string,"actor_id"?: string | null,"created_at"?: string,"family_id": string,"id"?: string,"payload"?: NonNullable<Json>,"seq"?: never,"source"?: string,"target_id"?: string | null,"target_kind": string
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"entry_key"?: never,"family_id": string,"id"?: string,"payload"?: NonNullable<Json>,"seq"?: never,"source"?: string,"target_id"?: string | null,"target_kind": string
                   }
                   Update: {
-                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"family_id"?: string,"id"?: string,"payload"?: NonNullable<Json>,"seq"?: never,"source"?: string,"target_id"?: string | null,"target_kind"?: string
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"entry_key"?: never,"family_id"?: string,"id"?: string,"payload"?: NonNullable<Json>,"seq"?: never,"source"?: string,"target_id"?: string | null,"target_kind"?: string
                   }
                   Relationships: [
                     {

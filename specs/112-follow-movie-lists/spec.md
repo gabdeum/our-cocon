@@ -24,7 +24,7 @@ Families get ready-made movie and series lists for inspiration. **Lists to follo
   Reason: 
   ```
   with the cursor after "Reason: " (copy in en/fr/es; the list name is never translated). There's no hiding tool: Gabriel handles reports by hand. At most 20 public lists per family.
-- **FR-013 Credit.** Help & feedback's About gets "Our Cocon uses Trakt but is not endorsed or certified by Trakt." under the TMDB line (109 FR-011), and the App Store description gets the same line (`docs/operations.md`, listing text).
+- **FR-013 Credit.** Help & feedback's About gets "Our Cocon uses Trakt but is not endorsed or certified by Trakt." under the TMDB line (109 FR-011), and the App Store description gets the same line (`docs/operations.md`, listing text). The website's footer shows it too, so it can be read without signing in.
 - **FR-014 Widths.** Medium: Lists to follow in two columns of cards (`OC-MovieListsFollow-Medium`); Add to a list and the settings sheets become centred cards (spec 065). Expanded: the list column beside the open list in the split view (spec 067), the list's titles as a 6-column poster grid with a + on each poster (`OC-MovieListsFollow-Wide`).
 - **FR-015 Copy and languages.** en/fr/es; list names, lines, makers and titles are never translated. Trakt lists are shown in whatever language their maker wrote.
 
@@ -77,3 +77,4 @@ No list names, makers or search words go to PostHog.
 - 2026-12-19: Written from the movie lists hand-off (cocon-movie-lists-follow-handoff-20261219), canvas "Our Cocon — Movie lists to follow".
 - 2026-12-19: Gabriel's answers: Trakt only for now (open to more sources), Report this list pre-fills Write to us with the list's name, id and "Reason: ", no hiding tool; other defaults accepted.
 - 2026-12-22: Built, with the twelve defaults Gabriel accepted (NC-14 to NC-25 in `specs/BUILD-PLAN-lists.md`). A list taken down by hand gets `public_blocked_at` (docs/operations.md, "Taking a public movie list down"). Deviations, all "existing component wins": selected chips are honey and Filters is ink, as on 109's page. A seasonal list isn't repeated under Popular this week. A change to a Cocon list reaches its first 50 followers at once and the others on opening it (every 6 hours) or at night, so the maker's own change never times out. The expanded grid has fewer than 6 columns under about 1180. Trakt was checked against a stand-in, not the real service: see 032-later L252.
+- 2026-12-24: The Trakt credit is also in the website's footer (FR-013), where anyone can read it.
