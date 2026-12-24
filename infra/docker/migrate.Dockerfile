@@ -6,7 +6,7 @@
 # server scripts the commit needs.
 FROM node:24.11-slim AS build
 WORKDIR /repo
-RUN npm install -g pnpm@12.3.4
+RUN npm install -g pnpm@12.30.1
 COPY . .
 RUN pnpm install --frozen-lockfile --filter our-cocon \
  && pnpm exec esbuild scripts/migrate.ts --bundle --platform=node --target=node24 --format=esm --outfile=/out/migrate.mjs \

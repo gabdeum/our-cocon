@@ -2,7 +2,7 @@
 # nginx. One build for staging and prod; per-environment values are filled in when it starts.
 FROM node:24.11-slim AS build
 WORKDIR /repo
-RUN npm install -g pnpm@12.3.4
+RUN npm install -g pnpm@12.30.1
 COPY . .
 RUN pnpm install --frozen-lockfile --filter "@cocon/site..." \
  && pnpm --filter @cocon/site run build \

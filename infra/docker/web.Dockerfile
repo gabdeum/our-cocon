@@ -2,7 +2,7 @@
 # per-environment settings are written to /config.js when the container starts.
 FROM node:24.11-slim AS build
 WORKDIR /repo
-RUN npm install -g pnpm@12.3.4
+RUN npm install -g pnpm@12.30.1
 COPY . .
 RUN pnpm install --frozen-lockfile --filter "@cocon/app..." \
  && pnpm --filter @cocon/app exec expo export -p web --output-dir /out \
