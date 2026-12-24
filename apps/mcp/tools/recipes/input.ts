@@ -29,9 +29,9 @@ const UNITS = Unit.options.join(', ');
 
 /** An ingredient row's fields; a variant's new ingredients have no id to keep. */
 const ingredientRow = {
-  name: z.string().max(80).describe('The canonical ingredient, as a shop sells it, no amount: "All-purpose flour". Used in several parts: one row per part, the part in brackets ("All-purpose flour (dough)"). The detail after a comma ("Butter, softened"), saved as prep_note.'),
+  name: z.string().max(80).describe('The canonical ingredient in the recipe’s language, as a shop there sells it, no amount: "Farine de blé" in French, "Harina de trigo" in Spanish, "All-purpose flour" in English. Used in several parts: one row per part, the part in brackets ("All-purpose flour (dough)"). The detail after a comma ("Butter, softened"), saved as prep_note.'),
   quantity: z.number().positive().lt(100000).optional().describe('A number (1.5). Leave out for "to taste".'),
-  unit: z.string().max(20).optional().describe(`One of: ${UNITS}. "piece" for counted things.`),
+  unit: z.string().max(20).optional().describe(`One of: ${UNITS}, whatever the language (cl is read as ml). "piece" for counted things.`),
   size: SizeWord.optional().describe('small, medium or large, for counted things.'),
   prep_note: z.string().max(80).optional().describe('A detail of the ingredient itself: its state, cut or how it’s bought ("softened", "skin on"). Never preparation a step does. Same as text after a comma in the name.'),
 };
@@ -70,6 +70,7 @@ export type StepIn = z.infer<typeof StepIn>;
 export const INGREDIENT_WRITING = [
   'Ingredients: a written line each ("2 leeks, sliced", "salt to taste") or a row. Each row is something you buy. Our Cocon matches its name to its ingredient catalog, which converts its units, scales it and adds it up on the grocery list, so the name decides all of that.',
   '- Order: most important first, as the app lists them: what the dish is built on (meat, fish, main vegetables, pasta, rice), then what gives it character (cream, cheese, stock, spices), then salt, pepper and oil, then garnishes.',
+  '- Language: the same as the rest of the recipe, never translated to English. In French "Farine de blé", "Beurre", "Blancs de poulet"; in Spanish "Harina de trigo", "Mantequilla". The catalog knows French, Spanish and English names. Brackets and details too: "Farine de blé (pâte)", "Beurre, ramolli". The examples here are in English only because this text is.',
   '- Name: the canonical ingredient, as a shop sells it: "All-purpose flour", "Water", "Butter", "Chicken thighs". One ingredient per row ("Salt" and "Black pepper" are two). No brand, no cut or preparation, and no variety unless the recipe needs it ("Arborio rice" in a risotto). A product sold as its own thing keeps its name ("Tinned tomatoes", "Frozen peas").',
   '- Parts of the recipe never go in a name: "Tangzhong flour", "Dough water" and "Sauce onion" aren’t ingredients, and Our Cocon can’t match them.',
   '- One ingredient in several parts (a tangzhong and a dough, a sauce and a topping): one row per part, each with that part’s amount, the canonical name and the part in brackets: "All-purpose flour (tangzhong)", "All-purpose flour (dough)", "Water (tangzhong)", "Water (dough)". The app matches, scales and adds them up as one ingredient: one line in the ingredient list, one on the grocery list. Used in one part only: no bracket.',
@@ -83,6 +84,7 @@ export const INGREDIENT_WRITING = [
 /** How steps are written, for tool descriptions (spec 023 FR-004, 032-later L16). */
 export const STEP_WRITING = [
   'Steps: text naming the ingredients ("Soften the leeks in the butter", or {ing:Leeks} as for_editing writes them). The app links each ingredient’s first mention and writes its amount in: don’t repeat amounts.',
+  '- Titles, text, tips and timer labels are in the recipe’s language, naming each ingredient as its row does.',
   '- An ingredient is linked in one step only; later mentions ("season with more salt") stay plain text. Name a bracketed row in full in its part’s step: "Whisk {ing:All-purpose flour (tangzhong)} with {ing:Water (tangzhong)}". The step shows "30 g all-purpose flour", without the bracket.',
   '- Never use numbers that would scale with the number of servings in step text, titles or tips ("about 20 g of oil"): when the cook changes the servings, they won’t update. Put the quantity on the ingredient side. Fine, as they don’t scale: sizes ("75 g balls", "a 23 cm tin"), amounts for one ("2 tbsp per serving"), ratios ("60% hydration") and times. The reply’s warnings list each amount found: check them.',
   '- Oven temperatures go in the text ("180 °C" or "350 °F"); the app shows both.',
@@ -96,13 +98,16 @@ export const ADD_ON_WRITING = [
   '- Chef’s tip (tip): the app’s "something you wish you’d known the first time": why it matters, a common mistake, a rescue, what can be made ahead. Never something the cook must do (that’s the text) or a repeat. One to three per recipe.',
 ].join('\n');
 
-/** Units the way people write them ("grams", "tablespoons") as the app's, else the sentence to fix it. */
-export function unitOf(raw: string): z.infer<typeof Unit> {
+/**
+ * Units the way people write them, in any of the app's languages ("grams", "cuillères à soupe"), as
+ * the app's, else the sentence to fix it. `times` is what the amount is multiplied by ("cl" → 10 ml).
+ */
+export function unitOf(raw: string): { unit: z.infer<typeof Unit>; times: number } {
   const t = raw.trim().toLowerCase().replace(/\.$/, '');
   const direct = Unit.safeParse(t);
-  if (direct.success) return direct.data;
+  if (direct.success) return { unit: direct.data, times: 1 };
   const parsed = parseIngredientLine(`2 ${t} flour`);
-  if (parsed?.unit && parsed.name.toLowerCase() === 'flour') return parsed.unit;
+  if (parsed?.unit && parsed.name.toLowerCase() === 'flour') return { unit: parsed.unit, times: (parsed.quantity ?? 2) / 2 };
   throw new ToolError(`Unknown unit '${raw}'. Use ${UNITS}.`);
 }
 
@@ -150,7 +155,8 @@ function readDraft(input: IngredientIn, where: string, keep: ReadonlySet<string>
   // FR-006: an amount needs its unit; only a size says "counted" by itself ("1 large onion").
   if (input.quantity != null && !input.unit && !input.size)
     throw new ToolError(`${where} (${input.name}) has an amount but no unit. Ask the member for it, or use "piece" for things you count (2 eggs).`);
-  const unit = input.unit ? unitOf(input.unit) : input.size ? 'piece' : null;
+  const read = input.unit ? unitOf(input.unit) : null;
+  const unit = read?.unit ?? (input.size ? 'piece' : null);
   if (unit && input.quantity == null) throw new ToolError(`${where} (${input.name}) has a unit but no amount. Add the amount, or leave both out ("salt to taste").`);
   if (input.size && unit !== 'piece') throw new ToolError(`${where} (${input.name}): a size (small, medium, large) only goes with counted things. Use the unit "piece" or leave the size out.`);
   // Spec 051 FR-007: the name never keeps the detail; one sent as prep_note wins.
@@ -159,7 +165,7 @@ function readDraft(input: IngredientIn, where: string, keep: ReadonlySet<string>
     id: input.id ?? randomUUID(),
     countedOnly: false,
     name,
-    quantity: input.quantity ?? null,
+    quantity: input.quantity == null ? null : input.quantity * (read?.times ?? 1),
     unit,
     size_word: input.size ?? null,
     nouns: null,
@@ -169,7 +175,7 @@ function readDraft(input: IngredientIn, where: string, keep: ReadonlySet<string>
 
 /** An ingredient the catalog doesn't know: often a recipe part in the name, or something the recipe makes. */
 function unknownIngredient(where: string, name: string): string {
-  return `${where} (${name}) isn’t an ingredient Our Cocon knows, so it won’t convert units or add up with the same ingredient on the grocery list. If its name holds a part of the recipe, use the canonical ingredient with the part in brackets ("All-purpose flour (tangzhong)"). If the recipe makes it from its other ingredients, take it out of the list and name it in the steps. If it’s a real ingredient, leave it.`;
+  return `${where} (${name}) isn’t an ingredient Our Cocon knows, so it won’t convert units or add up with the same ingredient on the grocery list. If its name holds a part of the recipe, use the canonical ingredient, in the recipe’s language, with the part in brackets ("All-purpose flour (tangzhong)", "Farine de blé (pâte)"). If the recipe makes it from its other ingredients, take it out of the list and name it in the steps. If it’s a real ingredient, leave it as it is: don’t translate it.`;
 }
 
 /** A saved ingredient row (no position: order is position), and what steps call it. */

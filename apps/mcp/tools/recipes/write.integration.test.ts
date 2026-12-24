@@ -109,6 +109,25 @@ describe.skipIf(!local)('recipe write tools against local Supabase', () => {
     expect(steps?.payload.call_id).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it('a recipe in French stays in French, matched to the catalog', async () => {
+    const { data, error } = await call('create_recipe', {
+      name: 'Crêpes',
+      serves: 4,
+      ingredients: [{ name: 'Farine de blé', quantity: 250, unit: 'g' }, { name: 'Lait', quantity: 50, unit: 'cl' }, '20 cl d’eau', { name: 'Beurre, fondu', quantity: 2, unit: 'cuillères à soupe' }],
+      steps: ['Mélangez la {ing:Farine de blé} et le lait.', 'Ajoutez l’eau puis le beurre.'],
+    });
+    expect(error).toBeNull();
+    const { data: row } = await gabriel.from('recipes').select('recipe_ingredients(name, quantity, unit, catalog_key, prep_note)').eq('id', (data as Result).id).single();
+    expect(row?.recipe_ingredients).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'Farine de blé', catalog_key: 'all_purpose_flour' }),
+        expect.objectContaining({ name: 'Lait', quantity: 500, unit: 'ml', catalog_key: 'milk' }),
+        expect.objectContaining({ name: 'Eau', quantity: 200, unit: 'ml', catalog_key: 'water' }),
+        expect.objectContaining({ name: 'Beurre', quantity: 2, unit: 'tbsp', catalog_key: 'butter', prep_note: 'fondu' }),
+      ]),
+    );
+  });
+
   it('spec 051: no source names the assistant; a detail after a comma goes to prep_note; get_recipe says how often it was cooked', async () => {
     const { data, error } = await call('create_recipe', {
       name: 'Cheese toast',

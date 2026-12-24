@@ -32,8 +32,8 @@ describe('New list (spec 105 FR-007)', () => {
     const onCreate = vi.fn(async () => undefined);
     render(<NewListSheet online onCreate={onCreate} onClose={vi.fn()} />, { wrapper: ToastProvider });
     expect(screen.getByText('Notes, checklists and links')).toBeTruthy();
-    // Spec 107 offers gift lists, spec 109 movies and series (NC-13).
-    expect(screen.getByText('Gift ideas')).toBeTruthy();
+    // Spec 113 offers wish lists, spec 109 movies and series (NC-13).
+    expect(screen.getByText('Wish list')).toBeTruthy();
     expect(screen.getByText('Movies & series')).toBeTruthy();
     expect(screen.getByText('You can change this later in the list’s menu')).toBeTruthy();
     const create = screen.getByRole('button', { name: 'Create list' });
@@ -43,7 +43,22 @@ describe('New list (spec 105 FR-007)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Only me' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create list' }));
     await flush();
-    expect(onCreate).toHaveBeenCalledWith({ type: 'classic', name: 'Birthday ideas', visibility: 'private' });
+    expect(onCreate).toHaveBeenCalledWith({ type: 'classic', name: 'Birthday ideas', visibility: 'private' }, false);
+    await expectAccessible();
+  });
+
+  it('spec 113: a wish list asks for Gift list mode, off until switched on', async () => {
+    const onCreate = vi.fn(async () => undefined);
+    render(<NewListSheet online onCreate={onCreate} onClose={vi.fn()} />, { wrapper: ToastProvider });
+    expect(screen.queryByRole('switch', { name: 'Gift list mode' })).toBeNull();
+    fireEvent.click(screen.getByText('Wish list'));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Living room' } });
+    const mode = screen.getByRole('switch', { name: 'Gift list mode' });
+    expect(mode.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(mode);
+    fireEvent.click(screen.getByRole('button', { name: 'Create list' }));
+    await flush();
+    expect(onCreate).toHaveBeenCalledWith({ type: 'gift', name: 'Living room', visibility: 'family' }, true);
     await expectAccessible();
   });
 });
@@ -108,14 +123,14 @@ describe('Gift list settings (spec 107 FR-007)', () => {
     return { onGift, onWays };
   };
 
-  it('Date, Show gifts as, Surprise mode; chip in waits for a way; delivery saves when left', async () => {
+  it('Date, Show items as; chip in waits for a way; delivery saves when left', async () => {
     const { onGift, onWays } = setup();
     expect(screen.queryByText('Edit the list')).toBeNull();
     expect(screen.getByText('Sunday, Jan 10')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
     expect(onGift).toHaveBeenLastCalledWith({ layout: 'list' }, 'layout');
-    fireEvent.click(screen.getByRole('switch', { name: 'Surprise mode' }));
-    expect(onGift).toHaveBeenLastCalledWith({ surprise: false }, 'surprise');
+    // Spec 113: Gift list mode took its place.
+    expect(screen.queryByRole('switch', { name: 'Surprise mode' })).toBeNull();
 
     const chip = screen.getByRole('switch', { name: 'Let guests chip in' });
     expect(chip.getAttribute('aria-checked')).toBe('false');
@@ -127,6 +142,20 @@ describe('Gift list settings (spec 107 FR-007)', () => {
     fireEvent.change(screen.getByLabelText(/Phone for the delivery/), { target: { value: ' 06 12 34 56 78 ' } });
     fireEvent.blur(screen.getByLabelText(/Phone for the delivery/));
     expect(onGift).toHaveBeenLastCalledWith({ delivery: { phone: '06 12 34 56 78' } }, 'delivery_phone');
+    await expectAccessible();
+  });
+
+  it('spec 113: Gift list mode off leaves only what a plain wish list needs', async () => {
+    const { onGift } = setup();
+    const mode = screen.getByRole('switch', { name: 'Gift list mode' });
+    // A list from before has no value: on.
+    expect(mode.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(mode);
+    expect(onGift).toHaveBeenLastCalledWith({ gift_mode: false }, 'gift_mode');
+    expect(screen.queryByRole('button', { name: /Date/ })).toBeNull();
+    for (const name of ['Let guests chip in', 'Close the list']) expect(screen.queryByRole('switch', { name })).toBeNull();
+    expect(screen.queryByLabelText(/Delivery address/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Boxes' })).toBeTruthy();
     await expectAccessible();
   });
 

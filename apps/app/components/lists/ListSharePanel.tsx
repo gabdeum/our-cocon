@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { useQuery } from '@tanstack/react-query';
 import { loadList } from '@cocon/data';
+import { giftListSettings } from '@cocon/schemas';
 import type { ShareLinkApi } from '../shared/ShareLinkSheet';
 import { useCalendarDisplay } from '../../lib/calendar-prefs';
 import { classicListText, createListShare, loadListShare, setListShareOptions, shareListLink, stopListShare } from '../../lib/list-share';
@@ -42,6 +43,7 @@ export function ListSharePanel({ id, onClose }: { id: string | null; onClose: ()
     <ShareListSheet
       name={list.data.name}
       type={list.data.type}
+      giftMode={giftListSettings(list.data.settings).gift_mode}
       api={api}
       listText={list.data.type === 'classic' ? classicListText(list.data.name, list.data.body) : null}
       tracker={tracker}

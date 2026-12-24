@@ -148,6 +148,7 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 107 | 109 Movies & series lists (TMDB, free key for now; Watched eye, filters) | 105, 106, 065, 103 | OC-Movies, OC-Movies-Medium, OC-MovieDetail, OC-MovieFilters |
 | 108 | 111 Lists in AI assistants (read and write tools for classic lists, gifts, movies) | 105–109, 024, 025, 026, 055, 073 | — |
 | 109 | 112 Public movie lists, browsing and following (Cocon families and Trakt) | 109, 105, 103, 065, 067 | OC-MovieListsFollow, OC-MovieListsFollow-Medium, OC-MovieListsFollow-Wide, OC-MovieListFollowPreview, OC-MovieAddToList, OC-MovieListFollowed, OC-MovieListFollowedSettings, OC-MovieListSettingsPublic, OC-ListsFollowRow, OC-ListNewFollow (UI doc: OC-MovieListsFollow.md) |
+| 110 | 113 Wish lists, tags and link previews that read more shops | 107, 108, 111, 023 | OC-Gifts, OC-GiftSettings, OC-GiftAdd, OC-ListNew, OC-GiftGuest |
 | — | 032 Later: deferred tasks, by priority | — | — |
 
 Specs 001–027 finish recipes and groceries. The calendar (033–044) comes next; Home (028), the Menu (029) and the accessibility pass (030) are built last because they span every module. Phone notifications (046–049) follow, in that order, then the top bar (050) across every pushed screen.
@@ -244,3 +245,4 @@ These have no drawn screen; their UI spec is the source of truth: sign-in, set u
 - 2026-12-15: Build order rows 103–109: Lists, specs 105–111 (Lists tab and classic lists, sharing by link, gift lists, the gift guest page, Movies & series, Places, assistant tools), from the Lists design hand-off (cocon-lists-handoff-20261215). Hand-off note: `specs/handoff/cocon-lists-handoff-20261215.md`. Decision C12 changes when 105 ships: the 4th tab is Lists.
 - 2026-12-18: Spec 110 (Places) removed from the build order and the repo: places and trips will be their own app, later. Row 108 is now 111; build 109 next, then 111.
 - 2026-12-19: Build order row 109: spec 112 (public movie lists, browsing and following), from the movie lists hand-off (cocon-movie-lists-follow-handoff-20261219). Spec 109 no longer waits for TMDB's answer: it starts with the free key. Hand-off note: `specs/handoff/cocon-movie-lists-follow-handoff-20261219.md`.
+- 2026-12-24: Build order row 110: spec 113 (wish lists, tags, link previews that read more shops, assistants writing in the member's language), from Gabriel's feedback.

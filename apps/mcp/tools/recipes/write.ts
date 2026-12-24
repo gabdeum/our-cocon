@@ -29,9 +29,9 @@ import { assistantLabels, cuisineKey, RecipeId } from './shared.js';
 
 /** The recipe's details as assistants send them (spec 004's RecipeInput, in their words). */
 const details = {
-  name: z.string().max(80).describe('The recipe’s name.'),
-  description: z.string().max(140).nullable().optional().describe('One short line about it. Never numbers that scale with the servings ("500 g of pasta"): they won’t update when the cook changes the servings.'),
-  serves: z.int().min(1).max(50).describe('How many it serves. If the member didn’t say, ask them; never guess.'),
+  name: z.string().max(80).describe('The recipe’s name, in the language the member speaks with you.'),
+  description: z.string().max(140).nullable().optional().describe('One short line about it, in the recipe’s language. Never numbers that scale with the servings ("500 g of pasta"): they won’t update when the cook changes the servings.'),
+  serves: z.int().min(1).max(50).describe('How many it serves. If neither the member nor the source says, don’t ask: pick the number these amounts make (often 4; 1 cake may serve 8) and tell the member which one you picked.'),
   total_minutes: z.int().min(1).max(10080).nullable().optional().describe('Total time in minutes, start to finish (resting and proving included). Always send it: estimate it from the steps if the source doesn’t say.'),
   prep_minutes: z.int().min(1).max(10080).nullable().optional().describe('Hands-on time in minutes. Always send it: estimate it from the steps if the source doesn’t say.'),
   cuisine: z.string().max(40).nullable().optional().describe('A cuisine key: american, british, caribbean, chinese, french, german, greek, indian, italian, japanese, korean, latin_american, mexican, middle_eastern, moroccan, portuguese, scandinavian, spanish, thai, turkish, vietnamese, west_african. Leave empty if none fits.'),
@@ -107,7 +107,8 @@ export const createRecipe = defineTool({
     [
       'Save a new recipe. It shows in the app as added by the member, through you. Returns it with its link: share the link.',
       'You can’t see the app, so work in this order (update_recipe follows the same rules):',
-      '1. Know how many it serves and each amount and unit as the member gave them. Ask rather than guess (servings and amounts only).',
+      '0. Language: write everything in the language the member speaks with you (French, Spanish or English): name, description, ingredients and their details, step titles and text, tips, timer labels, variants. A source in another language is translated, unless the member wants it kept. Only cuisine keys and units stay as listed.',
+      '1. Amounts and units as the member or the source gave them; ask only when one isn’t clear. No servings given: don’t ask, pick a sensible number for the amounts and say so when you reply ("I set it for 4, you can change it").',
       '2. Ingredients, most important first.',
       '3. Steps, then step by step: where a timer, a temperature check or a tip applies and helps.',
       '4. Total and hands-on time, always (estimated from the steps if not given), and best months for a seasonal dish.',
@@ -166,7 +167,7 @@ export const updateRecipe = defineTool({
   access: 'write',
   needs: 'recipes_edit',
   description: [
-    'Change a recipe. Send only what changes: details, the whole ingredient list, the whole step list, step_changes (some steps, by number: "add a tip to step 5") or the whole variant list. Write them by create_recipe’s rules.',
+    'Change a recipe. Send only what changes: details, the whole ingredient list, the whole step list, step_changes (some steps, by number: "add a tip to step 5") or the whole variant list. Write them by create_recipe’s rules, in the language the recipe is already in.',
     '- scale_to makes it serve more or fewer by default, rescaling every amount. serves alone corrects the number only.',
     '- Start from get_recipe’s for_editing. Whole lists replace what’s there: items with an id are kept, items without one are new, items left out are removed (a removed ingredient leaves the steps too). Send kept ingredients complete. A kept step keeps its title, timer, tip and temperature check unless you send a new one, or null to remove it. Variants are matched by name; [] removes them all.',
     '- Keep source_text as it is once set; change it only if the member asks.',

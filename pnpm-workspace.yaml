@@ -38,6 +38,11 @@ auditConfig:
     - GHSA-5qxq-cgm8-6j7r
     - GHSA-343g-5v7x-x325
     - GHSA-fc5q-39xc-vjpf # picomatch (no fixed version yet), via build tools: Tailwind and Metro file watchers, eas-cli
+    # domutils 3, via react-native-svg's css-select. Fixed only in domutils 4.1, which css-select 5
+    # can't use. This one can be in the app, but only its CSS-in-SVG reader calls it, and we never
+    # use that. Gabriel chose to ignore them until react-native-svg moves (2026-12-24).
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
 # Security fixes for build tools (eas-cli and Expo's CLI pin vulnerable versions; nothing here is
 # in the app bundle or on the server). Same major versions. Remove each once those tools update.
 overrides:

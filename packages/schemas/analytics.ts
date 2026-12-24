@@ -536,7 +536,7 @@ export const events = {
   // Spec 107: gift lists (never a shop link, a gift's name or a payment handle).
   gift_added: z.strictObject({ from_link: z.boolean(), filled: z.array(z.enum(['photo', 'name', 'price'])), photo: z.enum(['shop', 'own', 'none']) }),
   gift_preview_failed: z.strictObject({ reason: GiftPreviewFailure }),
-  gift_list_settings_changed: z.strictObject({ field: z.enum(['name', 'visibility', 'event_date', 'layout', 'surprise', 'chip_in', 'delivery_address', 'delivery_phone', 'closed']) }),
+  gift_list_settings_changed: z.strictObject({ field: z.enum(['name', 'visibility', 'gift_mode', 'event_date', 'layout', 'surprise', 'chip_in', 'delivery_address', 'delivery_phone', 'closed']) }),
   chip_in_way_added: z.strictObject({ app: ChipInApp, kind: z.enum(['fill', 'link', 'copy']) }),
   chip_in_way_removed: z.strictObject({ app: ChipInApp, kind: z.enum(['fill', 'link', 'copy']) }),
   // Spec 108 (server, the shared-list endpoint, with no person): a guest on a gift list's page. Never

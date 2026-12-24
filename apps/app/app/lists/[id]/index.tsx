@@ -3,6 +3,7 @@ import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { GROCERIES_LIST_KEY } from '@cocon/schemas';
+import { todayIn } from '@cocon/calendar';
 import { loadGiftActivity, loadGifts, loadList, loadListEditHintDone, markListEditHintDone, saveList, setListBody } from '@cocon/data';
 import { SplitView, theme, useLayoutTier } from '@cocon/ui';
 import { RouteRail } from '../../../components/RouteRail';
@@ -106,6 +107,7 @@ export default function ListRoute() {
           onRetry={() => void gifts.refetch()}
           photoUrls={photoUrls}
           tracker={tracker}
+          today={todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone)}
           online={online}
           onBack={split ? undefined : back}
           onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}

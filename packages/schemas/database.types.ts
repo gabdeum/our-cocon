@@ -663,14 +663,14 @@ isOneToOne: false
                   ]
                 },"gifts": {
                   Row: {
-                    "chip_in": boolean,"created_at": string,"created_by": string | null,"currency": string | null,"deleted_at": string | null,"deleted_by": string | null,"family_id": string,"id": string,"list_id": string,"most_wanted": boolean,"name": string,"note": string,"photo_path": string | null,"position": number,"price_cents": number | null,"shop_name": string | null,"shop_url": string | null,"source": string,"updated_at": string,"updated_by": string | null
+                    "chip_in": boolean,"created_at": string,"created_by": string | null,"currency": string | null,"deleted_at": string | null,"deleted_by": string | null,"family_id": string,"id": string,"list_id": string,"most_wanted": boolean,"name": string,"note": string,"photo_path": string | null,"position": number,"price_cents": number | null,"shop_name": string | null,"shop_url": string | null,"source": string,"tags": (string)[],"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "chip_in"?: boolean,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"family_id": string,"id"?: string,"list_id": string,"most_wanted"?: boolean,"name": string,"note"?: string,"photo_path"?: string | null,"position"?: number,"price_cents"?: number | null,"shop_name"?: string | null,"shop_url"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "chip_in"?: boolean,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"family_id": string,"id"?: string,"list_id": string,"most_wanted"?: boolean,"name": string,"note"?: string,"photo_path"?: string | null,"position"?: number,"price_cents"?: number | null,"shop_name"?: string | null,"shop_url"?: string | null,"source"?: string,"tags"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "chip_in"?: boolean,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"most_wanted"?: boolean,"name"?: string,"note"?: string,"photo_path"?: string | null,"position"?: number,"price_cents"?: number | null,"shop_name"?: string | null,"shop_url"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "chip_in"?: boolean,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"most_wanted"?: boolean,"name"?: string,"note"?: string,"photo_path"?: string | null,"position"?: number,"price_cents"?: number | null,"shop_name"?: string | null,"shop_url"?: string | null,"source"?: string,"tags"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1871,8 +1871,14 @@ isOneToOne: false
 "_gift_list_closed":
 { Args: { "p_list": string }; Returns: boolean
                            },
+"_gift_mode":
+{ Args: { "p_list": string }; Returns: boolean
+                           },
 "_gift_reveal":
 { Args: { "p_list": string }; Returns: boolean
+                           },
+"_gift_tags_ok":
+{ Args: { "xs": (string)[] }; Returns: boolean
                            },
 "_grocery_share_link":
 { Args: { "p_token": string,"p_write": boolean }; Returns: {
@@ -2397,7 +2403,7 @@ isOneToOne: false
                            },
 "gift_list_dates":
 { Args: Record<PropertyKey, never>; Returns: {
-              "chip_in": boolean,"event_date": string,"list_id": string
+              "chip_in": boolean,"event_date": string,"gift_mode": boolean,"list_id": string
             }[]
                            },
 "gift_preview_call":
@@ -2603,6 +2609,9 @@ isOneToOne: false
                            },
 "set_gift_list_date":
 { Args: { "p_date": string,"p_list": string }; Returns: boolean
+                           },
+"set_gift_mode":
+{ Args: { "p_list": string,"p_on": boolean }; Returns: boolean
                            },
 "set_home_time_zone":
 { Args: { "tz": string }; Returns: undefined

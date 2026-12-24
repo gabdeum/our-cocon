@@ -397,6 +397,11 @@ export function GiftGiveSheet({ gift, list, today, eventLabel, initialStep = 'st
         </View>
       ) : null}
 
+      {/* View only: the shop's page, nothing held (spec 113). */}
+      {start && !list.can_edit && gift.shop_url ? (
+        <Button label={v.seeOn(shop)} variant="olive" block onPress={() => void openUrl(gift.shop_url ?? '').catch(() => refused('open_failed'))} />
+      ) : null}
+
       {step === 'back' ? (
         <View className="gap-12">
           <View>

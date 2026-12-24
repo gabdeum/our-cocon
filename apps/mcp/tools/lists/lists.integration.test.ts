@@ -92,6 +92,7 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
     services.preview = async (_ctx, page) => {
       previewed.push(page);
       if (page.includes('/blocked')) return { ok: false, reason: 'blocked' };
+      if (page.includes('/refused')) return { ok: true, preview: { name: 'Oak side table', price_cents: null, currency: null, shop_name: 'shop.example', images: [] }, unread: 'blocked' };
       const n = /item-(\d+)/.exec(page)?.[1] ?? '0';
       return { ok: true, preview: { name: `Toy ${n}`, price_cents: 1000 + Number(n), currency: 'EUR', shop_name: 'Toy shop', images: [`https://shop.example/${n}.jpg`] } };
     };
@@ -133,6 +134,7 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
         ['get_gifts', { list_id: list.id }],
         ['add_gifts', { list_id: list.id, gifts: [{ name: 'Nope' }] }],
         ['update_gift', { gift_id: randomUUID(), name: 'Nope' }],
+        ['tag_gifts', { list_id: list.id, gifts: [{ gift_id: randomUUID(), tags: ['Nope'] }] }],
         ['remove_gift', { gift_id: randomUUID() }],
         ['get_titles', { list_id: list.id }],
         ['add_titles', { list_id: list.id, titles: [{ title: 'Dune' }] }],
@@ -214,14 +216,14 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
     const created = await call('create_list', { name: 'Léo', type: 'gift' });
     const id = created.data?.id as string;
     const tooMany = await call('add_gifts', { list_id: id, gifts: Array.from({ length: 51 }, (_, i) => ({ name: `Gift ${i}` })) });
-    expect(tooMany.error).toBe('gifts: Add up to 50 gifts at once; send the rest in another call.');
-    expect((await call('add_gifts', { list_id: id, gifts: [{ note: 'no name' }] })).error).toBe('gifts › #1: Each gift needs a url or a name.');
+    expect(tooMany.error).toBe('gifts: Add up to 50 items at once; send the rest in another call.');
+    expect((await call('add_gifts', { list_id: id, gifts: [{ note: 'no name' }] })).error).toBe('gifts › #1: Each item needs a url or a name.');
 
     const added = await call('add_gifts', { list_id: id, gifts: [{ url: 'https://shop.example/item-7', name: 'Bike helmet', price: 39.9, currency: 'EUR', most_wanted: true }] });
     expect(added.data?.added).toEqual([expect.objectContaining({ name: 'Bike helmet', price: 39.9, currency: 'EUR' })]);
     const read = await call('get_gifts', { list_id: id });
     const gift = read.data?.gifts[0] as Result;
-    expect(gift).toMatchObject({ name: 'Bike helmet', url: 'https://shop.example/item-7', shop: 'Toy shop', most_wanted: true, status: 'needed', added_by: 'Gabriel via Claude' });
+    expect(gift).toMatchObject({ name: 'Bike helmet', url: 'https://shop.example/item-7', shop: 'Toy shop', most_wanted: true, tags: [], added_by: 'Gabriel via Claude' });
 
     const rated = await call('update_gift', { gift_id: gift.id, note: 'From Claude: 4.6/5 from 1,200 reviews.' });
     expect(rated.data).toMatchObject({ changed: ['note'] });
@@ -236,10 +238,69 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
     expect((await loadGifts(gabriel, id)).map((g) => g.name)).toEqual(['Bike helmet']);
   });
 
+  it('spec 113: a wish list is a plain list unless gift list mode is on; a date turns it on', async () => {
+    const home = await call('create_list', { name: 'Living room', type: 'gift' });
+    expect(home.data).toMatchObject({ gift_mode: false });
+    await call('add_gifts', { list_id: home.data?.id, gifts: [{ name: 'Lamp' }] });
+    const plain = await call('get_gifts', { list_id: home.data?.id });
+    expect(plain.data?.list).toMatchObject({ gift_mode: false, event_date: null });
+    expect(plain.data?.gifts[0]).not.toHaveProperty('status');
+    expect(plain.data?.gifts[0]).not.toHaveProperty('chip_in');
+
+    const birthday = await call('create_list', { name: 'Birthday', type: 'gift', event_date: '2027-03-01' });
+    expect(birthday.data).toMatchObject({ gift_mode: true, event_date: '2027-03-01' });
+    await call('add_gifts', { list_id: birthday.data?.id, gifts: [{ name: 'Book' }] });
+    expect((await call('get_gifts', { list_id: birthday.data?.id })).data).toMatchObject({ list: { gift_mode: true, event_date: '2027-03-01' }, gifts: [{ status: 'needed' }] });
+
+    expect((await call('create_list', { name: 'Note', gift_mode: true })).error).toMatch(/^Only a wish list has a gift list mode/);
+    expect((await call('create_list', { name: 'Odd', type: 'gift', gift_mode: false, event_date: '2027-03-01' })).error).toMatch(/^Only a list in gift list mode has a date/);
+  });
+
+  it('spec 113: tags added with items, reused as the list writes them, changed many at once, and undone', async () => {
+    const created = await call('create_list', { name: 'Meubles', type: 'gift' });
+    const id = created.data?.id as string;
+    const added = await call('add_gifts', { list_id: id, gifts: [{ name: 'Canapé', tags: ['Salon'] }, { name: 'Lampe', tags: ['salon', 'Luminaires'] }, { name: 'Lit' }] });
+    expect(added.data?.added.map((g: Result) => g.tags)).toEqual([['Salon'], ['Salon', 'Luminaires'], []]);
+    expect([...(added.data?.list.tags as string[])].sort()).toEqual(['Luminaires', 'Salon']);
+
+    // A shop that refuses: the name from its address, and the reply says to check it.
+    const refused = await call('add_gifts', { list_id: created.data?.id, gifts: [{ url: 'https://shop.example/refused/oak-side-table' }] });
+    expect(refused.data?.added[0]).toMatchObject({ name: 'Oak side table', has_photo: false, check: expect.stringContaining('read from the link') });
+    await call('remove_gift', { gift_id: refused.data?.added[0].id });
+
+    // A later call reuses the list's own tag too, and can make a new one.
+    const later = await call('add_gifts', { list_id: id, gifts: [{ name: 'Tapis', tags: ['SALON', 'Textile'] }] });
+    expect(later.data?.added[0].tags).toEqual(['Salon', 'Textile']);
+    const filtered = await call('get_gifts', { list_id: id, tag: 'salon' });
+    expect((filtered.data?.gifts as Result[]).map((g) => g.name).sort()).toEqual(['Canapé', 'Lampe', 'Tapis']);
+
+    const by = new Map((await loadGifts(gabriel, id)).map((g) => [g.name, g.id]));
+    const stranger = randomUUID();
+    const tagged = await call('tag_gifts', { list_id: id, gifts: [{ gift_id: by.get('Lit'), tags: ['Chambre'] }, { gift_id: by.get('Lampe'), tags: ['chambre'] }, { gift_id: stranger, tags: ['x'] }] });
+    expect(tagged.error).toBeNull();
+    expect(tagged.data).toMatchObject({ tagged: 2, untagged: 0, not_on_this_list: [stranger] });
+    expect(tagged.data?.tags).toContainEqual({ tag: 'Chambre', items: 2 });
+    expect((await loadGifts(eva, id)).find((g) => g.name === 'Lampe')?.tags).toEqual(['Chambre']);
+
+    const entry = (await entries(gabriel)).find((e) => e.list_id === id && e.kind === 'list_edited');
+    expect(entry).toMatchObject({ source: 'claude', can_undo: true });
+    expect((await gabriel.rpc('undo_ai_change', { p_key: entry?.key as string })).error).toBeNull();
+    const after = await loadGifts(gabriel, id);
+    expect(after.find((g) => g.name === 'Lampe')?.tags).toEqual(['Salon', 'Luminaires']);
+    expect(after.find((g) => g.name === 'Lit')?.tags).toEqual([]);
+
+    const changed = await call('update_gift', { gift_id: by.get('Lit'), tags: ['LUMINAIRES'] });
+    expect(changed.error).toBeNull();
+    expect((await loadGifts(gabriel, id)).find((g) => g.name === 'Lit')?.tags).toEqual(['Luminaires']);
+    // Someone else's list is out of reach.
+    const evas = await createBriefList(eva, familyId, { type: 'gift', name: 'Secret', visibility: 'private' });
+    expect((await call('tag_gifts', { list_id: evas.id, gifts: [{ gift_id: stranger, tags: [] }] })).error).toBe('That list isn’t there any more. Use list_lists to find it.');
+  });
+
   it('SC-002: with Surprise mode on, no tool says who took or chipped in', async () => {
     const list = await createBriefList(gabriel, familyId, { type: 'gift', name: 'Surprise', visibility: 'family' });
-    const taken = await createGift(gabriel, familyId, list.id, { name: 'Teapot', price_cents: 5000, currency: 'EUR', shop_url: null, shop_name: null, photo_path: null, note: '', most_wanted: false, chip_in: true });
-    const shared = await createGift(gabriel, familyId, list.id, { name: 'Kettle', price_cents: 8000, currency: 'EUR', shop_url: null, shop_name: null, photo_path: null, note: '', most_wanted: false, chip_in: true });
+    const taken = await createGift(gabriel, familyId, list.id, { name: 'Teapot', price_cents: 5000, currency: 'EUR', shop_url: null, shop_name: null, photo_path: null, note: '', most_wanted: false, chip_in: true, tags: [] });
+    const shared = await createGift(gabriel, familyId, list.id, { name: 'Kettle', price_cents: 8000, currency: 'EUR', shop_url: null, shop_name: null, photo_path: null, note: '', most_wanted: false, chip_in: true, tags: [] });
     const guest = { family_id: familyId, list_id: list.id, guest_key: randomUUID(), guest_name: 'Mamie Claire', guest_contact: 'claire@example.com', message: 'Joyeux Noël Claire' };
     const claim = await admin.from('gift_claims').insert({ ...guest, gift_id: taken.id, status: 'ordered', tracking: 'TRACK-CLAIRE-1' });
     expect(claim.error).toBeNull();
@@ -304,7 +365,7 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
     expect(removal).toMatchObject({ can_restore: true, list_name: 'Movie night' });
     expect((await gabriel.rpc('undo_ai_change', { p_key: removal?.key as string })).error).toBeNull();
     expect((await loadTitles(gabriel, id)).some((t) => t.title === 'The Bear')).toBe(true);
-    expect((await call('get_gifts', { list_id: id })).error).toBe('“Movie night” is a movies & series list, not a gift list. Use get_titles, add_titles, mark_watched and remove_title for it.');
+    expect((await call('get_gifts', { list_id: id })).error).toBe('“Movie night” is a movies & series list, not a wish list. Use get_titles, add_titles, mark_watched and remove_title for it.');
   });
 
   it('FR-008: an edit is undone back to the note it replaced', async () => {

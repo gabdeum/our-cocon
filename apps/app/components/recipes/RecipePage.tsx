@@ -9,6 +9,7 @@ import {
   IconButton,
   IngredientRow,
   Link,
+  ListGroup,
   Meta,
   PhotoPlaceholder,
   Photo,
@@ -476,15 +477,17 @@ function LoadedRecipe({
           closeLabel={p.closeOptions}
           returnFocusRef={moreLink}
         >
-          <MoreOptions
-            choices={current}
-            settings={cooking}
-            tracker={tracker}
-            onChange={update}
-            onScaleByIngredient={closeThen('scale', onScaleByIngredient)}
-            onConvert={closeThen('convert', onConvert)}
-            onUnits={setVisitUnits}
-          />
+          <ListGroup inset>
+            <MoreOptions
+              choices={current}
+              settings={cooking}
+              tracker={tracker}
+              onChange={update}
+              onScaleByIngredient={closeThen('scale', onScaleByIngredient)}
+              onConvert={closeThen('convert', onConvert)}
+              onUnits={setVisitUnits}
+            />
+          </ListGroup>
         </BottomSheet>
       ) : null}
     </PhotoScreen>

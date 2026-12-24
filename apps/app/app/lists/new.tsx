@@ -33,8 +33,8 @@ export default function NewListRoute() {
       initialType={ListType.safeParse(params.type).data}
       onFollow={add ? undefined : () => router.replace('/lists/follow?from=new_list' as Href)}
       onClose={() => router.back()}
-      onCreate={async (input) => {
-        const list = await createList(client, state.family.id, input);
+      onCreate={async (input, giftMode) => {
+        const list = await createList(client, state.family.id, input, '', giftMode);
         tracker.track('list_created', { type: list.type, visibility: list.visibility });
         if (add && list.type === 'movie') {
           // The list is made either way: a title that couldn't be added says so.

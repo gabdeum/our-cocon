@@ -141,16 +141,15 @@ export function CookLayout(props: CookLayoutProps) {
             </View>
           </ScrollView>
 
-          {/* No height: the pill floats 12 above Back / Next, over the steps (SC-003). */}
-          {!wide && pill ? (
-            <View testID="cook-pill" pointerEvents="box-none" className="z-10 h-0">
-              <View pointerEvents="box-none" className="absolute bottom-12 left-0 right-0 items-center">
+          <View className={cn('bg-surface-page', wide ? 'px-8 pt-12' : 'border-t-[1.5px] border-line px-20 pb-28 pt-12')}>
+            {/* The pill floats 12 above Back / Next, over the steps (SC-003). Never a wrapper with no
+                size: React Native on the iPhone can crash taking a view out of one when the timer is
+                paused or stopped. */}
+            {!wide && pill ? (
+              <View testID="cook-pill" pointerEvents="box-none" className="absolute bottom-full left-0 right-0 items-center pb-12">
                 {pill}
               </View>
-            </View>
-          ) : null}
-
-          <View className={cn('bg-surface-page', wide ? 'px-8 pt-12' : 'border-t-[1.5px] border-line px-20 pb-28 pt-12')}>
+            ) : null}
             <View className="w-full flex-row gap-10 self-center" style={wide ? { maxWidth: theme.layout.reading } : undefined}>
               <Button label={backLabel} variant={backExits ? 'ink' : 'soft'} icon={backExits ? 'close' : undefined} size="lg" block className="flex-1" onPress={onBack} />
               <Button label={nextLabel} variant={nextFinishes ? 'ink' : 'olive'} icon={nextFinishes ? 'check' : undefined} size="lg" block className="flex-[2]" onPress={onNext} />

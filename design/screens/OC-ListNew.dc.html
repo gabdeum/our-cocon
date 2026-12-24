@@ -51,6 +51,13 @@ button,input{font-family:inherit;color:inherit}
       <div style="font-size: 13px; font-weight: 600; color: #5A503A">You can change this later in the list’s menu</div>
     </div>
 
+    <sc-if value="{{wish}}" hint-placeholder-val="{{false}}">
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 12px 16px; display: flex; align-items: center; gap: 12px">
+      <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 800">Gift list mode</span><span style="display: block; font-size: 13px; font-weight: 600; color: #5A503A">For a birthday or a wedding: people with the link can buy things for you or chip in. You can change this later.</span></span>
+      <button role="switch" aria-checked="false" aria-label="Gift list mode" style="width: 52px; height: 32px; flex: none; border-radius: 999px; border: none; padding: 3px; display: flex; background: #CDBF95; justify-content: flex-start"><span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(42,36,20,0.25)"></span></button>
+    </div>
+    </sc-if>
+
     <a href="{{target}}" style="height: 58px; border-radius: 999px; background: #2A2414; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 17px; font-weight: 900">Create list</a>
   </div>
 </div>
@@ -62,11 +69,11 @@ class Component extends DCLogic {
     var self = this;
     var defs = [
       { id: 'list', label: 'List', hint: 'Notes, checklists and links', tone: '#D9E3A8', name: 'Weekend jobs', target: 'OC-ListClassic.dc.html' },
-      { id: 'gift', label: 'Gift ideas', hint: 'Paste a shop link, we fill in the rest', tone: '#F5D9A8', name: 'James’s 1st birthday', target: 'OC-Gifts.dc.html' },
+      { id: 'gift', label: 'Wish list', hint: 'Things to buy or be given, filled in from shop links', tone: '#F5D9A8', name: 'James’s 1st birthday', target: 'OC-Gifts.dc.html' },
       { id: 'movie', label: 'Movies & series', hint: 'Posters and cast added for you', tone: '#FFF0C9', name: 'Movie night', target: 'OC-Movies.dc.html' }
     ];
     var cur = defs.filter(function (d) { return d.id === self.state.picked; })[0];
-    return { name: cur.name, target: cur.target, types: defs.map(function (d) {
+    return { wish: cur.id === 'gift', name: cur.name, target: cur.target, types: defs.map(function (d) {
       var sel = d.id === self.state.picked;
       return Object.assign({}, d, {
         pressed: sel ? 'true' : 'false', isList: d.id === 'list', isGift: d.id === 'gift', isMovie: d.id === 'movie',

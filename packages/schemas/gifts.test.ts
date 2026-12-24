@@ -83,7 +83,7 @@ describe('chipInValue (FR-008)', () => {
 describe('giftListSettings (FR-002)', () => {
   it('defaults: list, Surprise on, open, chip-in on but not effective without a way', () => {
     const s = giftListSettings({});
-    expect(s).toEqual({ event_date: null, layout: 'list', surprise: true, chip_in: true, ways: [], delivery: {}, closed_at: null });
+    expect(s).toEqual({ gift_mode: true, event_date: null, layout: 'list', surprise: true, chip_in: true, ways: [], delivery: {}, closed_at: null });
     expect(chipInEffective(s)).toBe(false);
     expect(chipInEffective({ ...s, ways: [{ id, app: 'paypal', value: 'ourcocon' }] })).toBe(true);
   });

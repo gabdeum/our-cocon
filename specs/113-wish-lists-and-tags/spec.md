@@ -1,0 +1,30 @@
+# 113 — Wish lists, tags and link previews that read more shops
+
+**Status**: Built 2026-12-24 · **Depends on**: 107 (gift lists), 108 (guest page), 111 (list tools), 023 (recipe tools)
+
+Gabriel's feedback: a "Gift ideas" list is also where a family keeps products it means to buy (furnishing a home), so it is now a **Wish list**. Letting others buy from it is a mode, **Gift list mode**, which replaces the Surprise mode switch. Items carry **tags** to filter by. More shops' pages can be read. Assistants write in the member's language and don't ask how many a recipe serves.
+
+## Functional requirements
+
+- **FR-001 Wish list.** The list type `gift` reads "Wish list" (fr "Liste d’envies", es "Lista de deseos") and its entries "items" everywhere the family sees them. Tables, routes, events and tool names keep `gift`.
+- **FR-002 Gift list mode** (`settings.gift_mode`, `set_gift_mode`). Off by default on a new list (a switch in New list and in List settings); a list without the setting is on, so lists made before keep working. **On**: everything of 107 and 108 (date, ways to chip in, delivery, guests taking items). **Off**: List settings hides those (their values are kept); the item form has no "Let guests chip in" and its note reads "Note"; guests with the link only look ("See it on {shop}"). The database enforces it: `shared_list` gives no ways, delivery, date or taken state, every guest write is refused, and `gift_statuses` is empty.
+- **FR-003 Surprise is part of the mode.** The Surprise switch is gone. With a date, the family sees "Taken" but not who until the day after the date or until the list is closed; without a date, who shows at once (108 FR-009 as it was). A list that had turned Surprise off keeps it off.
+- **FR-004 Tags** (`gifts.tags text[]`, up to 10 of 30 characters each, no duplicates whatever the case or accents). The item form has a Tags field: the list's tags as pills to tap, and "New tag". The list page and the guest page show a pill per tag after All (and Still needed). A tag is written as the list first wrote it (`cleanTags`), and disappears with its last item. Typed content: never translated.
+- **FR-005 Tags in assistants.** `get_gifts` returns the list's tags and each item's, and filters by `tag`; `add_gifts` and `update_gift` take `tags`; a new `tag_gifts` sets the tags of up to 100 items in one call. All reuse the list's own spelling. `create_list` takes `gift_mode` (left out: on with an `event_date`, off without). One activity entry per call, with Undo.
+- **FR-006 Link previews** (replaces 107 FR-010's limits). `gift-preview` reads JSON-LD (mended when broken), microdata, Open Graph and Twitter tags, then the title; prices as text in any of the three languages; http photos over https; the page's own charset. It asks once as a link preview and, if that gives too little, once as a browser; both name Our Cocon. 9 s in all (5.5 s a try), 6 redirects each checked as before, the first 3 MB of a page, photos up to 5 MB. Tracking parameters are left out of the request. A shop's robot check is never answered or worked around: the item gets the name written in its address when there is one (`unread` says why), and the form says "Filled in what the shop shares. Add the rest yourself."
+- **FR-007 Recipes from assistants.** `serves` left out by the member and the source: the assistant picks a sensible number and says which. Everything saved is in the language the member speaks, ingredients included ("Farine de blé"); the catalog matches French and Spanish names. The line parser reads cl and dl as ml, and "1,5 kg".
+
+## Success criteria
+
+- **SC-001** With Gift list mode off, a guest's request returns no way, address, date or status and can write nothing (`113_wish_lists.test.sql`).
+- **SC-002** Kave Home and The Chef's Press links fill in name, price and photos (checked against the live pages on 2026-12-24). Zara and La Redoute refuse every automated visitor (HTTP 403): Zara's name comes from its address, La Redoute's address has none.
+- **SC-003** `gift-preview` still refuses `http://169.254.169.254`, `https://localhost` and a redirect to a private address (tests).
+- **SC-004** `tag_gifts` and tagged `add_gifts` calls reuse a tag the list has, whatever the case, and undo in one tap (integration test).
+
+## Tracking (PostHog)
+
+- `gift_list_settings_changed`: `field` gains `gift_mode`. `gift_preview_failed` is also sent when only the address gave a name. No tag text is ever sent.
+
+## Changelog
+
+- 2026-12-24: Built.

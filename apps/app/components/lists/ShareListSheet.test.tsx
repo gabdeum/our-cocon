@@ -29,9 +29,9 @@ function fakeApi(over: Partial<ShareLinkApi> = {}) {
   };
 }
 
-async function setup(api = fakeApi(), type: 'classic' | 'gift' | 'movie' = 'classic', listText: string | null = 'Weekend jobs\n\n☐ Gutters') {
+async function setup(api = fakeApi(), type: 'classic' | 'gift' | 'movie' = 'classic', listText: string | null = 'Weekend jobs\n\n☐ Gutters', giftMode?: boolean) {
   const tracker = fakeTracker();
-  render(<ShareListSheet name="Weekend jobs" type={type} api={api} listText={listText} tracker={tracker} use24h onClose={vi.fn()} />, { wrapper: ToastProvider });
+  render(<ShareListSheet name="Weekend jobs" type={type} giftMode={giftMode} api={api} listText={listText} tracker={tracker} use24h onClose={vi.fn()} />, { wrapper: ToastProvider });
   await act(async () => undefined);
   return { api, tracker };
 }
@@ -101,5 +101,13 @@ describe('Share a list', () => {
     expect(screen.getByText('Anyone with the link can see the list as it changes, without an account. They can say what they’re getting.')).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create link' })));
     expect(api.create).toHaveBeenCalledWith('none', true);
+  });
+
+  it('spec 113: out of gift list mode, a wish list’s link is view only', async () => {
+    const { api } = await setup(fakeApi(), 'gift', null, false);
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.getByText('Anyone with the link can see the list as it changes, without an account.')).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create link' })));
+    expect(api.create).toHaveBeenCalledWith('none', false);
   });
 });

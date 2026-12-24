@@ -7,13 +7,15 @@ const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 
 /**
  * A name with no records of this type gives none; any other failure (SERVFAIL, a timeout) throws,
- * so the page is refused: an answer we couldn't check must not leave fetch's own lookup free.
+ * after one more try, so the page is refused: an answer we couldn't check must not leave fetch's own
+ * lookup free.
  */
-async function lookup(hostname: string, type: 'A' | 'AAAA'): Promise<string[]> {
+async function lookup(hostname: string, type: 'A' | 'AAAA', again = true): Promise<string[]> {
   try {
     return await Deno.resolveDns(hostname, type);
   } catch (error) {
     if (error instanceof Deno.errors.NotFound) return [];
+    if (again) return lookup(hostname, type, false);
     throw error;
   }
 }
@@ -32,7 +34,7 @@ Deno.serve((request) =>
       if (!response.ok) throw new Error(`gift_preview_call ${response.status}`);
       return (await response.json()) === true;
     },
-    resolve: async (hostname) => [...(await lookup(hostname, 'A')), ...(await lookup(hostname, 'AAAA'))],
+    resolve: async (hostname) => (await Promise.all([lookup(hostname, 'A'), lookup(hostname, 'AAAA')])).flat(),
     fetch: (target, init) => fetch(target, init),
   }),
 );

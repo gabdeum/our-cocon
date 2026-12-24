@@ -181,6 +181,16 @@ describe('shared-list endpoint, gift lists', () => {
     expect(page.gifts.map((g: { case: number }) => g.case)).toEqual([1, 4, 4]);
   });
 
+  it('spec 113: gives each item’s tags, and out of gift list mode refuses every write', async () => {
+    const plain = giftList({ can_edit: false, settings: { gift_mode: false, layout: 'list' }, gifts: [gift({ tags: ['Salon'] })] });
+    const d = deps({}, plain);
+    const page = (await (await handle(get(`?token=${token}`), d)).json()) as { gift_mode: boolean; can_edit: boolean; ways: unknown[]; gifts: { tags: string[] }[] };
+    expect(page).toMatchObject({ gift_mode: false, can_edit: false, ways: [], gifts: [{ tags: ['Salon'] }] });
+    const res = await handle(write({ op: 'claim', gift: bike }), d);
+    expect(res.status).toBe(403);
+    expect(d.rpc).not.toHaveBeenCalledWith('gift_claim', expect.anything());
+  });
+
   it('counts holds that ran out once each (SC-002)', async () => {
     const d = deps({}, giftList({ expired: 2 }));
     await handle(get(`?token=${token}`), d);

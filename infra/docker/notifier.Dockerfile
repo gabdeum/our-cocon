@@ -1,7 +1,7 @@
 # Notifier (spec 046): one bundled file on Node, running as the unprivileged `node` user.
 FROM node:24.11-slim AS build
 WORKDIR /repo
-RUN npm install -g pnpm@12.3.4
+RUN npm install -g pnpm@12.30.1
 COPY . .
 RUN pnpm install --frozen-lockfile --filter "@cocon/notifier..." && pnpm --filter @cocon/notifier run build
 

@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ListName, OFFERED_LIST_TYPES, type ListType, type ListVisibility, type NewList } from '@cocon/schemas';
-import { BottomSheet, Button, cn, focusRing, Icon, ListGroup, ListRow, SegmentedControl, Text, TextField } from '@cocon/ui';
+import { BottomSheet, Button, Card, cn, focusRing, Icon, ListGroup, ListRow, SegmentedControl, SettingRow, Text, TextField } from '@cocon/ui';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 
 const n = strings.lists.newList;
 
 /**
- * New list (spec 105 FR-007, OC-ListNew): the kind, the name, who sees it. A kind is offered once
+ * New list (spec 105 FR-007, OC-ListNew): the kind, the name, Gift list mode (a wish list, spec
+ * 113), who sees it. A kind is offered once
  * its spec has shipped (build plan NC-13). "Create list" stays off until there's a name.
  */
 export function NewListSheet({
@@ -18,7 +19,8 @@ export function NewListSheet({
   initialType = OFFERED_LIST_TYPES[0],
   onFollow,
 }: {
-  onCreate: (list: NewList) => Promise<void>;
+  /** `giftMode`: a wish list people outside the family can buy from (spec 113). */
+  onCreate: (list: NewList, giftMode: boolean) => Promise<void>;
   onClose: () => void;
   online: boolean;
   /** Spec 112 FR-008: Movies & series, from Add to a list. */
@@ -30,6 +32,7 @@ export function NewListSheet({
   const [type, setType] = useState<ListType>(initialType);
   const [name, setName] = useState('');
   const [visibility, setVisibility] = useState<ListVisibility>('family');
+  const [giftMode, setGiftMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const valid = ListName.safeParse(name).success;
 
@@ -37,7 +40,7 @@ export function NewListSheet({
     if (!valid || saving) return;
     setSaving(true);
     try {
-      await onCreate({ type, name: name.trim(), visibility });
+      await onCreate({ type, name: name.trim(), visibility }, type === 'gift' && giftMode);
     } catch {
       toast.show({ text: n.failed, tone: 'warn' });
       setSaving(false);
@@ -87,6 +90,11 @@ export function NewListSheet({
         </Pressable>
       ) : null}
       <TextField label={n.name} value={name} onChangeText={setName} maxLength={80} autoFocus returnKeyType="done" onSubmitEditing={() => void create()} />
+      {type === 'gift' ? (
+        <Card>
+          <SettingRow label={n.giftMode} hint={n.giftModeHint} value={giftMode} onValueChange={setGiftMode} last />
+        </Card>
+      ) : null}
       <VisibilityField value={visibility} onChange={setVisibility} label={n.who} hint={n.whoHint} />
     </BottomSheet>
   );

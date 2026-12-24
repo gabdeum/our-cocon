@@ -132,7 +132,7 @@ describe('SC-001: real recipes match the catalog', () => {
   });
 });
 
-describe('pnpm catalog --check', () => {
+describe('pnpm run catalog --check', () => {
   it('finds a migration that loads the current data', () => {
     expect(run(true)).toEqual({ ok: true, message: '' });
   });

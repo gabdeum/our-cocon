@@ -76,7 +76,7 @@ export function allowed(req: IncomingMessage, port: number): boolean {
 
 const buildCatalog = () =>
   new Promise<{ ok: boolean; output: string }>((resolve) => {
-    execFile('pnpm', ['catalog'], { cwd: root }, (error, stdout, stderr) => resolve({ ok: !error, output: `${stdout}${stderr}`.trim() }));
+    execFile('pnpm', ['run', 'catalog'], { cwd: root }, (error, stdout, stderr) => resolve({ ok: !error, output: `${stdout}${stderr}`.trim() }));
   });
 
 export function createTranslationsServer(port = PORT): Server {
