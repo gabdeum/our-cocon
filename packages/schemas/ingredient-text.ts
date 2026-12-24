@@ -1,6 +1,6 @@
 /**
  * Spec 031 FR-005: how ingredient text is normalised before matching. The same functions run on
- * what people type (app, MCP server) and on the catalog's names when `pnpm catalog` builds the
+ * what people type (app, MCP server) and on the catalog's names when `pnpm run catalog` builds the
  * match table, so both sides always agree. No dependencies: the generator imports it as is.
  */
 

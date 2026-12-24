@@ -5,7 +5,7 @@ import { CatalogKey, Quantity, SizeWord, Unit } from './recipes';
 
 /**
  * Spec 031: the ingredient catalog. `data/catalog/ingredients.json` is shaped by `CatalogFile`;
- * `pnpm catalog` validates it and writes the migration that loads it. The database checks the
+ * `pnpm run catalog` validates it and writes the migration that loads it. The database checks the
  * same limits (supabase/migrations, catalog).
  */
 export const StoreProfile = z.enum(['us', 'eu']);

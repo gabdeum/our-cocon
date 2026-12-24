@@ -39,9 +39,9 @@ jobs:
       # tokens.json changed without `pnpm theme`? Fail before anything else is checked.
       - name: Theme up to date
         run: pnpm theme --check
-      # ingredients.json invalid, or changed without `pnpm catalog` writing its migration (spec 031)?
+      # ingredients.json invalid, or changed without `pnpm run catalog` writing its migration (spec 031)?
       - name: Catalog up to date
-        run: pnpm catalog --check
+        run: pnpm run catalog --check
       - name: Type check
         run: pnpm typecheck
       # Spec 091 FR-008: contract.json up to date, and (on a pull request) nothing assistants rely on

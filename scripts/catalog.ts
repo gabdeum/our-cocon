@@ -1,5 +1,5 @@
-// `pnpm catalog`: validates data/catalog/ingredients.json (spec 031 FR-001, SC-002) and, if it
-// changed, writes a new `*_catalog_data.sql` migration that loads it. `pnpm catalog --check`
+// `pnpm run catalog`: validates data/catalog/ingredients.json (spec 031 FR-001, SC-002) and, if it
+// changed, writes a new `*_catalog_data.sql` migration that loads it. `pnpm run catalog --check`
 // changes nothing and fails if the data is invalid or no migration matches it (CI runs it).
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -71,7 +71,7 @@ export function run(check: boolean): { ok: boolean; message: string } {
   const latest = latestDataMigration();
   if (latest?.sql === sql) return { ok: true, message: '' };
   if (check) {
-    return { ok: false, message: 'No migration loads the current data/catalog/ingredients.json.\nRun `pnpm catalog` and commit the new migration.' };
+    return { ok: false, message: 'No migration loads the current data/catalog/ingredients.json.\nRun `pnpm run catalog` and commit the new migration.' };
   }
   const file = `${nextVersion()}_catalog_data.sql`;
   writeFileSync(join(migrationsDir, file), sql);
