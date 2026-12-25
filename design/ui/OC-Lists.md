@@ -63,7 +63,7 @@ What shipped, where it differs from the sources above or fills in what they leav
 - List settings: the name saves when the field is left; Who sees it saves at once. On someone else's family list, Only me is off with the hint "Only the person who made this list can make it Only me." (the database refuses it too).
 - Editor: back with changes asks "Discard your changes?" (Discard / Keep editing). A save that fails keeps the editor open.
 - Search: when the whole query is in a line ("tap washer"), all of it is marked; otherwise its first word.
-- Groceries below 600: the tab route `/groceries` is kept, hidden from the bar, with a round "Back to Lists" button above the title and Lists selected (NC-1). From 600 to 959 tapping Groceries in Lists switches to the Groceries tab; from 960 it opens beside the Lists column (NC-7).
+- Groceries below 600: `/groceries` is a page over Lists with the other lists' TopBar (route `(page)/groceries`, same address; changed 2026-12-25, was the hidden tab, NC-1). From 600 to 959 tapping Groceries in Lists switches to the Groceries tab; from 960 it opens beside the Lists column (NC-7).
 - Lists column from 960: 380 wide (`layout-panel-max`). Body cap from 600: 720 (`layout-list-body`).
 
 ## Sharing (106)

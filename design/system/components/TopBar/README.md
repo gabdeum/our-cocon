@@ -19,6 +19,7 @@ Reference: `design/screens/OC-SettingsGroceries.dc.html` (title always), `OC-Cal
 
 - `titleMode="always"` on settings and list screens (no other h1 on the page; the lead sentence is the first content line).
 - `titleMode="onScroll"` on detail screens: the big heading lives in the content; the bar title fades in once it scrolls under the bar.
+- Something stuck right under the bar (Groceries' add field: `PushedScreen` `heading` and `pinned`) takes the hairline and shadow from it.
 - Over a photo (recipe), the bar background is transparent until the photo has scrolled away, then turns `surface-page`.
 - Sheets, dialogs and the Cancel/Save forms keep their own headers.
 - No back button on a recipe beside the Recipes list from 960 (spec 067): the list and the rail are the way out; the actions stay on the right.

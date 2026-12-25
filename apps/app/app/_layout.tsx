@@ -320,6 +320,7 @@ export default function RootLayout() {
                   <Stack.Screen name="recipes/[id]/convert" options={presentation.sheet} />
                   <Stack.Screen name="recipes/[id]/share" options={presentation.sheet} />
                   <Stack.Screen name="recipes/[id]/add-to-groceries" options={presentation.sheet} />
+                  <Stack.Screen name="(page)/groceries" options={presentation.stack} />
                   <Stack.Screen name="groceries/share" options={presentation.sheet} />
                   {/* Spec 105: a list beside the Lists column from 960, as a recipe beside Recipes. */}
                   <Stack.Screen name="lists/new" options={presentation.sheet} />

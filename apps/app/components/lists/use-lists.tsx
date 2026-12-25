@@ -11,6 +11,7 @@ import { giftNamesKey } from '../../lib/gifts';
 import { followersKey } from '../../lib/list-sources';
 import { titleNamesKey, titleWatchesKey } from '../../lib/movies';
 import { listPinsKey, listsKey, markListOpened, type GroceriesSummary, type ListEntry } from '../../lib/lists';
+import { openGroceries } from '../../lib/open-groceries';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
 import { useClock } from '../../lib/use-clock';
@@ -169,13 +170,6 @@ export function useDeleteList(onDeleted?: (list: Pick<StoredList, 'id'>) => void
   return { ask: setAsking, dialog };
 }
 
-/** Where a row of the Lists tab goes (FR-003, FR-015; build plan NC-7). */
-export function listHref(entry: Pick<ListEntry, 'key' | 'kind'>, tier: LayoutTier): Href {
-  // Below 960 Groceries is its own screen (the tab from 600); from 960 it opens beside the Lists column.
-  if (entry.kind === 'groceries' && tier !== 'expanded') return '/groceries' as Href;
-  return `/lists/${entry.key}` as Href;
-}
-
 /** Spec 106: a list's share sheet, the grocery list's own for Groceries (spec 072). */
 export function shareHref(entry: Pick<ListEntry, 'key' | 'kind'>): Href {
   return (entry.kind === 'groceries' ? '/groceries/share' : `/lists/${entry.key}/share`) as Href;
@@ -185,7 +179,7 @@ export function shareHref(entry: Pick<ListEntry, 'key' | 'kind'>): Href {
 export function openList(entry: Pick<ListEntry, 'key' | 'kind'>, tier: LayoutTier, from: 'tab' | 'search' | 'home', tracker: Tracker) {
   tracker.track('list_opened', { type: entry.kind, from });
   markListOpened(entry.key);
-  const href = listHref(entry, tier);
-  if (entry.kind === 'groceries' && tier !== 'expanded') router.navigate(href);
-  else router.push(href);
+  // Below 960 Groceries is its own screen; from 960 it opens beside the Lists column (FR-003, FR-015).
+  if (entry.kind === 'groceries' && tier !== 'expanded') openGroceries(tier);
+  else router.push(`/lists/${entry.key}` as Href);
 }

@@ -30,10 +30,11 @@ import { withTicks } from '../../lib/grocery-ticks';
 const recipePage = (id: string, servings: number) => `/recipes/${id}?servings=${servings}` as Href;
 
 /**
- * The family's shared list, live (spec 020): the Groceries tab, and the pane beside the Lists column
- * from 960 (spec 105 FR-015). `onBack`: below 600 it opens from Lists, with a way back there.
+ * The family's shared list, live (spec 020): the Groceries tab from 600, and a list's page
+ * (`asPage`): over Lists below 600, with a way back there, and beside the Lists column from 960
+ * (spec 105 FR-015).
  */
-export function GroceriesScreen({ onBack }: { onBack?: () => void }) {
+export function GroceriesScreen({ asPage, onBack }: { asPage?: boolean; onBack?: () => void }) {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const familyId = state.status === 'ready' ? state.family.id : null;
@@ -86,6 +87,7 @@ export function GroceriesScreen({ onBack }: { onBack?: () => void }) {
       onMove={(item, aisle) => after(moveToAisle(client, familyId ?? '', item, items ?? [], aisle))}
       onOpenRecipe={(id, servings) => router.push(recipePage(id, servings))}
       onShare={() => router.push('/groceries/share' as Href)}
+      asPage={asPage}
       onBack={onBack}
       servings={servings.data}
       onSetServings={async (recipeId, from, to) => {

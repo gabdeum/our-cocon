@@ -149,8 +149,9 @@ const measure = (node: unknown) =>
 /**
  * The scroll state a layout feeds its TopBar: `scrolled` past 0, `titleShown` once the TopBarHeading's
  * bottom is under the bar's bottom, and `transparent` until `photoHeight` has scrolled away.
+ * `plain`: no hairline while something stuck under the bar carries it.
  */
-export function useTopBar(config: TopBarConfig | undefined, photoHeight?: number) {
+export function useTopBar(config: TopBarConfig | undefined, photoHeight?: number, plain = false) {
   const [scrolled, setScrolled] = useState(false);
   const [titleShown, setTitleShown] = useState(false);
   const [past, setPast] = useState(false);
@@ -174,7 +175,7 @@ export function useTopBar(config: TopBarConfig | undefined, photoHeight?: number
   );
   const node = config ? (
     <View ref={bar} onLayout={(e) => (barHeight.current = e.nativeEvent.layout.height)}>
-      <TopBar {...config} scrolled={photoHeight !== undefined ? past : scrolled} titleShown={titleShown} transparent={photoHeight !== undefined && !past} />
+      <TopBar {...config} scrolled={photoHeight !== undefined ? past : scrolled && !plain} titleShown={titleShown} transparent={photoHeight !== undefined && !past} />
     </View>
   ) : null;
   return { node, onScroll, register };

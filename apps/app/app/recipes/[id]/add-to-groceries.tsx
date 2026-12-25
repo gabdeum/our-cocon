@@ -1,17 +1,20 @@
 import { useMemo } from 'react';
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLayoutTier } from '@cocon/ui';
 import { AddGroceriesSheet, type AddGroceriesApi } from '../../../components/groceries/AddGroceriesSheet';
 import { addFromRecipe, recipeGroceryLines, undoAddFromRecipe } from '../../../lib/add-from-recipe';
 import { groceryListKey, groceryServingsKey, loadGroceryList } from '../../../lib/groceries';
 import { useFamilySettings, useMyRecipeSettings } from '../../../lib/family-settings';
 import { useRecipeSheet } from '../../../lib/use-recipe-sheet';
 import { useSession } from '../../../lib/session';
+import { openGroceries } from '../../../lib/open-groceries';
 import { whileAddingGroceries } from '../../../lib/pending-grocery-adds';
 
 /** /recipes/[id]/add-to-groceries (spec 022): pick the recipe's ingredients for the list, a sheet over the recipe page. */
 export default function AddToGroceriesRoute() {
   const { recipe, choices, cooking, tracker } = useRecipeSheet();
+  const { tier } = useLayoutTier();
   const { settings } = useFamilySettings();
   // Spec 051: the member's own units.
   const units = useMyRecipeSettings().settings.units ?? settings.units;
@@ -60,7 +63,7 @@ export default function AddToGroceriesRoute() {
       tracker={tracker}
       // Opened straight from a link there's nothing to go back to: the recipe page.
       onClose={() => (router.canGoBack() ? router.back() : router.replace(`/recipes/${recipe.id}` as Href))}
-      onSeeList={() => router.dismissTo('/groceries')}
+      onSeeList={() => openGroceries(tier, 'page')}
     />
   );
 }

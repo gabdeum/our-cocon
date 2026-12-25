@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { View, type HostInstance } from 'react-native';
 import {
   BottomSheet,
@@ -11,10 +11,12 @@ import {
   ListRow,
   Overline,
   Presence,
+  PushedScreen,
   TabHeader,
   TabScreen,
   Text,
   TextField,
+  TopBarHeading,
   theme,
   useLayoutTier,
   useSheetPresentation,
@@ -90,7 +92,9 @@ export interface GroceryListProps {
   onSavePacks: (item: GroceryItem, text: string | null) => Promise<'saved' | 'invalid' | 'failed'>;
   /** Spec 072: opens Share the grocery list. */
   onShare?: () => void;
-  /** Spec 105 FR-003: below 600 Groceries opens from Lists, so it has a way back there. */
+  /** Laid out as every other list's page: below 600, and beside the Lists column from 960. Otherwise a tab. */
+  asPage?: boolean;
+  /** Spec 105 FR-003: the page's way back to Lists; left out beside the Lists column. */
   onBack?: () => void;
   /** For tests; otherwise the clock, read again every 30 s so "is shopping" goes away. */
   now?: number;
@@ -154,33 +158,74 @@ export function GroceryList(props: GroceryListProps) {
   const menuRow = menu ? (rows.find((r) => r.id === menu.id) ?? null) : null;
   const menuItem = menuRow ? rowItem(menuRow, packs) : null;
 
-  const header = (
-    <View className="gap-12">
-      {props.onBack ? (
-        <View className="flex-row">
-          <IconButton icon="back" label={strings.lists.classic.back} variant="round" onPress={props.onBack} />
-        </View>
-      ) : null}
-      <TabHeader
-        title={g.title}
-        sub={items ? g.toBuy(toBuyCount(rows)) : undefined}
-        action={
-          <View className="flex-row items-center gap-8">
-            {shopping ? <Presence label={g.shopping(shopping)} /> : null}
-            {props.onShare ? <IconButton icon="share" label={g.shareButton} variant="round" onPress={props.onShare} /> : null}
-            <IconButton
-              ref={settingsButton}
-              icon="settings"
-              label={g.settingsButton}
-              variant="round"
-              expanded={settingsOpen && menuAs === 'popover'}
-              onPress={() => setSettingsOpen(true)}
-            />
-          </View>
-        }
+  const toBuy = items ? g.toBuy(toBuyCount(rows)) : undefined;
+  const presence = shopping ? <Presence label={g.shopping(shopping)} /> : null;
+  const buttons = (
+    <>
+      {props.onShare ? <IconButton icon="share" label={g.shareButton} variant="round" onPress={props.onShare} /> : null}
+      <IconButton
+        ref={settingsButton}
+        icon="settings"
+        label={g.settingsButton}
+        variant="round"
+        expanded={settingsOpen && menuAs === 'popover'}
+        onPress={() => setSettingsOpen(true)}
       />
-    </View>
+    </>
   );
+  const offline = <OfflineBanner screen="groceries" tracker={tracker} message={strings.sync.offlineGroceries} />;
+  /** The tab from 600; a list's page (`asPage`) as the other lists have it, the add field stuck under the bar. */
+  const screen = (content: ReactNode, pinned?: ReactNode) => {
+    if (!props.asPage) {
+      const header = (
+        <TabHeader
+          title={g.title}
+          sub={toBuy}
+          action={
+            <View className="flex-row items-center gap-8">
+              {presence}
+              {buttons}
+            </View>
+          }
+        />
+      );
+      return pinned ? (
+        <TabScreen header={header} pinned={pinned}>
+          {content}
+        </TabScreen>
+      ) : (
+        <TabScreen>
+          {header}
+          {content}
+        </TabScreen>
+      );
+    }
+    const heading = (
+      <View className="flex-row items-start justify-between gap-8">
+        <TopBarHeading className="min-w-0 flex-1 gap-6">
+          <Text variant="displayLg" role="heading" aria-level={1}>
+            {g.title}
+          </Text>
+          {toBuy ? (
+            <Text variant="caption" weight="700" color="ink-muted">
+              {toBuy}
+            </Text>
+          ) : null}
+        </TopBarHeading>
+        {presence}
+      </View>
+    );
+    return (
+      <PushedScreen
+        topBar={{ back: props.onBack ? { label: strings.lists.classic.back, onPress: props.onBack } : undefined, title: g.title, titleMode: 'onScroll', actions: buttons }}
+        heading={heading}
+        pinned={pinned}
+      >
+        {pinned ? null : heading}
+        {content}
+      </PushedScreen>
+    );
+  };
 
   const add = async () => {
     if (!text.trim() || adding) return;
@@ -281,13 +326,12 @@ export function GroceryList(props: GroceryListProps) {
   };
 
   if (items === undefined) {
-    return (
-      <TabScreen>
-        {header}
-        <OfflineBanner screen="groceries" tracker={tracker} message={strings.sync.offlineGroceries} />
+    return screen(
+      <>
+        {offline}
         {/* A failed first load is a toast with Try again (spec 053 FR-015). */}
         <View role="progressbar" aria-label={g.loading} aria-busy />
-      </TabScreen>
+      </>,
     );
   }
 
@@ -355,28 +399,27 @@ export function GroceryList(props: GroceryListProps) {
     </View>
   );
 
-  return (
-    <TabScreen
-      header={header}
-      pinned={
-        <View className="flex-row gap-8">
-          <TextField
-            label={g.addLabel}
-            labelHidden
-            placeholder={g.addPlaceholder}
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={() => void add()}
-            submitBehavior="submit"
-            editable={online}
-            maxLength={200}
-            className="min-w-0 flex-1"
-          />
-          <IconButton icon="plus" label={g.addButton} variant="olive-square" onPress={() => void add()} disabled={!online || adding || !text.trim()} />
-        </View>
-      }
-    >
-      <OfflineBanner screen="groceries" tracker={tracker} message={strings.sync.offlineGroceries} />
+  const addRow = (
+    <View className="flex-row gap-8">
+      <TextField
+        label={g.addLabel}
+        labelHidden
+        placeholder={g.addPlaceholder}
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={() => void add()}
+        submitBehavior="submit"
+        editable={online}
+        maxLength={200}
+        className="min-w-0 flex-1"
+      />
+      <IconButton icon="plus" label={g.addButton} variant="olive-square" onPress={() => void add()} disabled={!online || adding || !text.trim()} />
+    </View>
+  );
+
+  return screen(
+    <>
+      {offline}
 
       {pending.map((add) => (
         <View key={`pending-${add.id}`} className="gap-10">
@@ -511,6 +554,7 @@ export function GroceryList(props: GroceryListProps) {
           }}
         />
       ) : null}
-    </TabScreen>
+    </>,
+    addRow,
   );
 }

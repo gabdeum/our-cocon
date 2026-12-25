@@ -3,10 +3,10 @@
 Source `screens/OC-Groceries.dc.html` (US store), `screens/OC-GroceriesEU.dc.html` (European store), `screens/OC-GroceryRecipeMenu.dc.html` · Route `/groceries` · Specs 020, 021, 031, 051, 052
 
 ## Layout
-0. Below 600 only (spec 105): a round "Back to Lists" button (back icon) above the title; it opens the Lists tab, which stays selected in the tab bar while Groceries is open. From 600 Groceries is its own tab and has no back button.
+0. Below 600 (spec 105): a page over Lists laid out as every other list: TopBar with "Back to Lists", Share and Grocery settings, its title fading in on scroll; the big title and the sub-line under it (Presence at their right); no tab bar; Back and the swipe go to Lists wherever it was opened from. Beside the Lists column from 960: the same, without back. As its own tab from 600: no TopBar, the ScreenHeader below.
 1. ScreenHeader "Groceries"; sub-line "{n} items to buy · shared with family" ("1 item"); right: presence "{name} is shopping" (when someone else ticked in the last 10 min; never yourself).
-2. Add row: input (hidden label "Add an item", placeholder "Add an item, e.g. 2 lemons") + olive square "Add item". No hint under the input. Pinned: it sticks under the status bar once it reaches it, with the TopBar's hairline and shadow; the title scrolls away (spec 050 FR-007).
-   - "Grocery settings": IconButton `--round` (settings icon) at the title's right, after the Presence pill when someone is shopping; it opens the Grocery settings sheet (spec 050 FR-007).
+2. Add row: input (hidden label "Add an item", placeholder "Add an item, e.g. 2 lemons") + olive square "Add item". No hint under the input. Pinned: it sticks under the status bar (under the TopBar on a page) once it reaches it, with the TopBar's hairline and shadow; the title scrolls away (spec 050 FR-007).
+   - "Grocery settings": IconButton `--round` (settings icon) at the title's right on the tab (in the TopBar on a page), after the Presence pill when someone is shopping; it opens the Grocery settings sheet (spec 050 FR-007).
 3. One soft card per linked recipe, with two hit areas (spec 052 FR-006):
    - **Body:** thumb, "{recipe}", "{k} items on the list · serves {n}" ("1 item on the list"; the servings it's on the list for, spec 022), with no chevron (the board draws one; removed at Gabriel's ask). Tapping it opens the recipe at the card's servings. Screen reader: "Open {recipe}".
    - **"…":** a vertical "…" button (`more-vertical`, 48 × 60) at the card's right; it opens the recipe card menu. Screen reader: "More for {recipe}".
@@ -17,7 +17,7 @@ Source `screens/OC-Groceries.dc.html` (US store), `screens/OC-GroceriesEU.dc.htm
    - no pack known (not in the catalog, no packs for the store, or a custom item without its own size; spec 052 FR-004): the amount in store units, rounded up, as if bought by weight. US: weight in whole oz under 4 oz, then ¼ lb steps ("Za'atar: 2 oz (need 50 g)", "1¼ lb"); volume in whole fl oz under 32 fl oz, then ½ qt steps ("1½ qt"). Europe: weight in 10 g steps under 100 g, 50 g up to 1 kg, then 0.1 kg ("1.3 kg"); volume in 50 ml steps under 1 L, then 0.25 L ("1.25 L"). "(need …)" is left out when it's the same ("Guanciale: 400 g"). Pieces and pinches as they are ("Banana leaves: 4 pieces", "1 pinch"). Amounts that don't add up are converted one by one ("11 pieces + 1¼ lb"). Round-up off: converted to the store's units to one decimal, without steps ("1.8 oz (need 50 g)").
    - trailing: a vertical "…" icon button (`more-vertical`, 44 × 44, ink-muted, vertically centred; screen reader: "Edit {name}"), beside the row rather than inside it; it opens the row menu.
 5. Under the list (spec 052 FR-007): a two-column grid, 10 px gap, two equal buttons 52 px high, fully rounded: `Button --soft` "Clear done" (screen reader "Clear done items"; disabled when nothing is ticked) and `Button --danger-outline` "Clear all" (screen reader "Clear all items"; disabled when the list is empty).
-6. TabBar (Groceries active).
+6. TabBar (Groceries active), from 600 only.
 
 ## Aisles (fixed order)
 Produce · Bakery · Dairy & eggs · Meat & fish · Dry goods · Spices & baking · Frozen · Drinks · Household · Other

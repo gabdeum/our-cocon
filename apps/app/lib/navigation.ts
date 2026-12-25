@@ -4,7 +4,7 @@ import { strings } from '../strings';
 /**
  * The tab destinations (specs 002, 036, 105; design/ui/TabBar.md), by Expo Router route name.
  * Menu is `/menu` (spec 029). Below 600 the bar has five: Lists takes Groceries' place, and
- * Groceries opens from Lists with "Back to Lists" (spec 105 FR-003, build plan NC-1).
+ * Groceries is a page over Lists (spec 105 FR-003, `lib/open-groceries.ts`).
  */
 export const TABS = [
   { key: 'home', route: 'index', icon: 'home', get label() { return strings.tabBar.home; } },

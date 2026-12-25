@@ -703,3 +703,31 @@ describe('Groceries › larger screens (spec 069)', () => {
     expect(headingsIn(1)).toEqual(['Produce']);
   });
 });
+
+describe('as a list’s page (spec 105)', () => {
+  it('has the other lists’ top bar: Back to Lists, the title, Share and Settings', async () => {
+    const onBack = vi.fn();
+    const onShare = vi.fn();
+    setup({ asPage: true, onBack, onShare });
+    const bar = within(screen.getByTestId('top-bar'));
+    expect(bar.getByText('Groceries')).toBeTruthy();
+    fireEvent.click(bar.getByRole('button', { name: 'Back to Lists' }));
+    expect(onBack).toHaveBeenCalledOnce();
+    fireEvent.click(bar.getByRole('button', { name: /share/i }));
+    expect(onShare).toHaveBeenCalledOnce();
+    fireEvent.click(bar.getByRole('button', { name: 'Grocery settings' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(within(screen.getByTestId('screen-pinned')).getByPlaceholderText(/Add an item/)).toBeTruthy();
+    await expectAccessible();
+  });
+
+  it('beside the Lists column there is no Back, and the tab from 600 has no top bar', () => {
+    setup({ asPage: true });
+    expect(screen.queryByRole('button', { name: 'Back to Lists' })).toBeNull();
+    expect(screen.getByTestId('top-bar')).toBeTruthy();
+    cleanup();
+    setup();
+    expect(screen.queryByTestId('top-bar')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Groceries' })).toBeTruthy();
+  });
+});

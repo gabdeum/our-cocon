@@ -77,13 +77,7 @@ export function TabScreen({ children, className, header, pinned }: TabScreenProp
   // No null children: the sticky index counts them on the web, not on the iPhone.
   const parts = [
     ...(header ? [<View key="header">{header}</View>] : []),
-    <View
-      key="pinned"
-      testID="tab-pinned"
-      onLayout={(e) => setAt(e.nativeEvent.layout.y)}
-      className={cn('gap-12 border-b-[1.5px] bg-surface-page pb-12', wide ? '-mx-24 px-24' : '-mx-20 px-20', stuck ? 'border-line' : 'border-transparent')}
-      style={{ boxShadow: stuck ? theme.shadow.bar : undefined }}
-    >
+    <View key="pinned" testID="tab-pinned" onLayout={(e) => setAt(e.nativeEvent.layout.y)} {...pinnedLook(wide !== null, stuck)}>
       {pinned}
     </View>,
     <View key="body" className={cn('gap-18', className)}>
@@ -110,6 +104,12 @@ export function TabScreen({ children, className, header, pinned }: TabScreenProp
   );
 }
 
+/** What sticks while the rest scrolls: edge to edge, with the TopBar's hairline and shadow once `stuck`. */
+const pinnedLook = (wide: boolean, stuck: boolean) => ({
+  className: cn('gap-12 border-b-[1.5px] bg-surface-page pb-12', wide ? '-mx-24 px-24' : '-mx-20 px-20', stuck ? 'border-line' : 'border-transparent'),
+  style: { boxShadow: stuck ? theme.shadow.bar : undefined },
+});
+
 /**
  * Pushed screen without photo (Patterns.md). With `topBar` the bar stays pinned above the scrolling
  * content (spec 050); without one, the content starts 54 from the top.
@@ -118,19 +118,42 @@ export function TabScreen({ children, className, header, pinned }: TabScreenProp
  * FormScreen's): 540 wide (at most the window less 48), as tall as its content up to the window less
  * 96, the bar at its top with a ✕ in place of the back arrow. A tap on the scrim goes back too. Its
  * screen is presented transparent.
+ *
+ * `heading` and `pinned` (Groceries): the heading scrolls away, then `pinned` sticks right under the
+ * bar and takes its hairline and shadow, as on a TabScreen.
  */
-export function PushedScreen({ children, className, topBar, card = false }: { children: ReactNode; className?: string; topBar?: TopBarConfig; card?: boolean }) {
+export function PushedScreen({ children, className, topBar, card = false, heading, pinned }: { children: ReactNode; className?: string; topBar?: TopBarConfig; card?: boolean; heading?: ReactNode; pinned?: ReactNode }) {
   const wide = useWideEdges();
   const { width } = useLayoutTier();
   const asCard = card && wide !== null;
   const surface = useSurfaceClass();
+  const [at, setAt] = useState(0);
+  const [stuck, setStuck] = useState(false);
   // A card closes rather than goes back: its button is a ✕.
-  const bar = useTopBar(asCard && topBar?.back ? { ...topBar, back: { icon: 'close', ...topBar.back } } : topBar);
+  const bar = useTopBar(asCard && topBar?.back ? { ...topBar, back: { icon: 'close', ...topBar.back } } : topBar, undefined, stuck);
+  const parts = pinned
+    ? [
+        // `pinned` sticks once the heading has gone by.
+        <View key="heading" onLayout={(e) => setAt(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
+          {heading}
+        </View>,
+        <View key="pinned" testID="screen-pinned" {...pinnedLook(wide !== null, stuck)}>
+          {pinned}
+        </View>,
+        <View key="body" className="gap-18">
+          {children}
+        </View>,
+      ]
+    : children;
   const scroll = (
     <TopBarHeadingProvider value={bar.register}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        onScroll={bar.onScroll}
+        onScroll={(e) => {
+          bar.onScroll(e);
+          if (pinned) setStuck(e.nativeEvent.contentOffset.y > at);
+        }}
+        stickyHeaderIndices={pinned ? [1] : undefined}
         scrollEventThrottle={16}
         // A tap on a button keeps the keyboard: on the iPhone the notes toolbar riding on it counts as
         // inside this view, and Bold or Checklist would otherwise close the keyboard unapplied.
@@ -141,7 +164,7 @@ export function PushedScreen({ children, className, topBar, card = false }: { ch
         contentContainerClassName={cn('gap-18 pb-28', wide ? 'px-24' : 'px-20', topBar ? 'pt-18' : !wide && 'pt-[54px]', className)}
         contentContainerStyle={wide && !topBar ? { paddingTop: asCard ? CARD_TOP : wide.top } : undefined}
       >
-        {children}
+        {parts}
       </ScrollView>
     </TopBarHeadingProvider>
   );

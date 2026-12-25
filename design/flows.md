@@ -22,7 +22,7 @@
 | OC-EditVariants | `…/edit?section=variants` | same modal | 017 |
 | OC-Delete | dialog over the edit modal | dialog | 018 |
 | OC-AddGroceries | `/recipes/[id]/add-to-groceries` | sheet | 022 |
-| OC-Groceries | `/groceries`: a tab from 600; below 600 hidden from the tab bar and opened from Lists (see Lists below) | tab | 020, 021, 105 |
+| OC-Groceries | `/groceries`: a tab from 600; below 600 a page over Lists (see Lists below) | tab | 020, 021, 105 |
 | OC-ShareGroceries | `/groceries/share` | sheet | 072 |
 | OC-SharedGroceries | `/g/[token]` (public, no tab bar) | page | 072 |
 | OC-Menu (layout retired by 100: OC-MenuV2 below; its Recently deleted copy stays) | `/menu` | tab | 029 |
@@ -111,7 +111,7 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | --- | --- | --- | --- |
 | OC-Lists · OC-Lists-Medium · OC-Lists-Wide | `/lists` (tab) | tab | 105 |
 | OC-ListsRowMenu · OC-ListsRowMenu-Medium | over `/lists`, from a row's ⋮ | sheet (popover from 600) | 105 |
-| OC-Groceries | `/groceries` (the tab route, kept at every width: below 600 hidden from the bar, with "Back to Lists" and Lists selected; from 960 also `/lists/groceries`, beside the Lists column) | tab | 020, 105 |
+| OC-Groceries | `/groceries` (a tab from 600; below 600 a pushed page over Lists at the same address, `(page)/groceries`; from 960 also `/lists/groceries`, beside the Lists column) | tab | 020, 105 |
 | OC-ListNew | `/lists/new` | sheet | 105 |
 | OC-ListClassic · OC-ListClassicSeveral · OC-ListClassicNone · OC-ListClassic-Wide | `/lists/[id]` (classic) | stack | 105 |
 | OC-ListClassicEdit | `/lists/[id]` (same screen, editing; `?edit=settings` from List settings) | stack | 105 |
