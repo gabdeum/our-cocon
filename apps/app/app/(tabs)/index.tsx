@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { todayIn } from '@cocon/calendar';
+import { useLayoutTier } from '@cocon/ui';
 import { loadCalendarSettings, loadEvents, loadHomeHero } from '@cocon/data';
 import { useCookActions } from '../../components/cooking/use-cook-actions';
 import { DebugFooter } from '../../components/DebugFooter';
@@ -12,6 +13,7 @@ import { useOpenCooks } from '../../lib/cook-sessions';
 import { groceryListKey, loadGroceryList } from '../../lib/groceries';
 import { cardWindow, cookTimerFor, HOME_ROWS, homeHeroKey } from '../../lib/home';
 import { useOnline } from '../../lib/online';
+import { openGroceries } from '../../lib/open-groceries';
 import { useRecipePhotoUrls } from '../../lib/recipe-photo';
 import { loadRecipeList, recipeListKey } from '../../lib/recipes';
 import { useSession } from '../../lib/session';
@@ -28,6 +30,7 @@ import { useTimeZone } from '../../lib/travel';
 export default function HomeTab() {
   const { state, client, tracker } = useSession();
   const online = useOnline();
+  const { tier } = useLayoutTier();
   const queryClient = useQueryClient();
   const familyId = state.status === 'ready' ? state.family.id : null;
   const enabled = familyId !== null;
@@ -106,7 +109,7 @@ export default function HomeTab() {
         groceries: () => {
           // Spec 105: Groceries is a list now; Home's To buy row and button open it.
           tracker.track('list_opened', { type: 'groceries', from: 'home' });
-          router.navigate('/groceries');
+          openGroceries(tier);
         },
         family: () => go('/settings/family'),
         activity: () => go('/activity'),

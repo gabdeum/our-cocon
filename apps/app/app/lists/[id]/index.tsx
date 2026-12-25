@@ -18,6 +18,7 @@ import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../
 import { giftActivityKey, giftsKey, useGiftPhotoUrls } from '../../../lib/gifts';
 import { listHintKey, listKey, listsKey, markListOpened, takeListOpened } from '../../../lib/lists';
 import { useOnline } from '../../../lib/online';
+import { GROCERIES_PAGE, GROCERIES_TAB } from '../../../lib/open-groceries';
 import { useSession } from '../../../lib/session';
 
 /**
@@ -58,7 +59,7 @@ export default function ListRoute() {
   }, [key, type, tracker]);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/lists' as Href));
 
-  if (groceries && !split) return <Redirect href={'/groceries' as Href} />;
+  if (groceries && !split) return <Redirect href={tier === 'compact' ? GROCERIES_PAGE : GROCERIES_TAB} />;
 
   const column = split ? (
     <ListsScreen
@@ -87,7 +88,7 @@ export default function ListRoute() {
   return (
     <SplitView rail={split ? <RouteRail active="lists" tracker={tracker} onOpenTimers={() => router.push('/timers')} /> : undefined} list={column} listWidth={theme.layout.panelMax}>
       {groceries ? (
-        <GroceriesScreen />
+        <GroceriesScreen asPage />
       ) : list.data?.type === 'movie' && id ? (
         <MovieListScreen
           id={id}
