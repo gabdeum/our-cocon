@@ -126,6 +126,15 @@ describe('The guest page (FR-002, FR-003)', () => {
     await expectAccessible();
   });
 
+  // The browser keeps the page's last copy; one saved before tags existed left the page blank.
+  it('spec 113: a copy saved before tags and gift mode existed still shows', () => {
+    const { tags: _tags, ...old } = gift();
+    const { gift_mode: _mode, ...before } = list({ gifts: [old as SharedGift] });
+    page({ list: before as SharedGiftListResponse });
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'All' })).toBeNull();
+  });
+
   it('the guest’s own gifts: “You’re getting it”, “You’re chipping in”', () => {
     page({ list: list({ layout: 'list', gifts: [gift({ taken: true, mine: 'ordered' }), gift({ id: id(2), name: 'Swimming', taken: true, held: true, mine: 'chipping' })] }) });
     expect(screen.getByText('You’re getting it')).toBeTruthy();

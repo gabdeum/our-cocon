@@ -29,3 +29,4 @@ Gabriel's feedback: a "Gift ideas" list is also where a family keeps products it
 
 - 2026-12-24: Built.
 - 2026-12-24: Fixed: a wish list saved on the device before tags existed crashed the app when opened (its items have no `tags`). They now count as having none until the fresh list loads.
+- 2026-12-25: The same crash left a shared list's page (`/l/<token>`) blank in browsers that had opened it before tags existed: they keep its last copy. Same fix; tested on the shared page too.
