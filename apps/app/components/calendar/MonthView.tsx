@@ -3,7 +3,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import type { SlotTimes, WeekStartsOn } from '@cocon/calendar';
 import type { StoredEvent } from '@cocon/data';
 import { FloatingAdd, MonthGrid, tabBottomPad, theme, useLayoutTier } from '@cocon/ui';
-import { isDayEvent, layoutDaySheet } from '../../lib/calendar-day';
+import { layoutDaySheet } from '../../lib/day-plans';
 import { placeForScreen, reminderCounts, type CalendarReminders } from '../../lib/calendar-reminders';
 import {
   INITIALS_MIN_WIDTH,
@@ -124,7 +124,7 @@ export function MonthView({
   const openDay = useCallback(
     (date: string) => {
       setSheetDate(date);
-      onDaySheetOpened(layoutDaySheet(date, occurrences, dayCtx).rows.filter(isDayEvent).length);
+      onDaySheetOpened(layoutDaySheet(date, occurrences, dayCtx).plans);
     },
     [occurrences, dayCtx, onDaySheetOpened],
   );
@@ -166,7 +166,7 @@ export function MonthView({
 
   if (tier !== 'compact') {
     const bottom = tabBottomPad(tier);
-    const panel = (columns: 1 | 2) => <DayPanel date={selected} columns={columns} {...content} onAdd={() => onAddEvent(selected)} />;
+    const panel = <DayPanel date={selected} {...content} onAdd={() => onAddEvent(selected)} />;
     const measure = (e: { nativeEvent: { layout: { width: number; height: number } } }) => {
       setGridWidth(e.nativeEvent.layout.width);
       setGridHeight(e.nativeEvent.layout.height);
@@ -180,7 +180,7 @@ export function MonthView({
             {wideGrid}
           </View>
           <ScrollView style={{ flex: 2 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottom }}>
-            {panel(2)}
+            {panel}
           </ScrollView>
         </View>
       );
@@ -191,7 +191,7 @@ export function MonthView({
           {wideGrid}
         </View>
         <ScrollView className="self-stretch" style={{ width: theme.layout.panelExpanded, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
-          {panel(1)}
+          {panel}
         </ScrollView>
       </View>
     );

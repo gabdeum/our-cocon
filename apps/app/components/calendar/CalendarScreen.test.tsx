@@ -273,7 +273,7 @@ describe('Month view (spec 037)', () => {
     monthEvent(2, { title: 'Grandma visits', time_type: 'all_day', start_time: null, end_time: null, starts_on: '2026-10-27', ends_on: '2026-10-30', members: ['everyone'] }),
   ];
 
-  it('US3: tapping a day opens its sheet: the day’s events, all day first, and an add button for that day', async () => {
+  it('US3: tapping a day opens its sheet: the day’s events, multi-day first, and an add button for that day', async () => {
     const onAddEvent = vi.fn();
     const onOpenEvent = vi.fn();
     const { onNavigate, tracker } = await setup({ events: monthEvents, onAddEvent, onOpenEvent });
@@ -281,11 +281,11 @@ describe('Month view (spec 037)', () => {
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByRole('heading').textContent).toBe('Wednesday, October 28');
     expect(sheet.textContent).toContain('2 plans');
-    expect(within(sheet).getAllByRole('link').map((r) => r.getAttribute('aria-label'))).toEqual(['Grandma visits, Everyone, All day · day 2 of 4', 'Baby swim, Gabriel, 14:30']);
+    expect(within(sheet).getAllByRole('link').map((r) => r.getAttribute('aria-label'))).toEqual(['Grandma visits · until Oct 30', 'Baby swim, 14:30 · Gabriel']);
     expect(tracker.track).toHaveBeenCalledWith('calendar_day_sheet_opened', { events: 2, presentation: 'sheet' });
     expect(onNavigate).not.toHaveBeenCalled();
 
-    fireEvent.click(within(sheet).getByRole('link', { name: 'Baby swim, Gabriel, 14:30' }));
+    fireEvent.click(within(sheet).getByRole('link', { name: 'Baby swim, 14:30 · Gabriel' }));
     expect(onOpenEvent).toHaveBeenCalledWith(monthEvents[0]?.id, '2026-10-28');
     expect(screen.queryByRole('dialog')).toBeNull();
 

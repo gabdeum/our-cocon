@@ -8,7 +8,7 @@ import { CalendarScreen } from '../../components/calendar/CalendarScreen';
 import { CheckinMenu } from '../../components/checkin/CheckinMenu';
 import { ReminderDrawerHost, type OpenDrawer } from '../../components/reminders/ReminderDrawerHost';
 import { calendarRemindersKey, type CalendarReminders } from '../../lib/calendar-reminders';
-import { openCheckin } from '../../lib/checkins';
+import { openCheckin, useCheckinDetail } from '../../lib/checkins';
 import { freshReminders, remindersDoneKey } from '../../lib/reminders';
 import { useOnline } from '../../lib/online';
 import { useReminderActions, useReminderContext } from '../../lib/reminder-actions';
@@ -79,6 +79,7 @@ export default function CalendarTab() {
     latest.current = actions;
   });
   const { ticked, hidden: gone } = actions;
+  const checkinDetail = useCheckinDetail(reminderRows.data?.find((x) => x.kind === 'checkin')?.survey_instance_id ?? null);
   const reminders = useMemo<CalendarReminders>(
     () => ({
       // Not the copy saved on the device while online: late and done change with the clock.
@@ -93,8 +94,9 @@ export default function CalendarTab() {
       // Spec 082: a check-in opens its form, and its ⋮ its menu.
       onOpen: (row) => (row.kind === 'checkin' && row.survey_instance_id ? openCheckin(row.survey_instance_id) : setDrawer({ row, source: 'calendar' })),
       onMenu: (row) => setCheckinRow(row),
+      checkinDetail,
     }),
-    [reminderRows, doneToday, ticked, gone, online, toast, setDrawer, setCheckinRow],
+    [reminderRows, doneToday, ticked, gone, online, toast, setDrawer, setCheckinRow, checkinDetail],
   );
 
   // Once each time the tab opens, with the view it opens on; switching views sends calendar_view_changed.

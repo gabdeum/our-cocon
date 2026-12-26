@@ -140,7 +140,7 @@ describe('Month from 600 (spec 070 FR-003/FR-004)', () => {
     expect(screen.getByRole('button', { name: /^October 1: / }).parentElement?.parentElement?.parentElement).toBe(grid);
     const day = panel('Wednesday, October 28');
     expect(day.textContent).toContain('2 plans');
-    expect(within(day).getAllByRole('link').map((r) => r.getAttribute('aria-label'))).toEqual(['Baby swim, Gabriel, 14:30', 'Yoga, Eva, Evening']);
+    expect(within(day).getAllByRole('link').map((r) => r.getAttribute('aria-label'))).toEqual(['Baby swim, 14:30 · Gabriel', 'Yoga, Evening · Eva']);
     expect(screen.getByRole('button', { name: /^October 28: / }).getAttribute('aria-pressed')).toBe('true');
     expect(tracker.track).toHaveBeenCalledWith('calendar_day_selected', { view: 'month', source: 'grid' });
     expect(tracker.track).not.toHaveBeenCalledWith('calendar_day_sheet_opened', expect.anything());
@@ -179,7 +179,7 @@ describe('event detail and add from 600 (spec 070 FR-008)', () => {
     const onOpenEvent = vi.fn();
     const { onAddEvent } = await setup({ onOpenEvent });
     fireEvent.click(screen.getByRole('button', { name: /^October 28: / }));
-    fireEvent.click(within(panel('Wednesday, October 28')).getByRole('link', { name: 'Baby swim, Gabriel, 14:30' }));
+    fireEvent.click(within(panel('Wednesday, October 28')).getByRole('link', { name: 'Baby swim, 14:30 · Gabriel' }));
     expect(onOpenEvent).toHaveBeenCalledWith(events[0]?.id, '2026-10-28');
     fireEvent.click(screen.getByRole('button', { name: 'Add plan on Wednesday, October 28' }));
     expect(onAddEvent).toHaveBeenCalledWith('2026-10-28');

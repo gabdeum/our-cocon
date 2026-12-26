@@ -13,6 +13,8 @@ Home's white card (OC-HomeV2, spec 096): Today's plans, My to-dos and Latest act
 | Footer (`HomeCardFooter`) | border-top 1.5 `line`, min 48, "See all …" 15/800 on one line, then `chevron-right` 18; the whole row is a link |
 | Empty (`HomeCardEmpty`) | 16/800 ("Nothing planned today."), then 14/700 `ink-muted` ("Next up: …"); both wrap; padding 6 0 12 |
 
+**Surface** (`HomeCardSurface`): the same white card without header or footer, where the title is above it: the calendar's day sheet and panel (OC-CalMonth.md › Day sheet).
+
 ## States
 
 Footer: pressed `surface-card-pressed`, focus ring.
