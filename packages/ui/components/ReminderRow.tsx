@@ -29,6 +29,8 @@ export interface ReminderRowProps {
   openLabel?: string;
   /** Offline: the tick box keeps its look, not pressable. */
   disabled?: boolean;
+  /** A later repeat (the calendar, spec 058): its box is half opacity and still answers a press, to say why it can't be ticked yet. */
+  future?: boolean;
   /** The last row: no divider under it. */
   last?: boolean;
   /** `home`: Home's "My to-dos" (spec 096), min 48; `sm`: min 50 and padding 2 0; `md`: the Reminders screen. */
@@ -51,7 +53,7 @@ function MemberDot({ initial, color, name, done }: ReminderRowProps['member'] & 
  * ReminderRow README (OC-HomeReminders, OC-Reminders): tick box · member dot · title and detail ·
  * late badge · ⋮. Min 58 tall (50 at `sm`, on Home), a 1.5 px divider between rows.
  */
-export function ReminderRow({ title, detail, member, done = false, onToggle, toggleLabel, late, snoozed, repeats, notes, onOpen, openLabel, disabled, last = false, size = 'md' }: ReminderRowProps) {
+export function ReminderRow({ title, detail, member, done = false, onToggle, toggleLabel, late, snoozed, repeats, notes, onOpen, openLabel, disabled, future = false, last = false, size = 'md' }: ReminderRowProps) {
   const text = (
     <>
       <Text size={16} weight="800" fit="oneLine" strike={done} color={done ? 'ink-muted' : 'ink'}>
@@ -96,11 +98,11 @@ export function ReminderRow({ title, detail, member, done = false, onToggle, tog
           aria-checked={done}
           aria-label={toggleLabel}
           disabled={disabled}
-          aria-disabled={disabled || undefined}
+          aria-disabled={disabled || future || undefined}
           onPress={onToggle}
-          className={cn('-ml-8 h-control-md w-[40px] flex-none items-center justify-center rounded-[12px]', !disabled && 'active:bg-surface-soft', focusRing)}
+          className={cn('-ml-8 h-control-md w-[40px] flex-none items-center justify-center rounded-[12px]', !disabled && !future && 'active:bg-surface-soft', focusRing)}
         >
-          <View aria-hidden className={cn('h-[24px] w-[24px] items-center justify-center rounded-[8px]', done ? 'bg-olive' : 'border-[2.5px] border-line-dashed bg-surface-card')}>
+          <View aria-hidden className={cn('h-[24px] w-[24px] items-center justify-center rounded-[8px]', done ? 'bg-olive' : 'border-[2.5px] border-line-dashed bg-surface-card', future && 'opacity-50')}>
             {done ? <Icon name="check" size={16} color="onOlive" /> : null}
           </View>
         </Pressable>

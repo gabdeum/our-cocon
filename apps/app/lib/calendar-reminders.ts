@@ -232,6 +232,8 @@ export interface CalendarReminders {
   onOpen: (row: PlacedReminder) => void;
   /** Spec 082: a check-in's ⋮ (Later, Skip). */
   onMenu?: (row: PlacedReminder) => void;
+  /** Spec 082: the open check-in's line, as on Home ("Cooking mode and groceries · 5 questions"). */
+  checkinDetail?: string;
 }
 
 /** Spec 082: the ⋮ on a check-in's row; none on a task's. */

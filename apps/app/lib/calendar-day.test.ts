@@ -5,7 +5,8 @@ import { DEFAULT_SLOT_TIMES } from '@cocon/calendar';
 import type { StoredEvent } from '@cocon/data';
 import { gabriel, james, mia } from '../test/fakes';
 import { memberLook, monthOccurrences } from './calendar-month';
-import { isDayEvent, layoutDaySheet, layoutDayView, type DayViewContext } from './calendar-day';
+import { isDayEvent, layoutDayView, type DayViewContext } from './calendar-day';
+import { layoutDaySheet } from './day-plans';
 
 const eva = { ...mia, id: 'm-eva', display_name: 'Eva', color: 'rose' as const };
 const members = [gabriel, eva, james];
@@ -197,24 +198,31 @@ describe('layoutDaySheet', () => {
     expect([sheet([]).count, sheet([ev({})]).count, sheet([ev({}), ev({})]).count]).toEqual(['Nothing planned', '1 plan', '2 plans']);
   });
 
-  it('lists all-day and multi-day events first, then the rest by time, as the day view words them', () => {
-    const { rows } = sheet([
+  it('shows the day as Home does: trips, birthdays and multi-day plans in the block, the rest by time with who', () => {
+    const { multiDay, rows, plans } = sheet([
       ev({ title: 'Coffee', time_type: 'custom', slots: [], start_time: '14:30', end_time: '15:30' }),
       ev({ title: 'Brunch', slots: ['lunch'] }),
       ev({ title: 'Grandma visits', time_type: 'all_day', slots: [], starts_on: '2026-10-24', ends_on: '2026-10-27', members: ['everyone'] }),
+      ev({ title: 'Biarritz', category: 'travel', time_type: 'all_day', slots: [], starts_on: '2026-10-24', ends_on: '2026-10-26' }),
+      ev({ title: 'Eva’s birthday', category: 'birthday', time_type: 'all_day', slots: [] }),
       ev({ title: 'Pumpkins', time_type: 'all_day', slots: [] }),
       ev({ title: 'Elsewhere', starts_on: '2026-10-26', ends_on: '2026-10-26' }),
     ]);
-    expect(rows.filter(isDayEvent).map((r) => [r.title, r.time, r.initials])).toEqual([
-      ['Grandma visits', 'All day · day 2 of 4', 'All'],
-      ['Pumpkins', 'All day', 'G'],
-      ['Brunch', 'Lunch', 'G'],
-      ['Coffee', '14:30', 'G'],
+    expect(multiDay.map((g) => [g.type, g.items.map((i) => i.label)])).toEqual([
+      ['trip', ['Biarritz · day 2 of 3 · Gabriel']],
+      ['birthday', ['Eva’s birthday']],
+      ['other', ['Grandma visits · until Oct 27']],
     ]);
+    expect(rows.map((r) => [r.title, r.sub])).toEqual([
+      ['Pumpkins', 'All day · Gabriel'],
+      ['Brunch', 'Lunch · Gabriel'],
+      ['Coffee', '14:30 · Gabriel'],
+    ]);
+    expect(plans).toBe(6);
   });
 
   it('Eva’s private event reads Busy for Gabriel', () => {
     const { rows } = sheet([ev({ title: 'Therapist', time_type: 'custom', slots: [], start_time: '10:00', end_time: '11:00', location: 'Dr. Kay', members: [eva.id], visibility: 'private', creator_member_id: eva.id })]);
-    expect(rows.filter(isDayEvent).map((r) => [r.title, r.time])).toEqual([['Busy', '10:00']]);
+    expect(rows.map((r) => [r.title, r.sub])).toEqual([['Busy', '10:00 · Eva']]);
   });
 });

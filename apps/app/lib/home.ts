@@ -1,10 +1,10 @@
-import { addDays, calendarWords, daysBetween, dateLabel, parts, placeLine, timeLabel, timeRange, toMinutes, weekday, type SlotTimes } from '@cocon/calendar';
+import { addDays, calendarWords, dateLabel, placeLine, timeLabel, timeRange, toMinutes, weekday, type SlotTimes } from '@cocon/calendar';
 import type { StoredEvent } from '@cocon/data';
 import type { EventListItem, MultiDayGroup } from '@cocon/ui';
-import { agendaRow } from './calendar-agenda';
-import { driverLine, inAllDay, isBirthday } from './calendar-day';
-import { monthOccurrences, occurrenceKey, whoText, type MemberLook, type MonthOccurrence } from './calendar-month';
+import { inAllDay, isBirthday } from './calendar-day';
+import { monthOccurrences, type MemberLook, type MonthOccurrence } from './calendar-month';
 import { isTravel } from './calendar-travel';
+import { isMultiDay, layoutDayPlans } from './day-plans';
 import { remaining, type Timer } from './timers';
 import type { Member } from './session';
 import { strings } from '../strings';
@@ -74,12 +74,6 @@ export interface TodaysPlans {
 }
 
 const covers = (o: MonthOccurrence, date: string) => o.starts_on <= date && o.ends_on >= date;
-/** "Jan 4": a multi-day plan's last day (FR-005). */
-const monthDay = (date: string) => {
-  const { month, day } = parts(date);
-  return words.monthDay((words.monthsShort[month - 1] ?? '').replace(/\.$/, ''), day);
-};
-const multiDay = (o: MonthOccurrence) => o.ends_on > o.starts_on;
 /** A plan that touches me: mine, or Everyone's. */
 const isMine = (o: MonthOccurrence, me: string) => o.members.includes('everyone') || o.members.includes(me);
 
@@ -95,14 +89,6 @@ function nameOf(id: string, members: readonly Member[]): string | null {
 const people = (ids: readonly string[], members: readonly Member[]) =>
   h.day.people(ids.map((id) => nameOf(id, members)).filter((n): n is string => Boolean(n)));
 
-/** FR-006: "{time or slot} · {who}": the driver line when someone takes someone, else who it's for. */
-function rowSub(o: MonthOccurrence, ctx: PlansContext): string {
-  const when = inAllDay(o) ? words.allDay : timeLabel(o, { use24h: ctx.use24h ?? true, slotTimes: ctx.slotTimes });
-  const driver = o.view === 'full' ? driverLine(o.responsible_member_id, o.members, ctx.members) : null;
-  const who = driver ?? whoText(o.members, ctx.look);
-  return who ? h.plans.sub(when, who) : when;
-}
-
 /**
  * Spec 096 FR-005–FR-007, FR-003: Today's plans from the family's events for today and the next 13
  * days, as the signed-in member may see them (`viewFor` in `monthOccurrences`: someone else's
@@ -114,51 +100,13 @@ export function layoutTodaysPlans(events: readonly StoredEvent[], ctx: PlansCont
   const occurrences = monthOccurrences(events, from, to, ctx.me.id, new Set());
   const todays = occurrences.filter((o) => covers(o, today));
   const birthdaysToday = todays.filter((o) => isBirthday(o) && ctx.showBirthdays !== false);
-  const trips = todays.filter((o) => isTravel(o) && multiDay(o));
-  const others = todays.filter((o) => multiDay(o) && !isTravel(o) && !isBirthday(o));
-  const inBlock = new Set([...birthdaysToday, ...trips, ...others].map(occurrenceKey));
-
-  const p = h.plans;
-  // Only a named member: Everyone and Others go without saying here.
-  const who = (o: MonthOccurrence) => {
-    const named = o.members.filter((id) => id !== 'everyone' && id !== 'others');
-    return named.length > 0 ? whoText(named, ctx.look) : '';
-  };
-  const item = (o: MonthOccurrence, detail: string) => ({ key: occurrenceKey(o), name: o.title, detail, label: `${o.title}${detail}` });
-  const groups: MultiDayGroup[] = [
-    {
-      type: 'trip',
-      label: p.trips,
-      items: trips.map((o) => item(o, p.tripDetail(daysBetween(o.starts_on, today) + 1, daysBetween(o.starts_on, o.ends_on) + 1, who(o)))),
-    },
-    // No birth year is stored, so no "{age} today" (032-later).
-    { type: 'birthday', label: p.birthdays, items: birthdaysToday.map((o) => item(o, '')) },
-    {
-      type: 'other',
-      label: p.severalDays,
-      items: others.map((o) => item(o, p.untilDetail(monthDay(o.ends_on), who(o)))),
-    },
-  ];
-
-  const rows = todays
-    .filter((o) => !inBlock.has(occurrenceKey(o)) && !isBirthday(o))
-    .flatMap((o) => {
-      try {
-        const row = agendaRow(o, today, ctx);
-        const now = row.item.tag?.label === strings.calendar.day.now ? row.item.tag : null;
-        const sub = rowSub(o, ctx);
-        return [{ order: row.order, item: { ...row.item, sub, tag: now, label: p.rowLabel([o.title, sub, now?.label ?? '']) } }];
-      } catch {
-        return [];
-      }
-    })
-    .sort((x, y) => x.order - y.order || x.item.title.localeCompare(y.item.title))
-    .map((r) => r.item);
+  const { multiDay, rows: dayRows } = layoutDayPlans(today, ctx.showBirthdays === false ? todays.filter((o) => !isBirthday(o)) : todays, ctx);
+  const rows = dayRows.map((r) => r.item);
 
   // FR-003 "First up": the next plan with a set time that hasn't started yet.
   const nowMin = toMinutes(ctx.now);
   const timed = todays
-    .filter((o) => o.time_type === 'custom' && !multiDay(o) && !inBlock.has(occurrenceKey(o)) && isMine(o, ctx.me.id))
+    .filter((o) => o.time_type === 'custom' && !isMultiDay(o) && !isBirthday(o) && isMine(o, ctx.me.id))
     .map((o) => ({ o, range: timeRange(o, ctx.slotTimes) }))
     .filter((x): x is { o: MonthOccurrence; range: { start: string; end: string } } => x.range !== null && toMinutes(x.range.start) > nowMin)
     .sort((x, y) => toMinutes(x.range.start) - toMinutes(y.range.start));
@@ -170,7 +118,7 @@ export function layoutTodaysPlans(events: readonly StoredEvent[], ctx: PlansCont
     .sort((x, y) => x.starts_on.localeCompare(y.starts_on) || (timeRange(x, ctx.slotTimes)?.start ?? '').localeCompare(timeRange(y, ctx.slotTimes)?.start ?? ''))[0];
   const next =
     rows.length === 0 && later
-      ? p.nextUp(later.title, words.weekdays[weekday(later.starts_on)] ?? '', inAllDay(later) ? '' : timeLabel(later, { use24h: ctx.use24h ?? true, slotTimes: ctx.slotTimes }).toLocaleLowerCase())
+      ? h.plans.nextUp(later.title, words.weekdays[weekday(later.starts_on)] ?? '', inAllDay(later) ? '' : timeLabel(later, { use24h: ctx.use24h ?? true, slotTimes: ctx.slotTimes }).toLocaleLowerCase())
       : null;
 
   // FR-003: a birthday's person (its one member, else its title) and the first trip someone's away on.
@@ -179,17 +127,17 @@ export function layoutTodaysPlans(events: readonly StoredEvent[], ctx: PlansCont
     const name = ids.length === 1 ? nameOf(ids[0] ?? '', ctx.members) : null;
     return name ? h.day.birthdayOf(name) : o.title;
   });
-  const awayTrip = trips.find((o) => !o.members.includes('everyone'));
+  const awayTrip = todays.find((o) => isTravel(o) && isMultiDay(o) && !o.members.includes('everyone'));
   const away = awayTrip ? { who: people(awayTrip.members, ctx.members), place: awayTrip.location ? placeLine(awayTrip.location) : null } : null;
 
   return {
-    multiDay: groups,
+    multiDay,
     rows,
     next,
     birthdays,
     away,
     firstUp: first ? { title: first.o.title, time: timeLabel(first.o, { use24h: ctx.use24h ?? true, slotTimes: ctx.slotTimes }) } : null,
-    mine: todays.filter((o) => !multiDay(o) && !isBirthday(o) && !inBlock.has(occurrenceKey(o)) && isMine(o, ctx.me.id)).length,
+    mine: todays.filter((o) => !isMultiDay(o) && !isBirthday(o) && isMine(o, ctx.me.id)).length,
   };
 }
 

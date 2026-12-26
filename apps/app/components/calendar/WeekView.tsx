@@ -5,7 +5,7 @@ import type { StoredEvent } from '@cocon/data';
 import { cn, FloatingAdd, HourGrid, Swipeable, tabBottomPad, useLayoutTier } from '@cocon/ui';
 import { eventWindow, firstOfMonth, memberLook, monthOccurrences, parseOccurrenceKey } from '../../lib/calendar-month';
 import { layoutWeekGrid } from '../../lib/calendar-week';
-import { isDayEvent, layoutDaySheet } from '../../lib/calendar-day';
+import { layoutDaySheet } from '../../lib/day-plans';
 import { placeForScreen, reminderCounts, type CalendarReminders } from '../../lib/calendar-reminders';
 import { DaySheet } from './DaySheet';
 import { useNow } from '../../lib/use-now';
@@ -89,7 +89,7 @@ export function WeekView({
   const openDay = useCallback(
     (date: string) => {
       setSheetDate(date);
-      onDaySheetOpened(layoutDaySheet(date, occurrences, dayCtx).rows.filter(isDayEvent).length);
+      onDaySheetOpened(layoutDaySheet(date, occurrences, dayCtx).plans);
     },
     [occurrences, dayCtx, onDaySheetOpened],
   );

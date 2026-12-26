@@ -38,3 +38,5 @@ Reference: `design/screens/OC-HomeReminders.dc.html` and `OC-Reminders.dc.html` 
 ## Home v2 (spec 096)
 
 `size="home"` without `member`: My to-dos. No member dot (they are all yours), no ⋮, min 48; the tick box (24, in a 40 target) then 6 to the title; title and detail on one line each ("…"); the late badge never cut.
+
+The calendar's day sheet and panel use the `home` size too, with who it's for in the detail ("15:00 · Eva"); `future` (a later repeat) shows the box at half opacity, and pressing it says why it can't be ticked yet.
