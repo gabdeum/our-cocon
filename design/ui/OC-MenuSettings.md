@@ -80,7 +80,7 @@ Page unchanged apart from the scope tag. Claude's Connect sheet (`OC-ConnectClau
 1. "Open Our Cocon in Claude’s directory." Button (olive) **Open Claude’s directory** → `https://claude.ai/directory/our-cocon` (browser).
 2. "Sign in to Claude if asked, then tap **Connect**."
 3. "When Claude asks, sign in to Our Cocon and tap **Allow**."
-Note (surface-soft): "It opens claude.ai in your browser. Once added there, Our Cocon works in the Claude app too." Then the existing "I've done this — check connection". `notYet` points to step 2. ChatGPT, Gemini and "Another assistant" keep their address steps.
+Note (surface-soft): "It opens claude.ai in your browser. Once added there, Our Cocon works in the Claude app too." Then the existing "I've done this — check connection". `notYet` points to step 2. ChatGPT works the same way from its plugin page (`OC-Connect.md` › Connect sheet). Gemini keeps its address steps.
 
 ## Connected calendars (`/settings/connected-calendars`, Just for you)
 

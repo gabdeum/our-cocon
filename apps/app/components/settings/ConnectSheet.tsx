@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 import { BottomSheet, Button, Callout, LinkField, StepText, Text } from '@cocon/ui';
 import type { AssistantConnections } from '@cocon/data';
-import { CLAUDE_DIRECTORY_URL, type KnownAssistant, type Tracker } from '@cocon/schemas';
+import { ASSISTANT_LISTING_URLS, type KnownAssistant, type Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { highlightParts } from '../../lib/assistants';
 
@@ -24,13 +24,13 @@ export interface ConnectSheetProps {
    * found, it's connected; not yet, nothing is said.
    */
   checkOnReturn?: boolean;
-  /** Spec 100 FR-011: Claude's directory opens in the browser. */
+  /** Opens Our Cocon's page in the assistant (spec 100 FR-011). */
   onOpenUrl?: (url: string) => void;
 }
 
 /**
  * The guided Connect sheet (OC-Connect.md › Connect sheet, spec 025): steps, the address with Copy,
- * then a check. Claude has no address: its first step opens its directory (spec 100 FR-011). Settings › AI assistants and onboarding's Assistant step (087) open it.
+ * then a check. Claude and ChatGPT have no address: their first step opens Our Cocon's page there (spec 100 FR-011). Settings › AI assistants and onboarding's Assistant step (087) open it.
  */
 export function ConnectSheet({ assistant, visible, address, tracker, onCheck, onCopy, onClose, onConnected, checkOnReturn = false, onOpenUrl = (url) => void Linking.openURL(url) }: ConnectSheetProps) {
   const [copied, setCopied] = useState(false);
@@ -79,7 +79,8 @@ export function ConnectSheet({ assistant, visible, address, tracker, onCheck, on
 
   const assistantName = assistant ? strings.assistants[assistant] : '';
   const note = assistant ? c.notes[assistant] : undefined;
-  const directory = assistant === 'claude';
+  const listingUrl = assistant ? ASSISTANT_LISTING_URLS[assistant] : undefined;
+  const listing = assistant ? c.listings[assistant] : undefined;
   return (
     <BottomSheet
       visible={visible && assistant !== null}
@@ -104,7 +105,7 @@ export function ConnectSheet({ assistant, visible, address, tracker, onCheck, on
                 </Text>
                 <View className="min-w-0 flex-1 gap-10">
                   <StepText parts={highlightParts(step)} />
-                  {directory && i === 0 ? <Button label={c.openDirectory} variant="olive" onPress={() => onOpenUrl(CLAUDE_DIRECTORY_URL)} /> : null}
+                  {listing && listingUrl && i === 0 ? <Button label={listing.open} variant="olive" onPress={() => onOpenUrl(listingUrl)} /> : null}
                 </View>
               </View>
             ))}
@@ -114,10 +115,10 @@ export function ConnectSheet({ assistant, visible, address, tracker, onCheck, on
               {note}
             </Text>
           ) : null}
-          {directory ? (
+          {listing ? (
             <View className="rounded-lg bg-surface-soft px-14 py-12">
               <Text size={13} weight="700" color="ink-muted">
-                {c.directoryNote}
+                {listing.note}
               </Text>
             </View>
           ) : (

@@ -316,8 +316,10 @@ export const fr: Strings = {
     notYet: (step: number) => `Pas encore connecté. Vérifiez l’étape ${step} et réessayez.`,
     /** The step the "Not connected yet" message points to: where the address is added. */
     checkStep: 2,
-    openDirectory: 'Ouvrir l’annuaire de Claude',
-    directoryNote: 'Il s’ouvre sur claude.ai dans votre navigateur. Une fois ajouté là, Our Cocon fonctionne aussi dans l’app Claude.',
+    listings: {
+      claude: { open: 'Ouvrir l’annuaire de Claude', note: 'Il s’ouvre sur claude.ai dans votre navigateur. Une fois ajouté là, Our Cocon fonctionne aussi dans l’app Claude.' },
+      chatgpt: { open: 'Ouvrir Our Cocon dans ChatGPT', note: 'Une fois connecté, Our Cocon fonctionne partout où vous utilisez ChatGPT avec le même compte.' },
+    } as Partial<Record<'claude' | 'chatgpt' | 'gemini', { open: string; note: string }>>,
     // Menu and button names in **…** are highlighted, like amounts in recipe steps.
     steps: {
       claude: [
@@ -326,8 +328,8 @@ export const fr: Strings = {
         'Quand Claude vous le demande, connectez-vous à Our Cocon et touchez **Autoriser**.',
       ],
       chatgpt: [
-        'Copiez l’adresse d’Our Cocon ci-dessous.',
-        'Dans ChatGPT sur le web, ouvrez **Plugins**, touchez **+** et choisissez d’ajouter une app MCP. Nommez-la **Our Cocon**, collez l’adresse sous **Connection**, gardez **OAuth**, cochez **I understand** et créez-la. Vous ne voyez pas cette option ? Activez d’abord **Developer mode** dans **Settings › Security and sign-in**.',
+        'Ouvrez la page d’Our Cocon dans ChatGPT.',
+        'Connectez-vous à ChatGPT si besoin, puis touchez **Connect**.',
         'Quand ChatGPT vous le demande, connectez-vous à Our Cocon et touchez **Autoriser**.',
       ],
       gemini: [
