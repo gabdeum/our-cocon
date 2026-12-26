@@ -59,6 +59,7 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
   let gabrielsClaude: Client;
   const outputs: string[] = [];
   const previewed: string[] = [];
+  const photographed: string[] = [];
 
   const person = (name: string) => signInPerson(admin, url, anonKey, `mcpl-${name}-${run}@example.com`, userIds);
   const call = async (name: string, args: Record<string, unknown> = {}): Promise<{ error: string | null; data: Result | null }> => {
@@ -96,7 +97,10 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
       const n = /item-(\d+)/.exec(page)?.[1] ?? '0';
       return { ok: true, preview: { name: `Toy ${n}`, price_cents: 1000 + Number(n), currency: 'EUR', shop_name: 'Toy shop', images: [`https://shop.example/${n}.jpg`] } };
     };
-    services.photo = async () => JPEG;
+    services.photo = async (_ctx, address) => {
+      photographed.push(address);
+      return address.includes('/webp') ? null : JPEG;
+    };
     services.search = async (_ctx, query) => ({
       ok: true,
       result: { titles: FILMS.filter((f) => f.title.toLowerCase().includes(query.toLowerCase())).map((f) => ({ tmdb_id: f.tmdb_id, kind: f.kind, title: f.title, year: f.year, poster_path: null })), people: [] },
@@ -295,6 +299,45 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
     // Someone else's list is out of reach.
     const evas = await createBriefList(eva, familyId, { type: 'gift', name: 'Secret', visibility: 'private' });
     expect((await call('tag_gifts', { list_id: evas.id, gifts: [{ gift_id: stranger, tags: [] }] })).error).toBe('That list isn’t there any more. Use list_lists to find it.');
+  });
+
+  it('spec 113 FR-008: image_url gives an item its picture, over the page’s or where the shop refuses; replaced, then undone', async () => {
+    const created = await call('create_list', { name: 'Pictures', type: 'gift' });
+    const id = created.data?.id as string;
+    photographed.length = 0;
+    const added = await call('add_gifts', {
+      list_id: id,
+      gifts: [
+        { url: 'https://shop.example/blocked', name: 'Sofa', image_url: 'https://cdn.example/sofa.jpg' },
+        { url: 'https://shop.example/item-3', image_url: 'https://cdn.example/three.jpg' },
+        { url: 'https://shop.example/item-4', image_url: 'https://cdn.example/webp' },
+        { name: 'Rug', image_url: 'http://cdn.example/rug.jpg' },
+      ],
+    });
+    expect(added.error).toBeNull();
+    expect(added.data?.added.map((g: Result) => g.has_photo)).toEqual([true, true, true, false]);
+    expect(added.data?.added[0]).not.toHaveProperty('check');
+    expect(added.data?.added[2].check).toMatch(/image_url couldn’t be used.*It has the shop page’s photo for now\.$/);
+    expect(added.data?.added[3].check).toMatch(/image_url couldn’t be used/);
+    // The page's photo is only read when image_url gave nothing; an http address is never asked for.
+    expect([...photographed].sort()).toEqual(['https://cdn.example/sofa.jpg', 'https://cdn.example/three.jpg', 'https://cdn.example/webp', 'https://shop.example/4.jpg']);
+
+    const sofa = (await loadGifts(gabriel, id)).find((g) => g.name === 'Sofa');
+    const refused = await call('update_gift', { gift_id: sofa?.id, name: 'Couch', image_url: 'https://cdn.example/webp' });
+    expect(refused.error).toContain('Nothing was changed.');
+    expect((await loadGifts(gabriel, id)).find((g) => g.id === sofa?.id)).toMatchObject({ name: 'Sofa', photo_path: sofa?.photo_path });
+
+    const changed = await call('update_gift', { gift_id: sofa?.id, image_url: 'https://cdn.example/sofa-2.jpg' });
+    expect(changed.data).toMatchObject({ changed: ['image_url'] });
+    const replaced = (await loadGifts(eva, id)).find((g) => g.id === sofa?.id)?.photo_path;
+    expect(replaced).toMatch(new RegExp(`^${familyId}/${id}/`));
+    expect(replaced).not.toBe(sofa?.photo_path);
+    const entry = (await entries(gabriel)).find((e) => e.list_id === id && e.kind !== 'gifts_added');
+    expect(entry).toMatchObject({ source: 'claude', can_undo: true });
+    expect((await gabriel.rpc('undo_ai_change', { p_key: entry?.key as string })).error).toBeNull();
+    expect((await loadGifts(gabriel, id)).find((g) => g.id === sofa?.id)?.photo_path).toBe(sofa?.photo_path);
+    // The photo it went back to is still stored.
+    expect((await gabriel.storage.from('gift-photos').download(sofa?.photo_path as string)).error).toBeNull();
   });
 
   it('SC-002: with Surprise mode on, no tool says who took or chipped in', async () => {

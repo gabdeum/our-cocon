@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, Linking, View } from 'react-native';
 import { cleanTags, currencyDigits, GIFT_TAG_MAX, GIFT_TAGS_MAX, GiftName, hasTag, giftListSettings, chipInEffective, GIFT_NOTE_MAX, parsePrice, shopUrl, type GiftInput, type GiftPreview, type Tracker } from '@cocon/schemas';
 import type { StoredGift, StoredList } from '@cocon/data';
@@ -18,6 +18,10 @@ export interface GiftFormIO {
   /** The picked shop photo's JPEG bytes, through our server; null when it can't be had. */
   shopPhoto: (url: string) => Promise<Uint8Array | null>;
   pickPhoto: () => Promise<PickedPhoto | 'denied' | null>;
+  /** The copied picture, for Paste; null when there's none, or pasting wasn't allowed. */
+  pastePhoto?: () => Promise<PickedPhoto | null>;
+  /** Pictures pasted with the keyboard (web); returns how to stop listening. */
+  onPhotoPasted?: (use: (photo: PickedPhoto) => void) => () => void;
   preparePhoto: (uri: string, rect: CropRect) => Promise<{ uri: string; bytes: Uint8Array }>;
   /** A new path in the list's folder. */
   newPath: () => string;
@@ -185,6 +189,21 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
     else if (photo) setCropping(photo);
   };
 
+  const pasteOwn = async () => {
+    const photo = await (io.pastePhoto?.() ?? Promise.resolve(null)).catch(() => null);
+    if (photo) setCropping(photo);
+    else toast.show({ text: f.pastePhotoEmpty, tone: 'warn' });
+  };
+  // Listens once: `io` is a new object on every render. What's pasted then goes by the latest render.
+  const listen = useRef(io.onPhotoPasted);
+  const takePasted = useRef<(photo: PickedPhoto) => void>(() => undefined);
+  useEffect(() => {
+    takePasted.current = (photo) => {
+      if (online && !saving && !cropping) setCropping(photo);
+    };
+  });
+  useEffect(() => listen.current?.((photo) => takePasted.current(photo)), []);
+
   const applyCrop = async (rect: CropRect) => {
     const photo = cropping;
     setCropping(null);
@@ -344,6 +363,7 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
             uploadText={f.upload}
             uploadLabel={f.uploadLabel}
             onUpload={() => void pickOwn()}
+            paste={io.pastePhoto ? { text: f.pastePhoto, label: f.pastePhotoLabel, onPress: () => void pasteOwn() } : undefined}
             disabled={!online}
           />
           <Text variant="caption" color="ink-muted">

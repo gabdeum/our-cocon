@@ -2,7 +2,7 @@
   {
     "name": "add_gifts",
     "title": "Add items to a wish list",
-    "description": "Add up to 50 items (products, presents) to a wish list in one go. Each has a shop link (url) and/or a name. With a link, Our Cocon reads the shop’s page for its name, price, shop and first photo; what you send (name, price, currency, note) wins over the page. Some shops refuse to be read: when you know an item’s name and price, send them with its link.\nTag items as you add them when the list has tags, or when you add several of different kinds. Tags are short labels the family and guests filter the list by: a room (\"Living room\"), a kind (\"Lighting\"), a person. Use the list’s own tags (get_gifts › list.tags) when they fit and make a new one only when none does; one to three per item, in the language the list is in.\nFind what the member asked for, then add the ones they pick. Each one says what was added; any that failed say why (fix and send those again).\nThey show straight away in the app as added via you, and the family can undo it. Reply with the list’s link.",
+    "description": "Add up to 50 items (products, presents) to a wish list in one go. Each has a shop link (url) and/or a name. With a link, Our Cocon reads the shop’s page for its name, price, shop and first photo; what you send (name, price, currency, note) wins over the page. Some shops refuse to be read: when you know an item’s name and price, send them with its link, and image_url for its picture (it wins over the page’s photo).\nTag items as you add them when the list has tags, or when you add several of different kinds. Tags are short labels the family and guests filter the list by: a room (\"Living room\"), a kind (\"Lighting\"), a person. Use the list’s own tags (get_gifts › list.tags) when they fit and make a new one only when none does; one to three per item, in the language the list is in.\nFind what the member asked for, then add the ones they pick. Each one says what was added; any that failed say why (fix and send those again).\nThey show straight away in the app as added via you, and the family can undo it. Reply with the list’s link.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -25,6 +25,12 @@
                 "minLength": 1,
                 "maxLength": 2048,
                 "description": "The shop’s page for it (https)."
+              },
+              "image_url": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "description": "The address of a picture of it (https), the image file itself and not a page: a JPEG, up to 5 MB. Our Cocon keeps its own copy."
               },
               "name": {
                 "type": "string",
@@ -2592,7 +2598,7 @@
   {
     "name": "update_gift",
     "title": "Change an item",
-    "description": "Change a wish list’s item: send only what changes (null clears the price or the link; tags replace the item’s tags, [] clears them). To tag several items, use tag_gifts.\nTags are short labels the family and guests filter the list by: a room (\"Living room\"), a kind (\"Lighting\"), a person. Use the list’s own tags (get_gifts › list.tags) when they fit and make a new one only when none does; one to three per item, in the language the list is in.\nAsked to rate or compare items (from reviews, say)? Write your summary into note, starting “From {your name}:”, and keep what the note already said. Recommending, comparing or rating items is yours to do from what this returns (prices, notes, most wanted, what’s taken); there’s no tool for it.",
+    "description": "Change a wish list’s item: send only what changes (null clears the price or the link; tags replace the item’s tags, [] clears them). To tag several items, use tag_gifts. image_url gives it a picture, in place of the one it has.\nTags are short labels the family and guests filter the list by: a room (\"Living room\"), a kind (\"Lighting\"), a person. Use the list’s own tags (get_gifts › list.tags) when they fit and make a new one only when none does; one to three per item, in the language the list is in.\nAsked to rate or compare items (from reviews, say)? Write your summary into note, starting “From {your name}:”, and keep what the note already said. Recommending, comparing or rating items is yours to do from what this returns (prices, notes, most wanted, what’s taken); there’s no tool for it.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2639,6 +2645,12 @@
               "type": "null"
             }
           ]
+        },
+        "image_url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "description": "The address of a picture of it (https), the image file itself and not a page: a JPEG, up to 5 MB. Our Cocon keeps its own copy."
         },
         "note": {
           "type": "string",

@@ -1759,6 +1759,10 @@ export const es: Strings = {
         photos: 'Foto',
         upload: 'Subir',
         uploadLabel: 'Añadir tu foto',
+        /** The tile beside Upload (spec 113 FR-009). */
+        pastePhoto: 'Pegar',
+        pastePhotoLabel: 'Pegar una imagen copiada',
+        pastePhotoEmpty: 'No hay ninguna imagen para pegar. Copia una primero y permite pegar si se te pide.',
         shopPhoto: (n: number) => `Foto de la tienda ${n}`,
         photoDenied: 'Permite que Our Cocon use tus fotos en Ajustes para añadir una.',
         photoFailed: 'La foto no se subió. El artículo se guardó sin ella.',

@@ -1735,6 +1735,7 @@ function GalleryPhotoStrip() {
       uploadText="Upload"
       uploadLabel="Add your own photo"
       onUpload={noop}
+      paste={{ text: 'Paste', label: 'Paste a copied picture', onPress: noop }}
     />
   );
 }

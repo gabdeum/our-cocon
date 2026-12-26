@@ -61,6 +61,10 @@ a{color:#5A6820}a:hover{color:#424D17}
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"></path></svg>
             Upload
           </button>
+          <button type="button" onClick="{{upload}}" aria-label="Paste a copied picture" style="width: 64px; height: 64px; flex: none; box-sizing: border-box; border-radius: 14px; border: 2px dashed #CDBF95; background: transparent; color: #2A2414; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: inherit; font-size: 11px; font-weight: 900">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H6v16h12V5h-3M9 3h6v4H9z"></path></svg>
+            Paste
+          </button>
           <sc-for list="{{thumbs}}" as="t" hint-placeholder-count="5">
             <button type="button" role="radio" aria-checked="{{t.sel}}" aria-label="{{t.label}}" onClick="{{t.pick}}" style="{{t.style}}">
               <sc-if value="{{t.on}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: #5A6820; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if>

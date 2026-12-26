@@ -68,9 +68,9 @@ export async function updateGift(client: Pick<Db, 'from'>, id: string, input: Gi
   return Stored.parse(data);
 }
 
-/** Spec 111: change some of a gift's fields (never its photo), as an assistant does. */
-export async function patchGift(client: Pick<Db, 'from'>, id: string, patch: Partial<Omit<GiftInput, 'photo_path'>>): Promise<StoredGift> {
-  const change = GiftInput.omit({ photo_path: true }).partial().parse(patch);
+/** Spec 111: change some of a gift's fields, as an assistant does (spec 113 FR-008: its photo too). */
+export async function patchGift(client: Pick<Db, 'from'>, id: string, patch: Partial<GiftInput>): Promise<StoredGift> {
+  const change = GiftInput.partial().parse(patch);
   const { data, error } = await client.from('gifts').update(change).eq('id', z.uuid().parse(id)).is('deleted_at', null).select(COLUMNS).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error('gift_not_found');

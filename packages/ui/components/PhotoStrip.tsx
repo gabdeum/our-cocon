@@ -21,29 +21,35 @@ export interface PhotoStripProps {
   uploadText: string;
   uploadLabel: string;
   onUpload: () => void;
+  /** A second tile, "Paste", read as "Paste a copied picture"; left out where there's none. */
+  paste?: { text: string; label: string; onPress: () => void };
   disabled?: boolean;
 }
 
 /**
- * Pick one photo (PhotoStrip README; OC-GiftAdd, spec 107): an Upload tile (dashed) then 64 × 64
+ * Pick one photo (PhotoStrip README; OC-GiftAdd, spec 107): an Upload tile (dashed), a Paste tile when `paste` is given (spec 113), then 64 × 64
  * thumbnails in a row that scrolls; the picked one has a 3 px olive border and a ✓ badge. A radio
  * group for screen readers.
  */
-export function PhotoStrip({ label, items, selected, onSelect, uploadText, uploadLabel, onUpload, disabled }: PhotoStripProps) {
+export function PhotoStrip({ label, items, selected, onSelect, uploadText, uploadLabel, onUpload, paste, disabled }: PhotoStripProps) {
+  const tiles = [{ icon: 'camera' as const, text: uploadText, label: uploadLabel, onPress: onUpload }, ...(paste ? [{ icon: 'paste' as const, ...paste }] : [])];
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} role="radiogroup" aria-label={label} contentContainerClassName="gap-8 px-20 py-2" className="-mx-20">
-      <Pressable
-        role="button"
-        aria-label={uploadLabel}
-        onPress={onUpload}
-        disabled={disabled}
-        className={cn('h-[64px] w-[64px] items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-line-strong active:bg-surface-soft', disabled && 'opacity-50', focusRing)}
-      >
-        <Icon name="camera" size={20} />
-        <Text size={11} weight="900">
-          {uploadText}
-        </Text>
-      </Pressable>
+      {tiles.map((tile) => (
+        <Pressable
+          key={tile.icon}
+          role="button"
+          aria-label={tile.label}
+          onPress={tile.onPress}
+          disabled={disabled}
+          className={cn('h-[64px] w-[64px] items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-line-strong active:bg-surface-soft', disabled && 'opacity-50', focusRing)}
+        >
+          <Icon name={tile.icon} size={20} />
+          <Text size={11} weight="900">
+            {tile.text}
+          </Text>
+        </Pressable>
+      ))}
       {items.map((item) => {
         const on = item.key === selected;
         return (

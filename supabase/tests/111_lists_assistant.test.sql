@@ -5,7 +5,7 @@
 -- the list's privacy (FR-008), and Undo works on lists, gifts and watches. The tools themselves are
 -- tested in apps/mcp/tools/lists.
 begin;
-select plan(37);
+select plan(42);
 
 create function pg_temp.login(uid uuid, r text default 'authenticated', client text default null) returns void language plpgsql as $$
 begin
@@ -132,6 +132,27 @@ select pg_temp.login('00000000-0000-0000-0000-00000000111b');
 select is((select names from public.activity_entries(100) e where e.key = '11111111-1111-4111-8111-000000000005'), array['Dune'], 'the entry names the title');
 select lives_ok($$ select public.undo_ai_change('11111111-1111-4111-8111-000000000005') $$, 'Eva undoes it');
 select is((select count(*)::int from public.title_watches where tmdb_id = 42), 0, 'the watch is gone for good');
+
+-- --- Spec 113 FR-008: a photo an assistant gives an item, and the one it replaced ----------------------
+reset role;
+insert into ids select n, gen_random_uuid() from unnest(array['photo1', 'photo2', 'photo3']) n;
+create function pg_temp.photo(list text, n text) returns text language sql as $$
+  select pg_temp.id('family') || '/' || pg_temp.id(list) || '/' || pg_temp.id(n) || '.jpg' $$;
+grant execute on function pg_temp.photo(text, text) to public;
+insert into storage.objects (bucket_id, name, created_at) select 'gift-photos', pg_temp.photo('mamie', n), now() - interval '2 days'
+  from unnest(array['photo1', 'photo2', 'photo3']) n;
+update public.gifts set photo_path = pg_temp.photo('mamie', 'photo1') where id = pg_temp.id('teapot');
+select pg_temp.login('00000000-0000-0000-0000-00000000111a', 'cocon_assistant', 'c111');
+select pg_temp.call('11111111-1111-4111-8111-000000000006', 'update_gift');
+select lives_ok($$ update public.gifts set photo_path = pg_temp.photo('mamie', 'photo2') where id = pg_temp.id('teapot') $$, 'an assistant changes an item''s photo');
+select throws_ok($$ update public.gifts set photo_path = pg_temp.photo('evas', 'photo3') where id = pg_temp.id('teapot') $$,
+  '23514', null, 'only to one in its own list''s folder');
+reset role;
+select results_eq($$ select x from public.unused_gift_photos() x where x like pg_temp.id('family') || '/%' $$,
+  $$ values (pg_temp.photo('mamie', 'photo3')) $$, 'the photo it replaced is kept while Undo can bring it back; one nobody used goes');
+select pg_temp.login('00000000-0000-0000-0000-00000000111a');
+select lives_ok($$ select public.undo_ai_change('11111111-1111-4111-8111-000000000006') $$, 'the change is undone');
+select is((select photo_path from public.gifts where id = pg_temp.id('teapot')), pg_temp.photo('mamie', 'photo1'), 'back to the photo it had');
 
 -- --- SC-004: switched off -------------------------------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-00000000111a');

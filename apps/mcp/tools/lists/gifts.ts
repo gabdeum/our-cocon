@@ -52,6 +52,12 @@ const fields = {
   price: z.number().min(0).max(999_999_999).describe('Its price in the currency’s main unit: 129.99.'),
   currency: Currency.describe('The price’s currency, ISO 4217: "EUR", "USD", "GBP".'),
   url: z.string().trim().min(1).max(GIFT_URL_MAX).describe('The shop’s page for it (https).'),
+  image_url: z
+    .string()
+    .trim()
+    .min(1)
+    .max(GIFT_URL_MAX)
+    .describe('The address of a picture of it (https), the image file itself and not a page: a JPEG, up to 5 MB. Our Cocon keeps its own copy.'),
   note: z
     .string()
     .max(GIFT_NOTE_MAX)
@@ -108,6 +114,10 @@ export const getGiftsTool = defineTool({
   },
 });
 
+/** Said when `image_url` gave nothing to store. */
+const PHOTO_UNUSABLE =
+  'The picture at image_url couldn’t be used: it has to be the public https address of a JPEG up to 5 MB (not a page, PNG or WebP), the site may block it, or 30 pictures were read this hour. Try another address';
+
 const reasonWords: Record<GiftPreviewFailure, string> = {
   timeout: 'The shop’s page didn’t answer in time.',
   blocked: 'The shop’s page couldn’t be read: the shop may block it, or 30 pages were read this hour (try again later).',
@@ -117,6 +127,7 @@ const reasonWords: Record<GiftPreviewFailure, string> = {
 const NewGift = z
   .strictObject({
     url: fields.url.optional(),
+    image_url: fields.image_url.optional(),
     name: fields.name.optional(),
     price: fields.price.optional(),
     currency: fields.currency.optional(),
@@ -166,13 +177,19 @@ async function prepared(ctx: Pick<ToolContext, 'db'>, gift: NewGift): Promise<{ 
   };
 }
 
-/** The shop's first photo, stored as the member in the list's folder; null when it can't be had. */
+/** A photo (the shop's first, or the assistant's `image_url`), stored as the member in the list's folder; null when it can't be had. */
 async function storedPhoto(ctx: Pick<ToolContext, 'db' | 'familyId'>, listId: string, url: string): Promise<string | null> {
   const bytes = await services.photo(ctx, url);
   if (!bytes) return null;
   const path = `${ctx.familyId}/${listId}/${randomUUID()}.jpg`;
   const { error } = await ctx.db.storage.from(GIFT_PHOTO_BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
   return error ? null : path;
+}
+
+/** The photo at the address an assistant sent; null when it isn't an https address or can't be had. */
+async function sentPhoto(ctx: Pick<ToolContext, 'db' | 'familyId'>, listId: string, imageUrl: string): Promise<string | null> {
+  const url = shopUrl(imageUrl);
+  return url ? storedPhoto(ctx, listId, url) : null;
 }
 
 /** `items` through `work`, a few at a time, in order. */
@@ -188,7 +205,7 @@ export const addGiftsTool = defineTool({
   access: 'write',
   needs: 'lists',
   description: [
-    `Add up to ${GIFTS_MAX} items (products, presents) to a wish list in one go. Each has a shop link (url) and/or a name. With a link, Our Cocon reads the shop’s page for its name, price, shop and first photo; what you send (name, price, currency, note) wins over the page. Some shops refuse to be read: when you know an item’s name and price, send them with its link.`,
+    `Add up to ${GIFTS_MAX} items (products, presents) to a wish list in one go. Each has a shop link (url) and/or a name. With a link, Our Cocon reads the shop’s page for its name, price, shop and first photo; what you send (name, price, currency, note) wins over the page. Some shops refuse to be read: when you know an item’s name and price, send them with its link, and image_url for its picture (it wins over the page’s photo).`,
     `Tag items as you add them when the list has tags, or when you add several of different kinds. ${TAG_HELP}`,
     'Find what the member asked for, then add the ones they pick. Each one says what was added; any that failed say why (fix and send those again).',
     'They show straight away in the app as added via you, and the family can undo it. Reply with the list’s link.',
@@ -206,7 +223,9 @@ export const addGiftsTool = defineTool({
     const ready = await inBatches(args.gifts, async (gift) => {
       const p = await prepared(ctx, gift);
       if ('failed' in p) return p;
-      return { ...p, photo_path: p.photo ? await storedPhoto(ctx, list.id, p.photo) : null };
+      const sent = gift.image_url === undefined ? null : await sentPhoto(ctx, list.id, gift.image_url);
+      // An address that gave nothing: the page's own photo, and the reply says so.
+      return { ...p, photo_path: sent ?? (p.photo ? await storedPhoto(ctx, list.id, p.photo) : null), photoUnusable: gift.image_url !== undefined && sent === null };
     });
     const added: { id: string; name: string; tags: string[]; price?: number; currency?: string | null; has_photo: boolean; link: string; check?: string }[] = [];
     const failed: { gift: number; what: string; reason: string }[] = [];
@@ -222,6 +241,10 @@ export const addGiftsTool = defineTool({
       try {
         const g = await createGift(ctx.db, ctx.familyId, list.id, { ...r.input, tags, chip_in: r.input.chip_in ?? chipIn, photo_path: r.photo_path });
         known.push(...tags.filter((t) => !known.includes(t)));
+        const checks = [
+          ...(r.unread ? [`${reasonWords[r.unread]} Its name was read from the link: check it, and add its price with update_gift if you know it.`] : []),
+          ...(r.photoUnusable ? [`${PHOTO_UNUSABLE} with update_gift.${g.photo_path ? ' It has the shop page’s photo for now.' : ''}`] : []),
+        ];
         added.push({
           id: g.id,
           name: g.name,
@@ -229,7 +252,7 @@ export const addGiftsTool = defineTool({
           ...(g.price_cents !== null ? { price: priceOf(g.price_cents, g.currency), currency: g.currency } : {}),
           has_photo: g.photo_path !== null,
           link: giftLink(ctx, list.id, g.id),
-          ...(r.unread ? { check: `${reasonWords[r.unread]} Its name was read from the link: check it, and add its price with update_gift if you know it.` } : {}),
+          ...(checks.length ? { check: checks.join(' ') } : {}),
         });
       } catch (error) {
         if (error instanceof z.ZodError) failed.push({ gift: i + 1, what, reason: 'Something in it isn’t valid: check its name, price, note and tags.' });
@@ -250,7 +273,7 @@ export const updateGiftTool = defineTool({
   access: 'write',
   needs: 'lists',
   description: [
-    'Change a wish list’s item: send only what changes (null clears the price or the link; tags replace the item’s tags, [] clears them). To tag several items, use tag_gifts.',
+    'Change a wish list’s item: send only what changes (null clears the price or the link; tags replace the item’s tags, [] clears them). To tag several items, use tag_gifts. image_url gives it a picture, in place of the one it has.',
     TAG_HELP,
     `Asked to rate or compare items (from reviews, say)? Write your summary into note, starting “From {your name}:”, and keep what the note already said. ${RECOMMEND}`,
   ].join('\n'),
@@ -260,6 +283,7 @@ export const updateGiftTool = defineTool({
     price: fields.price.nullable().optional(),
     currency: fields.currency.optional(),
     url: fields.url.nullable().optional(),
+    image_url: fields.image_url.optional(),
     note: fields.note.optional(),
     most_wanted: fields.most_wanted.optional(),
     chip_in: fields.chip_in.optional(),
@@ -277,7 +301,15 @@ export const updateGiftTool = defineTool({
       if (url === null && patch.url !== null) throw new ToolError('That isn’t a shop link (https://…).');
     }
     const tags = patch.tags === undefined ? undefined : cleanTags(patch.tags, listTags(await loadGifts(ctx.db, gift.list_id)));
+    let photo: string | undefined;
+    if (patch.image_url !== undefined) {
+      const stored = await sentPhoto(ctx, gift.list_id, patch.image_url);
+      if (!stored) throw new ToolError(`${PHOTO_UNUSABLE}, or leave image_url out. Nothing was changed.`);
+      photo = stored;
+    }
+    // The photo it had stays stored while Undo can bring it back; the nightly job removes it after.
     const updated = await patchGift(ctx.db, gift.id, {
+      ...(photo !== undefined ? { photo_path: photo } : {}),
       ...(patch.name !== undefined ? { name: patch.name } : {}),
       ...(patch.price !== undefined
         ? { price_cents: patch.price === null ? null : priceCents(patch.price, currency), currency: patch.price === null ? null : currency }
