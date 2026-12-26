@@ -210,13 +210,29 @@ describe('AI assistants', () => {
     expect(tracker.track).not.toHaveBeenCalled();
   });
 
-  it('ChatGPT’s steps highlight what to tap, and say to retry a safety check', () => {
+  it('ChatGPT connects from its plugin page, with no address to copy, and says to retry a safety check', () => {
+    const openURL = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     setup({ assistants: { known: {}, others: [] } });
     fireEvent.click(screen.getByRole('button', { name: 'Connect ChatGPT' }));
-    // Each one its own highlighted piece, as amounts are in recipe steps (StepText).
-    for (const label of ['Plugins', 'Connection', 'OAuth', 'Developer mode']) expect(screen.getByText(label)).toBeTruthy();
-    expect(screen.queryByText(/\*\*/)).toBeNull();
+    expect(screen.getAllByRole('listitem').slice(-3).map((li) => li.textContent)).toEqual([
+      '1.Open Our Cocon’s page in ChatGPT.Open Our Cocon in ChatGPT',
+      '2.Sign in to ChatGPT if asked, then tap Connect.',
+      '3.When ChatGPT asks, sign in to Our Cocon and tap Allow.',
+    ]);
+    expect(screen.queryByLabelText('Our Cocon address')).toBeNull();
+    expect(screen.getByText('Once connected, Our Cocon works everywhere you use ChatGPT with the same account.')).toBeTruthy();
     expect(screen.getByText('ChatGPT sometimes stops a request for a safety check. If that happens, just ask again.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Our Cocon in ChatGPT' }));
+    expect(openURL).toHaveBeenCalledWith('https://chatgpt.com/plugins/plugin_asdk_app_6b1d8e5118848191b4921f1c49ddd07f?open_in_app');
+    openURL.mockRestore();
+  });
+
+  it('steps highlight what to tap', () => {
+    setup({ assistants: { known: {}, others: [] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Gemini' }));
+    // Each one its own highlighted piece, as amounts are in recipe steps (StepText).
+    for (const label of ['Settings › Connected Apps', 'Custom apps', 'Add a custom app', 'Next']) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.queryByText(/\*\*/)).toBeNull();
   });
 
   it('an assistant that can’t connect yet reads "Not available yet", with why', () => {

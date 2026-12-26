@@ -19,7 +19,7 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 ## Stack (summary)
 - pnpm monorepo in TypeScript, with Expo and Expo Router (web and iOS) and NativeWind.
 - Supabase is self-hosted on Hetzner, with a path to Supabase Cloud. Cloudflare handles DNS.
-- The MCP server is at mcp.ourcocon.com. It's listed in the Claude directory and being prepared for the ChatGPT and Gemini directories.
+- The MCP server is at mcp.ourcocon.com. It's listed in the Claude directory and as a ChatGPT plugin (the app and the website link to both pages), and being prepared for the Gemini directory.
 - Other services: PostHog, Resend, and EAS on the free plan (15 iOS builds a month, so avoid unnecessary builds).
 - Hosts: `app.`, `mcp.` and `api.ourcocon.com`, each with a `-staging` version.
 
