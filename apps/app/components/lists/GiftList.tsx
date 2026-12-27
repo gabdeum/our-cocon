@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { dateLabel } from '@cocon/calendar';
@@ -9,6 +9,7 @@ import { giftPrice, sortGifts } from '../../lib/gifts';
 import type { PhotoUrls } from '../../lib/recipe-photo';
 import { getLanguage, strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
+import { GiftItemSheet } from './GiftItemSheet';
 
 const c = strings.lists.classic;
 const g = strings.lists.gifts;
@@ -37,7 +38,9 @@ export interface GiftListProps {
   onShare?: () => void;
   onSettings: () => void;
   onAdd: () => void;
-  onOpen: (gift: StoredGift) => void;
+  /** Edit item and Delete item, in the sheet a tap on an item opens (spec 113 FR-010). */
+  onEdit: (gift: StoredGift) => void;
+  onDelete: (gift: StoredGift) => void;
 }
 
 /**
@@ -45,12 +48,21 @@ export interface GiftListProps {
  * list mode, "Gift list", the title, "{date} · {n} ideas", when the family learns who took what,
  * All · Still needed (gift list mode) · the tags, then the items as boxes (2 columns, 3 from 600, 4
  * beside the Lists column) or rows, most wanted first; "Add an item" fixed at the bottom. Who took a
- * gift (spec 108) never shows before the date or the list is closed (SC-003).
+ * gift (spec 108) never shows before the date or the list is closed (SC-003). Tapping an item opens
+ * its sheet (GiftItemSheet).
  */
-export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tracker, today, online, onBack, onShare, onSettings, onAdd, onOpen }: GiftListProps) {
+export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tracker, today, online, onBack, onShare, onSettings, onAdd, onEdit, onDelete }: GiftListProps) {
   const { tier } = useLayoutTier();
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
+  // The item whose sheet shows; kept while the sheet closes.
+  const [sheet, setSheet] = useState<{ id: string; open: boolean } | null>(null);
+  // What to do once the sheet has gone (iOS can't open a screen while a sheet is closing).
+  const next = useRef<(() => void) | null>(null);
+  const closeSheet = (then: (() => void) | null = null) => {
+    next.current = then;
+    setSheet((s) => s && { ...s, open: false });
+  };
   const sorted = useMemo(() => sortGifts(gifts ?? []), [gifts]);
 
   const back = onBack ? { label: c.back, onPress: onBack } : undefined;
@@ -119,9 +131,14 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
       mostWanted={gift.most_wanted ? g.mostWanted : undefined}
       taken={takenLabel(gift)}
       progress={progress(gift)}
-      onPress={() => onOpen(gift)}
+      onPress={() => {
+        next.current = null;
+        setSheet({ id: gift.id, open: true });
+      }}
     />
   );
+
+  const picked = sheet ? gifts?.find((x) => x.id === sheet.id) : undefined;
 
   return (
     <View className="flex-1 bg-surface-page">
@@ -196,6 +213,24 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
           <Button label={g.add} variant="olive" icon="plus" block onPress={onAdd} disabled={!online} />
         </View>
       </View>
+      {picked ? (
+        <GiftItemSheet
+          gift={picked}
+          visible={sheet?.open ?? false}
+          photoUri={picked.photo_path ? photoUrls[picked.photo_path] : undefined}
+          giftMode={settings.gift_mode}
+          taken={takenLabel(picked)}
+          progress={progress(picked)}
+          online={online}
+          onEdit={() => closeSheet(() => onEdit(picked))}
+          onDelete={() => closeSheet(() => onDelete(picked))}
+          onClose={() => closeSheet()}
+          onDismissed={() => {
+            next.current?.();
+            next.current = null;
+          }}
+        />
+      ) : null}
     </View>
   );
 }

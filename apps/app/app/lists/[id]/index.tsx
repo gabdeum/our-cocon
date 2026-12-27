@@ -14,6 +14,7 @@ import { MovieListScreen } from '../../../components/lists/MovieListScreen';
 import { listMenuPage } from '../../../components/lists/list-menu-pages';
 import { ListsScreen } from '../../../components/lists/ListsScreen';
 import { useUnfollow } from '../../../components/lists/use-follow';
+import { useDeleteGift } from '../../../components/lists/use-delete-gift';
 import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
 import { giftActivityKey, giftsKey, useGiftPhotoUrls } from '../../../lib/gifts';
 import { listHintKey, listKey, listsKey, markListOpened, takeListOpened } from '../../../lib/lists';
@@ -50,6 +51,7 @@ export default function ListRoute() {
   const lists = useListsData();
   const del = useDeleteList(() => router.dismissTo('/lists' as Href));
   const unfollow = useUnfollow();
+  const removeGift = useDeleteGift(familyId, id);
   const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(familyId ?? '') });
   // A list opened from outside the app (a notification, a link): `list_opened` from 'link', once.
   const type = groceries ? 'groceries' : list.data?.type;
@@ -114,7 +116,8 @@ export default function ListRoute() {
           onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
           onShare={list.data?.visibility === 'family' ? () => router.push(`/lists/${id}/share` as Href) : undefined}
           onAdd={() => router.push(`/lists/${id}/gifts/new` as Href)}
-          onOpen={(g) => router.push(`/lists/${id}/gifts/${g.id}` as Href)}
+          onEdit={(g) => router.push(`/lists/${id}/gifts/${g.id}` as Href)}
+          onDelete={(g) => void removeGift(g.id)}
         />
       ) : (
         <ClassicList

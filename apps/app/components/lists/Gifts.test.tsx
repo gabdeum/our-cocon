@@ -70,7 +70,8 @@ describe('Gift list page (spec 107 FR-003)', () => {
       onShare: vi.fn(),
       onSettings: vi.fn(),
       onAdd: vi.fn(),
-      onOpen: vi.fn(),
+      onEdit: vi.fn(),
+      onDelete: vi.fn(),
       ...over,
     };
     render(<GiftList {...props} />, { wrapper: ToastProvider });
@@ -89,11 +90,45 @@ describe('Gift list page (spec 107 FR-003)', () => {
     expect(items[0]?.textContent).toContain('Gift 2');
     expect(items[0]?.textContent).toContain('Most wanted');
     expect(items[0]?.textContent).toContain('$129');
-    fireEvent.click(screen.getByText('Gift 1'));
-    expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ name: 'Gift 1' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add an item' }));
     expect(props.onAdd).toHaveBeenCalledOnce();
     await expectAccessible();
+  });
+
+  it('spec 113 FR-010: tapping an item opens its sheet: see it on the shop, edit or delete', async () => {
+    const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const props = setup({ gifts: [gift(1, { shop_url: 'https://www.lego.com/x', price_cents: 12900, currency: 'USD', note: 'The blue one' }), gift(2)] });
+    fireEvent.click(screen.getByText('Gift 1'));
+    expect(props.onEdit).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Gift 1' })).toBeTruthy();
+    expect(screen.getByText('$129 · lego.com')).toBeTruthy();
+    expect(screen.getByText('The blue one')).toBeTruthy();
+    await expectAccessible();
+    fireEvent.click(screen.getByRole('button', { name: 'See it on lego.com' }));
+    expect(open).toHaveBeenCalledWith('https://www.lego.com/x');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit item' }));
+    await waitFor(() => expect(props.onEdit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Gift 1' })));
+    expect(props.onDelete).not.toHaveBeenCalled();
+    // No link: no shop button.
+    fireEvent.click(screen.getByText('Gift 2'));
+    expect(screen.queryByRole('button', { name: /^See it on/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete item' }));
+    await waitFor(() => expect(props.onDelete).toHaveBeenCalledWith(expect.objectContaining({ name: 'Gift 2' })));
+    expect(props.onEdit).toHaveBeenCalledOnce();
+    open.mockRestore();
+  });
+
+  it('spec 113 FR-010: closed without a choice, nothing happens; offline, Delete item is off; Taken shows as on the card', async () => {
+    const claim = { id: listId, list_id: listId, gift_id: gift(1).id, status: 'ordered' as const, held_until: null, guest_name: null, guest_contact: null, tracking: null, message: null, revealed: false, created_at: '2026-12-16T10:00:00Z' };
+    const props = setup({ online: false, activity: { claims: [claim], chipIns: [] } });
+    fireEvent.click(screen.getByText('Gift 1'));
+    expect(screen.getAllByText('Taken')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Delete item' }).getAttribute('aria-disabled')).toBe('true');
+    const close = screen.getAllByRole('button', { name: 'Close' }).at(-1);
+    if (close) fireEvent.click(close);
+    await flush();
+    expect(props.onEdit).not.toHaveBeenCalled();
+    expect(props.onDelete).not.toHaveBeenCalled();
   });
 
   it('Surprise turned off before (spec 107): no callout; nothing yet: the empty line', () => {

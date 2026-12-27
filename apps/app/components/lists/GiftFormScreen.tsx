@@ -2,11 +2,11 @@ import * as Clipboard from 'expo-clipboard';
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { giftListSettings, listTags } from '@cocon/schemas';
-import { createGift, deleteGift, freeGiftClaim, loadGiftActivity, loadGifts, loadList, removeGiftChipIn, updateGift } from '@cocon/data';
+import { createGift, freeGiftClaim, loadGiftActivity, loadGifts, loadList, removeGiftChipIn, updateGift } from '@cocon/data';
 import { View } from 'react-native';
 import { Text } from '@cocon/ui';
-import { fetchGiftPreview, giftActivityKey, giftNamesKey, giftsKey, newGiftPhotoPath, prepareShopPhoto, removeGiftPhotos, uploadGiftPhoto, useGiftPhotoUrls } from '../../lib/gifts';
-import { listKey, listsKey } from '../../lib/lists';
+import { fetchGiftPreview, giftActivityKey, giftsKey, newGiftPhotoPath, prepareShopPhoto, removeGiftPhotos, uploadGiftPhoto, useGiftPhotoUrls } from '../../lib/gifts';
+import { listKey } from '../../lib/lists';
 import { useOnline } from '../../lib/online';
 import { onPhotoPasted, pastePhoto } from '../../lib/pasted-photo';
 import { pickPhoto, preparePhoto } from '../../lib/recipe-photo';
@@ -15,6 +15,7 @@ import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { GiftForm } from './GiftForm';
 import { GiftGuests } from './GiftGuests';
+import { useDeleteGift, useRefreshGifts } from './use-delete-gift';
 
 const f = strings.lists.gifts.form;
 
@@ -36,13 +37,10 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
   // Spec 108 FR-010: what guests did, through the views that keep the surprise.
   const activity = useQuery({ queryKey: giftActivityKey(familyId ?? '', listId ?? ''), queryFn: () => loadGiftActivity(client, listId ?? ''), enabled: enabled && giftId !== undefined });
   const photoUrls = useGiftPhotoUrls(client, familyId, [gift?.photo_path]);
+  const refresh = useRefreshGifts(familyId, listId);
+  const removeGift = useDeleteGift(familyId, listId);
   if (!familyId || !listId) return null;
   const close = () => (router.canGoBack() ? router.back() : router.replace(`/lists/${listId}` as Href));
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: giftsKey(familyId, listId) });
-    void queryClient.invalidateQueries({ queryKey: giftNamesKey(familyId) });
-    void queryClient.invalidateQueries({ queryKey: listsKey(familyId) });
-  };
   if (!list.data || (giftId !== undefined && !gifts.data)) return null;
   if (list.data.type !== 'gift' || (giftId !== undefined && !gift)) {
     return (
@@ -81,24 +79,7 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
         refresh();
       }}
       onDelete={
-        gift
-          ? () => {
-              void deleteGift(client, gift.id)
-                .then(() => {
-                  refresh();
-                  close();
-                  toast.show({
-                    text: f.deleted,
-                    undoFailed: f.undoFailed,
-                    onUndo: async () => {
-                      await deleteGift(client, gift.id, false);
-                      refresh();
-                    },
-                  });
-                })
-                .catch(() => toast.show({ text: f.deleteFailed, tone: 'warn' }));
-            }
-          : undefined
+        gift ? () => void removeGift(gift.id, close) : undefined
       }
       onClose={close}
       guests={

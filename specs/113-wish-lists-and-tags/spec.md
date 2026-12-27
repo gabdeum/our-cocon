@@ -16,6 +16,7 @@ Gabriel's feedback: a "Gift ideas" list is also where a family keeps products it
 
 - **FR-008 A picture from an assistant** (2026-12-26). `add_gifts` and `update_gift` take `image_url`, the https address of a JPEG up to 5 MB, for shops our server can't read. It is fetched through `gift-preview` (`op: 'photo'`: same address checks, 30 an hour) and stored as the item's photo. In `add_gifts` it wins over the page's photo; one that can't be used leaves the page's photo, if any, and the reply's `check` says so. In `update_gift` one that can't be used changes nothing. Undo brings back the photo it replaced: the nightly job keeps that file for 8 days.
 - **FR-009 Paste a picture** (2026-12-26). Add and Edit item: a "Paste" tile beside Upload takes the copied picture, then the same square crop. On the web, Ctrl/⌘ + V anywhere in the form does the same, unless text was copied. Nothing copied, or pasting not allowed: "No picture to paste. Copy one first, and allow pasting if asked."
+- **FR-010 The item's sheet** (2026-12-27). In the family's list, tapping an item opens a sheet like the guest's, not Edit item: photo, name, price and shop, Taken and what's chipped in as on the card, the note, then "See it on {shop}" (only with a link; opens the shop outside the app), "Edit item" (the full form) and "Delete item" (as in the form: at once, with Undo; off when offline).
 
 ## Success criteria
 
@@ -37,3 +38,4 @@ Gabriel's feedback: a "Gift ideas" list is also where a family keeps products it
 - 2026-12-26: Changed by Gabriel. Assistants can send an item's picture (`image_url`, FR-008; migration `assistant_gift_photo`), and Add and Edit item can paste a copied one (FR-009).
 - 2026-12-27: Changed by Gabriel. Add and Edit item: the photo hint shows only with two or more photos to choose from; Paste link, Fetch again and Open link sit right under the link box, above the callout.
 - 2026-12-27: Fixed pasting from Safari on iPhone. On the web, Safari on iPhone can give only the copied picture's address: it is then fetched through `gift-preview` (`op: 'photo'`). One that can't be had says "That picture can't be pasted here. Save it to your photos, then add it."
+- 2026-12-27: Changed by Gabriel. Tapping an item in the family's list opens a sheet (see it on the shop, edit, delete) instead of Edit item (FR-010). No new events or copy.
