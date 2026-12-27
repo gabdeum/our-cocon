@@ -1766,6 +1766,7 @@ export const es: Strings = {
         pastePhoto: 'Pegar',
         pastePhotoLabel: 'Pegar una imagen copiada',
         pastePhotoEmpty: 'No hay ninguna imagen para pegar. Copia una primero y permite pegar si se te pide.',
+        pastePhotoUnreadable: 'Esa imagen no se puede pegar aquí. Guárdala en tus fotos y luego añádela.',
         shopPhoto: (n: number) => `Foto de la tienda ${n}`,
         photoDenied: 'Permite que Our Cocon use tus fotos en Ajustes para añadir una.',
         photoFailed: 'La foto no se subió. El artículo se guardó sin ella.',

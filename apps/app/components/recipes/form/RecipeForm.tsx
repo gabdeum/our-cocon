@@ -90,7 +90,7 @@ export interface RecipeFormProps {
   userId: string;
   section: RecipeFormSection;
   onSectionChange: (section: RecipeFormSection) => void;
-  client: Pick<Client, 'from' | 'storage' | 'rpc'>;
+  client: Pick<Client, 'from' | 'storage' | 'rpc' | 'functions'>;
   tracker: Tracker;
   storage: ChoiceStorage;
   photos?: PhotoIO;
@@ -458,8 +458,9 @@ export function RecipeForm({
   };
 
   const pasteCopied = async (target: PhotoTarget) => {
-    const copied = await photos.pastePhoto().catch(() => null);
-    if (copied) setCrop({ ...copied, target });
+    const copied = await photos.pastePhoto(client).catch(() => null);
+    if (copied === 'unreadable') toast.show({ text: strings.lists.gifts.form.pastePhotoUnreadable, tone: 'warn' });
+    else if (copied) setCrop({ ...copied, target });
     else toast.show({ text: strings.lists.gifts.form.pastePhotoEmpty, tone: 'warn' });
   };
   // Ctrl/⌘ + V: the header's photo from Details, the open step's when it has its photo on.

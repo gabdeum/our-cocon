@@ -22,7 +22,7 @@ export const GIFT_PHOTO_BUCKET = 'gift-photos';
 export const newGiftPhotoPath = (familyId: string, listId: string, file: string = randomUUID()) => `${familyId}/${listId}/${file}.jpg`;
 
 type Storage = Pick<Client, 'storage'>;
-type Functions = Pick<Client, 'functions'>;
+export type Functions = Pick<Client, 'functions'>;
 
 export const uploadGiftPhoto = (client: Storage, path: string, bytes: Uint8Array) => uploadPhoto(client, path, bytes, GIFT_PHOTO_BUCKET);
 export const removeGiftPhotos = (client: Storage, paths: readonly (string | null | undefined)[]) => removePhotos(client, paths, GIFT_PHOTO_BUCKET);
@@ -97,6 +97,14 @@ export async function fetchGiftPreview(client: Functions, url: string): Promise<
   }
 }
 
+/** Another site's picture, read through our server (a browser can't), as a data address; null when it can't be had. */
+export async function fetchedPhoto(client: Functions, url: string): Promise<string | null> {
+  const { data, error } = await client.functions.invoke('gift-preview', { body: { op: 'photo', url } });
+  const answer = (error ? null : data) as { status?: unknown; type?: unknown; data?: unknown } | null;
+  if (answer?.status !== 'ok' || typeof answer.type !== 'string' || typeof answer.data !== 'string') return null;
+  return `data:${answer.type};base64,${answer.data}`;
+}
+
 /**
  * FR-005: the picked shop photo, resized like recipe photos (2000 px at most, JPEG) and ready to
  * store. The bytes come through our server: a browser can't read another site's image. Null when
@@ -104,10 +112,8 @@ export async function fetchGiftPreview(client: Functions, url: string): Promise<
  */
 export async function prepareShopPhoto(client: Functions, url: string): Promise<Uint8Array | null> {
   try {
-    const { data, error } = await client.functions.invoke('gift-preview', { body: { op: 'photo', url } });
-    const answer = (error ? null : data) as { status?: unknown; type?: unknown; data?: unknown } | null;
-    if (answer?.status !== 'ok' || typeof answer.type !== 'string' || typeof answer.data !== 'string') return null;
-    const source = `data:${answer.type};base64,${answer.data}`;
+    const source = await fetchedPhoto(client, url);
+    if (!source) return null;
     const loaded = await ImageManipulator.manipulate(source).renderAsync();
     const scale = Math.min(1, MAX_PHOTO_PX / Math.max(loaded.width, loaded.height));
     const context = ImageManipulator.manipulate(source);

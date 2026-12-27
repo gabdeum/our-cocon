@@ -67,7 +67,7 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
         preview: (url) => fetchGiftPreview(client, url),
         shopPhoto: (url) => prepareShopPhoto(client, url),
         pickPhoto,
-        pastePhoto,
+        pastePhoto: () => pastePhoto(client),
         onPhotoPasted,
         preparePhoto,
         newPath: () => newGiftPhotoPath(familyId, listId),
