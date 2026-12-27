@@ -50,3 +50,4 @@ None.
 - 2026-11-12 (051, Gabriel's recipes review): Source field hint: "Book and page, a website, or a person. Assistants fill this in, or put their own name if there's nothing else." New "This recipe" section at the bottom of Details when editing: the per-recipe settings and Delete recipe (051 FR-013).
 - 2026-12-27: Changed by Gabriel. Paste a photo (FR-006).
 - 2026-12-27: Fixed pasting from Safari on iPhone. On the web, Safari on iPhone can give only the copied picture's address: it is then fetched through `gift-preview` (`op: 'photo'`). One that can't be had says "That picture can't be pasted here. Save it to your photos, then add it."
+- 2026-12-27: Fixed pasting in the iPhone app, which said "No picture to paste" at once for a picture iOS doesn't take as one: its address is fetched through `gift-preview` too. Pasting refused in the phone's settings says "Pasting isn't allowed. Allow it for Our Cocon in your phone's settings, then try again."

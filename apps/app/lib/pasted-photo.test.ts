@@ -1,7 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { copiedAddresses, pastedImage, pastePhoto } from './pasted-photo';
 
-vi.mock('expo-clipboard', () => ({}));
+const { clipboard, platform } = vi.hoisted(() => ({
+  clipboard: { getImageAsync: vi.fn(), hasImageAsync: vi.fn(), hasUrlAsync: vi.fn(), getUrlAsync: vi.fn(), getStringAsync: vi.fn() },
+  platform: { OS: 'web' },
+}));
+vi.mock('expo-clipboard', () => clipboard);
+vi.mock('react-native', async (original) => ({ ...(await original<object>()), Platform: platform }));
 vi.mock('expo-image-manipulator', () => ({
   ImageManipulator: { manipulate: (uri: string) => ({ renderAsync: async () => ({ saveAsync: async () => ({ uri: `read ${uri}`, width: 800, height: 600 }) }) }) },
   SaveFormat: { JPEG: 'jpeg' },
@@ -61,5 +66,47 @@ describe('pastePhoto on the web (spec 113 FR-009)', () => {
   it('keeps only https and picture data addresses', () => {
     expect(copiedAddresses('text/html', '<img src="http://a.example/x.jpg"><img src="/x.jpg"><img src="data:image/png;base64,AA">')).toEqual(['data:image/png;base64,AA']);
     expect(copiedAddresses('text/uri-list', '# note\r\nhttps://a.example/x.jpg')).toEqual(['https://a.example/x.jpg']);
+  });
+});
+
+describe('pastePhoto in the iPhone app (spec 113 FR-009)', () => {
+  const holds = (has: { image?: boolean; url?: boolean }, reads: { image?: string; url?: string; text?: string }) => {
+    clipboard.hasImageAsync.mockResolvedValue(has.image ?? false);
+    clipboard.hasUrlAsync.mockResolvedValue(has.url ?? false);
+    clipboard.getImageAsync.mockResolvedValue(reads.image ? { data: reads.image, size: { width: 1, height: 1 } } : null);
+    clipboard.getUrlAsync.mockResolvedValue(reads.url ?? null);
+    clipboard.getStringAsync.mockResolvedValue(reads.text ?? '');
+  };
+  const invoke = vi.fn(async (_name: string, { body }: { body: { url: string } }) => ({
+    data: body.url.endsWith('soup.webp') ? { status: 'ok', type: 'image/webp', data: 'QUJD' } : { status: 'failed' },
+    error: null,
+  }));
+  const client = { functions: { invoke } } as never;
+  beforeEach(() => {
+    platform.OS = 'ios';
+    invoke.mockClear();
+  });
+  afterEach(() => {
+    platform.OS = 'web';
+  });
+
+  it('takes the picture itself', async () => {
+    holds({ image: true, url: true }, { image: 'data:image/jpeg;base64,AA', url: 'https://food.example/soup.webp' });
+    expect(await pastePhoto(client)).toMatchObject({ uri: 'read data:image/jpeg;base64,AA' });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+  it('one iOS doesn’t take as a picture: its address, fetched through our server', async () => {
+    holds({ url: true }, { url: 'https://food.example/soup.webp' });
+    expect(await pastePhoto(client)).toMatchObject({ uri: 'read data:image/webp;base64,QUJD' });
+    holds({}, { text: 'https://food.example/soup.webp' });
+    expect(await pastePhoto(client)).toMatchObject({ uri: 'read data:image/webp;base64,QUJD' });
+  });
+  it('says apart a picture that can’t be had, pasting refused, and no picture', async () => {
+    holds({ url: true }, { url: 'https://food.example/recipe' });
+    expect(await pastePhoto(client)).toBe('unreadable');
+    holds({ image: true }, {});
+    expect(await pastePhoto(client)).toBe('blocked');
+    holds({}, { text: 'two onions' });
+    expect(await pastePhoto(client)).toBeNull();
   });
 });

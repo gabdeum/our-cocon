@@ -13,15 +13,31 @@ async function readable(uri: string): Promise<PickedPhoto> {
   return { uri: saved.uri, width: saved.width, height: saved.height };
 }
 
-/** A picture was copied, but its bytes can't be had (the site refuses them, say). */
-export type Copied = PickedPhoto | 'unreadable' | null;
+/** 'unreadable': a picture was copied, but its bytes can't be had (the site refuses them, say). 'blocked': the phone refuses pasting. */
+export type Copied = PickedPhoto | 'unreadable' | 'blocked' | null;
 
 /** The clipboard's picture; null when it holds none. Rejects when the browser wasn't allowed to read it. */
 export async function pastePhoto(client: Functions): Promise<Copied> {
   if (Platform.OS === 'web') return pasteOnWeb(client);
   // Its `size` is in points on iOS, not pixels, so the size is read from the picture itself.
-  const image = await Clipboard.getImageAsync({ format: 'jpeg', jpegQuality: 0.95 });
-  return image ? readable(image.data) : null;
+  const image = await Clipboard.getImageAsync({ format: 'jpeg', jpegQuality: 0.95 }).catch(() => null);
+  if (image) return readable(image.data).catch(() => 'unreadable' as const);
+  // iOS answers "no picture" at once, without asking to paste, for the types it doesn't take as one
+  // (WebP, say). Safari copies the picture's address too. Asking what's there never prompts.
+  const [hasImage, hasUrl] = await Promise.all([Clipboard.hasImageAsync().catch(() => false), Clipboard.hasUrlAsync().catch(() => false)]);
+  const text = hasUrl ? await Clipboard.getUrlAsync().catch(() => null) : hasImage ? null : await Clipboard.getStringAsync().catch(() => null);
+  if (!text && (hasImage || hasUrl)) return 'blocked';
+  return fetchFirst(client, copiedAddresses('text/plain', text ?? ''));
+}
+
+/** The first of these addresses that is a picture, fetched through our server; null when there are none. */
+async function fetchFirst(client: Functions, addresses: readonly string[]): Promise<Copied> {
+  for (const address of addresses) {
+    const source = address.startsWith('data:') ? address : await fetchedPhoto(client, address).catch(() => null);
+    const photo = source ? await readable(source).catch(() => null) : null;
+    if (photo) return photo;
+  }
+  return addresses.length > 0 ? 'unreadable' : null;
 }
 
 /**
@@ -39,13 +55,7 @@ async function pasteOnWeb(client: Functions): Promise<Copied> {
     for (const item of items) if (item.types.includes(type)) found.push(...copiedAddresses(type, await (await item.getType(type)).text()));
   }
   // A picture that is a link gives the link too: at most three tries.
-  const addresses = [...new Set(found)].slice(0, 3);
-  for (const address of addresses) {
-    const source = address.startsWith('data:') ? address : await fetchedPhoto(client, address);
-    const photo = source ? await readable(source).catch(() => null) : null;
-    if (photo) return photo;
-  }
-  return addresses.length > 0 ? 'unreadable' : null;
+  return fetchFirst(client, [...new Set(found)].slice(0, 3));
 }
 
 /** Where a copied picture may be: the pictures in copied HTML, or an address on its own. */
