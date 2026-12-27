@@ -95,7 +95,8 @@ describe('The gift list with guests (FR-002, FR-009)', () => {
       onBack: vi.fn(),
       onSettings: vi.fn(),
       onAdd: vi.fn(),
-      onOpen: vi.fn(),
+      onEdit: vi.fn(),
+      onDelete: vi.fn(),
     };
     render(<GiftList {...props} />, { wrapper: ToastProvider });
   };
