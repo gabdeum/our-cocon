@@ -10,6 +10,7 @@ import {
   type TitleKind,
 } from '@cocon/schemas';
 import { ToolError, type ToolContext } from '../../src/tools.js';
+import { fetchPhoto } from '../photos.js';
 
 // Spec 111: what the list tools share: finding a list, links, and the two server functions they
 // call as the member (`gift-preview` for shop pages, `titles` for the film database).
@@ -74,22 +75,6 @@ export const assistantName = (source: string) => ASSISTANTS[source] ?? 'an AI as
 
 // --- The server functions, as the member ------------------------------------------------------------
 
-/** The gift-photos bucket's limit (spec 107). */
-const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
-
-/**
- * The photo gift-preview read, as bytes to store, or null. The app resizes any photo to a JPEG; the
- * server can't, so it keeps JPEGs only (the bucket's type), checked from the bytes (the shop says
- * what it sends) and no bigger than the bucket takes.
- */
-export function keptPhoto(answer: unknown): Uint8Array | null {
-  const a = answer as { status?: unknown; type?: unknown; data?: unknown } | null;
-  if (a?.status !== 'ok' || a.type !== 'image/jpeg' || typeof a.data !== 'string') return null;
-  const bytes = new Uint8Array(Buffer.from(a.data, 'base64'));
-  const jpeg = bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  return jpeg && bytes.length <= PHOTO_MAX_BYTES ? bytes : null;
-}
-
 export type PreviewResult = { ok: true; preview: GiftPreview; /** The page couldn't be read: only the name in its address. */ unread?: GiftPreviewFailure } | { ok: false; reason: GiftPreviewFailure };
 export type TitlesFailure = 'unavailable' | 'too_many' | 'not_found';
 
@@ -129,12 +114,8 @@ export const services: ListServices = {
     }
   },
   async photo(ctx, url) {
-    try {
-      const { data, error } = await ctx.db.functions.invoke('gift-preview', { body: { op: 'photo', url } });
-      return keptPhoto(error ? null : data);
-    } catch {
-      return null;
-    }
+    const photo = await fetchPhoto(ctx, url);
+    return photo?.type === 'image/jpeg' ? photo.bytes : null;
   },
   async search(ctx, query) {
     try {

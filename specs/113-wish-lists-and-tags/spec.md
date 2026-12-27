@@ -14,6 +14,9 @@ Gabriel's feedback: a "Gift ideas" list is also where a family keeps products it
 - **FR-006 Link previews** (replaces 107 FR-010's limits). `gift-preview` reads JSON-LD (mended when broken), microdata, Open Graph and Twitter tags, then the title; prices as text in any of the three languages; http photos over https; the page's own charset. It asks once as a link preview and, if that gives too little, once as a browser; both name Our Cocon. 9 s in all (5.5 s a try), 6 redirects each checked as before, the first 3 MB of a page, photos up to 5 MB. Tracking parameters are left out of the request. A shop's robot check is never answered or worked around: the item gets the name written in its address when there is one (`unread` says why), and the form says "Filled in what the shop shares. Add the rest yourself."
 - **FR-007 Recipes from assistants.** `serves` left out by the member and the source: the assistant picks a sensible number and says which. Everything saved is in the language the member speaks, ingredients included ("Farine de blé"); the catalog matches French and Spanish names. The line parser reads cl and dl as ml, and "1,5 kg".
 
+- **FR-008 A picture from an assistant** (2026-12-26). `add_gifts` and `update_gift` take `image_url`, the https address of a JPEG up to 5 MB, for shops our server can't read. It is fetched through `gift-preview` (`op: 'photo'`: same address checks, 30 an hour) and stored as the item's photo. In `add_gifts` it wins over the page's photo; one that can't be used leaves the page's photo, if any, and the reply's `check` says so. In `update_gift` one that can't be used changes nothing. Undo brings back the photo it replaced: the nightly job keeps that file for 8 days.
+- **FR-009 Paste a picture** (2026-12-26). Add and Edit item: a "Paste" tile beside Upload takes the copied picture, then the same square crop. On the web, Ctrl/⌘ + V anywhere in the form does the same, unless text was copied. Nothing copied, or pasting not allowed: "No picture to paste. Copy one first, and allow pasting if asked."
+
 ## Success criteria
 
 - **SC-001** With Gift list mode off, a guest's request returns no way, address, date or status and can write nothing (`113_wish_lists.test.sql`).
@@ -24,9 +27,12 @@ Gabriel's feedback: a "Gift ideas" list is also where a family keeps products it
 ## Tracking (PostHog)
 
 - `gift_list_settings_changed`: `field` gains `gift_mode`. `gift_preview_failed` is also sent when only the address gave a name. No tag text is ever sent.
+- A pasted picture counts as `photo: 'own'` in `gift_added`. No new events.
 
 ## Changelog
 
 - 2026-12-24: Built.
 - 2026-12-24: Fixed: a wish list saved on the device before tags existed crashed the app when opened (its items have no `tags`). They now count as having none until the fresh list loads.
 - 2026-12-25: The same crash left a shared list's page (`/l/<token>`) blank in browsers that had opened it before tags existed: they keep its last copy. Same fix; tested on the shared page too.
+- 2026-12-26: Changed by Gabriel. Assistants can send an item's picture (`image_url`, FR-008; migration `assistant_gift_photo`), and Add and Edit item can paste a copied one (FR-009).
+- 2026-12-27: Changed by Gabriel. Add and Edit item: the photo hint shows only with two or more photos to choose from; Paste link, Fetch again and Open link sit right under the link box, above the callout.

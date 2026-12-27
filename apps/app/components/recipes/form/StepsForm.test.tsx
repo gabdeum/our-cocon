@@ -11,6 +11,7 @@ import type { RecipeDetails } from '../../../lib/recipe-form';
 import type { SavedStep } from '../../../lib/recipe-steps';
 
 vi.mock('expo-image-picker', () => ({}));
+vi.mock('expo-clipboard', () => ({}));
 vi.mock('expo-image-manipulator', () => ({ ImageManipulator: {}, SaveFormat: { JPEG: 'jpeg' } }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'unused' }));
 
@@ -119,7 +120,7 @@ function setup(over: Partial<Props> = {}, opts: { stepsError?: boolean } = {}) {
         client={client}
         tracker={tracker}
         storage={storage}
-        photos={{ pickPhoto: vi.fn(), preparePhoto: vi.fn(), uploadPhoto: vi.fn(), removePhotos: vi.fn(async () => undefined), newPhotoPath: vi.fn() }}
+        photos={{ pickPhoto: vi.fn(), preparePhoto: vi.fn(), uploadPhoto: vi.fn(), removePhotos: vi.fn(async () => undefined), newPhotoPath: vi.fn(), pastePhoto: vi.fn(async () => ({ uri: 'file:///copied.jpg', width: 800, height: 600 })), onPhotoPasted: vi.fn(() => () => undefined) }}
         onClose={vi.fn()}
         onSaved={onSaved}
         newId={newId}
@@ -356,7 +357,7 @@ describe('Save', () => {
       preparePhoto: vi.fn(async () => ({ uri: 'file:///cropped.jpg', bytes: new Uint8Array([1]) })),
       uploadPhoto,
       removePhotos: vi.fn(async () => undefined),
-      newPhotoPath: vi.fn(() => path),
+      newPhotoPath: vi.fn(() => path), pastePhoto: vi.fn(async () => ({ uri: 'file:///copied.jpg', width: 800, height: 600 })), onPhotoPasted: vi.fn(() => () => undefined),
     };
     const { rpc } = setup({ photos: photos as unknown as Props['photos'] });
     openStep(3, 'Cook the filling');
@@ -367,6 +368,12 @@ describe('Save', () => {
     await flush();
     expect(uploadPhoto).toHaveBeenCalledWith(expect.anything(), path, expect.any(Uint8Array));
     expect(screen.getByLabelText('Photo for step 3')).toBeTruthy();
+    // The copied picture replaces it, through the same crop (spec 014 FR-006).
+    fireEvent.click(screen.getByRole('button', { name: 'Paste a photo' }));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Use photo' }));
+    await flush();
+    expect(photos.preparePhoto).toHaveBeenLastCalledWith('file:///copied.jpg', expect.anything());
     await save();
     expect(savedSteps(rpc)?.[2]).toEqual(expect.objectContaining({ photo_path: path }));
   });
@@ -379,7 +386,7 @@ describe('Save', () => {
       preparePhoto: vi.fn(async () => ({ uri: 'file:///cropped.jpg', bytes: new Uint8Array([1]) })),
       uploadPhoto: vi.fn(async () => true),
       removePhotos,
-      newPhotoPath: vi.fn(() => path),
+      newPhotoPath: vi.fn(() => path), pastePhoto: vi.fn(async () => ({ uri: 'file:///copied.jpg', width: 800, height: 600 })), onPhotoPasted: vi.fn(() => () => undefined),
     };
     const { onSaved } = setup({ section: 'details', photos: photos as unknown as Props['photos'], onClose: vi.fn() }, { stepsError: true });
     fireEvent.click(screen.getByRole('button', { name: 'Add a photo (optional)' }));
@@ -402,7 +409,7 @@ describe('Save', () => {
   it('never removes a photo a variant uses', async () => {
     const shared = `${FAMILY}/${RECIPE}/00000000-0000-4000-8000-0000000000c3.jpg`;
     const removePhotos = vi.fn(async () => undefined);
-    const photos = { pickPhoto: vi.fn(), preparePhoto: vi.fn(), uploadPhoto: vi.fn(), removePhotos, newPhotoPath: vi.fn() };
+    const photos = { pickPhoto: vi.fn(), preparePhoto: vi.fn(), uploadPhoto: vi.fn(), removePhotos, newPhotoPath: vi.fn(), pastePhoto: vi.fn(async () => ({ uri: 'file:///copied.jpg', width: 800, height: 600 })), onPhotoPasted: vi.fn(() => () => undefined) };
     setup({
       photos: photos as unknown as Props['photos'],
       recipe: { ...quiche, steps: [saved(0, { name: 'Plate', photo_path: shared }), saved(1, { name: 'Rest' })], variantPhotos: [shared] },

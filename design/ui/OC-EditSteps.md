@@ -17,7 +17,7 @@ Source `screens/OC-EditSteps.dc.html` · Route `…/edit?section=steps` · Spec 
    - Timer: "Timer" (e.g. "8 min") and "Timer label" (defaults to the step name)
    - Temperature check: "Temperature" + °C/°F toggle, hint "For a thermometer reading. Oven temperatures go in the instructions.", then "What to check" (placeholder "center reaches", hint "Type {temp} where the reading goes, or it goes at the end."), and the line "Temperature check: center reaches 71 °C (160 °F)"
    - Chef's tip: textarea, placeholder "Something you wish you'd known the first time", max 200, counter "{n} / 200"
-   - Photo: "Add a photo (optional)", then the photo with "Change photo" and "Remove", as on Details
+   - Photo: "Add a photo (optional)", then the photo with "Change photo" and "Remove", with "Paste a photo", as on Details
    - danger link "Remove step"
 4. Dashed "+ Add a step" (hidden at 100 steps).
 5. Ink "Next: Variants".

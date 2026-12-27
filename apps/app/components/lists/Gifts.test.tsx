@@ -3,7 +3,7 @@
 // options (FR-006) and the ways to chip in (FR-008).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Linking } from 'react-native';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { StoredGift, StoredList } from '@cocon/data';
 import { fakeTracker, flush, gabriel, notFollowed } from '../../test/fakes';
 import { render } from '../../test/render';
@@ -309,6 +309,58 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
     expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
     answer({ ok: false, reason: 'timeout' });
     await waitFor(() => expect(screen.queryByTestId('gift-photo-skeleton')).toBeNull());
+  });
+
+  it('the photo hint shows only with several photos to choose from', async () => {
+    const hint = 'Tap a photo from the shop to use it, or add your own. Only the one you pick is kept.';
+    setup();
+    expect(screen.queryByText(hint)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/41682' } });
+    await waitFor(() => expect(screen.getByText(hint)).toBeTruthy());
+    cleanup();
+    const one = { name: 'Lamp', price_cents: null, currency: null, shop_name: null, images: [shopA] };
+    setup({ io: io({ preview: vi.fn(async () => ({ ok: true as const, preview: one })) }) });
+    fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/41682' } });
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Shop photo 1' })).toBeTruthy());
+    expect(screen.queryByText(hint)).toBeNull();
+  });
+
+  it('spec 113 FR-009: Paste takes the copied picture through the crop; nothing copied, or not allowed, says so', async () => {
+    const pastePhoto = vi.fn<NonNullable<GiftFormIO['pastePhoto']>>().mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('denied')).mockResolvedValue({ uri: 'file:///copied.jpg', width: 800, height: 600 });
+    const { props, tracker } = setup({ io: io({ pastePhoto }) });
+    const none = 'No picture to paste. Copy one first, and allow pasting if asked.';
+    fireEvent.click(screen.getByRole('button', { name: 'Paste a copied picture' }));
+    await waitFor(() => expect(screen.getByText(none)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Paste a copied picture' }));
+    await flush();
+    expect(screen.getByText(none)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Lamp' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Paste a copied picture' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use photo' }));
+    await flush();
+    expect(props.io.preparePhoto).toHaveBeenCalledWith('file:///copied.jpg', expect.anything());
+    expect(screen.getByRole('radio', { name: 'Your photo' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await flush();
+    expect(props.save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Lamp', photo_path: `fam/${listId}/new.jpg` }));
+    expect(tracker.track).toHaveBeenCalledWith('gift_added', { from_link: false, filled: [], photo: 'own' });
+  });
+
+  it('spec 113 FR-009: a picture pasted with the keyboard opens the crop; listening stops with the form', async () => {
+    let paste: (photo: { uri: string; width: number; height: number }) => void = () => undefined;
+    const stop = vi.fn();
+    const onPhotoPasted = vi.fn((use: typeof paste) => {
+      paste = use;
+      return stop;
+    });
+    setup({ io: io({ onPhotoPasted }) });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Lamp' } });
+    expect(onPhotoPasted).toHaveBeenCalledOnce();
+    act(() => paste({ uri: 'file:///copied.jpg', width: 800, height: 600 }));
+    expect(await screen.findByRole('button', { name: 'Use photo' })).toBeTruthy();
+    expect(stop).not.toHaveBeenCalled();
+    cleanup();
+    expect(stop).toHaveBeenCalledOnce();
   });
 
   it('offline: Save and Upload are off', () => {

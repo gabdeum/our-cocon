@@ -73,6 +73,7 @@ export interface StepsSectionProps {
   onDragChange: (dragging: boolean) => void;
   photo: (key: string) => StepPhotoState;
   onPickPhoto: (key: string) => void;
+  onPastePhoto: (key: string) => void;
   onRemovePhoto: (key: string) => void;
   onRetryPhoto: (key: string) => void;
   /** Where each step sits in the scroll (from the section's top), so Save can bring a warned one into view. */
@@ -174,7 +175,7 @@ function OpenStep({ draft: d, number, handle, names, ...p }: OpenStepProps) {
         mentionable={unused}
         warnings={warned}
         onChange={(patch) => p.onChange(d.key, patch)}
-        photo={{ state: p.photo(d.key), onPick: () => p.onPickPhoto(d.key), onRemove: () => p.onRemovePhoto(d.key), onRetry: () => p.onRetryPhoto(d.key) }}
+        photo={{ state: p.photo(d.key), onPick: () => p.onPickPhoto(d.key), onPaste: () => p.onPastePhoto(d.key), onRemove: () => p.onRemovePhoto(d.key), onRetry: () => p.onRetryPhoto(d.key) }}
       />
       <Link label={s.removeStep} tone="danger" onPress={() => p.onRemove(d.key)} className="self-start" />
     </StepEditCard>
@@ -201,7 +202,7 @@ export interface StepFieldsEditorProps {
   onChange: (patch: Partial<StepDraft>) => void;
   /** The add-ons offered, in the toggles' order; a recipe step offers all four. */
   addOns?: readonly StepAddOn[];
-  photo?: { state: StepPhotoState; onPick: () => void; onRemove: () => void; onRetry: () => void };
+  photo?: { state: StepPhotoState; onPick: () => void; onPaste: () => void; onRemove: () => void; onRetry: () => void };
 }
 
 const allAddOns: readonly StepAddOn[] = ['timer', 'temp', 'tip', 'photo'];
@@ -440,6 +441,7 @@ export function StepFieldsEditor({ draft: d, number, names, ingredients, knownNa
           onChange={photoProps.onPick}
           removeLabel={f.removePhoto}
           onRemove={photoProps.onRemove}
+          paste={{ label: f.pastePhoto, onPress: photoProps.onPaste }}
           photoLabel={s.photoLabel(number)}
           busyLabel={photo.uploading ? f.uploadingPhoto : undefined}
           disabled={photo.uploading}

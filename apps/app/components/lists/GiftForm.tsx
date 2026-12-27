@@ -6,6 +6,7 @@ import { BottomSheet, Button, Callout, Card, Dialog, FormBar, FormScreen, Link, 
 import { currencyName, deviceCurrency, giftCurrencies, type PreviewResult } from '../../lib/gifts';
 import type { PickedPhoto } from '../../lib/recipe-photo';
 import { useToast } from '../../lib/toast';
+import { usePastedPhoto } from '../../lib/use-pasted-photo';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
 
@@ -18,6 +19,10 @@ export interface GiftFormIO {
   /** The picked shop photo's JPEG bytes, through our server; null when it can't be had. */
   shopPhoto: (url: string) => Promise<Uint8Array | null>;
   pickPhoto: () => Promise<PickedPhoto | 'denied' | null>;
+  /** The copied picture, for Paste; null when there's none, or pasting wasn't allowed. */
+  pastePhoto?: () => Promise<PickedPhoto | null>;
+  /** Pictures pasted with the keyboard (web); returns how to stop listening. */
+  onPhotoPasted?: (use: (photo: PickedPhoto) => void) => () => void;
   preparePhoto: (uri: string, rect: CropRect) => Promise<{ uri: string; bytes: Uint8Array }>;
   /** A new path in the list's folder. */
   newPath: () => string;
@@ -185,6 +190,15 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
     else if (photo) setCropping(photo);
   };
 
+  const pasteOwn = async () => {
+    const photo = await (io.pastePhoto?.() ?? Promise.resolve(null)).catch(() => null);
+    if (photo) setCropping(photo);
+    else toast.show({ text: f.pastePhotoEmpty, tone: 'warn' });
+  };
+  usePastedPhoto(io.onPhotoPasted, (photo) => {
+    if (online && !saving && !cropping) setCropping(photo);
+  });
+
   const applyCrop = async (rect: CropRect) => {
     const photo = cropping;
     setCropping(null);
@@ -294,36 +308,38 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
       >
         <OfflineBanner screen="list" tracker={tracker} />
         <View className="gap-8">
-          <TextField
-            label={f.link}
-            placeholder={f.linkPlaceholder}
-            value={link}
-            onChangeText={(text) => {
-              const pasted = text.length - link.length > 8;
-              setLink(text);
-              if (pasted) void lookUp(text);
-            }}
-            onBlur={() => void lookUp(link)}
-            onSubmitEditing={() => void lookUp(link)}
-            keyboardType="url"
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="done"
-            warning={look === 'notLink' ? f.notLink : undefined}
-          />
+          <View>
+            <TextField
+              label={f.link}
+              placeholder={f.linkPlaceholder}
+              value={link}
+              onChangeText={(text) => {
+                const pasted = text.length - link.length > 8;
+                setLink(text);
+                if (pasted) void lookUp(text);
+              }}
+              onBlur={() => void lookUp(link)}
+              onSubmitEditing={() => void lookUp(link)}
+              keyboardType="url"
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              warning={look === 'notLink' ? f.notLink : undefined}
+            />
+            {/* No link yet: Paste link. A link: Fetch again, and Open link to check the page. Right under the box: their 44 touch area is the space. */}
+            {!link.trim() && io.paste ? (
+              <Link label={f.pasteLink} icon="paste" className="-mt-4" onPress={() => void pasteLink()} />
+            ) : look !== 'looking' && linkUrl ? (
+              <View className="-mt-4 flex-row flex-wrap gap-x-20">
+                <Link label={f.fetchAgain} icon="retry" onPress={() => void lookUp(link, true)} />
+                <Link label={f.openLink} icon="external" onPress={() => void openLink(linkUrl)} />
+              </View>
+            ) : null}
+          </View>
           {look === 'looking' ? <Callout variant="context" icon="search" text={f.looking} /> : null}
           {look === 'filled' ? <Callout variant="context" icon="check" text={f.filled} /> : null}
           {look === 'part' ? <Callout variant="context" icon="check" text={f.filledPart} /> : null}
           {look === 'failed' ? <Callout variant="warn" text={f.failed} /> : null}
-          {/* No link yet: Paste link. A link: Fetch again, and Open link to check the page. */}
-          {!link.trim() && io.paste ? (
-            <Link label={f.pasteLink} icon="paste" onPress={() => void pasteLink()} />
-          ) : look !== 'looking' && linkUrl ? (
-            <View className="flex-row flex-wrap gap-x-20">
-              <Link label={f.fetchAgain} icon="retry" onPress={() => void lookUp(link, true)} />
-              <Link label={f.openLink} icon="external" onPress={() => void openLink(linkUrl)} />
-            </View>
-          ) : null}
         </View>
         <View className="gap-10">
           {look === 'looking' ? (
@@ -344,11 +360,15 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
             uploadText={f.upload}
             uploadLabel={f.uploadLabel}
             onUpload={() => void pickOwn()}
+            paste={io.pastePhoto ? { text: f.pastePhoto, label: f.pastePhotoLabel, onPress: () => void pasteOwn() } : undefined}
             disabled={!online}
           />
-          <Text variant="caption" color="ink-muted">
-            {denied ? f.photoDenied : f.photoHint}
-          </Text>
+          {/* The hint is about choosing: only with several photos to choose from. */}
+          {denied || strip.length > 1 ? (
+            <Text variant="caption" color="ink-muted">
+              {denied ? f.photoDenied : f.photoHint}
+            </Text>
+          ) : null}
         </View>
         <TextField label={f.name} value={name} onChangeText={setName} maxLength={120} warning={tried && !nameOk ? f.nameRequired : undefined} />
         <View className="flex-row gap-12">

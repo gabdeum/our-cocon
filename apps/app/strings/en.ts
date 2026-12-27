@@ -1324,6 +1324,7 @@ export const strings = {
     aiHint: 'Faster: tell your AI assistant “Save Grandma\'s quiche to Our Cocon” and it fills this in for you.',
     addPhoto: 'Add a photo (optional)',
     changePhoto: 'Change photo',
+    pastePhoto: 'Paste a photo',
     removePhoto: 'Remove',
     photoLabel: 'Recipe photo',
     uploadingPhoto: 'Uploading photo…',
@@ -1805,6 +1806,10 @@ export const strings = {
         photos: 'Photo',
         upload: 'Upload',
         uploadLabel: 'Add your own photo',
+        /** The tile beside Upload (spec 113 FR-009). */
+        pastePhoto: 'Paste',
+        pastePhotoLabel: 'Paste a copied picture',
+        pastePhotoEmpty: 'No picture to paste. Copy one first, and allow pasting if asked.',
         shopPhoto: (n: number) => `Shop photo ${n}`,
         photoDenied: 'Allow Our Cocon to use your photos in Settings to add one.',
         photoFailed: "The photo didn't upload. The item was saved without it.",

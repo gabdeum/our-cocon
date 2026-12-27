@@ -9,6 +9,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import type { Db } from '@cocon/data';
 import { loadConfig } from '../../src/config.js';
 import { createHttpServer } from '../../src/server.js';
+import { recipeServices } from './write.js';
 import { adminClient, connectAssistant, localSupabase, signInPerson } from '../../test/local.js';
 
 const local = localSupabase();
@@ -439,6 +440,50 @@ describe.skipIf(!local)('recipe write tools against local Supabase', () => {
     expect(error).toBeNull();
     const { data } = await gabriel.from('recipe_steps').select('photo_path').eq('id', read.for_editing.steps[0].id).single();
     expect(data?.photo_path).toBe(photo);
+  });
+
+  it('FR-007: image_url gives a recipe its picture, new or saved; one that can’t be used never loses the recipe; Undo', async () => {
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 1]);
+    const webp = Uint8Array.from(Buffer.from('RIFF0000WEBPVP8 '));
+    const real = recipeServices.photo;
+    recipeServices.photo = async (_ctx, address) => (address.endsWith('.jpg') ? { bytes: jpeg, type: 'image/jpeg' } : address.endsWith('.webp') ? { bytes: webp, type: 'image/webp' } : null);
+    try {
+      const soup = { name: 'Photo soup', serves: 2, ingredients: ['1 onion'], steps: ['Simmer the onion.'] };
+      const path = async (id: string) => (await gabriel.from('recipes').select('photo_path').eq('id', id).single()).data?.photo_path ?? null;
+
+      const made = await call('create_recipe', { ...soup, image_url: 'https://food.example/soup.jpg' });
+      expect(made.error).toBeNull();
+      const id = made.data?.id as string;
+      expect(made.data).toMatchObject({ has_photo: true });
+      expect(made.data).not.toHaveProperty('warnings');
+      const first = await path(id);
+      expect(first).toMatch(new RegExp(`^${familyId}/${id}/[0-9a-f-]{36}\\.jpg$`));
+
+      const without = await call('create_recipe', { ...soup, image_url: 'https://food.example/page' });
+      expect(without.data).toMatchObject({ has_photo: false, warnings: [expect.stringContaining('saved without it')] });
+      const none = await call('create_recipe', soup);
+      expect(none.data).toMatchObject({ has_photo: false, picture: expect.stringContaining('None yet') });
+      expect(none.data).not.toHaveProperty('warnings');
+
+      const refused = await call('update_recipe', { id, name: 'Renamed', image_url: 'https://food.example/page' });
+      expect(refused.error).toContain('Nothing was changed');
+      expect((await call('get_recipe', { id })).data?.as_shown.name).toBe('Photo soup');
+
+      // An edit of something else leaves the picture alone.
+      expect((await call('update_recipe', { id, serves: 3 })).data).toMatchObject({ has_photo: true });
+      expect(await path(id)).toBe(first);
+
+      const changed = await call('update_recipe', { id, image_url: 'https://food.example/soup.webp' });
+      expect(changed.error).toBeNull();
+      expect(await path(id)).toMatch(/\.webp$/);
+      const log = await lastActivity('recipes', 'update');
+      expect(log).toMatchObject({ source: 'claude', target_id: id, payload: { before: { photo_path: first } } });
+      expect((await gabriel.rpc('undo_ai_change', { p_key: log?.payload.call_id })).error).toBeNull();
+      expect(await path(id)).toBe(first);
+      expect((await gabriel.storage.from('recipe-photos').download(first as string)).error).toBeNull();
+    } finally {
+      recipeServices.photo = real;
+    }
   });
 
   it('removing an ingredient takes it out of the steps too', async () => {

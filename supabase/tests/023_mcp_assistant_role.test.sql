@@ -2,7 +2,7 @@
 -- calls: its own family's recipes (read, add, change, soft delete), every write logged by the
 -- database with the row as it was; nothing else.
 begin;
-select plan(32);
+select plan(38);
 
 -- As `role` with the claims an access token carries (`client` adds an assistant's client_id).
 create function pg_temp.login(uid uuid, r text, client text default null) returns void language plpgsql as $$
@@ -40,7 +40,7 @@ with r as (insert into public.recipes (name) values ('Quiche') returning id) ins
 select public.save_recipe_steps((select id from ids where name = 'mine'), '[{"id":"5e000000-0000-4000-8000-000000000001","body":"Bake."}]');
 insert into public.grocery_items (name) values ('Leeks');
 select pg_temp.login('00000000-0000-0000-0000-00000000000f', 'authenticated');
-select public.create_family('The Others', 'Sam');
+insert into ids values ('famB', public.create_family('The Others', 'Sam'));
 with r as (insert into public.recipes (name) values ('Soup') returning id) insert into ids select 'theirs', id from r;
 
 -- The hook: only an assistant's token changes role.
@@ -65,7 +65,20 @@ select lives_ok($$ update public.recipes set deleted_at = now() where name = 'Qu
 select throws_ok($$ delete from public.recipes $$, '42501', null, 'it never removes one for good');
 select is(pg_temp.affected($$ update public.recipes set serves = 9 where name = 'Soup' $$), 0, 'it cannot change another family''s recipe');
 select throws_ok($$ select public.save_recipe_steps((select id from ids where name = 'theirs'), '[]') $$, 'P0002', null, 'or save its steps');
-select throws_ok($$ update public.recipes set photo_path = null $$, '42501', null, 'it cannot set photos');
+select throws_ok($$ update public.recipes set photo_path = my_family_id() || '/' || gen_random_uuid() || '/' || gen_random_uuid() || '.jpg' where name = 'Ratatouille' $$,
+  '23514', null, 'a recipe''s photo is only ever one in its own folder');
+select throws_ok($$ update public.recipes set photo_path = family_id || '/' || id || '/../' || gen_random_uuid() || '.jpg' where name = 'Ratatouille' $$,
+  '23514', null, 'and exactly a photo''s name');
+select lives_ok($$ insert into storage.objects (bucket_id, name)
+  select 'recipe-photos', family_id || '/' || id || '/' || gen_random_uuid() || '.jpg' from public.recipes where name = 'Ratatouille' $$, 'it stores a recipe''s photo');
+select throws_ok($$ insert into storage.objects (bucket_id, name)
+  select 'recipe-photos', family_id || '/' || id || '/' || gen_random_uuid() || '.jpg' from public.recipes where name = 'Quiche' $$, '42501', null, 'not a deleted recipe''s');
+select throws_ok($$ insert into storage.objects (bucket_id, name)
+  values ('recipe-photos', (select id from ids where name = 'famB') || '/' || (select id from ids where name = 'theirs') || '/' || gen_random_uuid() || '.jpg') $$, '42501', null, 'nor another family''s');
+select is((select count(*)::int from storage.objects where bucket_id = 'recipe-photos'), 1, 'it reads its family''s recipe photos');
+select pg_temp.login('00000000-0000-0000-0000-00000000000f', 'cocon_assistant', 'c1');
+select is((select count(*)::int from storage.objects where bucket_id = 'recipe-photos'), 0, 'another family''s assistant doesn''t');
+select pg_temp.login('00000000-0000-0000-0000-00000000000a', 'cocon_assistant', 'c1');
 
 -- FR-005: the database logs what it did, with the row as it was, even straight through the API.
 select lives_ok($$ delete from public.recipe_steps $$, 'it removes a step directly');

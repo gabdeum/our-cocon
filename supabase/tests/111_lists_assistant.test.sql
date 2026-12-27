@@ -5,7 +5,7 @@
 -- the list's privacy (FR-008), and Undo works on lists, gifts and watches. The tools themselves are
 -- tested in apps/mcp/tools/lists.
 begin;
-select plan(37);
+select plan(48);
 
 create function pg_temp.login(uid uuid, r text default 'authenticated', client text default null) returns void language plpgsql as $$
 begin
@@ -133,6 +133,30 @@ select is((select names from public.activity_entries(100) e where e.key = '11111
 select lives_ok($$ select public.undo_ai_change('11111111-1111-4111-8111-000000000005') $$, 'Eva undoes it');
 select is((select count(*)::int from public.title_watches where tmdb_id = 42), 0, 'the watch is gone for good');
 
+-- --- Spec 113 FR-008: a photo an assistant gives an item, and the one it replaced ----------------------
+reset role;
+insert into ids select n, gen_random_uuid() from unnest(array['photo1', 'photo2', 'photo3']) n;
+create function pg_temp.photo(list text, n text) returns text language sql as $$
+  select pg_temp.id('family') || '/' || pg_temp.id(list) || '/' || pg_temp.id(n) || '.jpg' $$;
+grant execute on function pg_temp.photo(text, text) to public;
+insert into storage.objects (bucket_id, name, created_at) select 'gift-photos', pg_temp.photo('mamie', n), now() - interval '2 days'
+  from unnest(array['photo1', 'photo2', 'photo3']) n;
+update public.gifts set photo_path = pg_temp.photo('mamie', 'photo1') where id = pg_temp.id('teapot');
+insert into public.gifts (family_id, list_id, name) values (pg_temp.id('family'), pg_temp.id('evas'), 'Watch');
+select pg_temp.login('00000000-0000-0000-0000-00000000111a', 'cocon_assistant', 'c111');
+select pg_temp.call('11111111-1111-4111-8111-000000000006', 'update_gift');
+select lives_ok($$ update public.gifts set photo_path = pg_temp.photo('mamie', 'photo2') where id = pg_temp.id('teapot') $$, 'an assistant changes an item''s photo');
+select throws_ok($$ update public.gifts set photo_path = pg_temp.photo('evas', 'photo3') where id = pg_temp.id('teapot') $$,
+  '23514', null, 'only to one in its own list''s folder');
+with x as (update public.gifts set photo_path = pg_temp.photo('evas', 'photo3') where list_id = pg_temp.id('evas') returning 1)
+select is((select count(*)::int from x), 0, 'never on another member''s Only me list');
+reset role;
+select results_eq($$ select x from public.unused_gift_photos() x where x like pg_temp.id('family') || '/%' $$,
+  $$ values (pg_temp.photo('mamie', 'photo3')) $$, 'the photo it replaced is kept while Undo can bring it back; one nobody used goes');
+select pg_temp.login('00000000-0000-0000-0000-00000000111a');
+select lives_ok($$ select public.undo_ai_change('11111111-1111-4111-8111-000000000006') $$, 'the change is undone');
+select is((select photo_path from public.gifts where id = pg_temp.id('teapot')), pg_temp.photo('mamie', 'photo1'), 'back to the photo it had');
+
 -- --- SC-004: switched off -------------------------------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-00000000111a');
 update public.ai_permissions set lists = false where user_id = '00000000-0000-0000-0000-00000000111a';
@@ -143,14 +167,26 @@ select is((select count(*)::int from public.lists), 0, 'off, an assistant reads 
 select throws_ok($$ insert into public.lists (family_id, type, name) values (public.my_family_id(), 'classic', 'Nope') $$,
   '42501', null, 'and adds none');
 
+with x as (update public.gifts set photo_path = pg_temp.photo('mamie', 'photo3') where id = pg_temp.id('teapot') returning 1)
+select is((select count(*)::int from x), 0, 'nor changes an item''s photo');
 select is(public._sees_title(42, 'movie'), false, 'nor learns whether a title is on a list');
 select throws_ok($$ select public.titles_call() $$, '42501', null, 'nor uses the film database');
 select throws_ok($$ select public.gift_preview_call(false) $$, '42501', null, 'nor reads shop pages through the server');
+select is(public.gift_preview_call(true), true, 'a picture for a recipe is still fetched (spec 023 FR-007)');
+select pg_temp.login('00000000-0000-0000-0000-00000000111a');
+update public.ai_permissions set recipes_edit = false where user_id = '00000000-0000-0000-0000-00000000111a';
+select pg_temp.login('00000000-0000-0000-0000-00000000111a', 'cocon_assistant', 'c111');
+select throws_ok($$ select public.gift_preview_call(true) $$, '42501', null, 'with recipes off too, no picture either');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('recipe-photos', pg_temp.id('family') || '/' || gen_random_uuid() || '/' || gen_random_uuid() || '.jpg') $$,
+  '42501', null, 'nor is one stored');
 
 -- Another family's assistant gets nothing of this family's photos.
 select pg_temp.login('00000000-0000-0000-0000-00000000111c', 'cocon_assistant', 'c111');
 select throws_ok($$ insert into storage.objects (bucket_id, name) values ('gift-photos', pg_temp.id('family') || '/' || pg_temp.id('mamie') || '/' || gen_random_uuid() || '.jpg') $$,
   '42501', null, 'another family''s assistant can''t store in this family''s folders');
+
+with x as (update public.gifts set photo_path = pg_temp.photo('mamie', 'photo3') where id = pg_temp.id('teapot') returning 1)
+select is((select count(*)::int from x), 0, 'nor change its items'' photos');
 
 select * from finish();
 rollback;

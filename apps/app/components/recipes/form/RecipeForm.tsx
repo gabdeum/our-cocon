@@ -44,6 +44,8 @@ import {
 } from '../../../lib/recipe-ingredients';
 import { useDeleteRecipe } from '../../../lib/use-delete-recipe';
 import * as photoIO from '../../../lib/recipe-photo';
+import { onPhotoPasted, pastePhoto } from '../../../lib/pasted-photo';
+import { usePastedPhoto } from '../../../lib/use-pasted-photo';
 import {
   addedStepEvents,
   draftsFromSteps,
@@ -72,7 +74,12 @@ import { VariantsSection } from './VariantsSection';
 const f = strings.recipeForm;
 
 /** Picking, preparing and storing photos; tests pass fakes. */
-export type PhotoIO = Pick<typeof photoIO, 'pickPhoto' | 'preparePhoto' | 'uploadPhoto' | 'removePhotos' | 'newPhotoPath'>;
+export type PhotoIO = Pick<typeof photoIO, 'pickPhoto' | 'preparePhoto' | 'uploadPhoto' | 'removePhotos' | 'newPhotoPath'> & {
+  /** The copied picture (spec 014 FR-006), and pictures pasted with the keyboard (web). */
+  pastePhoto: typeof pastePhoto;
+  onPhotoPasted: typeof onPhotoPasted;
+};
+const devicePhotos: PhotoIO = { ...photoIO, pastePhoto, onPhotoPasted };
 
 export interface RecipeFormProps {
   /** A new recipe's id is made by the route, so its photo can be stored under it before Save. */
@@ -148,7 +155,7 @@ export function RecipeForm({
   client,
   tracker,
   storage,
-  photos = photoIO,
+  photos = devicePhotos,
   onClose,
   onSaved,
   onDeleted,
@@ -450,6 +457,19 @@ export function RecipeForm({
     else if (picked) setCrop({ ...picked, target });
   };
 
+  const pasteCopied = async (target: PhotoTarget) => {
+    const copied = await photos.pastePhoto().catch(() => null);
+    if (copied) setCrop({ ...copied, target });
+    else toast.show({ text: strings.lists.gifts.form.pastePhotoEmpty, tone: 'warn' });
+  };
+  // Ctrl/⌘ + V: the header's photo from Details, the open step's when it has its photo on.
+  usePastedPhoto(photos.onPhotoPasted, (copied) => {
+    if (crop || saving) return;
+    if (section === 'details' && !photo.uploading) setCrop({ ...copied, target: 'recipe' });
+    const step = section === 'steps' ? steps.find((d) => d.key === openStep && d.photoOn) : undefined;
+    if (step && !stepPhotos[step.key]?.uploading) setCrop({ ...copied, target: { step: step.key } });
+  });
+
   /** A step's photo: stored under the recipe like its header photo, and kept on the step until Save. */
   const uploadStep = async (key: string, path: string, bytes: Uint8Array, preview: string | null) => {
     const before = stepPhotos[key]?.preview ?? null;
@@ -693,6 +713,7 @@ export function RecipeForm({
             onAdvancedChange={toggleAdvanced}
             photo={{ source: photoSource, loading: !photoSource && form.photoPath !== null, uploading: photo.uploading, failed: photo.failed !== null, denied: photo.denied }}
             onPickPhoto={() => void pick('recipe')}
+            onPastePhoto={() => void pasteCopied('recipe')}
             onRemovePhoto={removePhoto}
             onRetryPhoto={retryPhoto}
             onOpenCuisine={() => setCuisineOpen(true)}
@@ -765,6 +786,7 @@ export function RecipeForm({
               return { source, loading: !source && path !== null, uploading: work.uploading, failed: work.failed !== null };
             }}
             onPickPhoto={(key) => void pick({ step: key })}
+            onPastePhoto={(key) => void pasteCopied({ step: key })}
             onRemovePhoto={(key) => {
               setStepPhotos((now) => ({ ...now, [key]: idle }));
               updateStep(key, { photoPath: null });

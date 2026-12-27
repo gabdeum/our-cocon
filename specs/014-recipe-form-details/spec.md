@@ -26,6 +26,7 @@
 - **FR-003**: Time fields accept "1 h 10", "70 min" or "70" and store minutes.
 - **FR-004**: Photos upload to Supabase Storage, resized to a maximum of 2000 px, as JPEG or WebP. After picking a photo, a simple crop step fixes it to the header's shape (13:8, as 390 × 240).
 - **FR-005**: The AI hint Callout shows on new recipes only: "Faster: tell your AI assistant “Save Grandma's quiche to Our Cocon”…"
+- **FR-006 Paste a photo** (2026-12-27). "Paste a photo" right under the empty photo button, and between "Change photo" and "Remove", takes the copied picture through the same crop; step photos (016) too. On the web, Ctrl/⌘ + V does the same in Details, and in the open step when its Photo is on, unless text was copied.
 
 ## Success Criteria
 - **SC-001**: A first-time user creates a recipe with a name, 3 ingredients and 2 steps in under 3 minutes.
@@ -47,3 +48,4 @@ None.
 - 2026-10-19: Diet tags removed. Cuisine is a picker over the fixed list instead of free text.
 - 2026-10-20: Built. `/recipes/new` and `/recipes/[id]/edit?section=` as full-screen modals with the four-section shell; Details per OC-EditBasics; Ingredients, Steps and Variants are empty until 015–017. Photos go to a private Storage bucket `recipe-photos` at `<family>/<recipe>/<uuid>.jpg` (storage rules and a database check on `photo_path` allow nothing else), shown through 1-hour signed links; they upload right after the crop step (new components PhotoField and PhotoCrop; drag to place, Zoom in/out buttons), so a failed upload never blocks Save. Advanced mode is remembered per person on the device (as 013's choices). Serves starts at 4 on a new recipe (the database default). Also: `PickerField` (Cuisine), `FormScreen`, the ink-card `SettingRow`, `recipe_form` on `offline_banner_shown`, and 032-later L5 (cuisine checked in the database) and L10 (photos in the recipe list, header and steps). Copy written for states the design didn't give (crop step, uploading, photos refused, save and load failures) is in OC-EditBasics.md. Until 017, the edit form has no in-app entry (032 L25).
 - 2026-11-12 (051, Gabriel's recipes review): Source field hint: "Book and page, a website, or a person. Assistants fill this in, or put their own name if there's nothing else." New "This recipe" section at the bottom of Details when editing: the per-recipe settings and Delete recipe (051 FR-013).
+- 2026-12-27: Changed by Gabriel. Paste a photo (FR-006).

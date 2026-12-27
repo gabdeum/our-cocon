@@ -8,6 +8,7 @@ import { Text } from '@cocon/ui';
 import { fetchGiftPreview, giftActivityKey, giftNamesKey, giftsKey, newGiftPhotoPath, prepareShopPhoto, removeGiftPhotos, uploadGiftPhoto, useGiftPhotoUrls } from '../../lib/gifts';
 import { listKey, listsKey } from '../../lib/lists';
 import { useOnline } from '../../lib/online';
+import { onPhotoPasted, pastePhoto } from '../../lib/pasted-photo';
 import { pickPhoto, preparePhoto } from '../../lib/recipe-photo';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
@@ -66,6 +67,8 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
         preview: (url) => fetchGiftPreview(client, url),
         shopPhoto: (url) => prepareShopPhoto(client, url),
         pickPhoto,
+        pastePhoto,
+        onPhotoPasted,
         preparePhoto,
         newPath: () => newGiftPhotoPath(familyId, listId),
         upload: (path, bytes) => uploadGiftPhoto(client, path, bytes),

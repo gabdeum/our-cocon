@@ -1284,6 +1284,7 @@ export const fr: Strings = {
     aiHint: 'Plus rapide : dites à votre assistant IA « Enregistre la quiche de mamie dans Our Cocon » et il remplit tout pour vous.',
     addPhoto: 'Ajouter une photo (facultatif)',
     changePhoto: 'Changer la photo',
+    pastePhoto: 'Coller une photo',
     removePhoto: 'Retirer',
     photoLabel: 'Photo de la recette',
     uploadingPhoto: 'Envoi de la photo…',
@@ -1761,6 +1762,10 @@ export const fr: Strings = {
         photos: 'Photo',
         upload: 'Ajouter',
         uploadLabel: 'Ajouter votre photo',
+        /** The tile beside Upload (spec 113 FR-009). */
+        pastePhoto: 'Coller',
+        pastePhotoLabel: 'Coller une image copiée',
+        pastePhotoEmpty: 'Aucune image à coller. Copiez-en une d’abord, et autorisez le collage si on vous le demande.',
         shopPhoto: (n: number) => `Photo de la boutique ${n}`,
         photoDenied: 'Autorisez Our Cocon à utiliser vos photos dans Réglages pour en ajouter une.',
         photoFailed: 'La photo ne s’est pas envoyée. L’article est enregistré sans elle.',

@@ -151,6 +151,7 @@ export async function readRecipe(ctx: Pick<ToolContext, 'db' | 'appUrl'>, id: st
     id: recipe.id,
     link: recipeLink(ctx, recipe.id),
     added_by: addedBy(recipe.created_by, recipe.source, members),
+    has_photo: Boolean(recipe.photo_path),
     /** Spec 051: how often the family cooked it ("Done" in the app), and when last. */
     cooking: { times_cooked: cooked?.times ?? 0, last_cooked_at: cooked?.lastAt ?? null },
     /** For the member: as the app shows it, scaled, in their units, variants applied. Quote it. */

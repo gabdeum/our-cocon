@@ -10,6 +10,7 @@ import { fakeTracker, flush } from '../../../test/fakes';
 import type { RecipeDetails } from '../../../lib/recipe-form';
 
 vi.mock('expo-image-picker', () => ({}));
+vi.mock('expo-clipboard', () => ({}));
 vi.mock('expo-image-manipulator', () => ({ ImageManipulator: {}, SaveFormat: { JPEG: 'jpeg' } }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'unused' }));
 
@@ -63,7 +64,7 @@ function setup({ recipe = details(), section = 'details', fails = false }: { rec
         client={client}
         tracker={tracker}
         storage={{ getItem: vi.fn(async () => null), setItem: vi.fn(async () => undefined) }}
-        photos={{ pickPhoto: vi.fn(), preparePhoto: vi.fn(), uploadPhoto: vi.fn(), removePhotos: vi.fn(async () => undefined), newPhotoPath: vi.fn() }}
+        photos={{ pickPhoto: vi.fn(), preparePhoto: vi.fn(), uploadPhoto: vi.fn(), removePhotos: vi.fn(async () => undefined), newPhotoPath: vi.fn(), pastePhoto: vi.fn(), onPhotoPasted: vi.fn(() => () => undefined) }}
         onClose={vi.fn()}
         onSaved={vi.fn()}
         onDeleted={onDeleted}
