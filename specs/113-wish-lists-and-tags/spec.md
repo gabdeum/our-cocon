@@ -35,3 +35,4 @@ Gabriel's feedback: a "Gift ideas" list is also where a family keeps products it
 - 2026-12-24: Fixed: a wish list saved on the device before tags existed crashed the app when opened (its items have no `tags`). They now count as having none until the fresh list loads.
 - 2026-12-25: The same crash left a shared list's page (`/l/<token>`) blank in browsers that had opened it before tags existed: they keep its last copy. Same fix; tested on the shared page too.
 - 2026-12-26: Changed by Gabriel. Assistants can send an item's picture (`image_url`, FR-008; migration `assistant_gift_photo`), and Add and Edit item can paste a copied one (FR-009).
+- 2026-12-27: Changed by Gabriel. Add and Edit item: the photo hint shows only with two or more photos to choose from; Paste link, Fetch again and Open link sit right under the link box, above the callout.

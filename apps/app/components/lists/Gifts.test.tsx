@@ -311,6 +311,20 @@ describe('Add a gift (spec 107 FR-004–FR-006)', () => {
     await waitFor(() => expect(screen.queryByTestId('gift-photo-skeleton')).toBeNull());
   });
 
+  it('the photo hint shows only with several photos to choose from', async () => {
+    const hint = 'Tap a photo from the shop to use it, or add your own. Only the one you pick is kept.';
+    setup();
+    expect(screen.queryByText(hint)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/41682' } });
+    await waitFor(() => expect(screen.getByText(hint)).toBeTruthy());
+    cleanup();
+    const one = { name: 'Lamp', price_cents: null, currency: null, shop_name: null, images: [shopA] };
+    setup({ io: io({ preview: vi.fn(async () => ({ ok: true as const, preview: one })) }) });
+    fireEvent.change(screen.getByLabelText('Link to the product'), { target: { value: 'https://shop.example/p/41682' } });
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Shop photo 1' })).toBeTruthy());
+    expect(screen.queryByText(hint)).toBeNull();
+  });
+
   it('spec 113 FR-009: Paste takes the copied picture through the crop; nothing copied, or not allowed, says so', async () => {
     const pastePhoto = vi.fn<NonNullable<GiftFormIO['pastePhoto']>>().mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('denied')).mockResolvedValue({ uri: 'file:///copied.jpg', width: 800, height: 600 });
     const { props, tracker } = setup({ io: io({ pastePhoto }) });
