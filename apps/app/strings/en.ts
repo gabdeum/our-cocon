@@ -1810,6 +1810,7 @@ export const strings = {
         pastePhoto: 'Paste',
         pastePhotoLabel: 'Paste a copied picture',
         pastePhotoEmpty: 'No picture to paste. Copy one first, and allow pasting if asked.',
+        pastePhotoUnreadable: "That picture can't be pasted here. Save it to your photos, then add it.",
         shopPhoto: (n: number) => `Shop photo ${n}`,
         photoDenied: 'Allow Our Cocon to use your photos in Settings to add one.',
         photoFailed: "The photo didn't upload. The item was saved without it.",

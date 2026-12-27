@@ -20,7 +20,7 @@ export interface GiftFormIO {
   shopPhoto: (url: string) => Promise<Uint8Array | null>;
   pickPhoto: () => Promise<PickedPhoto | 'denied' | null>;
   /** The copied picture, for Paste; null when there's none, or pasting wasn't allowed. */
-  pastePhoto?: () => Promise<PickedPhoto | null>;
+  pastePhoto?: () => Promise<PickedPhoto | 'unreadable' | null>;
   /** Pictures pasted with the keyboard (web); returns how to stop listening. */
   onPhotoPasted?: (use: (photo: PickedPhoto) => void) => () => void;
   preparePhoto: (uri: string, rect: CropRect) => Promise<{ uri: string; bytes: Uint8Array }>;
@@ -192,7 +192,8 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
 
   const pasteOwn = async () => {
     const photo = await (io.pastePhoto?.() ?? Promise.resolve(null)).catch(() => null);
-    if (photo) setCropping(photo);
+    if (photo === 'unreadable') toast.show({ text: f.pastePhotoUnreadable, tone: 'warn' });
+    else if (photo) setCropping(photo);
     else toast.show({ text: f.pastePhotoEmpty, tone: 'warn' });
   };
   usePastedPhoto(io.onPhotoPasted, (photo) => {

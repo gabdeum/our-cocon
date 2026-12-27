@@ -55,7 +55,7 @@ function fakePhotos(upload = true) {
     uploadPhoto: vi.fn(async () => upload),
     removePhotos: vi.fn(async () => undefined),
     newPhotoPath: vi.fn(() => PHOTO),
-    pastePhoto: vi.fn(async (): Promise<Copied | null> => ({ uri: 'file:///copied.jpg', width: 800, height: 600 })),
+    pastePhoto: vi.fn(async (): Promise<Copied | 'unreadable' | null> => ({ uri: 'file:///copied.jpg', width: 800, height: 600 })),
     onPhotoPasted: vi.fn((_use: (photo: Copied) => void) => () => undefined),
   };
 }
@@ -284,6 +284,10 @@ describe('photos (FR-004)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Paste a photo' }));
     await flush();
     expect(screen.getByText('No picture to paste. Copy one first, and allow pasting if asked.')).toBeTruthy();
+    photos.pastePhoto.mockResolvedValueOnce('unreadable');
+    fireEvent.click(screen.getByRole('button', { name: 'Paste a photo' }));
+    await flush();
+    expect(screen.getByText("That picture can't be pasted here. Save it to your photos, then add it.")).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Paste a photo' }));
     await flush();
     fireEvent.click(screen.getByRole('button', { name: 'Use photo' }));
