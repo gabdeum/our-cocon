@@ -460,6 +460,7 @@ export function RecipeForm({
   const pasteCopied = async (target: PhotoTarget) => {
     const copied = await photos.pastePhoto(client).catch(() => null);
     if (copied === 'unreadable') toast.show({ text: strings.lists.gifts.form.pastePhotoUnreadable, tone: 'warn' });
+    else if (copied === 'blocked') toast.show({ text: strings.lists.gifts.form.pastePhotoBlocked, tone: 'warn' });
     else if (copied) setCrop({ ...copied, target });
     else toast.show({ text: strings.lists.gifts.form.pastePhotoEmpty, tone: 'warn' });
   };

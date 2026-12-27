@@ -1767,6 +1767,7 @@ export const fr: Strings = {
         pastePhotoLabel: 'Coller une image copiée',
         pastePhotoEmpty: 'Aucune image à coller. Copiez-en une d’abord, et autorisez le collage si on vous le demande.',
         pastePhotoUnreadable: 'Cette image ne peut pas être collée ici. Enregistrez-la dans vos photos, puis ajoutez-la.',
+        pastePhotoBlocked: 'Le collage n’est pas autorisé. Autorisez-le pour Our Cocon dans les réglages de votre téléphone, puis réessayez.',
         shopPhoto: (n: number) => `Photo de la boutique ${n}`,
         photoDenied: 'Autorisez Our Cocon à utiliser vos photos dans Réglages pour en ajouter une.',
         photoFailed: 'La photo ne s’est pas envoyée. L’article est enregistré sans elle.',
