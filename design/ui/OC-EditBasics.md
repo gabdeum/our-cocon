@@ -9,7 +9,7 @@ Source `screens/OC-EditBasics.dc.html` · Route `/recipes/new` · `/recipes/[id]
 
 ## Layout
 1. Sage AI callout (new recipes only): "AI" badge + "Faster: tell your AI assistant “Save Grandma's quiche to Our Cocon” and it fills this in for you."
-2. Dashed photo button 150 tall, camera icon, "Add a photo (optional)"; once added, the photo shows with "Change photo" and "Remove".
+2. Dashed photo button 150 tall, camera icon, "Add a photo (optional)", and right under it the link "Paste a photo" (2026-12-27); once added, the photo shows with "Change photo", "Paste a photo" and "Remove". Nothing copied: toast "No picture to paste. Copy one first, and allow pasting if asked.". On the web, Ctrl/⌘ + V does the same.
 3. "Recipe name" input.
 4. "Short description" textarea; hint "One sentence that makes people hungry. {count} / 140".
 5. Row: "Serves" | "Total time" inputs.

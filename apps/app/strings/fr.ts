@@ -1282,6 +1282,7 @@ export const fr: Strings = {
     aiHint: 'Plus rapide : dites à votre assistant IA « Enregistre la quiche de mamie dans Our Cocon » et il remplit tout pour vous.',
     addPhoto: 'Ajouter une photo (facultatif)',
     changePhoto: 'Changer la photo',
+    pastePhoto: 'Coller une photo',
     removePhoto: 'Retirer',
     photoLabel: 'Photo de la recette',
     uploadingPhoto: 'Envoi de la photo…',

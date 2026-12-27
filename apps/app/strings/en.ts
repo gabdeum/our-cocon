@@ -1322,6 +1322,7 @@ export const strings = {
     aiHint: 'Faster: tell your AI assistant “Save Grandma\'s quiche to Our Cocon” and it fills this in for you.',
     addPhoto: 'Add a photo (optional)',
     changePhoto: 'Change photo',
+    pastePhoto: 'Paste a photo',
     removePhoto: 'Remove',
     photoLabel: 'Recipe photo',
     uploadingPhoto: 'Uploading photo…',

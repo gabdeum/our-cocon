@@ -28,6 +28,7 @@ export interface DetailsSectionProps {
   onAdvancedChange: (on: boolean) => void;
   photo: PhotoState;
   onPickPhoto: () => void;
+  onPastePhoto: () => void;
   onRemovePhoto: () => void;
   onRetryPhoto: () => void;
   onOpenCuisine: () => void;
@@ -55,6 +56,7 @@ export function DetailsSection(p: DetailsSectionProps) {
           onChange={p.onPickPhoto}
           removeLabel={f.removePhoto}
           onRemove={p.onRemovePhoto}
+          paste={{ label: f.pastePhoto, onPress: p.onPastePhoto }}
           photoLabel={f.photoLabel}
           busyLabel={p.photo.uploading ? f.uploadingPhoto : undefined}
         />

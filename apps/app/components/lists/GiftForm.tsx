@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Image, Linking, View } from 'react-native';
 import { cleanTags, currencyDigits, GIFT_TAG_MAX, GIFT_TAGS_MAX, GiftName, hasTag, giftListSettings, chipInEffective, GIFT_NOTE_MAX, parsePrice, shopUrl, type GiftInput, type GiftPreview, type Tracker } from '@cocon/schemas';
 import type { StoredGift, StoredList } from '@cocon/data';
@@ -6,6 +6,7 @@ import { BottomSheet, Button, Callout, Card, Dialog, FormBar, FormScreen, Link, 
 import { currencyName, deviceCurrency, giftCurrencies, type PreviewResult } from '../../lib/gifts';
 import type { PickedPhoto } from '../../lib/recipe-photo';
 import { useToast } from '../../lib/toast';
+import { usePastedPhoto } from '../../lib/use-pasted-photo';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
 
@@ -194,15 +195,9 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
     if (photo) setCropping(photo);
     else toast.show({ text: f.pastePhotoEmpty, tone: 'warn' });
   };
-  // Listens once: `io` is a new object on every render. What's pasted then goes by the latest render.
-  const listen = useRef(io.onPhotoPasted);
-  const takePasted = useRef<(photo: PickedPhoto) => void>(() => undefined);
-  useEffect(() => {
-    takePasted.current = (photo) => {
-      if (online && !saving && !cropping) setCropping(photo);
-    };
+  usePastedPhoto(io.onPhotoPasted, (photo) => {
+    if (online && !saving && !cropping) setCropping(photo);
   });
-  useEffect(() => listen.current?.((photo) => takePasted.current(photo)), []);
 
   const applyCrop = async (rect: CropRect) => {
     const photo = cropping;

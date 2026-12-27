@@ -9,6 +9,7 @@ A form's optional photo: a dashed "Add a photo" button, then the photo in the re
 | Empty button | 150 tall, radius 22, 2 px dashed `line-dashed`, `surface-soft` fill; camera icon 28 over 15/800 `ink-muted` label, gap 8 |
 | Photo | full width, 13:8 (the 390 × 240 header), radius 22, cover |
 | Actions | olive link "Change photo" and danger link "Remove", 16 apart, 6 under the photo |
+| Paste (optional) | link "Paste a photo": empty, with the `paste` icon right under the button (4 up); with a photo, between "Change photo" and "Remove" |
 | Uploading | photo at `opacity-dimmed`, caption `ink-muted` under it ("Uploading photo…") |
 
 ## States

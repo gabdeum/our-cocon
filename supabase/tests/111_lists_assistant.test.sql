@@ -5,7 +5,7 @@
 -- the list's privacy (FR-008), and Undo works on lists, gifts and watches. The tools themselves are
 -- tested in apps/mcp/tools/lists.
 begin;
-select plan(45);
+select plan(48);
 
 create function pg_temp.login(uid uuid, r text default 'authenticated', client text default null) returns void language plpgsql as $$
 begin
@@ -172,6 +172,13 @@ select is((select count(*)::int from x), 0, 'nor changes an item''s photo');
 select is(public._sees_title(42, 'movie'), false, 'nor learns whether a title is on a list');
 select throws_ok($$ select public.titles_call() $$, '42501', null, 'nor uses the film database');
 select throws_ok($$ select public.gift_preview_call(false) $$, '42501', null, 'nor reads shop pages through the server');
+select is(public.gift_preview_call(true), true, 'a picture for a recipe is still fetched (spec 023 FR-007)');
+select pg_temp.login('00000000-0000-0000-0000-00000000111a');
+update public.ai_permissions set recipes_edit = false where user_id = '00000000-0000-0000-0000-00000000111a';
+select pg_temp.login('00000000-0000-0000-0000-00000000111a', 'cocon_assistant', 'c111');
+select throws_ok($$ select public.gift_preview_call(true) $$, '42501', null, 'with recipes off too, no picture either');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('recipe-photos', pg_temp.id('family') || '/' || gen_random_uuid() || '/' || gen_random_uuid() || '.jpg') $$,
+  '42501', null, 'nor is one stored');
 
 -- Another family's assistant gets nothing of this family's photos.
 select pg_temp.login('00000000-0000-0000-0000-00000000111c', 'cocon_assistant', 'c111');

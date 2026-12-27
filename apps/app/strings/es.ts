@@ -1282,6 +1282,7 @@ export const es: Strings = {
     aiHint: 'Más rápido: dile a tu asistente de IA “Guarda la quiche de la abuela en Our Cocon” y lo rellenará por ti.',
     addPhoto: 'Añadir una foto (opcional)',
     changePhoto: 'Cambiar foto',
+    pastePhoto: 'Pegar una foto',
     removePhoto: 'Quitar',
     photoLabel: 'Foto de la receta',
     uploadingPhoto: 'Subiendo foto…',

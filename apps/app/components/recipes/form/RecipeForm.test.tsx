@@ -1,7 +1,7 @@
 // Spec 014 (design/ui/OC-EditBasics.md): the recipe form's Details section. US1 Save, US2 Advanced
 // mode, US3 Cancel with changes, and the edge cases (empty name, photo upload failed).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { render } from '../../../test/render';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { RecipeFormSection } from '@cocon/schemas';
@@ -11,6 +11,7 @@ import type { RecipeDetails } from '../../../lib/recipe-form';
 
 // Native pickers aren't used: the form gets fake photo functions.
 vi.mock('expo-image-picker', () => ({}));
+vi.mock('expo-clipboard', () => ({}));
 vi.mock('expo-image-manipulator', () => ({ ImageManipulator: {}, SaveFormat: { JPEG: 'jpeg' } }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'photo-1' }));
 
@@ -46,6 +47,7 @@ function fakeClient(result: { error: unknown } = { error: null }) {
   return { client: client as unknown as Props['client'], insert, update, eq, remove };
 }
 
+type Copied = { uri: string; width: number; height: number };
 function fakePhotos(upload = true) {
   return {
     pickPhoto: vi.fn(async () => ({ uri: 'file:///picked.jpg', width: 4000, height: 3000 })),
@@ -53,6 +55,8 @@ function fakePhotos(upload = true) {
     uploadPhoto: vi.fn(async () => upload),
     removePhotos: vi.fn(async () => undefined),
     newPhotoPath: vi.fn(() => PHOTO),
+    pastePhoto: vi.fn(async (): Promise<Copied | null> => ({ uri: 'file:///copied.jpg', width: 800, height: 600 })),
+    onPhotoPasted: vi.fn((_use: (photo: Copied) => void) => () => undefined),
   };
 }
 
@@ -272,6 +276,34 @@ describe('photos (FR-004)', () => {
     type('Recipe name', 'Soup');
     await save();
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ name: 'Soup', photo_path: null }));
+  });
+
+  it('FR-006: Paste a photo takes the copied picture, now and to replace one; nothing copied says so', async () => {
+    const { photos, insert } = setup();
+    photos.pastePhoto.mockResolvedValueOnce(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Paste a photo' }));
+    await flush();
+    expect(screen.getByText('No picture to paste. Copy one first, and allow pasting if asked.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Paste a photo' }));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Use photo' }));
+    await flush();
+    expect(photos.preparePhoto).toHaveBeenCalledWith('file:///copied.jpg', expect.anything());
+    expect(screen.getByRole('button', { name: 'Change photo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Paste a photo' })).toBeTruthy();
+    type('Recipe name', 'Soup');
+    await save();
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ photo_path: PHOTO }));
+  });
+
+  it('FR-006: a picture pasted with the keyboard opens the crop in Details, not in Ingredients', async () => {
+    const first = setup();
+    act(() => first.photos.onPhotoPasted.mock.calls[0]?.[0]({ uri: 'file:///copied.jpg', width: 800, height: 600 }));
+    expect(screen.getByRole('heading', { name: 'Fit your photo' })).toBeTruthy();
+    cleanup();
+    const second = setup({ section: 'ingredients' });
+    act(() => second.photos.onPhotoPasted.mock.calls[0]?.[0]({ uri: 'file:///copied.jpg', width: 800, height: 600 }));
+    expect(screen.queryByRole('heading', { name: 'Fit your photo' })).toBeNull();
   });
 
   it('Retry uploads the same photo again', async () => {

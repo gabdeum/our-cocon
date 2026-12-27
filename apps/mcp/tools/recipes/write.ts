@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { scale } from '@cocon/quantity';
-import { cuisineOf, MAX_VARIANTS, RecipeInput, type Json } from '@cocon/schemas';
+import { cuisineOf, MAX_VARIANTS, RecipeInput, shopUrl, type Json } from '@cocon/schemas';
 import { defineTool, ToolError, type ToolContext } from '../../src/tools.js';
+import { fetchPhoto } from '../photos.js';
 import { familyRecipe, readRecipe, stepAddOns } from './get.js';
 import {
   ADD_ON_WRITING,
@@ -59,6 +60,33 @@ const details = {
     .describe('What the recipe without any version is called next to its versions ("Original", "With meat"). Leave out, or null, for the default: Classic. Only send it when the member names it.'),
 };
 
+/** FR-007: the recipe's picture, by address. */
+const ImageUrl = z
+  .string()
+  .trim()
+  .min(1)
+  .max(2048)
+  .describe(
+    'Highly recommended: the address (https) of a picture of the finished dish, the image file itself and not a page. JPEG or WebP, up to 5 MB. Only an address you really found, never a guessed one. Our Cocon keeps its own copy.',
+  );
+
+/** The internet, replaced in tests. */
+export const recipeServices = { photo: fetchPhoto };
+
+const PHOTO_BUCKET = 'recipe-photos';
+const PHOTO_UNUSABLE =
+  'The picture at image_url couldn’t be used: it has to be the public https address of a JPEG or WebP up to 5 MB (not a page or PNG), the site may block it, or 30 pictures were read this hour';
+
+/** The picture, stored in the recipe's folder as the app does (spec 014); null when it can't be had. */
+async function storedPhoto(ctx: Pick<ToolContext, 'db' | 'familyId'>, recipeId: string, imageUrl: string): Promise<string | null> {
+  const url = shopUrl(imageUrl);
+  const photo = url ? await recipeServices.photo(ctx, url) : null;
+  if (!photo) return null;
+  const path = `${ctx.familyId}/${recipeId}/${randomUUID()}.${photo.type === 'image/webp' ? 'webp' : 'jpg'}`;
+  const { error } = await ctx.db.storage.from(PHOTO_BUCKET).upload(path, photo.bytes, { contentType: photo.type, upsert: false });
+  return error ? null : path;
+}
+
 /** RecipeInput from what was sent, on top of what's there, or the sentence to fix it. */
 function recipeInput(sent: Partial<Record<keyof typeof details, unknown>>, current?: Record<string, unknown>) {
   // A stored cuisine outside the list reads as Other (spec 006), so it never blocks another change.
@@ -113,6 +141,7 @@ export const createRecipe = defineTool({
       '3. Steps, then step by step: where a timer, a temperature check or a tip applies and helps.',
       '4. Total and hands-on time, always (estimated from the steps if not given), and best months for a seasonal dish.',
       '5. Variants: save the ones given; after saving, suggest others.',
+      '6. A picture, whenever you can find one: the app shows it at the top of the recipe and in the list. Use the source page’s own picture (its og:image or the recipe’s main photo), else search the web for one of this dish, and send its address as image_url. Don’t ask the member for it, and save without one if you find none.',
     ].join('\n'),
     INGREDIENT_WRITING,
     STEP_WRITING,
@@ -124,6 +153,7 @@ export const createRecipe = defineTool({
     ingredients: z.array(IngredientIn).max(100).describe('Every ingredient, most important first.'),
     steps: z.array(StepIn).max(100).describe('The method, one step each, in order.'),
     variants: variantsField.optional().describe('Versions and options the member gave.'),
+    image_url: ImageUrl.optional(),
   }),
   async run(args, ctx) {
     const input = recipeInput(pickDetails(args));
@@ -136,7 +166,10 @@ export const createRecipe = defineTool({
     const variants = await variantRows(ctx, args.variants ?? [], { ingredients: targets, steps }, [], warnings);
 
     const id = randomUUID();
-    const { error } = await ctx.db.from('recipes').insert({ id, family_id: ctx.familyId, ...input });
+    // Stored first, like the app's, so the recipe is one entry in the activity. Without it, the recipe still saves.
+    const photo = args.image_url === undefined ? null : await storedPhoto(ctx, id, args.image_url);
+    if (args.image_url !== undefined && !photo) warnings.push(`${PHOTO_UNUSABLE}. The recipe is saved without it: try another address with update_recipe.`);
+    const { error } = await ctx.db.from('recipes').insert({ id, family_id: ctx.familyId, ...input, photo_path: photo });
     if (error) throw error;
     try {
       await saveIngredients(ctx, id, ingredients);
@@ -147,7 +180,8 @@ export const createRecipe = defineTool({
       await ctx.db.from('recipes').update({ deleted_at: new Date().toISOString() }).eq('id', id);
       throw e;
     }
-    return withWarnings(await readRecipe(ctx, id), warnings);
+    const saved = withWarnings(await readRecipe(ctx, id), warnings);
+    return args.image_url === undefined ? { ...saved, picture: 'None yet. If you can find one of this dish, add it with update_recipe’s image_url.' } : saved;
   },
 });
 
@@ -171,7 +205,7 @@ export const updateRecipe = defineTool({
     '- scale_to makes it serve more or fewer by default, rescaling every amount. serves alone corrects the number only.',
     '- Start from get_recipe’s for_editing. Whole lists replace what’s there: items with an id are kept, items without one are new, items left out are removed (a removed ingredient leaves the steps too). Send kept ingredients complete. A kept step keeps its title, timer, tip and temperature check unless you send a new one, or null to remove it. Variants are matched by name; [] removes them all.',
     '- Keep source_text as it is once set; change it only if the member asks.',
-    '- A recipe without total_minutes, prep_minutes or (for a seasonal dish) best_months: add them with your change.',
+    '- A recipe without total_minutes, prep_minutes or (for a seasonal dish) best_months: add them with your change. The same for a picture (image_url) when has_photo is false and you can find one. image_url replaces the picture it has: only when the member asks.',
     '- Every change shows in the app’s activity, where the member can undo it. Returns the updated recipe.',
   ].join('\n'),
   input: z.strictObject({
@@ -182,12 +216,14 @@ export const updateRecipe = defineTool({
     step_changes: z.array(StepChange).max(100).optional().describe('Changes to some steps, by their number in for_editing. Not with steps.'),
     scale_to: z.int().min(1).max(50).optional().describe('Make the recipe for this many by default: sets serves and rescales every amount. Not with serves or ingredients.'),
     variants: variantsField.optional().describe('The whole new variant list.'),
+    image_url: ImageUrl.optional(),
   }) as z.ZodObject<{ id: typeof RecipeId } & { [K in keyof typeof details]: z.ZodOptional<(typeof details)[K]> } & {
     ingredients: z.ZodOptional<z.ZodArray<typeof IngredientIn>>;
     steps: z.ZodOptional<z.ZodArray<typeof StepIn>>;
     step_changes: z.ZodOptional<z.ZodArray<typeof StepChange>>;
     scale_to: z.ZodOptional<z.ZodInt>;
     variants: z.ZodOptional<typeof variantsField>;
+    image_url: z.ZodOptional<typeof ImageUrl>;
   }>,
   async run(args, ctx) {
     if (args.steps && args.step_changes) throw new ToolError('Send either steps (the whole list) or step_changes (some steps), not both.');
@@ -196,7 +232,7 @@ export const updateRecipe = defineTool({
     const sent = pickDetails(args);
     if (args.scale_to !== undefined) sent.serves = args.scale_to;
     const changingDetails = Object.keys(sent).length > 0;
-    if (!changingDetails && !args.ingredients && !args.steps && !args.step_changes && !args.variants) throw new ToolError('Nothing to change: send the fields that change.');
+    if (!changingDetails && !args.ingredients && !args.steps && !args.step_changes && !args.variants && args.image_url === undefined) throw new ToolError('Nothing to change: send the fields that change.');
 
     // Read and check everything before writing anything.
     const { id: _id, ingredients: _i, steps: _s, variants: _v, facts: _f, created_by: _c, source: _src, deleted_at: _d, deleted_by: _db, overrides: _o, ...current } = before;
@@ -214,7 +250,7 @@ export const updateRecipe = defineTool({
     const targets = mentionTargets(ingredients ?? before.ingredients.map((i) => ({ ...i, plural: i.catalog_key ? (before.facts[i.catalog_key]?.plural ?? null) : null })));
     let steps: StepOut[] | null = null;
     if (args.steps) {
-      // A kept step keeps its photo: assistants can't add or change photos (spec 016's are the app's).
+      // A kept step keeps its photo: assistants can't add or change step photos (spec 016's are the app's).
       const photos = new Map(before.steps.map((s) => [s.id, s.photo_path ?? null]));
       // A kept step keeps its title and add-ons unless the assistant sends new ones (or null).
       const stored = new Map(before.steps.map((s) => [s.id, stepAddOns(s)]));
@@ -265,14 +301,18 @@ export const updateRecipe = defineTool({
       ? await variantRows(ctx, args.variants, { ingredients: targets, steps: steps ?? before.steps }, before.variants, warnings)
       : null;
 
+    // Last of the checks: it reaches the internet. The photo it had stays stored, for Undo.
+    const photo = args.image_url === undefined ? null : await storedPhoto(ctx, args.id, args.image_url);
+    if (args.image_url !== undefined && !photo) throw new ToolError(`${PHOTO_UNUSABLE}. Nothing was changed: try another address, or leave image_url out.`);
+
     const saved: string[] = [];
     const parts: [string, () => Promise<void>][] = [];
-    if (input)
+    if (input || photo)
       parts.push([
-        'details',
+        input ? 'details' : 'picture',
         async () => {
-          const { photo_path: _photo, ...fields } = input;
-          const { error } = await ctx.db.from('recipes').update(fields).eq('id', args.id);
+          const { photo_path: _photo, ...fields } = input ?? {};
+          const { error } = await ctx.db.from('recipes').update({ ...fields, ...(photo ? { photo_path: photo } : {}) }).eq('id', args.id);
           if (error) throw error;
         },
       ]);

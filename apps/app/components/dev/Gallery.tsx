@@ -1039,6 +1039,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           removeLabel="Remove"
           onRemove={() => setPhoto(null)}
           photoLabel="Recipe photo"
+          paste={{ label: 'Paste a photo', onPress: noop }}
         />
         <PhotoField source={samplePhoto} addLabel="Add a photo (optional)" onAdd={noop} changeLabel="Change photo" onChange={noop} removeLabel="Remove" onRemove={noop} photoLabel="Recipe photo" busyLabel="Uploading photo…" />
       </Section>
