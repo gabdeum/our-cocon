@@ -344,14 +344,20 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
           {look === 'failed' ? <Callout variant="warn" text={f.failed} /> : null}
         </View>
         <View className="gap-10">
+          <Text size={15} weight="900">
+            {f.photos}
+          </Text>
           {look === 'looking' ? (
             <View testID="gift-photo-skeleton" className="h-gift-photo w-full rounded-xl bg-surface-soft" />
           ) : bigUri ? (
             <View className="h-gift-photo w-full overflow-hidden rounded-xl bg-surface-soft">
               <Image source={{ uri: bigUri }} resizeMode="cover" aria-hidden className="h-full w-full" />
-              <View className="absolute left-12 top-12">
-                <Tag label={picked === OWN ? f.yourPhoto : picked === SAVED ? f.photos : f.fromShop} tone="white" />
-              </View>
+              {/* The saved photo needs no tag: the title above already says "Photo". */}
+              {picked === SAVED ? null : (
+                <View className="absolute left-12 top-12">
+                  <Tag label={picked === OWN ? f.yourPhoto : f.fromShop} tone="white" />
+                </View>
+              )}
             </View>
           ) : null}
           <PhotoStrip
