@@ -60,7 +60,7 @@ export { CookSessionCard, type CookSessionCardProps } from './components/CookSes
 export { GroceryRecipeCard, RecipeItem, RecipeItemSkeleton, RecipeSummary, type GroceryRecipeCardProps, type RecipeItemProps, type RecipeSummaryProps } from './components/RecipeItem';
 export { LinkField, type LinkFieldProps } from './components/LinkField';
 export { StatTile, type StatTileProps } from './components/StatTile';
-export { HomeCard, HomeCardEmpty, HomeCardFooter, HomeCardSurface, type HomeCardProps } from './components/HomeCard';
+export { HomeCard, HomeCardEmpty, HomeCardFooter, type HomeCardProps } from './components/HomeCard';
 export { QuickButton, type QuickButtonProps } from './components/QuickButton';
 export { MultiDayBlock, type MultiDayGroup, type MultiDayItem } from './components/MultiDayBlock';
 export { HOME_CAROUSEL_CARD, HomeCarousel, HomeRecipeCard, type HomeRecipeAction, type HomeRecipeCardProps, type HomeRecipeState } from './components/HomeRecipeCard';
