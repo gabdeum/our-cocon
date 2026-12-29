@@ -133,6 +133,24 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-MovieListFollowedSettings · OC-MovieListSettingsPublic | `/lists/[id]/settings` (followed list · own movie list) | sheet | 112 (built) |
 | OC-ListsFollowRow · OC-ListNewFollow | changed parts of `/lists` and `/lists/new` | tab · sheet | 112 (built) |
 | Recently deleted (lists) | `/settings/deleted` | stack | 018, 105 |
+| OC-ListsKinds · OC-ListNewRecipes | changed parts of `/lists` and `/lists/new` | tab · sheet | 114, 115 |
+| OC-RecipeListChoose · OC-RecipeListAuto | `/lists/new` steps 1 and 2; OC-RecipeListChoose also over `/lists/[id]` (recipe) | sheet | 114 |
+| OC-RecipeList · OC-RecipeList-Wide | `/lists/[id]` (recipe) | stack | 114 |
+| OC-RecipeListSettings | `/lists/[id]/settings` (recipe) | sheet | 114 |
+| OC-RecipeInLists · OC-RecipeAddToList | changed part of `/recipes/[id]` · over it | stack · sheet | 114 |
+| OC-RecipesListPill · OC-RecipesListPicked · OC-RecipesListPicker | changed parts of `/recipes` · over it | tab · sheet | 114, 115, 116 |
+| OC-SharedRecipeList | `/l/[token]` (recipe list), a recipe at `/l/[token]/recipes/[id]` | page | 114, 115 |
+| OC-ListShareChoice · OC-ListShareWish · OC-ListShareNotes · OC-ListShareGift | `/lists/[id]/share` (OC-ListShare is retired once 115 is built) | sheet | 115, 117 |
+| OC-ListsFollow · OC-ListsFollow-Medium · OC-ListsFollow-Wide | `/lists/follow` (OC-MovieListsFollow, its -Medium and -Wide, OC-ListsFollowRow and OC-ListNewFollow are retired once 115 is built) | stack | 115 |
+| OC-RecipeListFollowPreview · OC-WishListFollowPreview | `/lists/follow/[source]/[ref]` (recipe · wish list) | stack | 115 |
+| OC-RecipeFollowPreview | `/recipes/more/[ref]`, also from a list before following | stack | 115, 116 |
+| OC-RecipeFollowed · OC-RecipeFollowed-Wide | `/recipes/[id]` (a followed recipe) | stack | 115 |
+| OC-MoreRecipes · OC-MoreRecipes-Search · OC-MoreRecipes-Lists · OC-MoreRecipes-Wide | `/recipes/more` | stack | 116 |
+| OC-RecipesNoMatch | changed part of `/recipes` | tab | 116 |
+| OC-SharedNotesEdit · OC-SharedWishEdit · OC-ListEditedByGuest | `/l/[token]` (guest can edit) · `/lists/[id]` after a guest's change | page · stack | 117 |
+| OC-NotifLockList · OC-NotifSettingsLists · OC-FollowedListNotif | Lock Screen · changed parts of `/settings/notifications` · `/lists/[id]/settings` (followed) | — · stack · sheet | 118 |
+
+Public list card (OC-MovieListSettingsPublic) is retired once 115 is built: the choice moves to the share sheet.
 
 Places (spec 110) was removed on 2026-12-18: places and trips will be their own app.
 

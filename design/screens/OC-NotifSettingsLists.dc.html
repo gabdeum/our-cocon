@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications, changed parts: Lists you follow, and the quiet hours line</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="font-family: 'Nunito', sans-serif; color: #2A2414; width: 390px; height: 280px"><div style="width: 390px; box-sizing: border-box; background: #FFF8E3; display: flex; flex-direction: column; height: 280px; overflow: hidden;"><div style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 20px 20px 20px"><div style="display: flex; flex-direction: column; gap: 8px; "><h2 style="margin: 0; font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A; padding: 0 4px">Lists you follow</h2><div style="background: #FFFFFF; border-radius: 22px; padding: 4px 16px;"><div style="display: flex; align-items: center; gap: 12px; padding: 14px 0;"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; "><div style="margin: 0; font-size: 16px; line-height: 1.35; font-weight: 800; color: #2A2414; ">When something new is added</div><div style="margin: 0; font-size: 13px; line-height: 1.35; font-weight: 600; color: #5A503A; ">At most once a day for each list</div></div><button type="button" role="switch" aria-label="When something new is added" aria-checked="{{a_e}}" onClick="{{t_e}}" style="{{sw_e}}"><span style="width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF"></span></button></div></div></div><div style="display: flex; flex-direction: column; gap: 8px; "><h2 style="margin: 0; font-size: 13px; line-height: 1.3; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; color: #5A503A; padding: 0 4px">Quiet hours</h2><div style="background: #FFFFFF; border-radius: 22px; padding: 4px 16px;"><div style="display: flex; align-items: center; gap: 12px; padding: 14px 0;"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; "><div style="margin: 0; font-size: 16px; line-height: 1.35; font-weight: 800; color: #2A2414; ">Pause at night</div><div style="margin: 0; font-size: 13px; line-height: 1.35; font-weight: 600; color: #5A503A; ">To-dos and list news wait until morning. Timers and plan reminders still ring.</div></div><button type="button" role="switch" aria-label="Pause at night" aria-checked="{{a_f}}" onClick="{{t_f}}" style="{{sw_f}}"><span style="width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF"></span></button></div></div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":280}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = {"e": true, "f": true}; }
+  renderVals() {
+    var self = this, s = this.state, v = {};
+    ["e", "f"].forEach(function (k) {
+      var on = s[k]; v['on_' + k] = on; v['off_' + k] = !on; v['a_' + k] = on ? 'true' : 'false';
+      v['t_' + k] = function () { var n = {}; n[k] = !on; self.setState(n); };
+      v['sw_' + k] = "width: 52px; height: 32px; flex: none; box-sizing: border-box; border: none; border-radius: 16px; padding: 3px; display: flex; cursor: pointer; " + (on ? 'justify-content: flex-end; background: #5A6820;' : 'justify-content: flex-start; background: #D8CBA4;');
+    });
+    var groups = {};
+    Object.keys(groups).forEach(function (g) { groups[g].forEach(function (o) {
+      var on = s[g] === o, id = g + '_' + o; v['is_' + id] = on; v['no_' + id] = !on; v['ap_' + id] = on ? 'true' : 'false';
+      v['p_' + id] = function () { var n = {}; n[g] = o; self.setState(n); };
+      v['sg_' + id] = "flex: 1; min-width: 0; height: 44px; border: none; border-radius: 11px; padding: 0 4px; font-family: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; " + (on ? 'background: #FFFFFF; font-weight: 900; color: #2A2414; box-shadow: 0 1px 3px rgba(42,36,20,0.15);' : 'background: transparent; font-weight: 700; color: #5A503A;');
+      v['pl_' + id] = "height: 40px; flex: none; padding: 0 14px; border: none; border-radius: 999px; font-family: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; color: #2A2414; " + (on ? 'background: #FFCF5C; font-weight: 800;' : 'background: #FFF0C9; font-weight: 700;');
+    }); });
+    
+    return v;
+  }
+}
+</script>
+</body>
+</html>
