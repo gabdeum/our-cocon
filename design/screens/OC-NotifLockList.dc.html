@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>On the Lock Screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A6820}a:hover{color:#424D17}
+</style>
+</helmet>
+<div style="font-family: 'Nunito', sans-serif; color: #2A2414; width: 390px; height: 844px"><div style="width: 390px; min-height: 844px; box-sizing: border-box; padding: 96px 12px 40px; background: linear-gradient(#6B4E1E, #2A2414); display: flex; flex-direction: column; height: 844px; overflow: hidden;"><div style="margin: 0; font-size: 18px; line-height: 1.35; font-weight: 700; color: #FFFFFF; text-align: center">Tuesday, December 29</div><div style="margin: 0; font-size: 84px; line-height: 1.15; font-weight: 800; color: #FFFFFF; text-align: center; margin-bottom: auto">18:40</div><div style="display: flex; gap: 12px; padding: 14px; border-radius: 24px; background: rgba(255,255,255,0.92); color: #2A2414"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 10px; background: #FFCF5C; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; color: currentColor; "><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"></path></svg></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; "><div style="margin: 0; font-size: 15px; line-height: 1.35; font-weight: 900; color: #2A2414; ">Our Christmas baking</div><div style="margin: 0; font-size: 15px; line-height: 1.35; font-weight: 600; color: #2A2414; ">Les Martin added 2 recipes: Stollen and Mulled apple juice</div></div><span style="font-size: 13px; font-weight: 600; color: #5A503A">now</span></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = {}; }
+  renderVals() {
+    var self = this, s = this.state, v = {};
+    [].forEach(function (k) {
+      var on = s[k]; v['on_' + k] = on; v['off_' + k] = !on; v['a_' + k] = on ? 'true' : 'false';
+      v['t_' + k] = function () { var n = {}; n[k] = !on; self.setState(n); };
+      v['sw_' + k] = "width: 52px; height: 32px; flex: none; box-sizing: border-box; border: none; border-radius: 16px; padding: 3px; display: flex; cursor: pointer; " + (on ? 'justify-content: flex-end; background: #5A6820;' : 'justify-content: flex-start; background: #D8CBA4;');
+    });
+    var groups = {};
+    Object.keys(groups).forEach(function (g) { groups[g].forEach(function (o) {
+      var on = s[g] === o, id = g + '_' + o; v['is_' + id] = on; v['no_' + id] = !on; v['ap_' + id] = on ? 'true' : 'false';
+      v['p_' + id] = function () { var n = {}; n[g] = o; self.setState(n); };
+      v['sg_' + id] = "flex: 1; min-width: 0; height: 44px; border: none; border-radius: 11px; padding: 0 4px; font-family: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; " + (on ? 'background: #FFFFFF; font-weight: 900; color: #2A2414; box-shadow: 0 1px 3px rgba(42,36,20,0.15);' : 'background: transparent; font-weight: 700; color: #5A503A;');
+      v['pl_' + id] = "height: 40px; flex: none; padding: 0 14px; border: none; border-radius: 999px; font-family: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; color: #2A2414; " + (on ? 'background: #FFCF5C; font-weight: 800;' : 'background: #FFF0C9; font-weight: 700;');
+    }); });
+    
+    return v;
+  }
+}
+</script>
+</body>
+</html>

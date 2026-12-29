@@ -1,0 +1,102 @@
+# OC-RecipeLists: recipe lists, sharing, More recipes, editing by link, list notifications (binding)
+
+For specs 114–118. Designed on the claude.ai canvas "Our Cocon — Share and find lists" (https://claude.ai/artifact/EzbftFfKYQyA1mVJK4o3Uq) from main @ 07dd6b5. When this doc and a screen source disagree, this doc wins. When either disagrees with an existing component's behaviour, the existing component wins: keep it and tell Gabriel. Tokens, type and sizes as in `OC-Lists.md` and `OC-MovieListsFollow.md`.
+
+## Screen sources
+
+| Source | Shows | Spec |
+| --- | --- | --- |
+| `OC-ListsKinds` | Lists tab, changed parts: chips, row details, "Find lists to follow" | 114, 115 |
+| `OC-ListNewRecipes` | New list with Recipes picked | 114 |
+| `OC-RecipeListChoose` · `OC-RecipeListAuto` | step 1, choose recipes · step 2, new recipes | 114 |
+| `OC-RecipeList` · `OC-RecipeList-Wide` | our recipe list | 114 |
+| `OC-RecipeListSettings` | its settings | 114 |
+| `OC-RecipeInLists` · `OC-RecipeAddToList` | recipe page, changed part: the lists chip · the sheet it opens | 114 |
+| `OC-RecipesListPill` · `OC-RecipesListPicked` | Recipes tab, changed parts: the More recipes button and the Lists pill · one list picked | 114, 116 |
+| `OC-RecipesListPicker` | the sheet the pill opens | 114, 115 |
+| `OC-SharedRecipeList` | public page of a recipe list, language menu open | 114, 115 |
+| `OC-ListShareChoice` | share sheet, Public picked | 115 |
+| `OC-ListShareWish` · `OC-ListShareNotes` · `OC-ListShareGift` | the same for a wish list, Notes, a wish list in Gift list mode | 115, 117 |
+| `OC-ListsFollow` · `-Medium` · `-Wide` | Lists to follow, every kind | 115 |
+| `OC-RecipeListFollowPreview` · `OC-WishListFollowPreview` | a list before following | 115 |
+| `OC-RecipeFollowPreview` | another family's recipe before saving | 115, 116 |
+| `OC-RecipeFollowed` · `-Wide` | a followed recipe | 115 |
+| `OC-MoreRecipes` · `-Search` · `-Lists` · `-Wide` | More recipes | 116 |
+| `OC-RecipesNoMatch` | Recipes tab, changed part: nothing found | 116 |
+| `OC-SharedNotesEdit` · `OC-SharedWishEdit` | public pages a guest can edit | 117 |
+| `OC-ListEditedByGuest` | the family's list after a guest's change | 117 |
+| `OC-NotifLockList` · `OC-NotifSettingsLists` · `OC-FollowedListNotif` | Lock Screen · Notifications, changed parts · a followed list's settings | 118 |
+
+**New and binding**: the layout, copy and states of what each spec adds or changes.
+**Placeholders, keep the app's real version**: tab bar, rail, TopBar, sheet and popover chrome, `ListRow`, `RecipeItem`, the recipe page around the changed parts, `GiftCard`, note rendering, the Lock Screen, photos (drawn as tiles with a letter), sample names and numbers, the grey area behind sheets.
+
+## Design system check (main @ 07dd6b5)
+
+- **Existing, unchanged**: TopBar, BottomSheet, ListRow, SearchField, Pill, FilterButton, RowScroll, SegmentedControl, RadioCard, RecipeItem, GiftCard, LinkField, ShareTile, Switch, SettingRow, Callout, Toast, Dialog, Button, the note editor.
+- **Existing, changed**: `TabHeader` action (takes an IconButton beside New); `Pill` (optional trailing down arrow); `ListTypeIcon` (kind `recipe`: honey tile, recipes icon); `ListCard` (square photos for recipes and wishes, 2:3 posters stay for movies); `ActionMenu` (an item can be ticked); `LanguageSwitch` (icon and menu, was a pill row); `ShareLinkSheet` (115's order).
+- **New** (`add-component`): a globe `language` icon; the "Save this recipe to change it" bar; the lists chip on the recipe page. Check first whether an existing component covers the last two.
+- **Drift settled (code wins)**: `OC-ListShare` shows the time pills first; the code's sheet is the base, reordered by 115. The code opens a Notes link with editing on; 117 makes Just look the default (the point of the change). 112's meta always names "· Cocon": from 115 only Trakt is named.
+- **Name check**: no existing table, route, event or component uses `list_recipes`, `/recipes/more`, `more_recipes_*`, `list_news`. "Notes" is also the label of a Plan's and a To-do's text: same word, same format, never on the same screen.
+
+## Recipes tab (114, 116)
+
+- Header: title, a 44 round white IconButton with the `people` icon ("More recipes, from other families"), then New, 8 apart.
+- Quick filters in one scrolling row, never two: Filters (ink) · **Lists ⌄** · In season · Under 30 min. With a list picked, the pill is honey with its name (one line, cut at 180 wide).
+- Heading: "All recipes · 58", or "{name} · 14" with "Open list" (underlined link) on the right.
+- "Show recipes from" sheet: All recipes (recipes icon), Only ours (house icon, only when a list is followed), then each list with its count; a followed one reads "{maker} · {n} recipes". A tick on the chosen one; a tap picks and closes.
+- Followed recipes: third line "From {maker}" in olive.
+- Nothing found: today's message and button, then the dashed row "Look for “{q}” in other families’ recipes / Recipes people share in Cocon".
+
+## Making a recipe list (114)
+
+- New list: kinds in one card (Notes, Wish list, Movies & series, Recipes), "Or follow a list people made", Name, "Choose recipes".
+- Choose recipes: title, the list's name under it, search, "{n} of {total} selected" left and Select all / Deselect all right (underlined, 44 high), rows with a checkbox 26, photo 44, name 16/800, "{time} · Serves {n}". The whole row is the target. Next stays at the bottom.
+- New recipes: one card with the switch, then "Create list".
+- The list: `OC-RecipeList`. Line "{n} recipes", plus "Public · {n} families follow" when public.
+- Add to a list: the recipe's photo 44, title, name; rows with Add (ink) / Added (sage); New list.
+
+## Share sheet (115, 117)
+
+1. Title "Share “{name}”", Close.
+2. The choice: one card, two rows of 72, icon tile, label 16/900, hint 14/600, radio on the right. Or the sage callout for link-only kinds.
+3. "What they can do" with Just look · Edit (117), only where it applies.
+4. "Shown as **{name}** · Change" when public.
+5. Link field with "Copy link" (ink).
+6. "Works until you stop sharing · Change" with the link choice only.
+7. Message · Email · More, then "Copy as text" and "Stop sharing" (brown) as underlined links.
+
+Gift list mode keeps "Let guests say “I’m getting this”" in place of 3.
+
+## Lists to follow and a list before following (115)
+
+- As 112's build, minus the overline. Chips All · Recipes · Movies · Wishes. Meta: "{maker} · {n} recipes · {n} follow".
+- Buttons Follow (olive) and Make a copy (soft). Hint for recipes: "Following shows its recipes in your Recipes and tells you when there are new ones. A copy makes them yours to change." Until 118 ships, leave out "and tells you when there are new ones". For wishes: "Following keeps it in your Lists as {maker} made it, and updates it when they change it. A copy is yours to change."
+- End: "Report this list" and "Hide {maker}’s lists", underlined, side by side, wrapping when long.
+
+## Another family's recipe (115, 116)
+
+- Before saving: photo, name, description, chips (time, maker on sage, its list with a chevron), Servings, Ingredients · Steps, "Report this recipe", then "Save to our recipes" pinned with "Or follow the list to get all its recipes".
+- Followed: the normal recipe page with only Share on the right, the same chips, the soft bar "Save this recipe to change it" with Save (ink), and the usual Groceries button and Start recipe. Share makes no link of its own: it shares the public list's link.
+
+## More recipes (116)
+
+- Back, title 28/900, search, Recipes · Lists (segmented). Rows: photo 64, name 16/900, "{time} · Serves {n}", maker in olive, + 44 round soft, or a sage tick when saved.
+- Lists side: "Your lists" (ListRow, ⋮), then "From other families" (`ListCard`).
+
+## Public pages (115, 117)
+
+- One top line: "Shared by {family}", the tag View only or You can edit, and a 44 globe button ("Language"). Its menu lists English, Français, Español with a tick. No row of buttons.
+- You can edit, Notes: "Add to the checklist" and "Edit" pinned at the bottom, as in the app. Wish list: "Add an item".
+- In the app after a guest's change: "Changed via the shared link · 2 min ago" with Undo, under the list's name.
+
+## Notifications (118)
+
+- Page: the group between To-dos and Quiet hours. Followed list's settings: a card with the switch between the list card and Make it ours.
+
+## Width tiers
+
+- Compact < 600: as drawn at 390.
+- Medium 600–959: sheets become centred cards (065); Lists to follow and More recipes in two columns; the Recipes tab as compact.
+- Expanded ≥ 960: a 440 column beside the open list or recipe, the open row outlined olive.
+
+After building each spec, add an "As built" section here.
