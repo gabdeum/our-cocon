@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import { BottomSheet, CheckinRow, EventListRow, HomeCardEmpty, HomeCardSurface, IconButton, MultiDayBlock, ReminderRow, TogglePill, type DayReminderItem } from '@cocon/ui';
+import { BottomSheet, CheckinRow, EventListRow, HomeCardEmpty, IconButton, MultiDayBlock, ReminderRow, TogglePill, type DayReminderItem } from '@cocon/ui';
 import type { DayViewContext } from '../../lib/calendar-day';
 import type { MonthOccurrence } from '../../lib/calendar-month';
 import { checkinMenu, placeForScreen, pressReminderBox, type CalendarReminder, type CalendarReminders } from '../../lib/calendar-reminders';
@@ -45,26 +45,26 @@ export function DayRemindersToggle({ reminders, showReminders, onShowReminders }
   return reminders ? <TogglePill label={strings.calendar.reminders.toggle} icon="alarm" selected={showReminders} onPress={() => onShowReminders(!showReminders)} /> : null;
 }
 
-interface DayCardProps {
+interface DayRowsProps {
   sheet: DaySheetLayout;
   placed: ReadonlyMap<string, CalendarReminder>;
   reminders?: CalendarReminders;
   onOpenEvent: (key: string) => void;
-  /** Closes what holds the card before a to-do's drawer opens over it (a sheet of its own). */
+  /** Closes what holds the rows before a to-do's drawer opens over it (a sheet of its own). */
   onLeave?: () => void;
 }
 
 /**
- * One day in Home's card (OC-CalMonth.md › Day sheet): the block of trips, birthdays and multi-day
- * plans, then Home's plan and to-do rows in one list. The day's title is above the card.
+ * One day's rows (OC-CalMonth.md › Day sheet), straight on the sheet or page with no white card: the
+ * block of trips, birthdays and multi-day plans, then Home's plan and to-do rows in one list.
  */
-export function DayCard({ sheet, placed, reminders, onOpenEvent, onLeave }: DayCardProps) {
+export function DayRows({ sheet, placed, reminders, onOpenEvent, onLeave }: DayRowsProps) {
   const block = sheet.multiDay.some((g) => g.items.length > 0);
   return (
-    <HomeCardSurface className={block ? 'pt-14' : 'pt-6'}>
+    <View>
       <MultiDayBlock groups={sheet.multiDay} onOpen={onOpenEvent} />
       {sheet.rows.length > 0 ? (
-        <View role="list" className="pb-4">
+        <View role="list">
           {sheet.rows.map((row, i) => {
             const last = i === sheet.rows.length - 1;
             if (row.kind !== 'reminder') return <EventListRow key={row.key} event={row} size="home" last={last} onPress={() => onOpenEvent(row.key)} />;
@@ -76,12 +76,10 @@ export function DayCard({ sheet, placed, reminders, onOpenEvent, onLeave }: DayC
             ) : null;
           })}
         </View>
-      ) : block ? (
-        <View className="h-8" />
-      ) : (
+      ) : block ? null : (
         <HomeCardEmpty title={s.empty} />
       )}
-    </HomeCardSurface>
+    </View>
   );
 }
 
@@ -121,7 +119,7 @@ function DayCheckin({ x, reminders, last, onOpen, onLeave }: { x: CalendarRemind
 
 /**
  * Spec 037 FR-009 (OC-CalMonth.md › Day sheet): one day of the month grid (and since 058 of the
- * week), its plans and to-dos in Home's card, and a round add button.
+ * week), its plans and to-dos as Home's rows, and a round add button.
  */
 export function DaySheet(p: DaySheetProps) {
   const { sheet, placed } = useDayContent(p);
@@ -140,7 +138,7 @@ export function DaySheet(p: DaySheetProps) {
       }
       floating={<IconButton variant="fab" icon="plus" iconSize={28} label={sheet.addLabel} onPress={p.onAdd} />}
     >
-      <DayCard sheet={sheet} placed={placed} reminders={p.reminders} onOpenEvent={p.onOpenEvent} onLeave={p.onClose} />
+      <DayRows sheet={sheet} placed={placed} reminders={p.reminders} onOpenEvent={p.onOpenEvent} onLeave={p.onClose} />
     </BottomSheet>
   );
 }
