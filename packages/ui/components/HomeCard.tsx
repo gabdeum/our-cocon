@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, View, type ViewProps } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { cn, focusRing } from '../cn';
 import { Icon, type IconName } from './Icon';
 import { IconTile, type IconTileTone } from './IconTile';
@@ -17,22 +17,13 @@ export interface HomeCardProps {
   testID?: string;
 }
 
-/** HomeCard README: the white card itself (radius 26, 16 at the sides), without a header where the title is above it (the calendar's day sheet). */
-export function HomeCardSurface({ className, children, ...view }: ViewProps) {
-  return (
-    <View {...view} className={cn('rounded-[26px] bg-surface-card px-16', className)}>
-      {children}
-    </View>
-  );
-}
-
 /**
  * HomeCard README (OC-HomeV2, spec 096 FR-002): Home's white card, radius 26, padding 14 16 2. Its
  * header is a 36 icon tile and the title (20/900, one line), nothing else.
  */
 export function HomeCard({ title, icon, tone, children, footer, testID }: HomeCardProps) {
   return (
-    <HomeCardSurface role="region" aria-label={title} testID={testID} className="pb-2 pt-14">
+    <View role="region" aria-label={title} testID={testID} className="rounded-[26px] bg-surface-card px-16 pb-2 pt-14">
       <View className="flex-row items-center gap-10 pb-8">
         <IconTile icon={icon} tone={tone} size="sm" />
         <Text role="heading" aria-level={2} size={20} weight="900" fit="oneLine">
@@ -41,7 +32,7 @@ export function HomeCard({ title, icon, tone, children, footer, testID }: HomeCa
       </View>
       {children}
       {footer}
-    </HomeCardSurface>
+    </View>
   );
 }
 
