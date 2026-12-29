@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { dateLabel } from '@cocon/calendar';
 import { formatPrice, hasTag, keepsSurprise, listTags, type SharedGift, type SharedGiftListResponse } from '@cocon/schemas';
-import { Callout, GiftCard, Icon, Pill, PillRow, PublicListScreen, Text, useLayoutTier } from '@cocon/ui';
+import { Callout, GiftCard, Icon, Pill, PillRow, PublicListScreen, RowScroll, Text, useLayoutTier } from '@cocon/ui';
 import { endsText } from '../../lib/grocery-share';
 import { getLanguage, strings } from '../../strings';
 
@@ -66,12 +66,14 @@ export function SharedGiftList({ list, use24h, today, onOpen }: SharedGiftListPr
     >
       {banner ? <Callout variant="context" icon="gift" text={banner} /> : null}
       {tags.length > 0 ? (
-        <PillRow wrap={false}>
-          <Pill label={strings.lists.gifts.all} selected={tag === null} onPress={() => setPicked(null)} />
-          {tags.map((t) => (
-            <Pill key={t} label={t} selected={tag !== null && hasTag({ tags: [t] }, tag)} onPress={() => setPicked(t)} />
-          ))}
-        </PillRow>
+        <RowScroll keyboardShouldPersistTaps="handled" className="-mx-20" contentContainerClassName="px-20">
+          <PillRow wrap={false}>
+            <Pill label={strings.lists.gifts.all} selected={tag === null} onPress={() => setPicked(null)} />
+            {tags.map((t) => (
+              <Pill key={t} label={t} selected={tag !== null && hasTag({ tags: [t] }, tag)} onPress={() => setPicked(t)} />
+            ))}
+          </PillRow>
+        </RowScroll>
       ) : null}
       {gifts.length === 0 ? (
         <Text color="ink-muted">{v.empty}</Text>

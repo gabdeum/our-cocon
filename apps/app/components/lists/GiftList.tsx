@@ -4,7 +4,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { dateLabel } from '@cocon/calendar';
 import { formatPrice, giftListSettings, hasTag, keepsSurprise, listTags, type Tracker } from '@cocon/schemas';
 import type { GiftActivity, StoredGift, StoredList } from '@cocon/data';
-import { Button, Callout, GiftCard, IconButton, Pill, PillRow, PushedScreen, Text, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
+import { Button, Callout, GiftCard, IconButton, Pill, PillRow, PushedScreen, RowScroll, Text, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
 import { giftPrice, sortGifts } from '../../lib/gifts';
 import type { PhotoUrls } from '../../lib/recipe-photo';
 import { getLanguage, strings } from '../../strings';
@@ -164,13 +164,15 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
             <Callout variant="context" icon="view-only" text={g.surprise(dateLabel(settings.event_date))} />
           ) : null}
           {gifts && gifts.length > 0 && (settings.gift_mode || tags.length > 0) ? (
-            <PillRow wrap={false}>
-              <Pill label={g.all} selected={active.kind === 'all'} onPress={() => setFilter({ kind: 'all' })} />
-              {settings.gift_mode ? <Pill label={g.open} selected={active.kind === 'open'} onPress={() => setFilter({ kind: 'open' })} /> : null}
-              {tags.map((tag) => (
-                <Pill key={tag} label={tag} selected={active.kind === 'tag' && hasTag({ tags: [tag] }, active.tag)} onPress={() => setFilter({ kind: 'tag', tag })} />
-              ))}
-            </PillRow>
+            <RowScroll keyboardShouldPersistTaps="handled" className="-mx-20" contentContainerClassName="px-20">
+              <PillRow wrap={false}>
+                <Pill label={g.all} selected={active.kind === 'all'} onPress={() => setFilter({ kind: 'all' })} />
+                {settings.gift_mode ? <Pill label={g.open} selected={active.kind === 'open'} onPress={() => setFilter({ kind: 'open' })} /> : null}
+                {tags.map((tag) => (
+                  <Pill key={tag} label={tag} selected={active.kind === 'tag' && hasTag({ tags: [tag] }, active.tag)} onPress={() => setFilter({ kind: 'tag', tag })} />
+                ))}
+              </PillRow>
+            </RowScroll>
           ) : null}
           {gifts === undefined ? (
             failed ? (
