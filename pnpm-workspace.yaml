@@ -5,14 +5,11 @@ allowBuilds:
   dtrace-provider: false
   esbuild: true
   protobufjs: false
-# High advisories with no fixed release yet, only in Expo's build tooling (not shipped in the app
-# bundle or run on the server). Remove each once a fix exists (scripts/dependency-watch.mjs checks
-# this list and the overrides below every Monday and opens an issue).
+# High advisories whose fix needs a new major version that the tool pulling the package in can't use
+# yet. Remove each once it can (scripts/dependency-watch.mjs checks this list and the overrides below
+# every Monday and opens an issue).
 auditConfig:
   ignoreGhsas:
-    - GHSA-86w9-cpqp-85rv # node-forge, via @expo/cli code signing (iOS builds)
-    - GHSA-vfj7-8cjw-p6xm # braces, via Metro's file watcher
-    - GHSA-mrhx-c7xc-m3w5 # zod 3, via @expo/cli (only fixed in zod 4, which Expo's CLI doesn't use yet; ours is 4.6.7)
     # tar 7, via eas-cli (pnpm release:ios, on the laptop): fixed only in tar 8, which even eas-cli
     # 27.11 doesn't use (it pins 7.5.22). They concern opening untrusted archives; eas-cli packs our
     # own repo. Gabriel chose to ignore them until eas-cli moves to tar 8 (032-later L198).
@@ -37,7 +34,6 @@ auditConfig:
     - GHSA-9239-v992-p74f
     - GHSA-5qxq-cgm8-6j7r
     - GHSA-343g-5v7x-x325
-    - GHSA-fc5q-39xc-vjpf # picomatch (no fixed version yet), via build tools: Tailwind and Metro file watchers, eas-cli
     # domutils 3, via react-native-svg's css-select. Fixed only in domutils 4.1, which css-select 5
     # can't use. This one can be in the app, but only its CSS-in-SVG reader calls it, and we never
     # use that. Gabriel chose to ignore them until react-native-svg moves (2026-12-24).
@@ -46,16 +42,11 @@ auditConfig:
 # Security fixes for build tools (eas-cli and Expo's CLI pin vulnerable versions; nothing here is
 # in the app bundle or on the server). Same major versions. Remove each once those tools update.
 overrides:
-  node-forge@<1.4.2: ^1.4.2
-  joi@<17.13.9: ^17.13.9
-  nanoid@>=3 <3.3.20: ^3.3.20
+  node-forge@<1.5.0: ~1.5.0 # via Expo's CLI and eas-cli, code signing (GHSA-q5xr-2c22-5qfr, GHSA-9qhm-wq3j-j774)
+  semver@>=7 <7.8.6: ^7.8.6 # via eas-cli, which pins 7.5.4 (GHSA-rfgr-cjwv-66j6)
   tar@>=7 <7.5.24: ^7.5.24 # GHSA-ph3c-p786-j4rp
-  minimatch@>=5 <5.1.9: ^5.1.9
   '@xmldom/xmldom@>=0.7 <0.8.15': ^0.8.15 # via @bacons/apple-targets (prebuild only, spec 048)
-  cross-spawn@>=7 <7.1.0: ^7.1.0 # via React Native's dev middleware (GHSA-ghv9-86vm-4v8m)
-  ws@>=7 <7.5.14: ^7.5.14 # via React Native's dev tools (GHSA-37g9-w4hg-h9qr)
   ws@>=8 <8.23.0: ^8.23.0 # via Expo's CLI, eas-cli and Supabase (GHSA-37g9-w4hg-h9qr)
-  vite@>=8.3.0 <8.3.7: ^8.3.7 # via vitest and Supabase's CLI, dev server only (GHSA-p4f5-76q4-ffq7)
   plist@<5.0.1: ^5.0.1 # via Expo's Xcode project tools, build only (GHSA-rwwr-mcmf-whxp)
 patchedDependencies:
   react-native-css-interop@0.2.7: patches/react-native-css-interop@0.2.7.patch
