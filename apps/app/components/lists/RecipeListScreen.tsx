@@ -10,7 +10,7 @@ import { RecipeListPage } from './RecipeListPage';
 import { useChangeListRecipes, useFamilyRecipes, useListRecipes } from './use-recipe-lists';
 
 /** The recipe list's data: its recipes, and Choose recipes with the current ones ticked (spec 114 FR-007). */
-export function RecipeListScreen({ list, onBack, onSettings, onShare }: { list: StoredList; onBack?: () => void; onSettings: () => void; onShare?: () => void }) {
+export function RecipeListScreen({ list, followers, onBack, onSettings, onShare }: { list: StoredList; followers?: number; onBack?: () => void; onSettings: () => void; onShare?: () => void }) {
   const { state, tracker } = useSession();
   const online = useOnline();
   const family = useFamilyRecipes();
@@ -41,6 +41,7 @@ export function RecipeListScreen({ list, onBack, onSettings, onShare }: { list: 
     <>
       <RecipeListPage
         list={list}
+        followers={followers}
         recipes={recipes}
         photoUrls={family.photoUrls}
         members={state.status === 'ready' ? state.members : []}

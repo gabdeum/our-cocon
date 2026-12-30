@@ -12,6 +12,7 @@ const m = strings.lists.movies;
 /**
  * A shared movie list's public page (spec 109 FR-009): on the 106 shell, view only: the titles with
  * their posters and the same chips (All · To watch · Series), a "Watched" tag, no eye button.
+ * Without To watch when the list is or was public: what the family watched isn't said (spec 115).
  */
 export function SharedMovieList({ list, use24h }: { list: SharedMovieListResponse; use24h: boolean }) {
   const [chip, setChip] = useState<TitleChip>('all');
@@ -28,7 +29,7 @@ export function SharedMovieList({ list, use24h }: { list: SharedMovieListRespons
       ) : (
         <View className="gap-12">
           <PillRow wrap={false}>
-            {(['all', 'to_watch', 'series'] as const).map((k) => (
+            {(list.public ? (['all', 'series'] as const) : (['all', 'to_watch', 'series'] as const)).map((k) => (
               <Pill key={k} label={m.chips[k]} selected={chip === k} onPress={() => setChip(k)} />
             ))}
           </PillRow>

@@ -117,7 +117,7 @@ No clash found: no table, route, event or component already uses the new names. 
 ## PR checklist
 
 - [x] 1 · 114 Recipe lists: [#221](https://github.com/gabdeum/our-cocon/pull/221), merged
-- [x] 2 · 115 part A, following and saving: [#222](https://github.com/gabdeum/our-cocon/pull/222)
+- [x] 2 · 115 part A, following and saving: [#222](https://github.com/gabdeum/our-cocon/pull/222), merged
 - [ ] 3 · 115 part B, the share sheet and Public
 - [ ] 4 · 116 More recipes
 - [ ] 5 · 117 Let people with the link edit
@@ -128,3 +128,4 @@ No clash found: no table, route, event or component already uses the new names. 
 - 2026-12-30: Gabriel approved the plan without changes: every default (NC-26 to NC-43) stands, and the five extra branches may be pushed.
 - 2026-12-30 (PR 1, 114): no new question came up. Choices made while building are in the spec's Changelog and "As built (114)". Two points for Gabriel, neither blocking: the share sheet could say that a list with automatic adding also shows new recipes to people with the link; a shared list always shows a recipe's tips and variants.
 - 2026-12-30 (PR 2, 115 part A): no new question came up. Choices are in the spec's Changelog and "As built (115 part A)". One the spec doesn't settle: a recipe being cooked after its maker takes it out loses its photos until the cook ends (FR-006 comes before FR-013). For PR 3: Share on a followed recipe; the share sheet's line about recipes that join by themselves; a public wish list switched to Gift list mode must end its following first (the database refuses it otherwise); `list_made_public` and `list_made_private` gain `type`.
+- 2026-12-30 (PR 3, 115 part B): no new question came up. Decisions Gabriel may want to know: publishing makes the link right away; a link that was public keeps showing "Shown as" and no names after the list is private, until it's stopped; Gift list mode on, Only me, or taking a list down stops that link. For 117: the Notes switch "Let people edit it" becomes Just look · Edit.

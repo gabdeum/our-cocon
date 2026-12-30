@@ -1,6 +1,6 @@
 -- Spec 115 on dev: another family with a public recipe list and a public wish list, to find, follow,
--- save from and lose with one account. The Public choice itself comes with part B, so this script makes
--- the lists public. Run in the SQL editor (Supabase Studio) as postgres, one numbered part at a time.
+-- save from and lose with one account. Your own lists go public from their share sheet; this script
+-- makes the other family's. Run in the SQL editor (Supabase Studio) as postgres, one numbered part at a time.
 
 -- 1. "The Martin cocon", with two public lists. A third has two recipes only, so it must never show
 --    in Lists to follow (FR-007).
@@ -48,6 +48,8 @@ begin
     (fam, wishes, 'Muslin squares, pack of 6', 1800, 'EUR', null, null, '{Bedroom}', '', maker),
     (fam, wishes, 'Night light', 2450, 'EUR', null, null, '{Bedroom}', '', maker),
     (fam, wishes, 'Carrier', 12000, 'EUR', null, null, '{Outings}', '', maker);
+  -- The link every public list has: what Share on a followed recipe sends.
+  perform public._public_list_link(l.id) from public.lists l where l.family_id = fam and l.public;
 end;
 $$;
 

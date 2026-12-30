@@ -471,6 +471,17 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
         <NoteFormattingToolbar active={{ bold: true }} onPress={() => {}} onHideKeyboard={() => {}} history={{ onUndo: () => {}, onRedo: () => {}, canUndo: true, canRedo: false }} labels={toolbarLabels} />
       </Section>
 
+      <Section group="Actions" title="ActionMenu: one of a few options (public pages' language, spec 115)">
+        <ActionMenu
+          icon="language"
+          label="Language"
+          items={[
+            { label: 'English', onPress: noop, selected: true },
+            { label: 'Français', onPress: noop, selected: false },
+            { label: 'Español', onPress: noop, selected: false },
+          ]}
+        />
+      </Section>
       <Section group="Reminders" title="CalCard, ReminderRow, ActionMenu (dots), DayChip (start), TimeField (spec 057)">
         <CalCard
           label="Reminders"

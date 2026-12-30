@@ -28,7 +28,7 @@ A row inside a white list group: grocery items, picker items, settings links and
 
 | Search hits (`hits`, spec 105 FR-005) | under the sub-line, up to two matched lines 13/600 ink-muted, one line each with "…", the matched words in a honey mark (radius 6, padding 0 3, ink 800); then "+N more in this list" 13/600 ink-faint |
 
-`option`: the row is one choice of a radio group (role `radio`, checked when its trailing is the `check`): "Show recipes from", spec 114.
+`option`: the row is one choice of a radio group (role `radio`, checked when its trailing is the `check`): "Show recipes from", spec 114. With `trailing.kind: 'radio'` every row shows its 26 radio at the end: "Who can see it" in the share sheet, spec 115.
 
 ## Skeleton (`ListRowSkeleton`)
 

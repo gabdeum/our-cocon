@@ -2048,16 +2048,38 @@ export const es: Strings = {
       unfollowFailed: 'No se pudo dejar de seguir. Inténtalo de nuevo.',
       familyHint: 'Toda la familia puede verla',
     },
-    // FR-011 (OC-MovieListSettingsPublic).
+    // Spec 115: the share sheet's choice and what a public list says (OC-ListShareChoice).
     publicList: {
-      title: 'Lista pública',
-      hint: 'Otras familias Cocon pueden encontrarla en Listas para seguir y seguirla. Ven su nombre y sus títulos, nunca lo que has visto ni quién está en tu familia.',
+      who: 'Quién puede verla',
+      link: 'Solo con el enlace',
+      linkHint: 'No hace falta cuenta para abrirla',
+      public: 'Pública en Our Cocon',
+      publicHint: 'Cualquier familia puede encontrarla y seguirla',
+      linkOnly: 'Solo pueden verla las personas que tienen el enlace. No hace falta cuenta.',
+      change: 'Cambiar',
+      wishNote: 'Los demás pueden mirar. Solo tu familia puede cambiarla.',
+      from: {
+        movie: (n: number) => `Aparece en las listas para seguir a partir de ${n} títulos.`,
+        recipe: (n: number) => `Aparece en las listas para seguir a partir de ${n} recetas.`,
+        gift: (n: number) => `Aparece en las listas para seguir a partir de ${n} artículos.`,
+      },
+      autoAdd: 'Las recetas nuevas se añaden solas a esta lista, así que también serán públicas.',
+      autoAddHint: 'Esta lista es pública, así que también serán públicas.',
       shownAs: 'Se muestra como',
       about: 'Una frase sobre ella',
       optional: '(opcional)',
-      follows: (n: number) => (n === 0 ? 'Ninguna familia la sigue aún' : n === 1 ? '1 familia la sigue' : `${n} familias la siguen`),
-      otherWords: 'Elige otras palabras.',
-      tooMany: 'Ya tienes 20 listas públicas. Desactiva una primero.',
+      save: 'Guardar',
+      privateTitle: '¿Hacerla privada?',
+      privateConfirm: 'Hacerla privada',
+      privateKeep: 'Dejarla pública',
+      followersKeep: (n: number | null) => (n === null ? 'Las familias que la siguen se quedan con su copia.' : n === 1 ? '1 familia la sigue. Se queda con su copia.' : `${n} familias la siguen. Se quedan con su copia.`),
+      linkStops: 'El enlace que compartiste dejará de funcionar.',
+      failed: 'No se ha podido hacer pública. Inténtalo de nuevo.',
+      privateFailed: 'No se ha podido hacer privada. Inténtalo de nuevo.',
+      /** Share on a followed recipe. */
+      shareFailed: 'No se ha podido compartir. Inténtalo de nuevo.',
+      otherWords: (words: string | null) => (words ? `Elige otras palabras: «${words}»` : 'Elige otras palabras.'),
+      tooMany: 'Ya tienes 20 listas públicas. Haz privada una primero.',
       blocked: 'Esta lista ya no puede ser pública. Escríbenos en Ayuda y sugerencias.',
     },
     movies: {
@@ -2171,17 +2193,12 @@ export const es: Strings = {
   // design/ui/OC-Lists.md › Sharing (spec 106): a list's share sheet (the grocery sheet's other words).
   listShare: {
     title: (name: string) => `Compartir «${name}»`,
-    info: (canEdit: boolean) =>
-      canEdit
-        ? 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta. Puede marcar casillas.'
-        : 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta.',
+    noLink: 'Aún no hay enlace',
+    works: 'Funciona hasta que dejes de compartir',
+    change: 'Cambiar',
+    stop: 'Dejar de compartir',
     canEdit: 'Permitir que la editen',
     canEditHint: 'Pueden marcar casillas',
-    /** Gift lists (spec 108): guests say what they're getting. */
-    giftInfo: (canEdit: boolean) =>
-      canEdit
-        ? 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta. Puede decir qué va a regalar.'
-        : 'Cualquiera con el enlace puede ver la lista a medida que cambia, sin cuenta.',
     giftCanEdit: 'Dejar que los invitados digan «Yo me encargo»',
     giftCanEditHint: 'Para que nadie compre el mismo regalo',
     /** What Message, Email and More send. */

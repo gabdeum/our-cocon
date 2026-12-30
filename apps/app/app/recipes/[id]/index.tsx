@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { loadCook, loadOpenCooks } from '@cocon/data';
+import { loadCook, loadFollowedRecipeLink, loadOpenCooks } from '@cocon/data';
 import { MAX_TRACKED_STEPS } from '@cocon/schemas';
 import { useLayoutTier } from '@cocon/ui';
 import { RouteRail } from '../../../components/RouteRail';
@@ -23,6 +23,8 @@ import { deviceStorage } from '../../../lib/recipe-choices';
 import { recipePhotoPaths, useRecipePhotoUrls } from '../../../lib/recipe-photo';
 import { useCookingSettings } from '../../../lib/recipe-settings';
 import { draftRecipeReport } from '../../../lib/list-sources';
+import { shareListLink } from '../../../lib/list-share';
+import { useToast } from '../../../lib/toast';
 import { useSession } from '../../../lib/session';
 import { trackUsage } from '../../../lib/usage';
 import { strings } from '../../../strings';
@@ -42,6 +44,7 @@ export default function RecipeRoute() {
   const id = parsed.success ? parsed.data : null;
   const tab = params.tab;
   const { state, client, tracker } = useSession();
+  const toast = useToast();
   const familyId = state.status === 'ready' ? state.family.id : null;
   const members = state.status === 'ready' ? state.members : [];
   const userId = state.status === 'ready' ? state.userId : '';
@@ -66,6 +69,16 @@ export default function RecipeRoute() {
   const [busy, setBusy] = useState<CookSession | null>(null);
   const go = (page: string) => () => {
     if (id) router.push(recipeRoute(id, page));
+  };
+  const shareTheirs = async () => {
+    if (!id) return;
+    try {
+      const link = await loadFollowedRecipeLink(client, id);
+      if (!link) toast.show({ text: strings.lists.follow.gone });
+      else if ((await shareListLink(link.name, link.token)) === 'copied') toast.show({ text: strings.groceryShare.copiedBanner });
+    } catch {
+      toast.show({ text: strings.lists.publicList.shareFailed, tone: 'warn' });
+    }
   };
   const edit = () => {
     if (!id) return;
@@ -134,8 +147,8 @@ export default function RecipeRoute() {
         onTabChange={(next: RecipeTab) => router.setParams({ tab: next })}
         storage={deviceStorage}
         onBack={layout.split ? undefined : back}
-        // A followed recipe's link would be its maker's to give: none yet (spec 115).
-        onShare={theirs ? undefined : go('share')}
+        // A followed recipe has no link of ours: Share sends its maker's public list (spec 115).
+        onShare={theirs ? () => void shareTheirs() : go('share')}
         followed={
           theirs && recipe.data
             ? {

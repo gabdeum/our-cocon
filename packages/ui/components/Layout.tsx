@@ -5,8 +5,8 @@ import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
 import { cn } from '../cn';
 import { railInset, tabBottomPad, useLayoutTier } from '../layout';
 import { theme } from '../theme';
+import { ActionMenu } from './ActionMenu';
 import { Logo } from './Icon';
-import { SegmentedControl } from './SegmentedControl';
 import { Tag } from './Tag';
 import { Text } from './Text';
 import { ToastHost } from './Toast';
@@ -444,7 +444,8 @@ export interface PublicScreenProps {
 
 /**
  * The language switch on public pages (2026-12-18): a guest picks the page's language. Given once
- * above the screens (the app's LanguageProvider); every public page shows it at its top right.
+ * above the screens (the app's LanguageProvider); every public page shows it at its top right, a
+ * globe that opens the languages with a tick on the one in use (spec 115 FR-017).
  */
 export interface PublicLanguage {
   /** "Language", the group's name for screen readers. */
@@ -453,6 +454,8 @@ export interface PublicLanguage {
   /** Each language in its own words: "English", "Français", "Español". */
   options: { key: string; label: string }[];
   onChange: (key: string) => void;
+  /** "Close", for the menu's way out. */
+  closeLabel?: string;
 }
 const PublicLanguageContext = createContext<PublicLanguage | null>(null);
 export const PublicLanguageProvider = PublicLanguageContext.Provider;
@@ -461,9 +464,12 @@ function LanguageSwitch() {
   const language = useContext(PublicLanguageContext);
   if (!language) return null;
   return (
-    <View className="flex-row justify-end">
-      <SegmentedControl variant="pill" label={language.label} segments={language.options} value={language.value} onChange={language.onChange} />
-    </View>
+    <ActionMenu
+      icon="language"
+      label={language.label}
+      closeLabel={language.closeLabel}
+      items={language.options.map(({ key, label }) => ({ label, selected: key === language.value, onPress: () => language.onChange(key) }))}
+    />
   );
 }
 
@@ -487,21 +493,24 @@ export interface PublicListScreenProps {
  * most from 600 (decision 3), centred.
  */
 export function PublicListScreen({ eyebrow, title, tag, sub, footer, children }: PublicListScreenProps) {
+  const language = useContext(PublicLanguageContext);
   const wide = useWideEdges();
   return (
     <ScrollView showsVerticalScrollIndicator={false} className="flex-1 bg-surface-page" contentContainerClassName={cn('pb-[40px] pt-24', wide ? 'px-24' : 'px-20')}>
       <View className="w-full gap-14 self-center" style={{ maxWidth: theme.layout.listBody }}>
-        <LanguageSwitch />
-        {eyebrow || title || sub ? (
+        {eyebrow || title || sub || language ? (
           <View className="gap-4">
-            {eyebrow || tag ? (
-              <View className="flex-row items-center justify-between gap-8">
-                {eyebrow ? (
-                  <Text variant="overline" color="ink-muted" className="min-w-0 flex-1">
-                    {eyebrow}
-                  </Text>
+            {eyebrow || tag || language ? (
+              <View className="flex-row items-center gap-8">
+                <Text variant="overline" color="ink-muted" className="min-w-0 flex-1">
+                  {eyebrow ?? ''}
+                </Text>
+                {tag ? (
+                  <View>
+                    <Tag label={tag} tone="sage" />
+                  </View>
                 ) : null}
-                {tag ? <Tag label={tag} tone="sage" /> : null}
+                <LanguageSwitch />
               </View>
             ) : null}
             {title ? (
@@ -539,13 +548,15 @@ export function PublicScreen({ brand, tag, photo, children }: PublicScreenProps)
           </Text>
         </View>
         {/* Tag aligns itself to the top; its wrapper lets the bar centre it. */}
-        <View>
-          <Tag label={tag} tone="sage" />
+        <View className="flex-row items-center gap-8">
+          <View>
+            <Tag label={tag} tone="sage" />
+          </View>
+          <LanguageSwitch />
         </View>
       </View>
       {photo ? <View className="h-[220px] overflow-hidden">{photo}</View> : null}
       <View className={cn('gap-16 pb-[40px] pt-20', wide ? 'px-24' : 'px-20')}>
-        <LanguageSwitch />
         {children}
       </View>
     </ScrollView>

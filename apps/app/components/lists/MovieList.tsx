@@ -19,6 +19,7 @@ import type { StoredList, StoredTitle, TitleWatch } from '@cocon/data';
 import { Button, FilterButton, focusRing, IconButton, Pill, PillRow, PushedScreen, SearchField, Tag, Text, TopBarHeading, WatchedButton, cn, theme, useLayoutTier } from '@cocon/ui';
 import { watchDay, yearsText } from '../../lib/movies';
 import { useClock } from '../../lib/use-clock';
+import { publicLine } from '../../lib/lists';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
 import { MovieFiltersSheet } from './MovieFiltersSheet';
@@ -29,6 +30,8 @@ const m = strings.lists.movies;
 export interface MovieListProps {
   /** Undefined while it loads; null when it's gone (deleted, or someone else's Only me list). */
   list: StoredList | null | undefined;
+  /** How many families follow it, when it's public (spec 115). */
+  followers?: number;
   /** Undefined while they load. */
   titles: readonly StoredTitle[] | undefined;
   /** The family's watches (FR-001: across lists). */
@@ -81,7 +84,7 @@ export function watchLabel(summary: WatchSummary | undefined, today: string): st
  * "Add a movie or series" fixed at the bottom. A followed list (spec 112 FR-007, OC-MovieListFollowed):
  * "Following · by {maker}", "Updates by itself", its new titles tagged; no Share, no Add.
  */
-export function MovieList({ list, titles, watches, failed, onRetry, today, initialQuery = '', tracker, online, onBack, onShare, onSettings, onAdd, now: fixedNow, onOpen, onMark }: MovieListProps) {
+export function MovieList({ list, followers, titles, watches, failed, onRetry, today, initialQuery = '', tracker, online, onBack, onShare, onSettings, onAdd, now: fixedNow, onOpen, onMark }: MovieListProps) {
   const now = useClock(fixedNow);
   const { tier } = useLayoutTier();
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
@@ -189,6 +192,10 @@ export function MovieList({ list, titles, watches, failed, onRetry, today, initi
             {followed ? (
               <Text size={14} weight="700" color="ink-muted">
                 {[strings.lists.follow.updates, fresh > 0 ? strings.lists.follow.newThisWeek(fresh) : null].filter(Boolean).join(strings.lists.join)}
+              </Text>
+            ) : list.public ? (
+              <Text size={14} weight="700" color="ink-muted">
+                {publicLine(list, followers)}
               </Text>
             ) : null}
           </TopBarHeading>

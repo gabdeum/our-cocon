@@ -1,5 +1,5 @@
 ---
-updated: December 7, 2026
+updated: December 30, 2026
 ---
 
 ## 1. These terms
@@ -13,6 +13,8 @@ You need to be 13 or over to create a Cocon. Parents and guardians can invite ch
 ## 3. Your content
 
 Recipes, photos, lists and everything else you add stay yours. You let us store and show them to the members of your Cocon and to the assistants you connect, only to run the service. Only add content you have the right to share.
+
+You can share a list with a link, or make it public in Our Cocon. When a list is public, other families can see and copy it with everything it shows, including its recipes and their photos, and they keep their copies if you make it private again. We can take down a public list, or something in it, that breaks these terms or someone’s rights.
 
 ## 4. AI assistants
 

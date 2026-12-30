@@ -368,6 +368,12 @@ export const GUEST_CONTACT_MAX = 120;
 export const GUEST_TRACKING_MAX = 300;
 export const GUEST_MESSAGE_MAX = 500;
 
+/**
+ * A link to a photo on a shared page, relative to Supabase's URL: signed by Storage, or, for a list that is
+ * or was public (spec 115), one that shows nothing of where the photo is.
+ */
+export const SharedPhoto = z.string().regex(/^(\/storage\/v1\/object\/sign\/\S+|\/functions\/v1\/list-sources\?photo=[A-Za-z0-9_-]+)$/);
+
 /** A gift as the guest page shows it (FR-002): what's public about it, and where it stands. */
 export const SharedGift = z.object({
   id: z.uuid(),
@@ -377,8 +383,7 @@ export const SharedGift = z.object({
   /** https only (`shopUrl`), checked by the endpoint. */
   shop_url: z.string().max(GIFT_URL_MAX).regex(/^https:\/\/\S+$/).nullable(),
   shop_name: z.string().max(GIFT_SHOP_MAX).nullable(),
-  /** A signed link to its photo, relative to Supabase's URL (`/storage/v1/object/sign/…`). */
-  photo: z.string().regex(/^\/storage\/v1\/object\/sign\/\S+$/).nullable(),
+  photo: SharedPhoto.nullable(),
   note: z.string().max(GIFT_NOTE_MAX),
   most_wanted: z.boolean(),
   /** Spec 113: a page newer than the endpoint gets none. */

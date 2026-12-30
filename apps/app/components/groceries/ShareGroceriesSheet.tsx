@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import type { Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import { groceryShareUrl } from '../../lib/grocery-share';
-import { ShareLinkSheet, type ShareLinkApi, type ShareLinkKind } from '../shared/ShareLinkSheet';
+import { ShareLinkSheet, type ShareLinkSheetProps } from '../shared/ShareLinkSheet';
+import type { ShareLinkApi } from '../shared/use-share-link';
 
 const s = strings.groceryShare;
 
@@ -19,11 +20,12 @@ export interface ShareGroceriesSheetProps {
 
 /** Share the grocery list by link, for a while, or copy it as text (spec 072; design/ui/OC-ShareGroceries.md). */
 export function ShareGroceriesSheet({ tracker, ...props }: ShareGroceriesSheetProps) {
-  const kind = useMemo<ShareLinkKind>(
+  const kind = useMemo<ShareLinkSheetProps['kind']>(
     () => ({
       title: s.title,
       info: s.info,
-      editSwitch: { label: s.canEdit },
+      editLabel: s.canEdit,
+      defaultCanEdit: true,
       defaultDuration: 'today',
       url: groceryShareUrl,
       textCopied: s.textCopied,

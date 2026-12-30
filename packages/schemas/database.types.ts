@@ -935,14 +935,14 @@ isOneToOne: false
                   ]
                 },"list_share_links": {
                   Row: {
-                    "can_edit": boolean,"created_at": string,"created_by": string | null,"duration": string,"expires_at": string | null,"family_id": string,"id": string,"list_id": string,"source": string,"stopped_at": string | null,"stopped_by": string | null,"stopped_source": string | null,"token": string,"trip_id": string | null,"updated_at": string,"updated_by": string | null
+                    "can_edit": boolean,"created_at": string,"created_by": string | null,"duration": string,"expires_at": string | null,"family_id": string,"id": string,"list_id": string,"source": string,"stopped_at": string | null,"stopped_by": string | null,"stopped_source": string | null,"token": string,"trip_id": string | null,"updated_at": string,"updated_by": string | null,"was_public": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "can_edit"?: boolean,"created_at"?: string,"created_by"?: string | null,"duration"?: string,"expires_at"?: string | null,"family_id": string,"id"?: string,"list_id": string,"source"?: string,"stopped_at"?: string | null,"stopped_by"?: string | null,"stopped_source"?: string | null,"token": string,"trip_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "can_edit"?: boolean,"created_at"?: string,"created_by"?: string | null,"duration"?: string,"expires_at"?: string | null,"family_id": string,"id"?: string,"list_id": string,"source"?: string,"stopped_at"?: string | null,"stopped_by"?: string | null,"stopped_source"?: string | null,"token": string,"trip_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"was_public"?: boolean
                   }
                   Update: {
-                    "can_edit"?: boolean,"created_at"?: string,"created_by"?: string | null,"duration"?: string,"expires_at"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"source"?: string,"stopped_at"?: string | null,"stopped_by"?: string | null,"stopped_source"?: string | null,"token"?: string,"trip_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "can_edit"?: boolean,"created_at"?: string,"created_by"?: string | null,"duration"?: string,"expires_at"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"source"?: string,"stopped_at"?: string | null,"stopped_by"?: string | null,"stopped_source"?: string | null,"token"?: string,"trip_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"was_public"?: boolean
                   }
                   Relationships: [
                     {
@@ -2621,6 +2621,11 @@ isOneToOne: false
               "from_path": string,"path": string,"pending": boolean
             }[]
                            },
+"followed_recipe_link":
+{ Args: { "p_recipe": string }; Returns: {
+              "name": string,"token": string
+            }[]
+                           },
 "founders_cap":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2741,7 +2746,7 @@ isOneToOne: false
                            },
 "public_list_followers":
 { Args: Record<PropertyKey, never>; Returns: {
-              "follows": number,"list_id": string
+              "follows": number,"list_id": string,"listed": boolean
             }[]
                            },
 "public_photo_folders":

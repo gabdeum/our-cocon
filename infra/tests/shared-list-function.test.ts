@@ -25,13 +25,14 @@ const rules: GiftRules = {
   kind: (app) => CHIP_IN_APPS[app].kind,
 };
 
-function deps(answers: Record<string, Answer> = {}, base: unknown = list): Deps & { rpc: ReturnType<typeof vi.fn>; track: ReturnType<typeof vi.fn>; trackGift: ReturnType<typeof vi.fn>; signPhotos: ReturnType<typeof vi.fn>; signRecipePhotos: ReturnType<typeof vi.fn> } {
+function deps(answers: Record<string, Answer> = {}, base: unknown = list): Deps & { rpc: ReturnType<typeof vi.fn>; track: ReturnType<typeof vi.fn>; trackGift: ReturnType<typeof vi.fn>; signPhotos: ReturnType<typeof vi.fn>; signRecipePhotos: ReturnType<typeof vi.fn>; sealPhoto: ReturnType<typeof vi.fn> } {
   return {
     rpc: vi.fn(async (fn: string) => answers[fn] ?? (fn === 'shared_list' ? { data: base } : { data: null })),
     track: vi.fn(async () => undefined),
     trackGift: vi.fn(async () => undefined),
     signPhotos: vi.fn(async (paths: string[]) => Object.fromEntries(paths.map((p) => [p, `/storage/v1/object/sign/gift-photos/${p}?token=t`]))),
     signRecipePhotos: vi.fn(async (paths: string[]) => Object.fromEntries(paths.map((p) => [p, `/storage/v1/object/sign/recipe-photos/${p}?token=t`]))),
+    sealPhoto: vi.fn(async (bucket: string) => `/functions/v1/list-sources?photo=${bucket}`),
     gifts: rules,
   };
 }
@@ -340,6 +341,18 @@ describe('spec 114: a shared recipe list', () => {
     expect(d.rpc).toHaveBeenCalledWith('shared_list_recipe', { p_token: token, p_recipe: quiche });
     const body = (await res.json()) as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual(['recipe', 'signedPhotos']);
+  });
+
+  it('spec 115 NC-28: a public list’s page says nothing of whose it is, photos included', async () => {
+    const d = deps({ shared_list_recipe: { data: { public: true, recipe: { name: 'Quiche', photo_path: photo, steps: [], variants: [] }, photo_prefix: `${family}/${quiche}/` } } }, { ...recipes, public: true });
+    const page = await (await handle(get(`?token=${token}`), d)).text();
+    expect(page).toContain('/functions/v1/list-sources?photo=recipe-photos');
+    const one = (await (await handle(get(`?token=${token}&recipe=${quiche}`), d)).json()) as { recipe: { photo_path: string }; signedPhotos: Record<string, string> };
+    expect(one.recipe.photo_path).toBe(photo.replace(family, quiche));
+    expect(one.signedPhotos).toEqual({ [photo.replace(family, quiche)]: '/functions/v1/list-sources?photo=recipe-photos' });
+    expect(page + JSON.stringify(one)).not.toContain(family);
+    expect(d.signRecipePhotos).not.toHaveBeenCalled();
+    expect(d.sealPhoto).toHaveBeenCalledWith('recipe-photos', photo);
   });
 
   it('SC-004: a recipe that left the list, or a made-up id, is not shared', async () => {

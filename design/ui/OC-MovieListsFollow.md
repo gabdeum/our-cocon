@@ -57,6 +57,8 @@ For spec 112. Designed on the claude.ai canvas "Our Cocon — Movie lists to fol
 
 ## Public list (FR-011)
 
+> **Retired by spec 115** (2026-12-30): the card is gone; the choice is in the share sheet (`OC-RecipeLists.md` › Share sheet).
+
 - A white card under Who sees it: "Public list" 16/800 + hint 13/600, Switch on the right (olive on). On: divider, **Shown as** (TextField 50, default the cocon's name), **A line about it** (optional), "{n} families follow it" 13/800 olive-dark.
 
 ## Ways in (FR-004)

@@ -5,6 +5,7 @@ import type { RecipeListItem, StoredList } from '@cocon/data';
 import type { Tracker } from '@cocon/schemas';
 import { Button, IconButton, PushedScreen, RecipeItem, RecipeItemSkeleton, SearchField, Text, theme, TopBarHeading, useLayoutTier } from '@cocon/ui';
 import { memberName, recipeMeta, recipeSource } from '../../lib/recipe-format';
+import { publicLine } from '../../lib/lists';
 import { followedBy } from '../../lib/list-sources';
 import { searchedRecipes } from '../../lib/recipe-lists';
 import type { PhotoUrls } from '../../lib/recipe-photo';
@@ -22,6 +23,8 @@ export interface RecipeListPageProps {
   recipes: readonly RecipeListItem[] | undefined;
   photoUrls: PhotoUrls;
   members: readonly Member[];
+  /** How many families follow it, when it's public (spec 115). */
+  followers?: number;
   failed?: boolean;
   onRetry: () => void;
   tracker: Tracker;
@@ -39,7 +42,7 @@ export interface RecipeListPageProps {
  * the bottom. One the family follows (spec 115 FR-013, OC-RecipeListFollowed): "Following · by Les
  * Martin", without Choose recipes.
  */
-export function RecipeListPage({ list, recipes, photoUrls, members, failed, onRetry, tracker, online, onBack, onShare, onSettings, onOpen, onChoose }: RecipeListPageProps) {
+export function RecipeListPage({ list, recipes, photoUrls, members, followers, failed, onRetry, tracker, online, onBack, onShare, onSettings, onOpen, onChoose }: RecipeListPageProps) {
   const { tier } = useLayoutTier();
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const [query, setQuery] = useState('');
@@ -74,7 +77,7 @@ export function RecipeListPage({ list, recipes, photoUrls, members, failed, onRe
             </Text>
             {recipes ? (
               <Text size={14} weight="700" color="ink-muted">
-                {t.count(recipes.length)}
+                {[t.count(recipes.length), publicLine(list, followers)].filter(Boolean).join(strings.lists.join)}
               </Text>
             ) : null}
           </TopBarHeading>

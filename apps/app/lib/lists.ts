@@ -60,6 +60,12 @@ export interface ListEntry {
 const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
 
 /**
+ * Whether a list has Share (specs 106, 112, 115): ours, and the family's. One made public while it was
+ * Only me (112) keeps it, so it can be made private (NC-29).
+ */
+export const isShareable = (list: Pick<StoredList, 'visibility' | 'follows_source' | 'public'>) => !list.follows_source && (list.visibility === 'family' || list.public);
+
+/**
  * FR-004: "3 of 7 done", else "Edited by Eva · 2 h ago"; a gift list (spec 107): "Sun, Jan 10 · 8
  * ideas" once its gifts are known; a movie list (spec 109): "12 titles" once they are, a recipe list (spec 114) "14 recipes". "only you" on
  * an Only me list. Spec 112: "Following · 36 titles · 1 watched", "Public · 24 titles · 12 families
@@ -94,6 +100,12 @@ export function listDetail(
   if (list.public && more.followers) parts.push(l.follow.familiesFollow(more.followers));
   if (list.visibility === 'private') parts.push(l.onlyYou);
   return parts.join(l.join);
+}
+
+/** "Public · 6 families follow", under the name of a public list of ours (spec 115); null for the others. */
+export function publicLine(list: Pick<StoredList, 'public' | 'follows_source'>, followers: number | undefined): string | null {
+  if (!list.public || list.follows_source) return null;
+  return [l.follow.public, followers ? l.follow.familiesFollow(followers) : null].filter(Boolean).join(l.join);
 }
 
 /**

@@ -5,23 +5,45 @@ import type { Db } from './client';
 // Specs 112 and 115: what a member does to their own lists for following and sharing with other families.
 // Finding, following, copying and syncing go through the `list-sources` Edge Function.
 
-/** FR-011: how many families follow each of the family's public lists, by list id. */
-export async function loadPublicFollowers(client: Pick<Db, 'rpc'>): Promise<Record<string, number>> {
+/**
+ * How many families follow each of the family's public lists, by list id, and whether it has enough in it
+ * to be in Lists to follow (spec 115 FR-007).
+ */
+export type PublicFollowers = Record<string, { follows: number; listed: boolean }>;
+
+export async function loadPublicFollowers(client: Pick<Db, 'rpc'>): Promise<PublicFollowers> {
   const { data, error } = await client.rpc('public_list_followers');
   if (error) throw error;
-  return Object.fromEntries(z.array(z.object({ list_id: z.uuid(), follows: z.int() })).parse(data).map((r) => [r.list_id, r.follows]));
+  return Object.fromEntries(z.array(z.object({ list_id: z.uuid(), follows: z.int(), listed: z.boolean() })).parse(data).map(({ list_id, ...r }) => [list_id, r]));
 }
 
 /** Why a list couldn't be made public (or changed); anything else is thrown as it is. */
-export type PublicRefusal = 'blocked_words' | 'too_many_public' | 'list_blocked';
+export type PublicRefusal = 'blocked_words' | 'too_many_public' | 'list_blocked' | 'list_not_shareable';
+const REFUSALS: readonly string[] = ['blocked_words', 'too_many_public', 'list_blocked', 'list_not_shareable'] satisfies PublicRefusal[];
 
 /** The database's refusal of a public list's words or state (`set_list_public`, or a new name), if it is one. */
 export function publicRefusal(error: unknown): PublicRefusal | null {
   const message = (error as { message?: unknown } | null)?.message;
-  return message === 'blocked_words' || message === 'too_many_public' || message === 'list_blocked' ? message : null;
+  return typeof message === 'string' && REFUSALS.includes(message) ? (message as PublicRefusal) : null;
 }
 
-/** FR-011: the Public list card. `language`: what its titles are read in. */
+/** Spec 115 FR-007: the words another family shouldn't read, to name them ("Please choose other words"). */
+export function refusedWords(error: unknown): string | null {
+  const details = (error as { details?: unknown } | null)?.details;
+  return publicRefusal(error) === 'blocked_words' && typeof details === 'string' && details.trim() ? details.trim() : null;
+}
+
+/**
+ * Spec 115: the link of the public list a followed recipe comes from, with that list's name; null when it
+ * isn't shared any more. A follower never makes one.
+ */
+export async function loadFollowedRecipeLink(client: Pick<Db, 'rpc'>, recipeId: string): Promise<{ name: string; token: string } | null> {
+  const { data, error } = await client.rpc('followed_recipe_link', { p_recipe: z.uuid().parse(recipeId) });
+  if (error) throw error;
+  return z.array(z.object({ name: z.string(), token: z.string() })).parse(data)[0] ?? null;
+}
+
+/** Spec 115 FR-003: Public in Our Cocon, or not. `language`: what its titles are read in. */
 export async function setListPublic(client: Pick<Db, 'rpc'>, id: string, change: { public: false } | { public: true; name: string; about: string; language: TitleLanguage }): Promise<void> {
   const list = z.uuid().parse(id);
   const { error } = await client.rpc(

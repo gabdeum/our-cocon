@@ -125,3 +125,18 @@ What shipped, where it differs from the sources above or fills in what they leav
 - **Followed lists**: "Following · by {maker}" over the name. Settings: the list card, Make it ours, Unfollow, with a hint for each kind. A recipe in it that the family saved shows as ours.
 - **Hide**: hiding also unfollows that maker's lists; Undo in the toast brings back both (NC-39).
 - "Makes 40" and the separate "Serves 8" chip in the drawings are sample data (NC-42): recipes have "Serves" only, and Servings shows it.
+
+## As built (115 part B: the share sheet and Public, 2026-12-30)
+
+What shipped, where it differs from the sources above or fills in what they leave open:
+
+- **The choice**: a card of two `ListRow`s with a radio at the end, 64 tall with 36 icon tiles, the row's own sizes (drawn 72). It saves at once and goes back if refused.
+- **Before a link exists** the field says "No link yet"; Copy link, Message, Email and More make it. Stop sharing shows only with a link.
+- **Shown as · Change** opens Shown as and A line about it in place, with Save. Refused words: "Please choose other words: “…”" under the choice.
+- **Lines under Shown as**, when they apply: "It shows in Lists to follow from {n} recipes.", the wish list's "Everyone else can look…", and "New recipes join this list by themselves, so they’ll be public too."
+- "Opened by …" is a line of its own under "Works until you stop sharing · Change". Change shows the How long pills in place.
+- **Notes** keep "Let people edit it" until 117 (NC-33); Gift list mode keeps its switch, on for new links (NC-34).
+- **Private again**: "Make it private?" with Make it private / Keep it public. In List settings, Only me and Gift list mode ask the same and add "The link you shared will stop working."
+- **"Public · {n} families follow"** is under the name of our recipe, movie and wish lists.
+- **Share on a followed recipe** opens the system share sheet with the public list's name and link; no sheet of ours.
+- **Language**: the globe is the 40 round button of the top bars, with a 44 target. On recipes, plans and groceries it's in the header bar, after the tag. A public movie list's page has no "To watch" chip.

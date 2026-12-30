@@ -145,7 +145,7 @@ it('gives the list the width asked for, 320 by default', () => {
   expect(getComputedStyle(screen.getByTestId('split-list')).width).toBe('320px');
 });
 
-it('a public page shows the language switch when one is given (2026-12-18)', () => {
+it('a public page shows the language menu when one is given (spec 115 FR-017)', () => {
   const onChange = vi.fn();
   const options = [
     { key: 'en', label: 'English' },
@@ -158,7 +158,9 @@ it('a public page shows the language switch when one is given (2026-12-18)', () 
       </PublicListScreen>
     </PublicLanguageProvider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Français' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  expect(screen.getByRole('menuitemradio', { name: 'English' }).getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Français' }));
   expect(onChange).toHaveBeenCalledWith('fr');
   cleanup();
   render(
@@ -166,5 +168,5 @@ it('a public page shows the language switch when one is given (2026-12-18)', () 
       <Text>Gifts</Text>
     </PublicListScreen>,
   );
-  expect(screen.queryByRole('button', { name: 'Français' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Language' })).toBeNull();
 });

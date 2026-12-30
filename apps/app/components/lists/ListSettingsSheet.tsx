@@ -2,18 +2,18 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { dateLabel, type WeekStartsOn } from '@cocon/calendar';
 import { giftListSettings, ListName, type GiftSettingsPatch, type ListVisibility } from '@cocon/schemas';
-import { publicRefusal, type StoredList } from '@cocon/data';
-import { BottomSheet, Button, Card, DateGrid, Link, ListGroup, ListRow, PickerField, SegmentedControl, SettingRow, Text, TextField } from '@cocon/ui';
+import { publicRefusal, refusedWords, type StoredList } from '@cocon/data';
+import { BottomSheet, Button, Card, DateGrid, Dialog, Link, ListGroup, ListRow, PickerField, SegmentedControl, SettingRow, Text, TextField } from '@cocon/ui';
 import { weekdayLetters } from '../../lib/calendar-month';
 import { dateGridMonth, shiftMonth } from '../../lib/event-form';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { VisibilityField } from './NewListSheet';
 import { AutoAddCard } from './ChooseRecipesSheet';
-import { PublicListCard, type PublicListProps } from './PublicListCard';
 
 const s = strings.lists.settings;
 const gs = strings.lists.gifts.settings;
+const pub = strings.lists.publicList;
 
 /** What `gift_list_settings_changed` reports. */
 export type GiftSettingField = 'gift_mode' | 'event_date' | 'layout' | 'chip_in' | 'delivery_address' | 'delivery_phone' | 'closed';
@@ -42,7 +42,7 @@ export function ListSettingsSheet({
   onChange,
   onDelete,
   gift,
-  publicList,
+  follows,
   visible = true,
   onDismissed,
 }: {
@@ -59,8 +59,8 @@ export function ListSettingsSheet({
   onDismissed?: () => void;
   /** A wish list: Gift list mode with its Date, chip in, delivery and close, and Show items as (spec 107 FR-007, spec 113). */
   gift?: GiftSettingsProps;
-  /** A movie list of ours: the Public list card (spec 112 FR-011). */
-  publicList?: PublicListProps;
+  /** A public list: how many families follow it, null until known (spec 115 FR-004: what makes it private asks first). */
+  follows?: number | null;
 }) {
   const toast = useToast();
   const [name, setName] = useState(list.name);
@@ -69,6 +69,9 @@ export function ListSettingsSheet({
   // Spec 114 FR-008: a recipe list's switch, in Who sees it's place (a recipe list is always the family's).
   const [autoAdd, setAutoAdd] = useState(list.auto_add);
   const mine = list.created_by === me;
+  // What the family tapped that would make a public list private, until they say so.
+  const [asking, setAsking] = useState<(() => void) | null>(null);
+  const askFirst = (go: () => void) => (follows === undefined ? go() : setAsking(() => go));
 
   const save = async (change: { name?: string; visibility?: ListVisibility; auto_add?: boolean }) => {
     try {
@@ -76,7 +79,7 @@ export function ListSettingsSheet({
     } catch (error) {
       // Spec 112 FR-012: a public list's name goes through the word filter too.
       const words = publicRefusal(error) === 'blocked_words';
-      toast.show({ text: words ? strings.lists.publicList.otherWords : s.saveFailed, tone: 'warn' });
+      toast.show({ text: words ? pub.otherWords(refusedWords(error)) : s.saveFailed, tone: 'warn' });
       if (words) setName(list.name);
       if (change.visibility) setVisibility(list.visibility);
       if (change.auto_add !== undefined) setAutoAdd(list.auto_add);
@@ -105,11 +108,15 @@ export function ListSettingsSheet({
               hint={gs.giftModeHint}
               value={giftMode}
               onValueChange={(next) => {
-                setGiftMode(next);
-                gift.onChange({ gift_mode: next }, 'gift_mode').catch(() => {
-                  setGiftMode(!next);
-                  toast.show({ text: s.saveFailed, tone: 'warn' });
-                });
+                const go = () => {
+                  setGiftMode(next);
+                  gift.onChange({ gift_mode: next }, 'gift_mode').catch(() => {
+                    setGiftMode(!next);
+                    toast.show({ text: s.saveFailed, tone: 'warn' });
+                  });
+                };
+                if (next) askFirst(go);
+                else go();
               }}
               disabled={!online}
               last
@@ -121,6 +128,7 @@ export function ListSettingsSheet({
       {list.type === 'recipe' ? (
         <AutoAddCard
           value={autoAdd}
+          isPublic={list.public}
           onChange={(on) => {
             setAutoAdd(on);
             void save({ auto_add: on });
@@ -132,18 +140,34 @@ export function ListSettingsSheet({
           label={s.who}
           value={visibility}
           onChange={(v) => {
-            setVisibility(v);
-            void save({ visibility: v });
+            const go = () => {
+              setVisibility(v);
+              void save({ visibility: v });
+            };
+            if (v === 'private' && v !== visibility) askFirst(go);
+            else go();
           }}
           hint={visibility === 'private' ? s.meHint : mine ? s.familyHint : s.notYours}
           disabled={!online || (!mine && visibility === 'family')}
         />
       )}
-      {publicList ? <PublicListCard list={list} online={online} {...publicList} /> : null}
       {list.type === 'gift' && gift ? <GiftSettings list={list} gift={gift} online={online} giftMode={giftMode} /> : null}
       <View className="pt-6">
         <Button label={s.delete} variant="danger-outline" icon="trash" block onPress={onDelete} disabled={!online} />
       </View>
+      <Dialog
+        visible={asking !== null}
+        icon="people"
+        title={pub.privateTitle}
+        body={[follows === 0 ? null : pub.followersKeep(follows ?? null), pub.linkStops].filter(Boolean).join(' ')}
+        confirmLabel={pub.privateConfirm}
+        onConfirm={() => {
+          asking?.();
+          setAsking(null);
+        }}
+        cancelLabel={pub.privateKeep}
+        onCancel={() => setAsking(null)}
+      />
     </BottomSheet>
   );
 }

@@ -2100,16 +2100,43 @@ export const strings = {
       /** Everyone in the family sees it; nobody changes it. */
       familyHint: 'Everyone in the family can see it',
     },
-    // FR-011 (OC-MovieListSettingsPublic).
+    // Spec 115: the share sheet's choice and what a public list says (OC-ListShareChoice).
     publicList: {
-      title: 'Public list',
-      hint: 'Other Cocon families can find it in Lists to follow and follow it. They see its name and titles, never your watches or who’s in your family.',
+      who: 'Who can see it',
+      link: 'Only with the link',
+      linkHint: 'No account needed to open it',
+      public: 'Public in Our Cocon',
+      publicHint: 'Any family can find it and follow it',
+      /** The link-only kinds: Notes, and wish lists in Gift list mode. */
+      linkOnly: 'Only people with the link can see it. No account needed.',
+      change: 'Change',
+      wishNote: 'Everyone else can look. Only your family can change it.',
+      /** Too little in it to be in Lists to follow yet. */
+      from: {
+        movie: (n: number) => `It shows in Lists to follow from ${n} titles.`,
+        recipe: (n: number) => `It shows in Lists to follow from ${n} recipes.`,
+        gift: (n: number) => `It shows in Lists to follow from ${n} items.`,
+      },
+      autoAdd: 'New recipes join this list by themselves, so they’ll be public too.',
+      /** In List settings, after the switch's hint. */
+      autoAddHint: 'This list is public, so they’ll be public too.',
       shownAs: 'Shown as',
       about: 'A line about it',
       optional: '(optional)',
-      follows: (n: number) => (n === 0 ? 'No family follows it yet' : n === 1 ? '1 family follows it' : `${n} families follow it`),
-      otherWords: 'Please choose other words.',
-      tooMany: 'You already have 20 public lists. Turn one off first.',
+      save: 'Save',
+      privateTitle: 'Make it private?',
+      privateConfirm: 'Make it private',
+      privateKeep: 'Keep it public',
+      /** Asked before a list with followers stops being public. Null: not known yet. */
+      followersKeep: (n: number | null) => (n === null ? 'Families who follow it keep their own copy.' : n === 1 ? '1 family follows it. They keep their own copy.' : `${n} families follow it. They keep their own copy.`),
+      /** Gift list mode ends the link too. */
+      linkStops: 'The link you shared will stop working.',
+      failed: 'Couldn’t make it public. Try again.',
+      privateFailed: 'Couldn’t make it private. Try again.',
+      /** Share on a followed recipe. */
+      shareFailed: 'Couldn’t share it. Try again.',
+      otherWords: (words: string | null) => (words ? `Please choose other words: “${words}”` : 'Please choose other words.'),
+      tooMany: 'You already have 20 public lists. Make one private first.',
       blocked: 'This list can’t be public any more. Write to us in Help & feedback.',
     },
     // Spec 109: Movies & series lists (design/ui/OC-Lists.md › Movies; OC-Movies, OC-MovieDetail, OC-MovieFilters).
@@ -2231,17 +2258,12 @@ export const strings = {
   // design/ui/OC-Lists.md › Sharing (spec 106): a list's share sheet (the grocery sheet's other words).
   listShare: {
     title: (name: string) => `Share “${name}”`,
-    info: (canEdit: boolean) =>
-      canEdit
-        ? 'Anyone with the link can see the list as it changes, without an account. They can tick boxes.'
-        : 'Anyone with the link can see the list as it changes, without an account.',
+    noLink: 'No link yet',
+    works: 'Works until you stop sharing',
+    change: 'Change',
+    stop: 'Stop sharing',
     canEdit: 'Let people edit it',
     canEditHint: 'They can tick boxes',
-    /** Gift lists (spec 108): guests say what they're getting. */
-    giftInfo: (canEdit: boolean) =>
-      canEdit
-        ? 'Anyone with the link can see the list as it changes, without an account. They can say what they’re getting.'
-        : 'Anyone with the link can see the list as it changes, without an account.',
     giftCanEdit: 'Let guests say “I’m getting this”',
     giftCanEditHint: 'So nobody buys the same gift',
     /** What Message, Email and More send. */
