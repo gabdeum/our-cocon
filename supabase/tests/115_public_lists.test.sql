@@ -105,7 +105,7 @@ select ok((public.shared_list_recipe(pg_temp.token('dinners'), pg_temp.id('leek'
 
 -- --- Films: watched stays in the family ------------------------------------------------------------------------------
 insert into public.list_titles (family_id, list_id, tmdb_id, kind, title, verified) select pg_temp.id('fam_a'), pg_temp.id('films'), n, 'movie', 'Film ' || n, n < 6 from generate_series(1, 6) n;
-insert into public.title_watches (family_id, tmdb_id, kind, watched_on) values (pg_temp.id('fam_a'), 1, 'movie', current_date);
+insert into public.title_watches (family_id, tmdb_id, kind, watched_on, who) select pg_temp.id('fam_a'), 1, 'movie', current_date, array[m.id] from public.members m where m.family_id = pg_temp.id('fam_a');
 select pg_temp.login('00000000-0000-0000-0000-0000000115ba');
 select lives_ok(format('select * from public.share_list(%L, ''none'', null, false)', pg_temp.id('films')), 'a movie list shared by link');
 select pg_temp.server();

@@ -57,7 +57,7 @@ begin
       return new;
     end if;
   end if;
-  if l.type in ('movie', 'place') then
+  if l.type in ('movie', 'recipe') then
     new.can_edit := false;
   end if;
   if l.public then
