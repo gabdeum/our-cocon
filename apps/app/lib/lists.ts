@@ -13,6 +13,8 @@ export const listsKey = (familyId: string) => ['lists', familyId] as const;
 export const listKey = (familyId: string, id: string) => ['lists', familyId, 'one', id] as const;
 export const listPinsKey = (familyId: string) => ['lists', familyId, 'pins'] as const;
 export const listHintKey = (familyId: string) => ['lists', familyId, 'edit-hint'] as const;
+/** Spec 118: this member's own switch for a followed list. */
+export const listNewsKey = (familyId: string, id: string) => ['lists', familyId, 'news', id] as const;
 export const deletedListsKey = (familyId: string) => ['lists', familyId, 'deleted'] as const;
 
 /**

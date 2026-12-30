@@ -663,14 +663,14 @@ isOneToOne: false
                   ]
                 },"gifts": {
                   Row: {
-                    "chip_in": boolean,"created_at": string,"created_by": string | null,"currency": string | null,"deleted_at": string | null,"deleted_by": string | null,"family_id": string,"id": string,"list_id": string,"most_wanted": boolean,"name": string,"note": string,"photo_path": string | null,"position": number,"price_cents": number | null,"shop_name": string | null,"shop_url": string | null,"source": string,"tags": (string)[],"updated_at": string,"updated_by": string | null
+                    "chip_in": boolean,"created_at": string,"created_by": string | null,"currency": string | null,"deleted_at": string | null,"deleted_by": string | null,"family_id": string,"id": string,"list_id": string,"most_wanted": boolean,"name": string,"new_at": string | null,"note": string,"photo_path": string | null,"position": number,"price_cents": number | null,"shop_name": string | null,"shop_url": string | null,"source": string,"tags": (string)[],"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "chip_in"?: boolean,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"family_id": string,"id"?: string,"list_id": string,"most_wanted"?: boolean,"name": string,"note"?: string,"photo_path"?: string | null,"position"?: number,"price_cents"?: number | null,"shop_name"?: string | null,"shop_url"?: string | null,"source"?: string,"tags"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                    "chip_in"?: boolean,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"family_id": string,"id"?: string,"list_id": string,"most_wanted"?: boolean,"name": string,"new_at"?: string | null,"note"?: string,"photo_path"?: string | null,"position"?: number,"price_cents"?: number | null,"shop_name"?: string | null,"shop_url"?: string | null,"source"?: string,"tags"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "chip_in"?: boolean,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"most_wanted"?: boolean,"name"?: string,"note"?: string,"photo_path"?: string | null,"position"?: number,"price_cents"?: number | null,"shop_name"?: string | null,"shop_url"?: string | null,"source"?: string,"tags"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                    "chip_in"?: boolean,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"most_wanted"?: boolean,"name"?: string,"new_at"?: string | null,"note"?: string,"photo_path"?: string | null,"position"?: number,"price_cents"?: number | null,"shop_name"?: string | null,"shop_url"?: string | null,"source"?: string,"tags"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -843,6 +843,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"list_news_sends": {
+                  Row: {
+                    "day": string,"family_id": string,"id": string,"list_id": string,"member_id": string,"sent_at": string,"up_to": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"family_id": string,"id"?: string,"list_id": string,"member_id": string,"sent_at"?: string,"up_to": string
+                  }
+                  Update: {
+                    "day"?: string,"family_id"?: string,"id"?: string,"list_id"?: string,"member_id"?: string,"sent_at"?: string,"up_to"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "list_news_sends_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "list_news_sends_list_id_family_id_fkey"
+      columns: ["list_id","family_id"]
+isOneToOne: false
+      referencedRelation: "lists"
+      referencedColumns: ["id","family_id"]
+    },{
+      foreignKeyName: "list_news_sends_member_id_family_id_fkey"
+      columns: ["member_id","family_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id","family_id"]
+    }
+                  ]
+                },"list_news_settings": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"enabled": boolean,"family_id": string,"id": string,"list_id": string,"member_id": string,"since": string,"source": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"enabled": boolean,"family_id": string,"id"?: string,"list_id": string,"member_id": string,"since"?: string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"enabled"?: boolean,"family_id"?: string,"id"?: string,"list_id"?: string,"member_id"?: string,"since"?: string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "list_news_settings_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "list_news_settings_list_id_family_id_fkey"
+      columns: ["list_id","family_id"]
+isOneToOne: false
+      referencedRelation: "lists"
+      referencedColumns: ["id","family_id"]
+    },{
+      foreignKeyName: "list_news_settings_member_id_family_id_fkey"
+      columns: ["member_id","family_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id","family_id"]
+    }
+                  ]
                 },"list_pins": {
                   Row: {
                     "created_at": string,"created_by": string | null,"family_id": string,"id": string,"list_key": string,"member_id": string,"pinned_at": string | null,"source": string,"updated_at": string,"updated_by": string | null
@@ -871,14 +935,14 @@ isOneToOne: false
                   ]
                 },"list_recipes": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"family_id": string,"id": string,"list_id": string,"recipe_id": string,"source": string,"updated_at": string,"updated_by": string | null
+                    "created_at": string,"created_by": string | null,"family_id": string,"id": string,"list_id": string,"new_at": string | null,"recipe_id": string,"source": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"id"?: string,"list_id": string,"recipe_id": string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"id"?: string,"list_id": string,"new_at"?: string | null,"recipe_id": string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"recipe_id"?: string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"new_at"?: string | null,"recipe_id"?: string,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2957,6 +3021,9 @@ isOneToOne: false
 "set_list_body":
 { Args: { "p_from": string,"p_list": string,"p_to": string }; Returns: boolean
                            },
+"set_list_news":
+{ Args: { "p_list": string,"p_on": boolean }; Returns: undefined
+                           },
 "set_list_public":
 { Args: { "p_about"?: string,"p_language"?: string,"p_list": string,"p_name"?: string,"p_public": boolean }; Returns: undefined
                            },
@@ -2986,6 +3053,11 @@ isOneToOne: false
 "share_groceries":
 { Args: { "p_can_edit": boolean,"p_duration": string,"p_expires_at": string }; Returns: {
               "can_edit": boolean,"created": boolean,"created_at": string,"duration": string,"expires_at": string,"token": string
+            }[]
+                           },
+"list_news_candidates":
+{ Args: { "p_after"?: string,"p_limit"?: number,"p_now": string }; Returns: {
+              "count": number,"day": string,"family_id": string,"id": string,"language": string,"list_id": string,"list_name": string,"maker": string,"member_id": string,"names": (string)[],"quiet_enabled": boolean,"quiet_from": string,"quiet_to": string,"time_zone": string,"type": string,"up_to": string
             }[]
                            },
 "list_guest_edit":

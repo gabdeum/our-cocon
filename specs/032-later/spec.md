@@ -179,6 +179,9 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 | L252 | P1 | **Check Lists to follow against the real Trakt.** 112 was built and tested against a stand-in for Trakt and TMDB: with a real Client ID, browse, search, preview and follow one list on staging, and compare the likes, "updated" date and Trakt's own lists. | 112 | none |
 | L253 | P2 | **Block a family that misuses public lists.** `public_blocked_at` takes down one list; the family can still make another public. Apple's rule on shared content (1.2) asks for a way to block abusive users: a family-level block if a reviewer or a report calls for it. | 112 | none |
 | L254 | P3 | **A shared budget for Trakt.** Each member's calls are limited (a search counts 5 of 300 an hour, a follow or copy 15), but all families share one Trakt client id. Add a limit for the whole server if Trakt starts refusing calls. | 112 | none |
+| L255 | P2 | **Makers who pretend to be Our Cocon.** A public list's name, its "Shown as" and its items now reach followers' Lock Screens under the app's name. The word filter stops neither "Our Cocon Support" nor a web address in an item's name. Refuse the first, and send only the count for the second. | 118 | none |
+| L256 | P2 | **One family's time zone can stop everyone's reminders.** The database takes any zone name Postgres knows, a few of which the notifier's `Intl` refuses (`posixrules`, `localtime`, `posix/…`, `right/…`): the reminders and to-dos jobs could then fail for all. Refuse those names in `_check_time_zone`, and leave out one family instead of failing, as `list-news.ts` does. | 118 | none |
+| L257 | P3 | **Ask when someone turns on a list's news.** Only Follow shows the notifications sheet; another member turning on a list's switch on an iPhone that was never asked gets nothing. | 118 | none |
 
 ## Changelog
 - 2026-10-19: Created. Seeded with the open items from the Needs your attention sections of 003, 004 and 006.
@@ -301,3 +304,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-12-30: 115 part B built (the share sheet's choice, public recipe and wish lists). No task named 115. L194 now carries 115's paragraph of the terms; L253 (blocking a family) is done by Hide this maker's lists (part A).
 - 2026-12-30: 116 built (More recipes). No task named 116.
 - 2026-12-30: 117 built (people with the link edit). No task named 117.
+- 2026-12-30: 118 built (notifications for followed lists). No task named 118. Added L255 (makers who pretend to be Our Cocon), L256 (time zones the notifier refuses) and L257 (asking from a list's switch).

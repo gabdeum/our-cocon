@@ -51,6 +51,7 @@ function SaveReminder() {
     <>
       <button type="button" onClick={() => maybeAsk('reminder')}>Save event</button>
       <button type="button" onClick={() => maybeAsk('todo')}>Add reminder</button>
+      <button type="button" onClick={() => maybeAsk('follow')}>Follow</button>
       <button type="button" onClick={() => setPref('timers_live', false)}>Lock Screen off</button>
       <button type="button" onClick={() => void turnOn('settings')}>Page turn on</button>
     </>
@@ -154,6 +155,16 @@ describe('the ask (US1, FR-002)', () => {
     expect(screen.getByRole('heading', { name: 'Get reminded on time' })).toBeTruthy();
     expect(screen.getByText('Turn on notifications so your to-dos reach your phone at their time, even when Our Cocon is closed.')).toBeTruthy();
     expect(tracker.track).toHaveBeenCalledWith('notifications_ask_shown', { trigger: 'todo' });
+  });
+
+  it('spec 118: following a list asks with its own words', async () => {
+    const { tracker } = setup();
+    await flush();
+    fireEvent.click(screen.getByText('Follow'));
+    await flush();
+    expect(screen.getByRole('heading', { name: 'Hear about new things' })).toBeTruthy();
+    expect(screen.getByText('Turn on notifications to know when something new is added to a list you follow, at most once a day for each list.')).toBeTruthy();
+    expect(tracker.track).toHaveBeenCalledWith('notifications_ask_shown', { trigger: 'follow' });
   });
 
   it('waits for the sheet it follows to be gone (iOS would leave it invisible, taking every tap)', async () => {

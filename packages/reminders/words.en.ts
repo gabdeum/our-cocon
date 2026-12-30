@@ -18,6 +18,8 @@ export interface ReminderWords {
   summary: (todos: number, plans: number) => string;
   /** After the first titles of a summary. */
   more: (n: number) => string;
+  /** Spec 118: what a followed list's maker added. `more`: how many beyond the names. */
+  listNews: (maker: string, type: 'recipe' | 'movie' | 'gift', names: readonly string[], more: number) => string;
 }
 
 export const en: ReminderWords = {
@@ -37,4 +39,10 @@ export const en: ReminderWords = {
   summary: (todos, plans) =>
     [todos ? `${todos} ${todos === 1 ? 'to-do' : 'to-dos'}` : '', plans ? `${plans} ${plans === 1 ? 'plan' : 'plans'}` : ''].filter(Boolean).join(' and '),
   more: (n) => `+${n} more`,
+  listNews: (maker, type, names, more) => {
+    const n = names.length + more;
+    if (n === 1) return `${maker} added ${names[0]}`;
+    const what = { recipe: 'recipes', movie: 'titles', gift: 'items' }[type];
+    return `${maker} added ${n} ${what}: ${more > 0 ? `${names.join(', ')} and ${more} more` : names.join(' and ')}`;
+  },
 };

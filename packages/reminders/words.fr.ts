@@ -18,4 +18,11 @@ export const fr: ReminderWords = {
   summary: (todos, plans) =>
     [todos ? `${todos} ${todos <= 1 ? 'tâche' : 'tâches'}` : '', plans ? `${plans} ${plans <= 1 ? 'activité' : 'activités'}` : ''].filter(Boolean).join(' et '),
   more: (n) => `+${n} autre${n > 1 ? 's' : ''}`,
+  // No verb: a maker is "Les Martin" as often as "Eva".
+  listNews: (maker, type, names, more) => {
+    const n = names.length + more;
+    if (n === 1) return `${maker} : ${{ recipe: 'nouvelle recette', movie: 'nouveau titre', gift: 'nouvel article' }[type]}, ${names[0]}`;
+    const what = { recipe: 'nouvelles recettes', movie: 'nouveaux titres', gift: 'nouveaux articles' }[type];
+    return `${maker} : ${n} ${what}, ${more > 0 ? `${names.join(', ')} et ${more} autre${more > 1 ? 's' : ''}` : names.join(' et ')}`;
+  },
 };

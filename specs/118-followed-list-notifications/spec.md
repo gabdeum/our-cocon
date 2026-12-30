@@ -1,6 +1,6 @@
 # 118 — Notifications for lists you follow
 
-**Status**: Ready · **Depends on**: 115 (following every kind), 112 (Trakt sync), 046 and 059 (notifications, quiet hours), 104 (summary)
+**Status**: Built · **Depends on**: 115 (following every kind), 112 (Trakt sync), 046 and 059 (notifications, quiet hours), 104 (summary)
 
 Following a list turns on a notification when its maker adds something. Each person can turn all of them off, or one list. Layout and copy: `design/ui/OC-RecipeLists.md` (binding), sources `OC-NotifLockList`, `OC-NotifSettingsLists`, `OC-FollowedListNotif`.
 
@@ -48,3 +48,13 @@ Following a list turns on a notification when its maker adds something. Each per
 
 - 2026-12-29: Written from the hand-off cocon-recipe-lists-sharing-handoff-20261229.
 - 2026-12-29: Gabriel accepted every default.
+- 2026-12-30: Built. Choices the spec left open:
+  - **New** means its maker listed it since the family's copy last synced, and since this member followed or turned the switch on. What comes back within a day (its maker's Undo) isn't new; later, one added again is.
+  - **When** (NC-40): the 30 minutes start when the item reaches the family's list. The next day starts at midnight in the family's home time zone, so without quiet hours the day's notification can come just after it.
+  - Nothing over 3 days old is told: a phone registered or turned back on later isn't told all it missed. A family with no home time zone gets nothing, as for reminders.
+  - Following again turns the switch back on. What came before it is no news to the others in the family either. Making a copy never turns it on. A list kept to Only me is told to whoever made it only.
+  - A Trakt list renamed with words we don't show sends nothing.
+  - An iPhone that said "Not now" shows the list's switch on, though nothing arrives until notifications are on (L257).
+  - The switch also shows as "Turned off in Notifications" when they're off in iPhone Settings.
+  - French and Spanish bodies have no verb ("Les Martin : 2 nouvelles recettes, …"), so they're right for one maker or several.
+  - The two new sheet lines (FR-007) are written here: "Hear about new things", "Turn on notifications to know when something new is added to a list you follow, at most once a day for each list."

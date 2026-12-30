@@ -5,8 +5,8 @@ import { getReceipts, sendPushes, type ExpoOptions, type PushMessage, type PushT
 /** A Supabase client with the service role key: the notifier works for every family (FR-005). */
 export type ServiceDb = SupabaseClient<Database>;
 
-/** `reminder`: an event's (spec 049); `todo`: a reminder to do (spec 059). */
-export type LogKind = 'timer_done' | 'reminder' | 'todo' | 'checkin' | 'test';
+/** `reminder`: an event's (spec 049); `todo`: a reminder to do (spec 059); `list_news`: a followed list's (spec 118). */
+export type LogKind = 'timer_done' | 'reminder' | 'todo' | 'checkin' | 'list_news' | 'test';
 
 /** A phone a notification goes to, for wording it the way that phone shows times (spec 049). */
 export type Device = { member_id: string; prefs: NotificationPrefs & { clock_24h?: boolean; lang?: AppLanguage } };
@@ -71,6 +71,7 @@ export function createNotifier(db: ServiceDb, expo: ExpoOptions, now: () => Date
     if (n.kind === 'reminder') return d.prefs.reminders_on && (!(n.allFamilyOnly ?? []).includes(d.member_id) || d.prefs.reminders_scope === 'all');
     // Check-ins (spec 082) are reminders to the person: the same switch.
     if (n.kind === 'todo' || n.kind === 'checkin') return d.prefs.todo_on;
+    if (n.kind === 'list_news') return d.prefs.lists_on;
     return true;
   }
 

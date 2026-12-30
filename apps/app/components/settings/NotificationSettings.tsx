@@ -142,6 +142,13 @@ export function NotificationSettings(p: NotificationSettingsProps) {
                 </Card>
               </SettingsGroup>
 
+              <SettingsGroup title={s.lists}>
+                <Card className="gap-0 px-16 py-4">
+                  {/* Spec 118 FR-005: for every list; each has its own switch in its settings. */}
+                  <SettingRow label={s.listsOn} hint={s.listsOnHint} value={prefs.lists_on} onValueChange={(on) => p.onPref('lists_on', on)} disabled={off} last />
+                </Card>
+              </SettingsGroup>
+
               <SettingsGroup title={s.quietHours}>
                 <Card className="gap-0 px-16 py-4">
                   <SettingRow

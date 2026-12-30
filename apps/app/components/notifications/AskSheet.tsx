@@ -1,12 +1,16 @@
 import { View } from 'react-native';
+import type { NotificationAskTrigger } from '@cocon/schemas';
 import { BottomSheet, Button, IconTile, Link, Text } from '@cocon/ui';
 import { strings } from '../../strings';
 
 const n = strings.notifications;
 
+/** The page's own "Turn on notifications" shows no sheet. */
+export type AskSheetTrigger = Exclude<NotificationAskTrigger, 'settings'>;
+
 export interface AskSheetProps {
-  /** What led to it (spec 046 FR-002): the first timer, the first event saved with a reminder, or (059) the first reminder. Null: closed. */
-  trigger: 'timer' | 'reminder' | 'todo' | null;
+  /** What led to it (spec 046 FR-002): the first timer, the first event saved with a reminder, (059) the first reminder, or (118) the first list followed. Null: closed. */
+  trigger: AskSheetTrigger | null;
   busy?: boolean;
   onTurnOn: () => void;
   onNotNow: () => void;

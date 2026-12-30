@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { ListVisibility } from '@cocon/schemas';
 import type { StoredList } from '@cocon/data';
-import { BottomSheet, Button, Icon, ListTypeIcon, Text, cn, focusRing, type IconName } from '@cocon/ui';
+import { BottomSheet, Button, Icon, ListTypeIcon, SettingRow, Text, cn, focusRing, type IconName } from '@cocon/ui';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { VisibilityField } from './NewListSheet';
+import type { ListNews } from './use-follow';
 
 const f = strings.lists.follow;
 const s = strings.lists.settings;
@@ -18,14 +19,17 @@ export interface FollowedListSettingsProps {
   onClose: () => void;
   onDismissed?: () => void;
   onVisibility: (visibility: ListVisibility) => Promise<void>;
+  /** Spec 118 FR-006: this person's own switch; undefined on the web. */
+  news?: ListNews;
+  onNotifications: () => void;
   onMakeOurs: () => void;
   /** Trakt lists only. */
   onSeeSource?: () => void;
   onUnfollow: () => void;
 }
 
-/** A followed list's List settings (spec 112 FR-009, every kind since 115 FR-014; OC-RecipeListFollowedSettings): whose it is, Who sees it, Make it ours, Unfollow. */
-export function FollowedListSettings({ list, me, online, visible = true, onClose, onDismissed, onVisibility, onMakeOurs, onSeeSource, onUnfollow }: FollowedListSettingsProps) {
+/** A followed list's List settings (spec 112 FR-009, every kind since 115 FR-014; OC-RecipeListFollowedSettings, OC-FollowedListNotif): whose it is, whether it tells me what's new (118), Who sees it, Make it ours, Unfollow. */
+export function FollowedListSettings({ list, me, online, visible = true, onClose, onDismissed, onVisibility, news, onNotifications, onMakeOurs, onSeeSource, onUnfollow }: FollowedListSettingsProps) {
   const toast = useToast();
   const [visibility, setVisibility] = useState(list.visibility);
   const mine = list.created_by === me;
@@ -70,6 +74,19 @@ export function FollowedListSettings({ list, me, online, visible = true, onClose
           </Text>
         </View>
       </View>
+      {news ? (
+        <View className="rounded-xl bg-surface-card px-16 py-4">
+          <SettingRow
+            label={f.news[kind]}
+            hint={news.turnedOff ? f.newsOff : f.newsHint}
+            onHintPress={news.turnedOff ? onNotifications : undefined}
+            value={news.on && !news.turnedOff}
+            onValueChange={news.onChange}
+            disabled={!online || news.turnedOff || news.loading}
+            last
+          />
+        </View>
+      ) : null}
       {/* A recipe list is always the family's (spec 114 FR-001). */}
       {kind === 'recipe' ? null : (
         <VisibilityField

@@ -104,7 +104,7 @@ select is((
   from pg_trigger g join pg_class c on c.oid = g.tgrelid
   where g.tgfoid = 'public._stamp_row()'::regprocedure
     and not exists (select 1 from pg_trigger d where d.tgrelid = g.tgrelid and d.tgname = c.relname || '_read_only')
-), 'ai_permissions,cook_sessions,list_pins,member_calendar_settings,member_list_settings,member_recipe_settings', 'every other stamped table refuses deletes too');
+), 'ai_permissions,cook_sessions,list_news_settings,list_pins,member_calendar_settings,member_list_settings,member_recipe_settings', 'every other stamped table refuses deletes too');
 
 -- Read-only never blocks: your own settings, the language, the server.
 select lives_ok($$ insert into public.member_recipe_settings (units) values ('metric') $$, 'your own units still save');

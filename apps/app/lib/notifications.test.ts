@@ -47,7 +47,7 @@ describe('shouldAsk (FR-002)', () => {
 
 describe('the switches (FR-003)', () => {
   it('start on, "Events I’m on"', async () => {
-    expect(await readPrefs(memoryStorage(), 'u1')).toEqual({ timers_live: true, timers_alert: true, reminders_on: true, reminders_scope: 'mine', todo_on: true });
+    expect(await readPrefs(memoryStorage(), 'u1')).toEqual({ timers_live: true, timers_alert: true, reminders_on: true, reminders_scope: 'mine', todo_on: true, lists_on: true });
   });
 
   it('are kept per person on the phone; unknown values fall back to the defaults', async () => {
@@ -112,6 +112,8 @@ describe('openedRoute (FR-006)', () => {
     expect(openedRoute({ kind: 'todo', route: todo, due_at: '2026-11-11T14:00:00Z' })).toEqual({ kind: 'todo', route: todo });
     const checkin = '/checkin/0f8fad5b-d9cb-469f-a165-70867728950e?entry=push';
     expect(openedRoute({ kind: 'checkin', route: checkin })).toEqual({ kind: 'checkin', route: checkin });
+    const list = '/lists/0f8fad5b-d9cb-469f-a165-70867728950e';
+    expect(openedRoute({ kind: 'list_news', route: list })).toEqual({ kind: 'list_news', route: list });
   });
 
   it.each([
@@ -122,6 +124,11 @@ describe('openedRoute (FR-006)', () => {
     [{ kind: 'todo', route: '/reminders?open=x' }],
     [{ kind: 'todo', route: '/reminders?open=0f8fad5b-d9cb-469f-a165-70867728950e&next=/oauth' }],
     [{ kind: 'checkin', route: '/checkin/0f8fad5b-d9cb-469f-a165-70867728950e' }],
+    // Spec 118 FR-009: one list, and nothing wider.
+    [{ kind: 'list_news', route: '/lists' }],
+    [{ kind: 'list_news', route: '/lists/0f8fad5b-d9cb-469f-a165-70867728950e/share' }],
+    [{ kind: 'list_news', route: '/lists/0f8fad5b-d9cb-469f-a165-70867728950e?edit=settings' }],
+    [{ kind: 'list_news', route: '/lists/follow' }],
     [{ kind: 'checkin', route: '/checkin/0f8fad5b-d9cb-469f-a165-70867728950e?entry=push&next=/oauth' }],
     [{ kind: 'other', route: '/timers' }],
     [null],

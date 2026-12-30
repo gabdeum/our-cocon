@@ -32,6 +32,8 @@ export interface SettingRowProps {
   label: string;
   /** Says what On (or Off) does: "Off: hides temperature checks in steps". */
   hint?: string;
+  /** The hint is a link, for a switch that's off because of a setting elsewhere (spec 118). */
+  onHintPress?: () => void;
   value: boolean;
   onValueChange: (value: boolean) => void;
   /** Replaces the hint in warn when a recipe overrides a family default: "Changed for this recipe". */
@@ -51,7 +53,7 @@ export interface SettingRowProps {
 }
 
 /** A setting with its switch (Switch README › setting row). The whole row toggles. */
-export function SettingRow({ label, hint, value, onValueChange, changedHint, resetLabel, onReset, onInk, last, boxed, disabled }: SettingRowProps) {
+export function SettingRow({ label, hint, onHintPress, value, onValueChange, changedHint, resetLabel, onReset, onInk, last, boxed, disabled }: SettingRowProps) {
   const toggle = () => {
     if (!disabled) onValueChange(!value);
   };
@@ -68,12 +70,19 @@ export function SettingRow({ label, hint, value, onValueChange, changedHint, res
           <Text size={boxed && !onInk ? 15 : 16} weight={boxed && onInk ? '900' : '800'} color={onInk ? 'on-olive' : disabled ? 'ink-muted' : 'ink'}>
             {label}
           </Text>
-          {hint && !changedHint ? (
+          {hint && !changedHint && !onHintPress ? (
             <Text variant="caption" color={onInk ? 'on-ink' : 'ink-muted'} className="mt-[2px]">
               {hint}
             </Text>
           ) : null}
         </Pressable>
+        {hint && onHintPress && !changedHint ? (
+          <Pressable role="link" onPress={onHintPress} hitSlop={14} className={cn('mt-[2px] self-start', focusRing)}>
+            <Text variant="caption" color={onInk ? 'on-ink' : 'ink-muted'} underline>
+              {hint}
+            </Text>
+          </Pressable>
+        ) : null}
         {changedHint ? (
           <View className="mt-[2px] flex-row flex-wrap items-center">
             <Text variant="caption" color="warn">
