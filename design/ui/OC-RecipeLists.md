@@ -80,7 +80,7 @@ Gift list mode keeps "Let guests say “I’m getting this”" in place of 3.
 
 ## More recipes (116)
 
-- Back, title 28/900, search, Recipes · Lists (segmented). Rows: photo 64, name 16/900, "{time} · Serves {n}", maker in olive, + 44 round soft, or a sage tick when saved.
+- Back, title 28/900, search, Recipes · Lists (segmented). Rows: photo 64, name 17/900, "{time} · Serves {n}", maker in olive, + 44 round soft, or a sage tick when saved.
 - Lists side: "Your lists" (ListRow, ⋮), then "From other families" (`ListCard`).
 
 ## Public pages (115, 117)
@@ -140,3 +140,14 @@ What shipped, where it differs from the sources above or fills in what they leav
 - **"Public · {n} families follow"** is under the name of our recipe, movie and wish lists.
 - **Share on a followed recipe** opens the system share sheet with the public list's name and link; no sheet of ours.
 - **Language**: the globe is the 40 round button of the top bars, with a 44 target. On recipes, plans and groceries it's in the header bar, after the tag. A public movie list's page has no "To watch" chip.
+
+## As built (116, 2026-12-30)
+
+What shipped, where it differs from the sources above or fills in what they leave open:
+
+- **Rows** are `PublicItemRow` cards at every width: name 17/900, line 14/600, maker 13/800 olive (drawn 16, 13 and 13/700; the drawings now follow). While searching there's no heading above them. "+ {n} more" at the end, 20 at a time.
+- **Recipes tab**: the More recipes button has no shadow. The "Look for…" row carries the words in memory, never in the address.
+- **Lists**: "From other families" is one flat group, without "For the season", and leaves out lists already under "Your lists". A search in our lists also looks at their recipes, and shows up to two.
+- **States**: loading shows row skeletons; too many searches: "Too many searches for now. Try again later."; nothing public yet: the same sentence on both sides.
+- **From 960**: the first recipe is open at the start, on the Lists side too; our lists and other families' lists open on their own pages. Saving keeps the recipe open, with "Open" and "In our recipes" in place of Save.
+- "Makes 40" in the drawings is now "Serves 8" (NC-42).

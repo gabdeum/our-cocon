@@ -54,7 +54,7 @@ export interface FollowPreviewProps {
 }
 
 /** "1 h 45 · Serves 8". */
-const recipeLine = (r: PublicRecipeRow) => [r.total_minutes ? formatTotalTime(r.total_minutes) : null, strings.recipe.serves(r.serves)].filter(Boolean).join(strings.lists.join);
+export const recipeLine = (r: PublicRecipeRow) => [r.total_minutes ? formatTotalTime(r.total_minutes) : null, strings.recipe.serves(r.serves)].filter(Boolean).join(strings.lists.join);
 const itemLine = (g: PublicGiftRow) => [giftPrice(g), g.shop_name ?? (g.shop_url ? shopLabel(g) : null)].filter(Boolean).join(strings.lists.join);
 
 /** FR-014: 6 posters a row; fewer in a narrow panel, where they would be too small to read. */

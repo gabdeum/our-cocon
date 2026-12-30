@@ -65,8 +65,9 @@ function setup(props: Partial<RecipeListProps> = {}) {
   const tracker = fakeTracker();
   const onOpen = vi.fn();
   const onNew = vi.fn();
-  const view = render(<RecipeList recipes={all} members={[gabriel, alex, mia]} tracker={tracker} onOpen={onOpen} onNew={onNew} now={october} {...props} />);
-  return { tracker, onOpen, onNew, view };
+  const onMoreRecipes = vi.fn();
+  const view = render(<RecipeList recipes={all} members={[gabriel, alex, mia]} tracker={tracker} onOpen={onOpen} onNew={onNew} onMoreRecipes={onMoreRecipes} now={october} {...props} />);
+  return { tracker, onOpen, onNew, onMoreRecipes, view };
 }
 
 const search = () => screen.getByRole('searchbox', { name: 'Search recipes' });
@@ -134,7 +135,8 @@ describe('search (US1, FR-004)', () => {
 
     type('leek apple');
     settle();
-    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    // Only the way to other families' recipes is left (spec 116).
+    expect(names()).toEqual([expect.stringContaining('Look for “leek apple”')]);
   });
 
   it('ignores accents and case', () => {
@@ -163,13 +165,27 @@ describe('search (US1, FR-004)', () => {
     expect(names()).toHaveLength(32);
     expect((search() as HTMLInputElement).value).toBe('');
   });
+
+  it('More recipes: always beside New, and with the search when nothing is found (spec 116 FR-001)', () => {
+    const { onMoreRecipes } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'More recipes, from other families' }));
+    expect(onMoreRecipes).toHaveBeenLastCalledWith();
+    expect(screen.queryByText('Recipes people share in Cocon')).toBeNull();
+    type('ramen');
+    settle();
+    fireEvent.click(screen.getByRole('link', { name: 'Look for “ramen” in other families’ recipes, Recipes people share in Cocon' }));
+    expect(onMoreRecipes).toHaveBeenLastCalledWith('ramen');
+    cleanup();
+    setup({ recipes: [] });
+    expect(screen.getByRole('button', { name: 'More recipes, from other families' })).toBeTruthy();
+  });
 });
 
 describe("what's new (US2)", () => {
   it('shows a recipe Alex added through ChatGPT at the top of my open list', () => {
     const { view, tracker } = setup();
     const soup = recipe('Pumpkin soup', { created_by: alex.user_id, source: 'chatgpt', total_minutes: 40, cuisine: 'thai', best_months: [10] });
-    view.rerender(<RecipeList recipes={[soup, ...all]} members={[gabriel, alex, mia]} tracker={tracker} onOpen={vi.fn()} onNew={vi.fn()} now={october} />);
+    view.rerender(<RecipeList recipes={[soup, ...all]} members={[gabriel, alex, mia]} tracker={tracker} onOpen={vi.fn()} onNew={vi.fn()} onMoreRecipes={vi.fn()} now={october} />);
     const first = screen.getAllByRole('link')[0];
     expect(first?.textContent).toContain('Pumpkin soup');
     expect(within(first as HTMLElement).getByText('40 min · Serves 4 · Thai')).toBeTruthy();
@@ -223,7 +239,7 @@ describe('filters (spec 007)', () => {
   // The route keeps filters in the session store; here a parent's state stands in for it.
   function Filterable(props: Partial<RecipeListProps> & { tracker: RecipeListProps['tracker']; initial?: RecipeFilters }) {
     const [filters, setFilters] = useState(props.initial ?? emptyFilters);
-    return <RecipeList recipes={all} members={[gabriel, alex, mia]} onOpen={vi.fn()} onNew={vi.fn()} now={october} {...props} filters={filters} onFiltersChange={setFilters} />;
+    return <RecipeList recipes={all} members={[gabriel, alex, mia]} onOpen={vi.fn()} onNew={vi.fn()} onMoreRecipes={vi.fn()} now={october} {...props} filters={filters} onFiltersChange={setFilters} />;
   }
   const quickSetup = (props: Partial<RecipeListProps> & { initial?: RecipeFilters } = {}) => {
     const tracker = fakeTracker();

@@ -3,7 +3,7 @@
 Source `screens/OC-Recipes.dc.html` · Route `/recipes` · Specs 006, 007, 051
 
 ## Layout
-1. ScreenHeader: "Recipes"; right: olive sm Button with plus icon "New". It scrolls away (spec 050 FR-007).
+1. ScreenHeader: "Recipes"; right: a 44 white IconButton with the people icon ("More recipes, from other families", spec 116), then olive sm Button with plus icon "New", 8 apart. It scrolls away (spec 050 FR-007).
 2. Search field: hidden label "Search recipes", placeholder "Search recipes or ingredients"; no hint. Pinned: it sticks under the status bar once it reaches it, with the TopBar's hairline and shadow (spec 050 FR-007).
 3. Pills row (horizontal scroll, pinned with the search): ink pill with filter icon "Filters · {activeCount}" (just "Filters" when 0), then quick pills "In season", "Under 30 min".
 4. "In progress · {n}" section (a region named "In progress", overline "In progress · {n}"), only when n > 0: one CookSessionCard (list variant) per recipe being cooked, newest first. See "In progress" below.
@@ -32,6 +32,7 @@ Source `screens/OC-Recipes.dc.html` · Route `/recipes` · Specs 006, 007, 051
 | Element | Result |
 | --- | --- |
 | New | → `/recipes/new` |
+| More recipes; "Look for “{q}” in other families’ recipes" under a search that found nothing (spec 116, `OC-RecipeLists.md`) | → `/recipes/more`, with that search |
 | Filters pill | → `/recipes/filters` sheet |
 | Quick pill | toggles that filter (honey when on) |
 | RecipeItem | → `/recipes/[id]` |

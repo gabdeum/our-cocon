@@ -30,11 +30,14 @@ export interface PublicRecipeProps {
   tracker: Tracker;
   online: boolean;
   saving: boolean;
-  onBack: () => void;
+  /** Left out beside the More recipes column (spec 116). */
+  onBack?: () => void;
   onOpenList: () => void;
   /** The family follows its list already: no "Or follow the list". */
   following: boolean;
   onSave: () => void;
+  /** Saved already, and still shown: beside the column. Opens ours. */
+  onOpenOurs?: () => void;
   onReport: () => void;
 }
 
@@ -43,7 +46,7 @@ export interface PublicRecipeProps {
  * Servings aside. Who made it, the list it's in, and Save to our recipes at the bottom.
  */
 export function PublicRecipe({ data, failure, onRetry, onBack, tracker, layout, ...props }: PublicRecipeProps) {
-  const back = { label: p.back, onPress: onBack };
+  const back = onBack ? { label: p.back, onPress: onBack } : undefined;
   if (!data) {
     const gone = failure === 'not_found';
     return (
@@ -86,8 +89,9 @@ function Loaded({
   onOpenList,
   following,
   onSave,
+  onOpenOurs,
   onReport,
-}: Omit<PublicRecipeProps, 'data' | 'failure' | 'onRetry' | 'onBack'> & { data: PublicRecipePageData; back: { label: string; onPress: () => void } }) {
+}: Omit<PublicRecipeProps, 'data' | 'failure' | 'onRetry' | 'onBack'> & { data: PublicRecipePageData; back: { label: string; onPress: () => void } | undefined }) {
   const { twoColumn } = layout;
   // Servings and variants live on this page only.
   const [servings, setServings] = useState(recipe.serves);
@@ -179,14 +183,23 @@ function Loaded({
       photoHeight={layout.photoHeight}
       topBar={{ back, title: recipe.name, titleMode: 'onScroll' }}
       footer={
-        <View className="gap-8">
-          <Button label={o.saveToOurs} variant="olive" size="lg" icon="plus" block busy={saving} disabled={!online || saving} onPress={onSave} />
-          {following ? null : (
-            <Text size={13} weight="600" color="ink-muted" align="center">
-              {o.orFollow}
+        onOpenOurs ? (
+          <View className="gap-8">
+            <Button label={strings.lists.follow.open} accessibilityLabel={o.openOurs(recipe.name)} variant="soft" size="lg" icon="check" block onPress={onOpenOurs} />
+            <Text size={13} weight="800" color="olive-deep" align="center">
+              {strings.lists.follow.inOurRecipes}
             </Text>
-          )}
-        </View>
+          </View>
+        ) : (
+          <View className="gap-8">
+            <Button label={o.saveToOurs} variant="olive" size="lg" icon="plus" block busy={saving} disabled={!online || saving} onPress={onSave} />
+            {following ? null : (
+              <Text size={13} weight="600" color="ink-muted" align="center">
+                {o.orFollow}
+              </Text>
+            )}
+          </View>
+        )
       }
       footerMax={twoColumn ? theme.layout.footerWide : undefined}
       banner={<OfflineBanner screen="recipe" tracker={tracker} />}

@@ -978,6 +978,24 @@ export const fr: Strings = {
     undo: 'Annuler',
     undoFailed: 'Impossible de restaurer. Réessayez.',
   },
+  // Spec 116: other families' recipes and recipe lists (design/ui/OC-RecipeLists.md › More recipes).
+  moreRecipes: {
+    /** The people button beside New, and the row when the family has nothing. */
+    button: 'Plus de recettes, d’autres familles',
+    lookFor: (q: string) => `Chercher « ${q} » dans les recettes d’autres familles`,
+    lookForHint: 'Des recettes partagées dans Cocon',
+    title: 'Plus de recettes',
+    search: 'Rechercher chez d’autres familles',
+    kindsLabel: 'Que chercher',
+    recipes: 'Recettes',
+    lists: 'Listes',
+    /** While searching: "Recipes · 3". */
+    found: (kind: string, n: number) => `${kind} · ${n}`,
+    noneYet: 'Pas encore de recettes d’autres familles. Rendez une de vos listes publique pour être les premiers.',
+    yourLists: 'Vos listes',
+    fromOthers: 'D’autres familles',
+    loadFailed: 'Impossible de charger les recettes. Vérifiez votre connexion et réessayez.',
+  },
   // design/ui/OC-Filters.md (spec 007)
   filters: {
     title: 'Filtres',
@@ -1065,6 +1083,7 @@ export const fr: Strings = {
       makerA11y: (maker: string) => `Faite par ${maker}`,
       listA11y: (name: string) => `Dans la liste ${name}. L’ouvrir`,
       saveToOurs: 'Enregistrer dans nos recettes',
+      openOurs: (name: string) => `Ouvrir « ${name} » dans nos recettes`,
       orFollow: 'Ou suivez la liste pour avoir toutes ses recettes',
       saveBar: 'Enregistrez cette recette pour la changer',
       save: 'Enregistrer',

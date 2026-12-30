@@ -1223,6 +1223,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"public_recipe_index": {
+                  Row: {
+                    "family_id": string,"list_id": string,"name": string,"recipe_id": string,"words": unknown
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "family_id": string,"list_id": string,"name": string,"recipe_id": string,"words": unknown
+                  }
+                  Update: {
+                    "family_id"?: string,"list_id"?: string,"name"?: string,"recipe_id"?: string,"words"?: unknown
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "public_recipe_index_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "public_recipe_index_list_id_fkey"
+      columns: ["list_id"]
+isOneToOne: false
+      referencedRelation: "lists"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "public_recipe_index_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: true
+      referencedRelation: "recipes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"public_recipe_saves": {
+                  Row: {
+                    "family_id": string,"recipe_id": string,"saved_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "family_id": string,"recipe_id": string,"saved_at"?: string
+                  }
+                  Update: {
+                    "family_id"?: string,"recipe_id"?: string,"saved_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "public_recipe_saves_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "public_recipe_saves_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"push_devices": {
                   Row: {
                     "app_version": string | null,"created_at": string,"device_id": string,"disabled_at": string | null,"expo_push_token": string | null,"family_id": string,"id": string,"last_seen_at": string,"live_activity_start_token": string | null,"member_id": string,"platform": string,"prefs": NonNullable<Json>,"updated_at": string
@@ -1701,14 +1759,14 @@ isOneToOne: false
                   ]
                 },"title_calls": {
                   Row: {
-                    "calls": number,"user_id": string,"window_start": string
+                    "calls": number,"recipe_searches": number,"recipe_searches_from": string,"user_id": string,"window_start": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "calls"?: number,"user_id": string,"window_start"?: string
+                    "calls"?: number,"recipe_searches"?: number,"recipe_searches_from"?: string,"user_id": string,"window_start"?: string
                   }
                   Update: {
-                    "calls"?: number,"user_id"?: string,"window_start"?: string
+                    "calls"?: number,"recipe_searches"?: number,"recipe_searches_from"?: string,"user_id"?: string,"window_start"?: string
                   }
                   Relationships: [
                     
@@ -2612,6 +2670,9 @@ isOneToOne: false
                            },
 "find_public_lists":
 { Args: { "p_limit"?: number,"p_terms"?: (string)[],"p_type"?: string,"p_words"?: (string)[] }; Returns: Json
+                           },
+"find_public_recipes":
+{ Args: { "p_offset"?: number,"p_query"?: string }; Returns: Json
                            },
 "followed_list":
 { Args: { "p_list": string,"p_user": string }; Returns: Json

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
-import { announce, Button, Callout, ColumnScreen, CookSessionCard, FilterButton, Link, Overline, Pill, PillRow, RecipeItem, RecipeItemSkeleton, RowScroll, SearchField, TabHeader, TabScreen, Text } from '@cocon/ui';
+import { Pressable, View } from 'react-native';
+import { announce, Button, Callout, cn, ColumnScreen, CookSessionCard, FilterButton, focusRing, Icon, IconButton, IconTile, Link, Overline, Pill, PillRow, RecipeItem, RecipeItemSkeleton, RowScroll, SearchField, TabHeader, TabScreen, Text } from '@cocon/ui';
 import { activeFilterKeys, emptyFilters, type RecipeFilters, type Tracker } from '@cocon/schemas';
 import { useFailureToast } from '../../lib/toast';
 import { strings } from '../../strings';
@@ -17,6 +17,7 @@ import { PickListSheet } from './PickListSheet';
 
 const r = strings.recipes;
 const inLists = strings.lists.recipes;
+const more = strings.moreRecipes;
 const tones = ['peach', 'honey', 'sage'] as const;
 /** FR-004: the list filters once typing pauses. */
 export const SEARCH_DEBOUNCE_MS = 150;
@@ -31,6 +32,8 @@ export interface RecipeListProps {
   onRetry?: () => void;
   onOpen: (id: string) => void;
   onNew: () => void;
+  /** Spec 116 FR-001: More recipes, from the header, or with a search that found nothing here. */
+  onMoreRecipes: (query?: string) => void;
   /** Spec 007: the session's filters, shared with the Filters sheet. */
   filters?: RecipeFilters;
   onFiltersChange?: (filters: RecipeFilters) => void;
@@ -79,6 +82,7 @@ export function RecipeList({
   onRetry,
   onOpen,
   onNew,
+  onMoreRecipes,
   filters = emptyFilters,
   onFiltersChange,
   onOpenFilters,
@@ -147,7 +151,17 @@ export function RecipeList({
     onOpen(id);
   };
 
-  const header = <TabHeader title={r.title} action={<Button label={r.new} variant="olive" size="sm" icon="plus" onPress={onNew} disabled={!online} />} />;
+  const header = (
+    <TabHeader
+      title={r.title}
+      action={
+        <View className="flex-row items-center gap-8">
+          <IconButton icon="people" label={more.button} variant="card" iconSize={22} onPress={() => onMoreRecipes()} />
+          <Button label={r.new} variant="olive" size="sm" icon="plus" onPress={onNew} disabled={!online} />
+        </View>
+      }
+    />
+  );
 
   if (recipes === undefined) {
     return (
@@ -285,6 +299,23 @@ export function RecipeList({
             <Button label={r.clearSearch} variant="soft" size="sm" onPress={() => setQuery('')} />
             {activeCount > 0 ? <Button label={r.clearFilters} variant="soft" size="sm" onPress={() => applyFilters(emptyFilters)} /> : null}
           </View>
+          <Pressable
+            role="link"
+            aria-label={`${more.lookFor(settled)}, ${more.lookForHint}`}
+            onPress={() => onMoreRecipes(settled)}
+            className={cn('mt-4 min-h-[64px] flex-row items-center gap-12 rounded-xl border-2 border-dashed border-line p-12 active:bg-surface-soft', focusRing)}
+          >
+            <IconTile icon="people" tone="honey" />
+            <View className="min-w-0 flex-1">
+              <Text size={16} weight="800">
+                {more.lookFor(settled)}
+              </Text>
+              <Text size={13} weight="700" color="ink-muted">
+                {more.lookForHint}
+              </Text>
+            </View>
+            <Icon name="chevron-right" size={18} color="inkMuted" />
+          </Pressable>
         </View>
       ) : (
         <View className={column ? 'gap-8' : 'gap-14'}>

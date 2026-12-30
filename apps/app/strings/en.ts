@@ -1018,6 +1018,24 @@ export const strings = {
     undo: 'Undo',
     undoFailed: "Couldn't restore. Try again.",
   },
+  // Spec 116: other families' recipes and recipe lists (design/ui/OC-RecipeLists.md › More recipes).
+  moreRecipes: {
+    /** The people button beside New, and the row when the family has nothing. */
+    button: 'More recipes, from other families',
+    lookFor: (q: string) => `Look for “${q}” in other families’ recipes`,
+    lookForHint: 'Recipes people share in Cocon',
+    title: 'More recipes',
+    search: 'Search recipes from other families',
+    kindsLabel: 'What to look for',
+    recipes: 'Recipes',
+    lists: 'Lists',
+    /** While searching: "Recipes · 3". */
+    found: (kind: string, n: number) => `${kind} · ${n}`,
+    noneYet: 'No recipes from other families yet. Make one of your lists public to be the first.',
+    yourLists: 'Your lists',
+    fromOthers: 'From other families',
+    loadFailed: "Couldn't load recipes. Check your connection and try again.",
+  },
   // design/ui/OC-Filters.md (spec 007)
   filters: {
     title: 'Filters',
@@ -1105,6 +1123,7 @@ export const strings = {
       makerA11y: (maker: string) => `Made by ${maker}`,
       listA11y: (name: string) => `In the list ${name}. Open it`,
       saveToOurs: 'Save to our recipes',
+      openOurs: (name: string) => `Open ${name} in our recipes`,
       orFollow: 'Or follow the list to get all its recipes',
       saveBar: 'Save this recipe to change it',
       save: 'Save',

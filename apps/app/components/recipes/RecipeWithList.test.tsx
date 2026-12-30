@@ -34,7 +34,7 @@ function setup(width: number) {
   const onPick = vi.fn();
   const layout = recipeLayout(width >= 960 ? 'expanded' : width >= 600 ? 'medium' : 'compact', width);
   const ui = (id: string) => (
-    <RecipeWithList layout={layout} list={{ recipes, members: [gabriel], tracker, onNew: vi.fn() }} rail={<Text>Rail</Text>} currentId={id} onPick={onPick}>
+    <RecipeWithList layout={layout} list={{ recipes, members: [gabriel], tracker, onNew: vi.fn(), onMoreRecipes: vi.fn() }} rail={<Text>Rail</Text>} currentId={id} onPick={onPick}>
       {/* Keyed like the route: a new recipe is a new page. */}
       <Text key={id} testID="page">
         {id}

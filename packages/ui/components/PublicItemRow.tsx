@@ -11,7 +11,7 @@ export interface PublicItemRowProps {
   name: string;
   /** "1 h 45 · Serves 8", "$49 · lepetitatelier.com". */
   meta?: string;
-  /** Under the meta, in olive: "In our recipes". */
+  /** Under the meta, in olive: "In our recipes", or who made it. */
   note?: string;
   /** Without one: the recipe's first letter, or a gift, on a tinted square. */
   photoUri?: string;
@@ -25,6 +25,8 @@ export interface PublicItemRowProps {
   saved?: string;
   /** A card of its own (from 960, two a row) rather than a row of one card. */
   card?: boolean;
+  /** `card`: the recipe open beside it from 960, a 2 px olive outline, `aria-current="page"`. */
+  selected?: boolean;
   /** The last row of its card: no line under it. */
   last?: boolean;
 }
@@ -32,7 +34,7 @@ export interface PublicItemRowProps {
 const tones = { peach: 'bg-peach', honey: 'bg-honey', sage: 'bg-sage' } as const;
 
 /** A recipe or an item of another family's list, with its + (PublicItemRow README, spec 115). */
-export function PublicItemRow({ kind, name, meta, note, photoUri, tone = 'peach', onPress, add, saved, card, last }: PublicItemRowProps) {
+export function PublicItemRow({ kind, name, meta, note, photoUri, tone = 'peach', onPress, add, saved, card, selected, last }: PublicItemRowProps) {
   const largeText = useLargeText();
   const photo = card ? 'h-[64px] w-[64px] rounded-[14px]' : 'h-[56px] w-[56px] rounded-[14px]';
   const inside: ReactNode = (
@@ -68,9 +70,9 @@ export function PublicItemRow({ kind, name, meta, note, photoUri, tone = 'peach'
     </>
   );
   return (
-    <View className={cn('flex-row items-center gap-12', card ? 'rounded-[20px] bg-surface-card p-10' : 'py-10', !card && !last && 'border-b-[1.5px] border-line')}>
+    <View className={cn('flex-row items-center gap-12', card ? cn('rounded-[20px] border-2 bg-surface-card p-8', selected ? 'border-olive' : 'border-surface-card') : 'py-10', !card && !last && 'border-b-[1.5px] border-line')}>
       {onPress ? (
-        <Pressable role="link" aria-label={[name, meta, note].filter(Boolean).join(', ')} onPress={onPress} className={cn('min-w-0 flex-1 flex-row items-center gap-12 rounded-md', focusRing)}>
+        <Pressable role="link" aria-label={[name, meta, note].filter(Boolean).join(', ')} aria-current={selected ? 'page' : undefined} onPress={onPress} className={cn('min-w-0 flex-1 flex-row items-center gap-12 rounded-md', focusRing)}>
           {inside}
         </Pressable>
       ) : (

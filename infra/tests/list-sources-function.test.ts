@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { BrowseResult, FollowedPhotos, ListSourcesRequest, SearchListsResult, SEASONS_TO_FOLLOW, seasonToFollow, SourceListPage, type SourceList } from '../../packages/schemas/list-sources';
+import { BrowseResult, FollowedPhotos, ListSourcesRequest, MoreRecipesResult, SearchListsResult, SEASONS_TO_FOLLOW, seasonToFollow, SourceListPage, type SourceList } from '../../packages/schemas/list-sources';
 import { TitleDetails } from '../../packages/schemas/movies';
 import { PHOTO_SECONDS } from '../../supabase/functions/_shared/photo-links';
 import { handle, readTraktList, TRAKT_API, type Deps } from '../../supabase/functions/list-sources/handler';
@@ -375,6 +375,29 @@ describe('spec 115: recipes and wish lists', () => {
     expect(Object.keys((body as { signedPhotos: object }).signedPhotos)).toEqual([masked(LEEK), masked(LEEK, STEP)]);
     expect(text).not.toContain(FAMILY);
     expect((await setup().call({ op: 'recipe', recipe_id: LEEK })).status).toBe(404);
+  });
+
+  it('More recipes (spec 116): recipes with links for photos, recipe lists on the first page only', async () => {
+    const leek = { id: LEEK, name: 'Leek gratin', total_minutes: 55, serves: 6, photo: masked(LEEK), maker: 'The Nguyen cocon' };
+    const t = setup({}, { find_public_recipes: () => ({ allowed: true, total: 21, recipes: [leek, { ...leek, photo: null }] }), find_public_lists: () => [recipes()], ...folders });
+    const { status, text, body } = await t.call({ op: 'recipes', query: ' Poireau  GRATIN ', offset: 0 });
+    expect(status).toBe(200);
+    const found = MoreRecipesResult.parse(body);
+    expect(found).toMatchObject({ total: 21, recipes: [{ name: 'Leek gratin', maker: 'The Nguyen cocon' }, { photo: null }], lists: [{ name: 'Weeknight dinners' }] });
+    expect(found.recipes[0]?.photo).toMatch(/^\/functions\/v1\/list-sources\?photo=/);
+    expect(text).not.toContain(FAMILY);
+    expect(t.calls).toContainEqual({ fn: 'find_public_recipes', args: { p_query: 'Poireau  GRATIN', p_offset: 0 } });
+    expect(t.calls).toContainEqual({ fn: 'find_public_lists', args: { p_type: 'recipe', p_words: ['poireau', 'gratin'], p_limit: 20 } });
+    t.calls.length = 0;
+    expect((await t.call({ op: 'recipes', query: 'poireau', offset: 20 })).body).toMatchObject({ lists: [] });
+    await t.call({ op: 'recipes', offset: 0 });
+    expect(t.calls.filter((c) => c.fn === 'find_public_lists')).toEqual([{ fn: 'find_public_lists', args: { p_type: 'recipe', p_limit: 20 } }]);
+    for (const bad of [{ query: '' }, { offset: 481 }, { query: 'x'.repeat(101) }]) expect((await t.call({ op: 'recipes', offset: 0, ...bad })).status).toBe(400);
+  });
+
+  it('More recipes: too many searches is a 429', async () => {
+    const t = setup({}, { find_public_recipes: () => ({ allowed: false, total: 0, recipes: [] }) });
+    expect(await t.call({ op: 'recipes', query: 'leek', offset: 0 })).toMatchObject({ status: 429, body: { status: 'too_many' } });
   });
 
   it('saves for the caller, then copies its photos; one that fails is tried again', async () => {

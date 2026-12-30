@@ -568,11 +568,15 @@ export const events = {
   list_made_private: z.strictObject({ type: PublicListType }),
   list_reported: z.strictObject({ source: ListSource, type: PublicListType }),
   // Spec 115: other families' recipes (never a recipe's name or its maker). `from`: before saving, on
-  // a followed one, or the + in a list.
-  public_recipe_saved: z.strictObject({ from: z.enum(['preview', 'followed', 'list']) }),
+  // a followed one, or the + in a list or in More recipes.
+  public_recipe_saved: z.strictObject({ from: z.enum(['preview', 'followed', 'list', 'more']) }),
   public_recipe_reported: z.strictObject({}),
   public_maker_hidden: z.strictObject({}),
   public_maker_shown: z.strictObject({}),
+  // Spec 116: More recipes. Never the search's words. `recipes` and `lists`: how many it found.
+  more_recipes_opened: z.strictObject({ from: z.enum(['button', 'no_match']) }),
+  more_recipes_searched: z.strictObject({ query_length: z.int().min(1), recipes: z.int().min(0), lists: z.int().min(0) }),
+  public_recipe_viewed: z.strictObject({ from: z.enum(['popular', 'search', 'list']) }),
 } as const;
 
 export type EventName = keyof typeof events;

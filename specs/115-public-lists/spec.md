@@ -47,7 +47,7 @@ Sharing any list becomes one choice, as in Google Docs: **Only with the link** o
 | --- | --- | --- |
 | `follow_lists_opened` (changed) | the page opens | `from`, plus `kind` (all, recipe, movie, gift) |
 | `follow_list_viewed`, `list_followed`, `list_unfollowed`, `list_copied`, `list_reported`, `list_made_public`, `list_made_private` (changed) | as 112 | gain `type` |
-| `public_recipe_saved` | a recipe saved | `from` (preview, followed, list) |
+| `public_recipe_saved` | a recipe saved | `from` (preview, followed, list; `more` since 116) |
 | `public_recipe_reported` | Report this recipe | — |
 | `public_maker_hidden` / `public_maker_shown` | hide, show again | — |
 

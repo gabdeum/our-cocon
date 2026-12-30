@@ -1,6 +1,6 @@
 # 116 — More recipes: search other families' recipes and lists
 
-**Status**: Ready · **Depends on**: 115 (public recipe lists, saving a recipe, report, hide), 006 (Recipes tab)
+**Status**: Built 2026-12-30 · **Depends on**: 115 (public recipe lists, saving a recipe, report, hide), 006 (Recipes tab)
 
 One page, opened from Recipes, to find something new to cook: single recipes from public lists, or whole recipe lists. Layout and copy: `design/ui/OC-RecipeLists.md` (binding), sources `OC-MoreRecipes`, `OC-MoreRecipes-Search`, `OC-MoreRecipes-Lists`, `OC-MoreRecipes-Wide`, `OC-RecipesNoMatch`.
 
@@ -30,7 +30,9 @@ One page, opened from Recipes, to find something new to cook: single recipes fro
 | --- | --- | --- |
 | `more_recipes_opened` | the page opens | `from` (button, no_match) |
 | `more_recipes_searched` | a search settles | `query_length`, `recipes`, `lists` |
-| `public_recipe_viewed` | a recipe before saving opens | `from` (popular, search, list) |
+| `public_recipe_viewed` | a recipe before saving opens (not the one shown first beside the column) | `from` (popular, search, list) |
+| `public_recipe_saved` (115) | the + in More recipes | `from` gains `more` |
+| `list_opened` (105) | one of our lists opens from here | `from: recipes`, as from the Lists pill |
 
 Never the search words.
 
@@ -49,3 +51,11 @@ Never the search words.
 
 - 2026-12-29: Written from the hand-off cocon-recipe-lists-sharing-handoff-20261229.
 - 2026-12-29: Gabriel accepted every default.
+- 2026-12-30: Built. Choices made on the way:
+  - **Search**: a private index, one row per recipe others can see, holds its name and its ingredients' catalog keys; a search turns "poireau" into `leek` the same way. It's Postgres' own text search. Words match from their start; small words ("de", "with") are ignored; an extra ingredient of a variant isn't searched. Order: the exact name, names starting with the search, whole words in the name, then the rest.
+  - **Kept up to date** by the database when a list or recipe changes, never refusing the maker's change; a search checks again that the recipe is still in its public list, and the nightly job corrects anything missed.
+  - **Popular**: 20, no paging. Families' saves in 7 days (a private table, cleaned at night), then followers, then the newest.
+  - A search shows up to 500 recipes, 20 at a time. 30 searches a minute per member.
+  - The tick only on a saved recipe (NC-38); a tap on one we have opens ours below 960. A list we follow shows under "Your lists" only.
+  - SC-005, measured on a local Postgres 16 with 20,000 public recipes: 19 to 46 ms for usual searches, 189 ms for one letter, 148 ms for Popular the first time; the lists beside them 161 ms.
+  - What's looked for in Lists to follow and More recipes, and what was found, is no longer saved on the device (`lib/query.ts`): so neither page shows old results offline.

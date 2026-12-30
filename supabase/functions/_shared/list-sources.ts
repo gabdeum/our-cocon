@@ -24,6 +24,9 @@ export const SOURCE_TITLES_MAX = 500;
 /** FR-005: a list's page shows this many rows at a time. */
 export const PREVIEW_PAGE = 50;
 export const LIST_QUERY_MAX = 100;
+/** Spec 116 FR-005: a search's recipes come this many at a time, up to this many. */
+export const RECIPE_SEARCH_PAGE = 20;
+export const RECIPE_SEARCH_MAX = 500;
 /** Spec 115 FR-007: a recipe or wish list needs this many to show in Lists to follow (the database checks). */
 export const PUBLIC_ITEMS_MIN = 3;
 
@@ -81,6 +84,8 @@ export const ListSourcesRequest = z.discriminatedUnion('op', [
   /** Another family's recipe before saving it (spec 115 FR-009), and Save. */
   z.strictObject({ op: z.literal('recipe'), recipe_id: z.uuid() }),
   z.strictObject({ op: z.literal('save_recipe'), recipe_id: z.uuid(), language: TitleLanguage }),
+  /** Spec 116 More recipes: single recipes (and, on the first page, lists). Without `query`, the popular ones. */
+  z.strictObject({ op: z.literal('recipes'), query: z.string().trim().min(1).max(LIST_QUERY_MAX).optional(), offset: z.int().min(0).max(RECIPE_SEARCH_MAX - RECIPE_SEARCH_PAGE) }),
   /** Links to the photos of the family's followed recipes or wish lists (FR-006). */
   z.strictObject({ op: z.literal('photos'), of: PhotoOwner, ids: z.array(z.uuid()).min(1).max(PHOTO_IDS_MAX) }),
   z.strictObject({ op: z.literal('sync_due') }),
@@ -125,6 +130,12 @@ export type SourceTitleRef = z.infer<typeof SourceTitleRef>;
 /** Spec 115: a recipe of a public list, as its row shows it. */
 export const PublicRecipeRow = z.strictObject({ id: z.uuid(), name: z.string(), total_minutes: z.int().nullable(), serves: z.int().min(1), photo: PhotoLink.nullable() });
 export type PublicRecipeRow = z.infer<typeof PublicRecipeRow>;
+/** Spec 116: one found by a search, with who made it ("Shown as"). */
+export const FoundRecipe = PublicRecipeRow.extend({ maker: z.string().min(1).max(80) });
+export type FoundRecipe = z.infer<typeof FoundRecipe>;
+/** `total`: how many the search found. `lists`: recipe lists, on the first page only. */
+export const MoreRecipesResult = z.strictObject({ recipes: z.array(FoundRecipe).max(RECIPE_SEARCH_PAGE), total: z.int().min(0), lists: z.array(SourceList) });
+export type MoreRecipesResult = z.infer<typeof MoreRecipesResult>;
 /** An item of a public wish list. */
 export const PublicGiftRow = z.strictObject({
   id: z.uuid(),

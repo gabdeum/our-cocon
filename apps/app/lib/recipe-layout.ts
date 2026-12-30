@@ -12,13 +12,14 @@ export interface RecipeLayout {
 /**
  * How the recipe page lays out (spec 067; OC-RecipeResponsive's `detailW >= 600`). `width` is the
  * window; on the web it's capped at the app frame (1200 + the rail). Beside the rail and the list the
- * recipe has the rest, so from 960 to 1023 it keeps its tabs.
+ * recipe has the rest, so from 960 to 1023 it keeps its tabs. `column`: the list's width (More
+ * recipes' is wider, spec 116).
  */
-export function recipeLayout(tier: LayoutTier, width: number, web = false): RecipeLayout {
-  const { rail, panelExpanded, maxContent, medium, heroWide } = theme.layout;
+export function recipeLayout(tier: LayoutTier, width: number, web = false, column: number = theme.layout.panelExpanded): RecipeLayout {
+  const { rail, maxContent, medium, heroWide } = theme.layout;
   const split = tier === 'expanded';
   const frame = web && split ? Math.min(width, maxContent + rail) : width;
-  const detail = split ? frame - rail - panelExpanded : frame;
+  const detail = split ? frame - rail - column : frame;
   const twoColumn = tier !== 'compact' && detail >= medium;
   return { split, twoColumn, photoHeight: twoColumn ? heroWide : 240 };
 }
