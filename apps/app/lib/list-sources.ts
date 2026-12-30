@@ -141,6 +141,17 @@ export function takeReportDraft(): string | null {
   return mine;
 }
 
+/** Spec 116 FR-001: the family's search that found nothing, on its way to More recipes, in memory only. Taken once. */
+let words: string | null = null;
+export function carrySearch(query: string) {
+  words = query;
+}
+export function takeSearch(): string | null {
+  const mine = words;
+  words = null;
+  return mine;
+}
+
 /** A wish list's item on its way to a new list (Add to… › New list), in memory only. Taken once. */
 let item: PublicGiftRow | null = null;
 export function carryItem(gift: PublicGiftRow) {

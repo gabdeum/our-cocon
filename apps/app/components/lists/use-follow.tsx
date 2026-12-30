@@ -235,7 +235,7 @@ export function useSavePublicRecipe() {
   const toast = useToast();
   const familyId = state.status === 'ready' ? state.family.id : '';
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
-  const save = async (recipeId: string, from: 'preview' | 'followed' | 'list'): Promise<string | null> => {
+  const save = async (recipeId: string, from: 'preview' | 'followed' | 'list' | 'more'): Promise<string | null> => {
     if (saving.has(recipeId)) return null;
     setSaving((s) => new Set(s).add(recipeId));
     const r = await askSources(client, { op: 'save_recipe', recipe_id: recipeId, language: titleLanguage() }, SavedPublicRecipe);

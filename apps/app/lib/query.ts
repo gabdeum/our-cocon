@@ -25,8 +25,10 @@ export const queryPersister = createAsyncStoragePersister({ storage: AsyncStorag
 export const persistMaxAge = WEEK;
 
 /**
- * What's saved on the device: everything but shared recipes (spec 019). Those are someone else's,
- * and their photo links expire within the hour.
+ * What's saved on the device: everything but shared recipes (spec 019), and what we look for in
+ * other families' lists and recipes, words included (specs 112, 115, 116). Those are someone else's,
+ * can stop being shared, and their photo links expire within the hour.
  */
-export const shouldPersistQuery = (query: Query) => query.queryKey[0] !== 'shared-recipe' && defaultShouldDehydrateQuery(query);
+const NOT_SAVED: readonly unknown[] = ['shared-recipe', 'list_sources'];
+export const shouldPersistQuery = (query: Query) => !NOT_SAVED.includes(query.queryKey[0]) && defaultShouldDehydrateQuery(query);
 

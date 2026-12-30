@@ -4,6 +4,7 @@ import { MAX_TRACKED_STEPS } from '@cocon/schemas';
 import { useCookActions } from '../cooking/use-cook-actions';
 import { useCalendarDisplay } from '../../lib/calendar-prefs';
 import { useOpenCooks } from '../../lib/cook-sessions';
+import { carrySearch } from '../../lib/list-sources';
 import { markListOpened } from '../../lib/lists';
 import { useRecipePhotoUrls } from '../../lib/recipe-photo';
 import { loadRecipeList, recipeListKey } from '../../lib/recipes';
@@ -46,6 +47,10 @@ export function useRecipeList(enabled = true): Omit<RecipeListProps, 'onOpen'> {
     failed: list.isError && !list.data,
     onRetry: () => void list.refetch(),
     onNew: () => router.push(newRecipe),
+    onMoreRecipes: (query) => {
+      if (query) carrySearch(query);
+      router.push(`/recipes/more?from=${query ? 'no_match' : 'button'}` as Href);
+    },
     filters,
     onFiltersChange: (next) => setRecipeFilters(scope, next),
     onOpenFilters: (query) => {

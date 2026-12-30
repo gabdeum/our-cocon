@@ -744,6 +744,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <PublicItemRow kind="gift" name="Folding table for four" meta="$129 · Kave Home" tone="sage" add={{ label: 'Add Folding table for four to one of your lists', onPress: noop, disabled: true }} last />
         </View>
         <PublicItemRow kind="recipe" card name="Bûche au chocolat" meta="1 h 20 · Serves 10" onPress={noop} add={{ label: 'Save Bûche au chocolat to our recipes', onPress: noop }} />
+        <PublicItemRow kind="recipe" card selected name="Leek gratin" meta="55 min · Serves 6" note="The Nguyen cocon" tone="sage" onPress={noop} add={{ label: 'Save Leek gratin to our recipes', onPress: noop }} />
       </Section>
 
       <Section group="Display" title="ListTypeIcon (spec 105)">

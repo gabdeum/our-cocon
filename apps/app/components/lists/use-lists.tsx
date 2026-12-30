@@ -185,8 +185,8 @@ export function shareHref(entry: Pick<ListEntry, 'key' | 'kind'>): Href {
   return (entry.kind === 'groceries' ? '/groceries/share' : `/lists/${entry.key}/share`) as Href;
 }
 
-/** Opens a list from the Lists tab, the search or Home, and says so (`list_opened`). */
-export function openList(entry: Pick<ListEntry, 'key' | 'kind'>, tier: LayoutTier, from: 'tab' | 'search' | 'home', tracker: Tracker) {
+/** Opens a list from the Lists tab, the search, Home or More recipes, and says so (`list_opened`). */
+export function openList(entry: Pick<ListEntry, 'key' | 'kind'>, tier: LayoutTier, from: 'tab' | 'search' | 'home' | 'recipes', tracker: Tracker) {
   tracker.track('list_opened', { type: entry.kind, from });
   markListOpened(entry.key);
   // Below 960 Groceries is its own screen; from 960 it opens beside the Lists column (FR-003, FR-015).

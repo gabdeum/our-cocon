@@ -48,6 +48,7 @@ export type ListSourcesRequest =
   | { op: 'sync' | 'publish'; list_id: string }
   | { op: 'recipe'; recipe_id: string }
   | { op: 'save_recipe'; recipe_id: string; language: Language }
+  | { op: 'recipes'; query?: string; offset: number }
   | { op: 'photos'; of: 'recipe' | 'gift'; ids: string[] }
   | { op: 'sync_due' };
 
@@ -372,6 +373,19 @@ async function recipe(id: string, jwt: string, deps: Deps) {
   return { recipe: body, signedPhotos: Object.fromEntries(links), list: found.list };
 }
 
+/** Spec 116 FR-008: More recipes. The database finds them and counts the searches; null: too many. */
+async function recipes(req: Extract<ListSourcesRequest, { op: 'recipes' }>, jwt: string, deps: Deps) {
+  const words = req.query?.toLowerCase().split(/\s+/).slice(0, 10);
+  const [found, lists] = await Promise.all([
+    deps.asMember(jwt, 'find_public_recipes', { p_query: req.query ?? null, p_offset: req.offset }).then(obj),
+    req.offset === 0 ? cocon(jwt, { p_type: 'recipe', ...(words && { p_words: words }), p_limit: 20 }, deps) : [],
+  ]);
+  if (found.allowed !== true) return null;
+  const rows = arr(found.recipes) as { photo: string | null }[];
+  const links = await publicPhotos('recipe', rows.flatMap((r) => r.photo ?? []), deps);
+  return { recipes: rows.map((r) => ({ ...r, photo: links.get(r.photo ?? '') ?? null })), total: Number(found.total) || 0, lists };
+}
+
 /** FR-011 Save to our recipes: the database writes it; its photos are copied right away. */
 async function saveRecipe(req: Extract<ListSourcesRequest, { op: 'save_recipe' }>, user: string, deps: Deps) {
   const id = await deps.asServer('save_public_recipe', { p_user: user, p_recipe: req.recipe_id, p_language: req.language });
@@ -570,6 +584,10 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
         return json(200, await publish(req.list_id, jwt, deps));
       case 'recipe':
         return json(200, await recipe(req.recipe_id, jwt, deps));
+      case 'recipes': {
+        const found = await recipes(req, jwt, deps);
+        return found ? json(200, found) : json(429, { status: 'too_many' });
+      }
       case 'save_recipe':
         return json(200, await saveRecipe(req, caller.user, deps));
       case 'photos':
