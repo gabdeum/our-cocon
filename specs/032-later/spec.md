@@ -297,3 +297,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-12-21: 111 built (Lists in AI assistants). Did L243: watches stay deleted for good, from an assistant too (Gabriel). Added L248 (non-JPEG shop photos from assistants), L249 (50 links against gift-preview's 30 an hour), L250 (no delete-watch tool) and L251 (activity rows don't open what changed).
 - 2026-12-22: 112 built (Public movie lists, browsing and following). No task named 112. Added L252 (the real Trakt), L253 (blocking a family) and L254 (a shared Trakt budget).
 - 2026-12-27 (023 FR-007): did L64 (a recipe's or step's photo path has its exact shape, checked in the database); L28 now covers the photos assistants replace.
+- 2026-12-30: 115 part A built (following recipe and wish lists, saving another family's recipe). No task named 115. L253 (blocking a family) now matters for recipes and wishes too, with part B.

@@ -112,3 +112,16 @@ What shipped, where it differs from the sources above or fills in what they leav
 - **Recipe page**: the chip is a `MetaButton` after the source; it waits until the lists are known.
 - **Recipes tab**: a picked list stays through a recipe, its sheets and Timers, and is forgotten on any other tab (NC-37); New list opened from a recipe's Add to a list keeps it. In "Show recipes from", lists have the recipes tile, like All recipes (drawn with a photo). A list deleted meanwhile falls back to All recipes.
 - **Shared page**: rows without who added them, two columns from 600; the footer is every shared list's ("View only · shared until they stop sharing · Made with Our Cocon"); a recipe opens at `/l/[token]/recipes/[id]` as a shared recipe does, and Save to my recipes works there too. A recipe that has left the list: "This recipe is no longer shared."
+
+## As built (115 part A: following and saving, 2026-12-30)
+
+What shipped, where it differs from the sources above or fills in what they leave open:
+
+- **Left for part B**: the share sheet, the Public choice and its limits, the globe language menu, "Public · {n} families follow" on one's own list, and **Share on a followed recipe** (it shares the public list's link, so it comes with it). Until 118 ships, the recipes hint leaves out "and tells you when there are new ones".
+- **Lists to follow**: the search field says "Search lists, like “lunchbox”" beside an open list, where the long one doesn't fit. Trakt is only asked for All and Movies. Recipe and wish cards show square photos: 58 in a tile, at the bottom of the posters' height only when a poster card shares the row.
+- **Before following**: rows are a new component, `PublicItemRow` (photo 56, name, one line, + or a sage tick). From 600 they are white cards in two columns. The tick shows only for a recipe the family saved; following alone leaves the + (NC-38). A recipe is saved from the + at once; an item's + opens "Add to…". A wish list has its tags as pills. No separate "+ 7 more" page: it loads the rest in place.
+- **A recipe before saving**: `/recipes/more/[ref]`. It has the shared recipe's Servings, Ingredients and Steps, with a step's time as text, not a timer. The source line has its own chip after the maker's. Once saved, the page becomes the family's recipe, with the toast "Saved. It’s yours to change."
+- **A followed recipe**: the normal page without Edit; the chips add its source line. Servings, units, groceries and cooking work as on any recipe; "Report this recipe" ends the page. Save is the same row, unlinked from its maker, so its cooking history and groceries stay.
+- **Followed lists**: "Following · by {maker}" over the name. Settings: the list card, Make it ours, Unfollow, with a hint for each kind. A recipe in it that the family saved shows as ours.
+- **Hide**: hiding also unfollows that maker's lists; Undo in the toast brings back both (NC-39).
+- "Makes 40" and the separate "Serves 8" chip in the drawings are sample data (NC-42): recipes have "Serves" only, and Servings shows it.

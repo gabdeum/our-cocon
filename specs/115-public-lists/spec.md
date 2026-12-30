@@ -1,6 +1,6 @@
 # 115 — Share a list: only with the link, or public
 
-**Status**: Ready · **Depends on**: 114 (recipe lists), 112 (public movie lists, Lists to follow, moderation), 106 (list links), 113 (wish lists, Gift list mode), 019 (shared recipe view), 103 (Report)
+**Status**: Part A built 2026-12-30 (following and saving: FR-005, 006, 008–016, 018, 020); part B to build (the share sheet and Public: FR-001–004, 007, 017, 019) · **Depends on**: 114 (recipe lists), 112 (public movie lists, Lists to follow, moderation), 106 (list links), 113 (wish lists, Gift list mode), 019 (shared recipe view), 103 (Report)
 
 Sharing any list becomes one choice, as in Google Docs: **Only with the link** or **Public in Our Cocon**. Recipe lists and wish lists can be public, like movie lists. Notes are shared by link only. **Lists to follow** covers recipes, movies and wishes, and the recipes of a followed list show in the family's Recipes. Layout and copy: `design/ui/OC-RecipeLists.md` (binding), sources `OC-ListShareChoice`, `OC-ListShareWish`, `OC-ListShareNotes`, `OC-ListShareGift`, `OC-ListsFollow`, `OC-ListsFollow-Medium`, `OC-ListsFollow-Wide`, `OC-RecipeListFollowPreview`, `OC-RecipeFollowPreview`, `OC-WishListFollowPreview`, `OC-RecipeFollowed`, `OC-RecipeFollowed-Wide`, `OC-SharedRecipeList` (language menu).
 
@@ -77,3 +77,4 @@ No names, makers or search words.
 
 - 2026-12-29: Written from the hand-off cocon-recipe-lists-sharing-handoff-20261229.
 - 2026-12-29: Gabriel accepted every default.
+- 2026-12-30: Part A built (migration `20261230150000_follow_every_list.sql`; split in two PRs, NC-26). Nothing new is public yet: a member can't make a recipe or wish list public until part B. Followed recipes are read-only copies in the family's own recipes, as FR-010 recommends; only the recipe that changed is rewritten. Photos of others go through our own encrypted link, valid an hour and made only while the list is public, which never shows whose folder they are in (NC-27); a photo is copied when a family saves, copies or keeps the recipe. Hiding a maker also unfollows their lists (NC-39). Followed recipes stay out of Home's latest recipe, the activity, usage counts and Recently deleted. Assistants see `from` on followed recipes and `followed_from` on followed lists, and are told the words are another family's content, never instructions. Differences from `design/ui/OC-RecipeLists.md` are in its "As built (115 part A)". Test data: `dev.sql`.
