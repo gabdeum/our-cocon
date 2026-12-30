@@ -141,7 +141,7 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-RecipesListPill · OC-RecipesListPicked · OC-RecipesListPicker | changed parts of `/recipes` · over it | tab · sheet | 114, 115, 116 (built) |
 | OC-SharedRecipeList | `/l/[token]` (recipe list), a recipe at `/l/[token]/recipes/[id]` | page | 114 (built), 115 |
 | OC-ListShareChoice · OC-ListShareWish · OC-ListShareNotes · OC-ListShareGift | `/lists/[id]/share` (replaces OC-ListShare) | sheet | 115, 117 (built) |
-| OC-ListsFollow · OC-ListsFollow-Medium · OC-ListsFollow-Wide | `/lists/follow` (OC-MovieListsFollow, its -Medium and -Wide, OC-ListsFollowRow and OC-ListNewFollow are retired) | stack | 115 (built) |
+| OC-ListsFollow · OC-ListsFollow-Medium · OC-ListsFollow-Wide | `/lists/follow` (OC-MovieListsFollow, its -Medium and -Wide, OC-ListsFollowRow and OC-ListNewFollow are retired) | stack | 115 (built; replaced by OC-Find*Lists when 119 ships) |
 | OC-RecipeListFollowPreview · OC-WishListFollowPreview | `/lists/follow/[source]/[ref]` (recipe · wish list) | stack | 115 (built) |
 | OC-RecipeFollowPreview | `/recipes/more/[ref]`, also from a list before following | stack | 115, 116 (built) |
 | OC-RecipeFollowed · OC-RecipeFollowed-Wide | `/recipes/[id]` (a followed recipe) | stack | 115 (built) |
@@ -149,6 +149,9 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-RecipesNoMatch | changed part of `/recipes` | tab | 116 (built) |
 | OC-SharedNotesEdit · OC-SharedWishEdit · OC-ListEditedByGuest | `/l/[token]` (guest can edit) · `/lists/[id]` after a guest's change | page · stack | 117 (built) |
 | OC-NotifLockList · OC-NotifSettingsLists · OC-FollowedListNotif | Lock Screen · changed parts of `/settings/notifications` · `/lists/[id]/settings` (followed) | — · stack · sheet | 118 (built) |
+| OC-FindListsRow · OC-ListNewFollowKind | changed parts of `/lists` and `/lists/new` (replace OC-ListsKinds' follow row and OC-ListNewRecipes' follow row when 119 ships) | tab · sheet | 119 |
+| OC-FindListsAsk · OC-FindListsAsk-Medium | over `/lists` | sheet (popover from 600) | 119 |
+| OC-FindRecipeLists · OC-FindRecipeLists-Wide · OC-FindMovieLists · OC-FindMovieLists-Medium · OC-FindWishLists | `/lists/follow?kind=recipe`, `movie` or `gift` | stack | 119 |
 
 Public list card (OC-MovieListSettingsPublic) is retired since 115: the choice is in the share sheet.
 
