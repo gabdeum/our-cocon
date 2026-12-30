@@ -28,7 +28,8 @@ export default function ShareRoute() {
         : null,
     [client, id, name],
   );
-  if (!recipe || !api || state.status !== 'ready') return null;
+  // A followed recipe has no link of ours (spec 115).
+  if (!recipe || recipe.followed_from || !api || state.status !== 'ready') return null;
   return (
     <ShareSheet
       recipeName={recipe.name}

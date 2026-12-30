@@ -30,8 +30,8 @@ export function RecipeListScreen({ list, onBack, onSettings, onShare }: { list: 
       setSaving(false);
       // The ticks stay for another try.
       if (!ok) return;
-      const total = family.recipes?.length ?? 0;
-      const count = (family.recipes ?? []).filter((r) => choosing.now.has(r.id)).length;
+      const total = family.own?.length ?? 0;
+      const count = (family.own ?? []).filter((r) => choosing.now.has(r.id)).length;
       tracker.track('recipe_list_filled', { count, all: total > 0 && count === total, auto_add: list.auto_add, from: 'list' });
     }
     setChoosing(null);
@@ -63,7 +63,7 @@ export function RecipeListScreen({ list, onBack, onSettings, onShare }: { list: 
       {choosing ? (
         <ChooseRecipesSheet
           listName={list.name}
-          recipes={family.recipes}
+          recipes={family.own}
           photoUrls={family.photoUrls}
           picked={choosing.now}
           onPick={(now) => setChoosing((s) => (s ? { ...s, now } : s))}

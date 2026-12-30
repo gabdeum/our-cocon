@@ -14,7 +14,7 @@ import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { FollowedListSettings } from './FollowedListSettings';
 import { ListSettingsSheet } from './ListSettingsSheet';
-import { useUnfollow } from './use-follow';
+import { refreshFollowed, useUnfollow } from './use-follow';
 import { useDeleteList } from './use-lists';
 
 export interface ListSettingsPanelProps {
@@ -51,8 +51,8 @@ export function ListSettingsPanel({ id, onClose, leave, fromPage = false, visibl
   const followers = useQuery({ queryKey: followersKey(familyId ?? ''), queryFn: () => loadPublicFollowers(client), enabled: familyId !== null && ownMovies && list.data?.public === true });
   if (state.status !== 'ready' || !list.data) return null;
   const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(state.family.id) });
-  const { id: listId, follows_source: source, follows_ref: ref } = list.data;
-  if (source) {
+  const { id: listId, type, follows_source: source, follows_ref: ref } = list.data;
+  if (source && type !== 'classic') {
     const followed = list.data;
     return (
       <FollowedListSettings
@@ -72,12 +72,12 @@ export function ListSettingsPanel({ id, onClose, leave, fromPage = false, visibl
         onMakeOurs={() => {
           void makeListOurs(client, listId)
             .then(() => {
-              tracker.track('list_copied', { source, from: 'settings' });
+              tracker.track('list_copied', { source, type, from: 'settings' });
               toast.show({ text: strings.lists.follow.copied });
               onClose();
             })
             .catch(() => toast.show({ text: strings.lists.follow.copyFailed, tone: 'warn' }))
-            .finally(() => void refresh());
+            .finally(() => void refreshFollowed(queryClient, state.family.id));
         }}
         onSeeSource={source === 'trakt' && ref ? () => void Linking.openURL(traktUrl(ref)) : undefined}
         onUnfollow={() => {

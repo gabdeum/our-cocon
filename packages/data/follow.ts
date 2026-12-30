@@ -2,7 +2,7 @@ import { PUBLIC_ABOUT_MAX, PUBLIC_NAME_MAX, type TitleLanguage } from '@cocon/sc
 import { z } from 'zod';
 import type { Db } from './client';
 
-// Spec 112: what a member does to their own lists for following and sharing with other families.
+// Specs 112 and 115: what a member does to their own lists for following and sharing with other families.
 // Finding, following, copying and syncing go through the `list-sources` Edge Function.
 
 /** FR-011: how many families follow each of the family's public lists, by list id. */
@@ -51,3 +51,32 @@ export async function takeFollowEnded(client: Pick<Db, 'rpc'>, id: string): Prom
   if (error) throw error;
   return data === true;
 }
+
+/**
+ * Spec 115 FR-015: hides whoever made this public list, for the whole family, and unfollows their
+ * lists. The answer is what `showMakers` undoes; it says nothing about the maker.
+ */
+export async function hideMaker(client: Pick<Db, 'rpc'>, ref: string): Promise<string> {
+  const { data, error } = await client.rpc('hide_maker', { p_ref: z.uuid().parse(ref) });
+  if (error) throw error;
+  return z.uuid().parse(data);
+}
+
+/** Undo (`hidden`: that maker, with the lists the family followed), or Show again (all of them). */
+export async function showMakers(client: Pick<Db, 'rpc'>, hidden?: string): Promise<void> {
+  const { error } = await client.rpc('show_makers', hidden === undefined ? {} : { p_hidden: z.uuid().parse(hidden) });
+  if (error) throw error;
+}
+
+/** "{n} hidden · Show again". */
+export async function loadHiddenMakers(client: Pick<Db, 'rpc'>): Promise<number> {
+  const { data, error } = await client.rpc('hidden_makers_count');
+  if (error) throw error;
+  return z.int().min(0).parse(data);
+}
+
+/** What the database says when someone changes what's another family's: a followed recipe or list. */
+export const isFollowedRefusal = (error: unknown): boolean => {
+  const message = (error as { message?: unknown } | null)?.message;
+  return message === 'recipe_followed' || message === 'list_followed';
+};

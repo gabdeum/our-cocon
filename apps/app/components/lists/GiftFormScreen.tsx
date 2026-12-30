@@ -42,7 +42,7 @@ export function GiftFormScreen({ listId, giftId }: { listId: string | null; gift
   if (!familyId || !listId) return null;
   const close = () => (router.canGoBack() ? router.back() : router.replace(`/lists/${listId}` as Href));
   if (!list.data || (giftId !== undefined && !gifts.data)) return null;
-  if (list.data.type !== 'gift' || (giftId !== undefined && !gift)) {
+  if (list.data.type !== 'gift' || list.data.follows_source || (giftId !== undefined && !gift)) {
     return (
       <View className="flex-1 items-center justify-center bg-surface-page p-24">
         <Text size={17} weight="900" align="center">

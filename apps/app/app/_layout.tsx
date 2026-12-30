@@ -330,6 +330,7 @@ export default function RootLayout() {
                   <Stack.Screen name="oauth/consent" />
                   <Stack.Screen name="recipes/filters" options={presentation.sheet} />
                   <Stack.Screen name="recipes/new" options={card(presentation.fullScreen)} />
+                  <Stack.Screen name="recipes/more/[ref]" options={presentation.stack} />
                   <Stack.Screen name="recipes/[id]/index" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
                   <Stack.Screen name="recipes/[id]/cook" options={presentation.fullScreen} />
                   <Stack.Screen name="recipes/[id]/scale" options={presentation.sheet} />

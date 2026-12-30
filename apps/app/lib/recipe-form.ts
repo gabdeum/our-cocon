@@ -105,6 +105,8 @@ export async function loadRecipeForm(client: Pick<Client, 'from'>, id: string): 
     )
     .eq('id', id)
     .is('deleted_at', null)
+    // A followed recipe is another family's: it's saved first (spec 115).
+    .is('followed_from', null)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;

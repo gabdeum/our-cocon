@@ -45,7 +45,7 @@ const { default: NewListRoute } = await import('../../app/lists/new');
 const LIST = '00000000-0000-4000-8000-000000000001';
 const id = (n: number) => `00000000-0000-4000-8000-0000000000a${n}`;
 const recipe = (n: number, name: string): RecipeListItem => ({
-  id: id(n), name, description: null, serves: 4, total_minutes: 30, cuisine: null, best_months: [], photo_path: null, created_by: gabriel.user_id, source: 'app', source_text: null,
+  id: id(n), name, description: null, serves: 4, total_minutes: 30, cuisine: null, best_months: [], photo_path: null, created_by: gabriel.user_id, source: 'app', source_text: null, followed_from: null, followed_maker: null, saved_from: null,
   stepCount: 1, created_at: `2026-12-2${n}T10:00:00Z`, ingredientNames: [], variantCount: 0,
 });
 const quiche = recipe(1, 'Quiche');

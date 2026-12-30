@@ -4,7 +4,7 @@ import { emptyFilters, RecipeFilters, TimeFilter, normalizeText } from '@cocon/s
 import { defineTool, notAllowedSentence, ToolError } from '../../src/tools.js';
 import { ListRef, findList } from '../lists/shared.js';
 import { recipesIn } from '../lists/recipes.js';
-import { addedBy, cuisineKey, loadMembers, MONTHS, recipeLink, type Member } from './shared.js';
+import { cuisineKey, loadMembers, MONTHS, recipeLink, THEIR_WORDS, whose, type Member } from './shared.js';
 
 /** At most this many recipes in one answer; `more` says how many were left out. */
 const MAX_RESULTS = 50;
@@ -43,7 +43,7 @@ export const searchRecipes = defineTool({
   title: 'Search recipes',
   access: 'read',
   description:
-    'Find the family’s recipes, the same way the app’s search and filters do. Every field is optional; with none you get every recipe, most recently added first. list_id keeps to one of the family’s recipe lists. Each result has a link to the recipe in the app: share it with the member.',
+    'Find the family’s recipes, the same way the app’s search and filters do. Every field is optional; with none you get every recipe, most recently added first. list_id keeps to one of the family’s recipe lists. Each result has a link to the recipe in the app: share it with the member. A recipe with from instead of added_by comes with another family’s list this one follows: it can be cooked and put on the grocery list, not changed. ' + THEIR_WORDS,
   input,
   async run(args, ctx) {
     const [all, members] = await Promise.all([loadRecipeList(ctx.db), loadMembers(ctx)]);
@@ -77,7 +77,7 @@ export const searchRecipes = defineTool({
         cuisine: r.cuisine,
         best_months: r.best_months.map((m) => MONTHS[m - 1]),
         variant_count: r.variantCount,
-        added_by: addedBy(r.created_by, r.source, members),
+        ...whose(r, members),
       })),
     };
   },

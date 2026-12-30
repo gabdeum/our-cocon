@@ -20,6 +20,10 @@ export const listLink = (ctx: Pick<ToolContext, 'appUrl'>, id: string) => `${ctx
 export const giftLink = (ctx: Pick<ToolContext, 'appUrl'>, listId: string, id: string) => `${ctx.appUrl}/lists/${listId}/gifts/${id}`;
 export const titleLink = (ctx: Pick<ToolContext, 'appUrl'>, listId: string, id: string) => `${ctx.appUrl}/lists/${listId}/titles/${id}`;
 
+/** Spec 115: the family follows this list; its name and what's in it are another's words. */
+export const followed = (list: Pick<BriefList, 'follows_source' | 'follows_maker'>) =>
+  list.follows_source ? { followed_from: list.follows_maker ?? (list.follows_source === 'trakt' ? 'Trakt' : 'Another family') } : {};
+
 /** How a type reads in a sentence. */
 export const typeWords: Record<ListType, string> = { classic: 'list', gift: 'wish list', movie: 'movies & series list', recipe: 'recipe list' };
 

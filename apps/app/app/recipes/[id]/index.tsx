@@ -12,6 +12,7 @@ import { AlreadyCookingSheet } from '../../../components/cooking/AlreadyCookingS
 import { useCookActions } from '../../../components/cooking/use-cook-actions';
 import { RecipePage, type RecipeTab } from '../../../components/recipes/RecipePage';
 import { RecipeWithList } from '../../../components/recipes/RecipeWithList';
+import { useSavePublicRecipe } from '../../../components/lists/use-follow';
 import { useRecipeInLists } from '../../../components/recipes/use-recipe-in-lists';
 import { useRecipeList } from '../../../components/recipes/use-recipe-list';
 import { recipeLayout } from '../../../lib/recipe-layout';
@@ -21,6 +22,7 @@ import { loadRecipe, recipeKey } from '../../../lib/recipe';
 import { deviceStorage } from '../../../lib/recipe-choices';
 import { recipePhotoPaths, useRecipePhotoUrls } from '../../../lib/recipe-photo';
 import { useCookingSettings } from '../../../lib/recipe-settings';
+import { draftRecipeReport } from '../../../lib/list-sources';
 import { useSession } from '../../../lib/session';
 import { trackUsage } from '../../../lib/usage';
 import { strings } from '../../../strings';
@@ -55,6 +57,8 @@ export default function RecipeRoute() {
   }, [client, familyId, id]);
   const photoUrls = useRecipePhotoUrls(client, familyId, recipePhotoPaths(recipe.data));
   const inLists = useRecipeInLists(recipe.data, recipe.data?.photo_path ? photoUrls[recipe.data.photo_path] : undefined);
+  const theirs = recipe.data?.followed_from ?? null;
+  const { save, saving } = useSavePublicRecipe();
   const cook = useOpenCooks().data?.find((s) => s.recipe_id === id) ?? null;
   const cooked = useCooked(id).data ?? null;
   const { use24h } = useCalendarDisplay().prefs;
@@ -130,7 +134,22 @@ export default function RecipeRoute() {
         onTabChange={(next: RecipeTab) => router.setParams({ tab: next })}
         storage={deviceStorage}
         onBack={layout.split ? undefined : back}
-        onShare={go('share')}
+        // A followed recipe's link would be its maker's to give: none yet (spec 115).
+        onShare={theirs ? undefined : go('share')}
+        followed={
+          theirs && recipe.data
+            ? {
+                // It becomes ours as it is, under the same id: this page turns into our own recipe's.
+                onSave: () => void save(theirs, 'followed'),
+                saving: saving.has(theirs),
+                onReport: () => {
+                  draftRecipeReport({ id: theirs, name: recipe.data?.name ?? '' }, inLists.from ?? { ref: '', name: '' });
+                  tracker.track('public_recipe_reported', {});
+                  router.push('/settings/help/write?topic=problem' as Href);
+                },
+              }
+            : undefined
+        }
         onEdit={edit}
         onAddToGroceries={go('add-to-groceries')}
         onStart={() => void start()}

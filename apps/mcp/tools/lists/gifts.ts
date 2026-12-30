@@ -20,7 +20,7 @@ import {
 } from '@cocon/schemas';
 import { defineTool, ToolError, type ToolContext } from '../../src/tools.js';
 import { loadCalendar } from '../calendar/shared.js';
-import { byWhom, findList, GiftId, giftLink, listLink, ListRef, services } from './shared.js';
+import { byWhom, findList, followed, GiftId, giftLink, listLink, ListRef, services } from './shared.js';
 
 // Spec 111 FR-005, spec 113: a wish list's items ("gifts" in the tools' names, which stay stable). Who took or chipped in on a gift is never read here (FR-002):
 // the database gives assistants a gift's status and what was raised, nothing more.
@@ -71,7 +71,7 @@ const fields = {
 };
 
 /** One item as an assistant reads it (FR-005): never who took it or chipped in; out of gift list mode, no status. */
-function shownGift(g: StoredGift, giftMode: boolean, status: { taken: boolean; raised_cents: number } | undefined, members: Parameters<typeof byWhom>[2], ctx: Pick<ToolContext, 'appUrl'>) {
+function shownGift(g: StoredGift, giftMode: boolean, status: { taken: boolean; raised_cents: number } | undefined, members: Parameters<typeof byWhom>[2], ctx: Pick<ToolContext, 'appUrl'>, theirs = false) {
   const raised = status?.raised_cents ?? 0;
   return {
     id: g.id,
@@ -85,7 +85,8 @@ function shownGift(g: StoredGift, giftMode: boolean, status: { taken: boolean; r
     has_photo: g.photo_path !== null,
     ...(giftMode ? { chip_in: g.chip_in, status: status?.taken ? 'taken' : raised > 0 ? 'chipped_in' : 'needed' } : {}),
     ...(raised > 0 ? { chipped_in_so_far: priceOf(raised, g.currency) } : {}),
-    added_by: byWhom(g.created_by, g.source, members),
+    // A followed list's items are its maker's: nobody here added them (spec 115).
+    ...(theirs ? {} : { added_by: byWhom(g.created_by, g.source, members) }),
     link: giftLink(ctx, g.list_id, g.id),
   };
 }
@@ -107,8 +108,8 @@ export const getGiftsTool = defineTool({
     const { tag } = args;
     const ordered = gifts.filter((g) => tag === undefined || hasTag(g, tag)).sort((a, b) => Number(b.most_wanted) - Number(a.most_wanted) || a.position - b.position);
     return {
-      list: { id: list.id, name: list.name, gift_mode: giftMode, event_date: giftMode ? (dates.get(list.id)?.event_date ?? null) : null, tags: listTags(gifts), visibility: list.visibility === 'private' ? 'only_me' : 'family', link: listLink(ctx, list.id) },
-      gifts: ordered.map((g) => shownGift(g, giftMode, statuses.get(g.id), cal.members, ctx)),
+      list: { id: list.id, name: list.name, ...followed(list), gift_mode: giftMode, event_date: giftMode ? (dates.get(list.id)?.event_date ?? null) : null, tags: listTags(gifts), visibility: list.visibility === 'private' ? 'only_me' : 'family', link: listLink(ctx, list.id) },
+      gifts: ordered.map((g) => shownGift(g, giftMode, statuses.get(g.id), cal.members, ctx, list.follows_source !== null)),
       ...(gifts.length === 0 ? { note: 'Nothing on it yet. add_gifts adds items, from shop links or names.' } : ordered.length === 0 ? { note: `Nothing is tagged “${tag}”.` } : {}),
     };
   },

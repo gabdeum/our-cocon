@@ -26,7 +26,7 @@ export type Functions = Pick<Client, 'functions'>;
 
 export const uploadGiftPhoto = (client: Storage, path: string, bytes: Uint8Array) => uploadPhoto(client, path, bytes, GIFT_PHOTO_BUCKET);
 export const removeGiftPhotos = (client: Storage, paths: readonly (string | null | undefined)[]) => removePhotos(client, paths, GIFT_PHOTO_BUCKET);
-export const useGiftPhotoUrls = (client: Storage, familyId: string | null, paths: readonly (string | null | undefined)[]): PhotoUrls =>
+export const useGiftPhotoUrls = (client: Storage & Partial<Functions>, familyId: string | null, paths: readonly (string | null | undefined)[]): PhotoUrls =>
   useRecipePhotoUrls(client, familyId, paths, GIFT_PHOTO_BUCKET);
 
 /** The euro's regions, and the other common ones (ISO 3166 → ISO 4217). */

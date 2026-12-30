@@ -13,13 +13,15 @@ export const listRecipesKey = (familyId: string) => ['list_recipes', familyId] a
 export interface RecipeListChoice {
   id: string;
   name: string;
+  /** Spec 115: the list is another family's, by this maker; null for the family's own. */
+  maker: string | null;
   /** The recipes in it the family can read (one in Recently deleted isn't). */
   recipeIds: ReadonlySet<string>;
 }
 
 /** Each recipe list with its recipes, in the lists' own order. */
-export function recipeListChoices(lists: readonly { id: string; name: string; type: string }[], rows: readonly ListRecipe[], recipes: readonly { id: string }[]): RecipeListChoice[] {
-  return lists.filter((l) => l.type === 'recipe').map((l) => ({ id: l.id, name: l.name, recipeIds: new Set(recipesOfList(l.id, rows, recipes).map((r) => r.id)) }));
+export function recipeListChoices(lists: readonly { id: string; name: string; type: string; follows_maker: string | null }[], rows: readonly ListRecipe[], recipes: readonly { id: string }[]): RecipeListChoice[] {
+  return lists.filter((l) => l.type === 'recipe').map((l) => ({ id: l.id, name: l.name, maker: l.follows_maker, recipeIds: new Set(recipesOfList(l.id, rows, recipes).map((r) => r.id)) }));
 }
 
 // --- FR-004: Choose recipes ----------------------------------------------------------------------
@@ -49,6 +51,9 @@ export function recipeListText(name: string, recipes: readonly { name: string }[
 }
 
 // --- FR-010: the list picked on the Recipes tab ----------------------------------------------------
+
+/** "Only ours" (spec 115 FR-010), in a list's place: every recipe but the followed ones. */
+export const ONLY_OURS = 'ours';
 
 /**
  * Which list the Recipes tab shows. Kept while the person opens recipes and comes back (NC-37), per

@@ -61,9 +61,9 @@ export async function loadList(client: Pick<Db, 'from'>, id: string): Promise<St
 
 // --- Spec 111: what assistants read (never `settings`: payment handles, delivery address) ----------
 
-const Brief = Stored.omit({ settings: true, public: true, public_name: true, public_about: true, follows_source: true, follows_ref: true, follows_maker: true, synced_at: true, follow_ended_at: true });
+const Brief = Stored.omit({ settings: true, public: true, public_name: true, public_about: true, follows_ref: true, synced_at: true, follow_ended_at: true });
 export type BriefList = z.infer<typeof Brief>;
-const BRIEF_COLUMNS = 'id, type, name, visibility, body, edited_by, edited_at, edited_via_link, created_by, created_at, source, auto_add';
+const BRIEF_COLUMNS = 'id, type, name, visibility, body, edited_by, edited_at, edited_via_link, created_by, created_at, source, auto_add, follows_source, follows_maker';
 
 /** The lists the member sees, without their settings, newest first. */
 export async function loadBriefLists(client: Pick<Db, 'from'>): Promise<BriefList[]> {

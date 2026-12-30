@@ -109,6 +109,8 @@ language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.recipes r where r.id = rid and r.followed_from is not null)
 $$;
 grant execute on function public._recipe_followed(uuid) to authenticated, cocon_assistant;
+-- Assistants say whose list a followed one is; its key there (follows_ref) stays the app's.
+grant select (follows_source, follows_maker) on public.lists to cocon_assistant;
 
 create function public._recipe_follow_rules() returns trigger
 language plpgsql security definer set search_path = '' as $$

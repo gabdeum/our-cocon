@@ -1,6 +1,6 @@
 # ListCard
 
-A movie list someone else made, before opening it (spec 112, `design/ui/OC-MovieListsFollow.md`): its posters, name, who made it and how big it is. Lists to follow only; the family's own lists are `ListRow`s.
+A list someone else made, before opening it (spec 112, `design/ui/OC-MovieListsFollow.md`; every kind since 115, `design/ui/OC-RecipeLists.md`): its posters or photos, name, who made it and how big it is. Lists to follow only; the family's own lists are `ListRow`s.
 
 ## Specs
 
@@ -12,6 +12,8 @@ A movie list someone else made, before opening it (spec 112, `design/ui/OC-Movie
 
 White, radius 22 (`radius-xl`). Name 16/900 (2 lines), meta 13/700 `ink-muted`, posters radius 8. Tag "Following" on sage.
 
+`shape="square"` (115, recipes and wishes): photos instead of posters. `tile`: 58 × 58, radius 12, at the bottom of the posters' 78 so names line up in a mixed row; `row`: 48, radius 10, fanned 13 apart; `compact`: 56, radius 14.
+
 | State | Look |
 | --- | --- |
 | Pressed | `surface-card-pressed` |
@@ -21,4 +23,4 @@ White, radius 22 (`radius-xl`). Name 16/900 (2 lines), meta 13/700 `ink-muted`, 
 ## Rules
 
 - The whole card is one link, named "{name}, {meta}, Following". `metaLabel` replaces symbols a screen reader would misread (♥).
-- The meta is "{maker} · {Cocon|Trakt} · {n} titles · {♥ likes | n follow}"; Trakt's own lists leave the maker out.
+- The meta is "{maker} · {n} recipes · {n} follow", or "{maker} · Trakt · {n} titles · {♥ likes}": only Trakt is named (115); Trakt's own lists leave the maker out.

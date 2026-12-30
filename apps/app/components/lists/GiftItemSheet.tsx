@@ -19,8 +19,9 @@ export interface GiftItemSheetProps {
   /** "$45 of $180", as on the card. */
   progress?: string;
   online: boolean;
-  onEdit: () => void;
-  onDelete: () => void;
+  /** Left out for a followed list's item (spec 115). */
+  onEdit?: () => void;
+  onDelete?: () => void;
   onClose: () => void;
   onDismissed: () => void;
 }
@@ -74,8 +75,8 @@ export function GiftItemSheet({ gift, visible, photoUri, giftMode, taken, progre
             onPress={() => void Linking.openURL(url).catch(() => toast.show({ text: strings.notes.linkFailed, tone: 'warn' }))}
           />
         ) : null}
-        <Button label={g.form.editTitle} variant="soft" icon="edit" block onPress={onEdit} />
-        <Button label={g.form.delete} variant="danger-outline" icon="trash" block onPress={onDelete} disabled={!online} />
+        {onEdit ? <Button label={g.form.editTitle} variant="soft" icon="edit" block onPress={onEdit} /> : null}
+        {onDelete ? <Button label={g.form.delete} variant="danger-outline" icon="trash" block onPress={onDelete} disabled={!online} /> : null}
       </View>
     </BottomSheet>
   );

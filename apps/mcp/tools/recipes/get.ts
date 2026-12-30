@@ -4,7 +4,7 @@ import { format, groupSameIngredient, renderStep, renderTemperatureCheck, scale,
 import { applyVariants, normalizeText, type IngredientRow, type RecipeVariant, type StepRow, type VariantChoice } from '@cocon/schemas';
 import { defineTool, ToolError, type ToolContext } from '../../src/tools.js';
 import type { ChangeIn } from './input.js';
-import { addedBy, loadMembers, MONTHS, RecipeId, recipeLink } from './shared.js';
+import { loadMembers, MONTHS, RecipeId, recipeLink, THEIR_WORDS, whose } from './shared.js';
 
 const input = z.strictObject({
   id: RecipeId,
@@ -36,6 +36,16 @@ export function variantChoice(recipe: Pick<RecipeDetail, 'variants' | 'base_name
     } else if (!choice.options.includes(v.id)) choice.options.push(v.id);
   }
   return choice;
+}
+
+/** Spec 115: a followed recipe is another family's until it's saved. */
+export const SAVE_FIRST = 'This recipe comes with another family’s list this one follows, so it can’t be changed. If the member wants to change it, they save it first: “Save” on its page in the app makes it theirs.';
+
+/** A family recipe that can be changed: a followed one is refused. */
+export async function ownRecipe(ctx: Pick<ToolContext, 'db'>, id: string): Promise<RecipeDetail> {
+  const recipe = await familyRecipe(ctx, id);
+  if (recipe.followed_from) throw new ToolError(SAVE_FIRST);
+  return recipe;
 }
 
 /** A recipe the member's family has and hasn't deleted, or the sentence saying it isn't there. */
@@ -150,7 +160,8 @@ export async function readRecipe(ctx: Pick<ToolContext, 'db' | 'appUrl'>, id: st
   return {
     id: recipe.id,
     link: recipeLink(ctx, recipe.id),
-    added_by: addedBy(recipe.created_by, recipe.source, members),
+    ...whose(recipe, members),
+    ...(recipe.followed_from ? { note: SAVE_FIRST } : {}),
     has_photo: Boolean(recipe.photo_path),
     /** Spec 051: how often the family cooked it ("Done" in the app), and when last. */
     cooking: { times_cooked: cooked?.times ?? 0, last_cooked_at: cooked?.lastAt ?? null },
@@ -212,6 +223,7 @@ export const getRecipe = defineTool({
     'Read one recipe, in two forms.',
     '- as_shown: what the member sees in the app, scaled to servings, in their units, with the variants you name applied. Quote its amounts and temperatures exactly; never work them out yourself.',
     '- for_editing: the saved recipe exactly as create_recipe and update_recipe take it (its own servings, no variants applied): ingredient rows, steps naming their ingredients as {ing:Name}, add-ons and variants. To change the recipe, edit this and send back the parts that change; step numbers are these.',
+    `- from (instead of added_by): it comes with another family’s list this one follows. ${THEIR_WORDS}`,
   ].join('\n'),
   input,
   run: (args, ctx) => readRecipe(ctx, args.id, args),

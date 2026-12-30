@@ -62,10 +62,14 @@ function refusedPermission(error: unknown): AiPermission | null {
 /** Spec 095 Warnings and errors: the family's free period has ended (the database's `read_only` refusal). */
 export const READ_ONLY_SENTENCE = "Your Cocon's free period has ended. Subscribe in the Our Cocon iPhone app to keep adding things.";
 
+/** Specs 112, 115: a followed list is its maker's. */
+export const LIST_FOLLOWED =
+  'The family follows this list: its name and what’s in it change only when its maker changes them. Use another list, or ask the member to tap “Make it ours” in its List settings first. You can still mark a followed movie list’s titles watched.';
+
 /** What the database refuses about a list, as the assistant can act on it (spec 112, build plan NC-25). */
 const listRefusals: Record<string, string> = {
-  list_followed:
-    'The family follows this list: its name and titles change only when its maker changes them. Use another list, or ask the member to tap “Make it ours” in its List settings first. You can still mark its titles watched.',
+  list_followed: LIST_FOLLOWED,
+  recipe_followed: 'This recipe comes with another family’s list this one follows. The member saves it first, with “Save” on its page in the app, then it can be changed.',
   blocked_words: 'This list is public and that name isn’t allowed. Ask the member for other words.',
 };
 const listRefusal = (error: unknown): string | null => listRefusals[String((error as { message?: unknown } | null)?.message)] ?? null;

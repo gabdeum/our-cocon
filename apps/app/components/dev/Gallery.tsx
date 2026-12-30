@@ -46,6 +46,7 @@ import {
   ListTypeIcon,
   MetaButton,
   PosterTile,
+  PublicItemRow,
   WatchedButton,
   GiftCard,
   AmountPills,
@@ -708,9 +709,10 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
       </Section>
 
       <Section group="Display" title="ListCard (spec 112)">
-        <ListCard layout="tile" name="Our Christmas week, film by film" meta="Les Martin · Cocon · 14 titles · 38 follow" posters={[]} onPress={noop} />
+        <ListCard layout="tile" name="Our Christmas week, film by film" meta="Les Martin · 14 titles · 38 follow" posters={[]} onPress={noop} />
         <ListCard layout="row" name="Studio Ghibli, in order" meta="totoro_fan · Trakt · 23 titles · ♥ 5.8k" posters={[]} tag="Following" onPress={noop} />
-        <ListCard layout="compact" name="Friday film club, ages 8+" meta="The Nguyen cocon · Cocon · 42 titles · 120 follow" posters={[]} selected onPress={noop} />
+        <ListCard layout="compact" name="Friday film club, ages 8+" meta="The Nguyen cocon · 42 titles · 120 follow" posters={[]} selected onPress={noop} />
+        <ListCard layout="tile" shape="square" name="Our Christmas baking" meta="Les Martin · 12 recipes · 38 follow" posters={[]} onPress={noop} />
       </Section>
 
       <Section group="Display" title="PosterTile (spec 112)">
@@ -722,6 +724,15 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
             <PosterTile title="Elf" sub="2003" poster={null} addLabel="Add Elf to one of your lists" onAdd={noop} disabled />
           </View>
         </PillRow>
+      </Section>
+
+      <Section group="Display" title="PublicItemRow (spec 115)">
+        <View className="rounded-xl bg-surface-card px-12">
+          <PublicItemRow kind="recipe" name="Gingerbread house" meta="1 h 45 · Serves 8" onPress={noop} add={{ label: 'Save Gingerbread house to our recipes', onPress: noop }} />
+          <PublicItemRow kind="recipe" name="Sablés de Noël" meta="40 min · Serves 8" note="In our recipes" tone="honey" onPress={noop} saved="Sablés de Noël, in our recipes" />
+          <PublicItemRow kind="gift" name="Folding table for four" meta="$129 · Kave Home" tone="sage" add={{ label: 'Add Folding table for four to one of your lists', onPress: noop, disabled: true }} last />
+        </View>
+        <PublicItemRow kind="recipe" card name="Bûche au chocolat" meta="1 h 20 · Serves 10" onPress={noop} add={{ label: 'Save Bûche au chocolat to our recipes', onPress: noop }} />
       </Section>
 
       <Section group="Display" title="ListTypeIcon (spec 105)">

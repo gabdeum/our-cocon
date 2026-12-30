@@ -5,6 +5,7 @@ import type { RecipeListItem, StoredList } from '@cocon/data';
 import type { Tracker } from '@cocon/schemas';
 import { Button, IconButton, PushedScreen, RecipeItem, RecipeItemSkeleton, SearchField, Text, theme, TopBarHeading, useLayoutTier } from '@cocon/ui';
 import { memberName, recipeMeta, recipeSource } from '../../lib/recipe-format';
+import { followedBy } from '../../lib/list-sources';
 import { searchedRecipes } from '../../lib/recipe-lists';
 import type { PhotoUrls } from '../../lib/recipe-photo';
 import type { Member } from '../../lib/session';
@@ -35,7 +36,8 @@ export interface RecipeListPageProps {
 /**
  * A recipe list (spec 114 FR-007; OC-RecipeList, OC-RecipeList-Wide): "Recipes", its name and how
  * many, a search, the rows of the Recipes tab (two columns from 600), and "Choose recipes" fixed at
- * the bottom.
+ * the bottom. One the family follows (spec 115 FR-013, OC-RecipeListFollowed): "Following · by Les
+ * Martin", without Choose recipes.
  */
 export function RecipeListPage({ list, recipes, photoUrls, members, failed, onRetry, tracker, online, onBack, onShare, onSettings, onOpen, onChoose }: RecipeListPageProps) {
   const { tier } = useLayoutTier();
@@ -65,7 +67,7 @@ export function RecipeListPage({ list, recipes, photoUrls, members, failed, onRe
           <OfflineBanner screen="list" tracker={tracker} />
           <TopBarHeading className="gap-4">
             <Text variant="overline" color="ink-muted" uppercase>
-              {t.eyebrow}
+              {list.follows_source ? followedBy(list) : t.eyebrow}
             </Text>
             <Text variant="displayLg" role="heading" aria-level={1}>
               {list.name}
@@ -125,11 +127,13 @@ export function RecipeListPage({ list, recipes, photoUrls, members, failed, onRe
           )}
         </View>
       </PushedScreen>
-      <View className="bg-surface-page px-20 pt-12" style={{ paddingBottom: Math.max(12, bottomInset), boxShadow: theme.shadow.bar }}>
-        <View className="w-full self-center" style={wide ? { maxWidth: theme.layout.listBody } : undefined}>
-          <Button label={t.choose} variant="olive" icon="plus" block onPress={onChoose} disabled={!online || recipes === undefined} />
+      {list.follows_source ? null : (
+        <View className="bg-surface-page px-20 pt-12" style={{ paddingBottom: Math.max(12, bottomInset), boxShadow: theme.shadow.bar }}>
+          <View className="w-full self-center" style={wide ? { maxWidth: theme.layout.listBody } : undefined}>
+            <Button label={t.choose} variant="olive" icon="plus" block onPress={onChoose} disabled={!online || recipes === undefined} />
+          </View>
         </View>
-      </View>
+      )}
     </View>
   );
 }

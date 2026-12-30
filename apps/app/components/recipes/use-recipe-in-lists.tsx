@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { router, type Href } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { loadLists, type RecipeDetail, type StoredList } from '@cocon/data';
 import { Thumb } from '@cocon/ui';
-import { listsKey } from '../../lib/lists';
+import { listsKey, markListOpened } from '../../lib/lists';
 import { listsChipText } from '../../lib/recipe-lists';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
@@ -20,11 +20,18 @@ export interface RecipeListsChip {
   onPress: () => void;
 }
 
+interface RecipeInLists {
+  chip: RecipeListsChip | undefined;
+  sheet: ReactNode;
+  /** A followed recipe's list, at its maker's, for a report. */
+  from?: { ref: string; name: string };
+}
+
 /**
  * Spec 114 FR-009: the lists a recipe is in, and Add to a list. The chip waits until the lists are
  * known, so it never says "Add to a list" for a recipe that's in one.
  */
-export function useRecipeInLists(recipe: Pick<RecipeDetail, 'id' | 'name' | 'photo_path' | 'deleted_at'> | null | undefined, photoUri: string | undefined) {
+export function useRecipeInLists(recipe: Pick<RecipeDetail, 'id' | 'name' | 'photo_path' | 'deleted_at' | 'followed_from'> | null | undefined, photoUri: string | undefined): RecipeInLists {
   const { state, client, tracker } = useSession();
   const online = useOnline();
   const familyId = state.status === 'ready' ? state.family.id : null;
@@ -35,6 +42,18 @@ export function useRecipeInLists(recipe: Pick<RecipeDetail, 'id' | 'name' | 'pho
   const [opened, setOpened] = useState<{ recipe: string; counts: ReadonlyMap<string, number>; inLists: ReadonlySet<string> } | null>(null);
 
   if (!recipe || recipe.deleted_at || !choices) return { chip: undefined, sheet: null };
+  // Spec 115 FR-013: a followed recipe is only in the list that brought it, which the chip opens.
+  if (recipe.followed_from) {
+    const brought = choices.find((c) => c.recipeIds.has(recipe.id));
+    const list = lists.data?.find((l) => l.id === brought?.id);
+    if (!list) return { chip: undefined, sheet: null };
+    const open = () => {
+      markListOpened(list.id);
+      tracker.track('list_opened', { type: 'recipe', from: 'recipes' });
+      router.push(`/lists/${list.id}` as Href);
+    };
+    return { chip: { label: list.name, a11y: strings.recipePage.other.listA11y(list.name), onPress: open }, sheet: null, from: { ref: list.follows_ref ?? '', name: list.name } };
+  }
   const mine = choices.filter((c) => c.recipeIds.has(recipe.id));
   const chip: RecipeListsChip = {
     ...listsChipText(mine.map((c) => c.name)),
@@ -48,7 +67,7 @@ export function useRecipeInLists(recipe: Pick<RecipeDetail, 'id' | 'name' | 'pho
         leading={<Thumb uri={photoUri} />}
         kind="recipe"
         countText={t.count}
-        lists={(lists.data ?? []).filter((l): l is StoredList => l.type === 'recipe')}
+        lists={(lists.data ?? []).filter((l): l is StoredList => l.type === 'recipe' && !l.follows_source)}
         counts={opened.counts}
         inLists={opened.inLists}
         online={online}

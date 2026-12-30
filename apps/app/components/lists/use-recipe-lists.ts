@@ -17,7 +17,9 @@ export function useFamilyRecipes(enabled = true) {
   const familyId = state.status === 'ready' ? state.family.id : null;
   const list = useQuery({ queryKey: recipeListKey(familyId ?? ''), queryFn: () => loadRecipeList(client), enabled: enabled && familyId !== null });
   const photoUrls = useRecipePhotoUrls(client, familyId, list.data?.map((r) => r.photo_path) ?? []);
-  return { recipes: list.data, photoUrls, failed: list.isError && list.data === undefined, onRetry: () => void list.refetch() };
+  // Ours to put in lists and change (spec 115): not the ones a followed list brings.
+  const own = useMemo(() => list.data?.filter((r) => !r.followed_from), [list.data]);
+  return { recipes: list.data, own, photoUrls, failed: list.isError && list.data === undefined, onRetry: () => void list.refetch() };
 }
 
 /** Which recipes are in which list, for the whole family. */

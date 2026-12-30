@@ -19,6 +19,11 @@ export interface RecipeListItem {
   source: string;
   /** Where it comes from (spec 051 FR-015). */
   source_text: string | null;
+  /** Spec 115: another family's recipe it's a read-only copy of, and who made that; null for the family's own. */
+  followed_from: string | null;
+  followed_maker: string | null;
+  /** The other family's recipe this one was saved from. */
+  saved_from: string | null;
   created_at: string;
   ingredientNames: string[];
   variantCount: number;
@@ -27,7 +32,7 @@ export interface RecipeListItem {
 }
 
 const columns =
-  'id, name, description, serves, total_minutes, cuisine, best_months, photo_path, created_by, source, source_text, created_at, recipe_ingredients(name), recipe_variants(count), recipe_steps(count)';
+  'id, name, description, serves, total_minutes, cuisine, best_months, photo_path, created_by, source, source_text, followed_from, followed_maker, saved_from, created_at, recipe_ingredients(name), recipe_variants(count), recipe_steps(count)';
 
 /** The family's recipes (RLS returns only theirs), not deleted, most recently added first (decision 13). */
 export async function loadRecipeList(client: Pick<Db, 'from'>): Promise<RecipeListItem[]> {
@@ -64,13 +69,14 @@ export interface HomeHero {
 
 /**
  * FR-005: what Home's hero shows. For now the most recently added recipe that isn't deleted (032
- * L42); a meal plan will put tonight's dish here later, so Home reads it only through this.
+ * L42), never a followed one (spec 115); a meal plan will put tonight's dish here later, so Home reads it only through this.
  */
 export async function loadHomeHero(client: Pick<Db, 'from'>): Promise<HomeHero | null> {
   const { data, error } = await client
     .from('recipes')
     .select('id, name, photo_path, created_by, created_at')
     .is('deleted_at', null)
+    .is('followed_from', null)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();

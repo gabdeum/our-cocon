@@ -3,6 +3,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { randomUUID } from 'expo-crypto';
 import type { CropRect } from '@cocon/ui';
+import { FollowedPhotos, PHOTO_IDS_MAX } from '@cocon/schemas';
+import { loadConfig } from './config';
+import { askSources } from './list-sources';
 import type { RecipeDetail } from './recipe';
 import type { Client } from './supabase';
 
@@ -13,6 +16,8 @@ export const MAX_PHOTO_PX = 2000;
 const SIGNED_SECONDS = 60 * 60;
 
 type Storage = Pick<Client, 'storage'>;
+/** With the functions, a followed recipe's or wish list's photos get links too (`signedPhotoUrls`). */
+type Photos = Storage & Partial<Pick<Client, 'functions'>>;
 
 /** `<family>/<recipe>/<file>.jpg`: storage RLS lets only the family in the first folder touch it. */
 export const newPhotoPath = (familyId: string, recipeId: string, file: string = randomUUID()) => `${familyId}/${recipeId}/${file}.jpg`;
@@ -88,7 +93,7 @@ export const photoUrlsKey = (familyId: string, paths: readonly string[]) => ['re
  * Signed links for recipe and step photos (032-later L10), by path: one request for the lot, and
  * refreshed before they expire. Used by the recipe list, the recipe page and its steps.
  */
-export function useRecipePhotoUrls(client: Storage, familyId: string | null, paths: readonly (string | null | undefined)[], bucket: string = PHOTO_BUCKET): PhotoUrls {
+export function useRecipePhotoUrls(client: Photos, familyId: string | null, paths: readonly (string | null | undefined)[], bucket: string = PHOTO_BUCKET): PhotoUrls {
   const wanted = [...new Set(paths.filter((p): p is string => Boolean(p)))].sort();
   const query = useQuery({
     queryKey: bucket === PHOTO_BUCKET ? photoUrlsKey(familyId ?? '', wanted) : [bucket, familyId ?? '', ...wanted],
@@ -104,8 +109,28 @@ export function useRecipePhotoUrls(client: Storage, familyId: string | null, pat
 export type PhotoUrls = Readonly<Record<string, string>>;
 const noUrls: PhotoUrls = {};
 
-export async function signedPhotoUrls(client: Storage, paths: readonly string[], bucket: string = PHOTO_BUCKET): Promise<PhotoUrls> {
+/**
+ * Spec 115: a followed recipe's or wish list's photo stays in its maker's folder, so storage can't sign
+ * it: our `list-sources` function gives a link that says nothing of whose it is, valid an hour too.
+ */
+export async function signedPhotoUrls(client: Photos, paths: readonly string[], bucket: string = PHOTO_BUCKET): Promise<PhotoUrls> {
   const { data, error } = await client.storage.from(bucket).createSignedUrls([...paths], SIGNED_SECONDS);
   if (error) throw error;
-  return Object.fromEntries(data.flatMap((d) => (d.path && d.signedUrl && !d.error ? [[d.path, d.signedUrl] as const] : [])));
+  const urls = Object.fromEntries(data.flatMap((d) => (d.path && d.signedUrl && !d.error ? [[d.path, d.signedUrl] as const] : [])));
+  const missing = paths.filter((p) => !urls[p]);
+  return missing.length === 0 || !client.functions ? urls : { ...urls, ...(await followedPhotoUrls({ functions: client.functions }, missing, bucket)) };
 }
+
+async function followedPhotoUrls(client: Pick<Client, 'functions'>, paths: readonly string[], bucket: string): Promise<PhotoUrls> {
+  // `<family>/<recipe or list>/<file>.jpg`
+  const ids = [...new Set(paths.flatMap((p) => p.split('/')[1] ?? []))];
+  const asks = Array.from({ length: Math.ceil(ids.length / PHOTO_IDS_MAX) }, (_, i) => ids.slice(i * PHOTO_IDS_MAX, (i + 1) * PHOTO_IDS_MAX));
+  const answers = await Promise.all(asks.map((some) => askSources(client, { op: 'photos', of: bucket === PHOTO_BUCKET ? 'recipe' : 'gift', ids: some }, FollowedPhotos)));
+  const wanted = new Set(paths);
+  // One that can't be had shows as no photo.
+  return Object.fromEntries(answers.flatMap((a) => (a.ok ? Object.entries(a.data.photos).filter(([path]) => wanted.has(path)).map(([path, link]) => [path, fullPhotoUrl(link)] as const) : [])));
+}
+
+/** Another family's photo: the function's link (spec 115 FR-006) with our server's address. */
+export const fullPhotoUrl = (link: string) => (server ??= loadConfig().supabaseUrl.replace(/\/+$/, '')) + link;
+let server: string | undefined;

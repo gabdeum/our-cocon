@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { changeListRecipes, isListFull, loadBriefList, loadListRecipes, loadRecipeList, recipesOfList, type RecipeListItem } from '@cocon/data';
-import { defineTool, ToolError, type ToolContext } from '../../src/tools.js';
+import { defineTool, LIST_FOLLOWED, ToolError, type ToolContext } from '../../src/tools.js';
 import { recipeLink } from '../recipes/shared.js';
 import { findList, listLink, ListRef } from './shared.js';
 
@@ -18,11 +18,12 @@ const RecipeIds = z
   .describe('The recipes’ ids, from search_recipes.');
 
 /** A recipe as a list shows it: enough to talk about it; get_recipe reads the rest. */
-export const listedRecipe = (ctx: Pick<ToolContext, 'appUrl'>, r: Pick<RecipeListItem, 'id' | 'name' | 'total_minutes' | 'serves'>) => ({
+export const listedRecipe = (ctx: Pick<ToolContext, 'appUrl'>, r: Pick<RecipeListItem, 'id' | 'name' | 'total_minutes' | 'serves' | 'followed_from' | 'followed_maker'>) => ({
   id: r.id,
   name: r.name,
   total_minutes: r.total_minutes,
   serves: r.serves,
+  ...(r.followed_from ? { from: r.followed_maker ?? 'Another family' } : {}),
   link: recipeLink(ctx, r.id),
 });
 
@@ -44,12 +45,22 @@ export function knownRecipes(recipes: readonly { id: string }[], ids: readonly s
   return { known: once.filter((id) => mine.has(id)), missing: once.filter((id) => !mine.has(id)) };
 }
 
+/** Spec 115: only the family's own recipes go in its lists; a followed one is saved first. */
+export function ownRecipes(recipes: readonly RecipeListItem[], ids: readonly string[]): { own: string[]; saveFirst: { id: string; name: string; from: string | null }[] } {
+  const theirs = new Map(recipes.filter((r) => r.followed_from).map((r) => [r.id, r]));
+  return { own: ids.filter((id) => !theirs.has(id)), saveFirst: ids.flatMap((id) => { const r = theirs.get(id); return r ? [{ id, name: r.name, from: r.followed_maker }] : []; }) };
+}
+export const saveFirstNote = 'Recipes in save_first come with another family’s list, so they can’t go in this family’s lists. The member saves one first, with “Save” on its page in the app.';
+
 const missingNote = 'Those recipes aren’t there any more, or aren’t this family’s. Use search_recipes for their ids.';
 
 async function change(ctx: ToolContext, ref: string, ids: readonly string[], add: boolean) {
   const list = await findList(ctx, ref, 'recipe');
+  // Said here: the database quietly takes nothing out of a followed list.
+  if (list.follows_source) throw new ToolError(LIST_FOLLOWED);
   const [rows, recipes] = await Promise.all([loadListRecipes(ctx.db, list.id), loadRecipeList(ctx.db)]);
-  const { known, missing } = knownRecipes(recipes, ids);
+  const { known: found, missing } = knownRecipes(recipes, ids);
+  const { own: known, saveFirst } = add ? ownRecipes(recipes, found) : { own: found, saveFirst: [] };
   const inList = new Set(rows.map((r) => r.recipe_id));
   const changing = known.filter((id) => inList.has(id) !== add);
   const names = (wanted: readonly string[]) => recipes.filter((r) => wanted.includes(r.id)).map((r) => ({ id: r.id, name: r.name }));
@@ -66,7 +77,9 @@ async function change(ctx: ToolContext, ref: string, ids: readonly string[], add
     list: { id: list.id, name: list.name, link: listLink(ctx, list.id) },
     [add ? 'added' : 'removed']: names(changing),
     ...(same.length > 0 ? { [add ? 'already_in_the_list' : 'not_in_the_list']: names(same) } : {}),
-    ...(missing.length > 0 ? { not_found: missing, note: missingNote } : {}),
+    ...(missing.length > 0 ? { not_found: missing } : {}),
+    ...(saveFirst.length > 0 ? { save_first: saveFirst } : {}),
+    ...(missing.length + saveFirst.length > 0 ? { note: [missing.length > 0 ? missingNote : null, saveFirst.length > 0 ? saveFirstNote : null].filter(Boolean).join(' ') } : {}),
   };
 }
 

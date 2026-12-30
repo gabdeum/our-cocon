@@ -33,6 +33,7 @@ const recipe = (id: string, name: string, over: Partial<RecipeListItem> = {}): R
   created_by: gabriel.user_id,
   source: 'app',
   source_text: null,
+  followed_from: null, followed_maker: null, saved_from: null,
   stepCount: 4,
   created_at: '2026-12-30T10:00:00Z',
   ingredientNames: [],

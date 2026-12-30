@@ -32,6 +32,7 @@ const detail: RecipeDetail = {
   total_minutes: 70,
   prep_minutes: null,
   source_text: null,
+  followed_from: null, followed_maker: null,
   cuisine: 'french',
   best_months: [10, 11, 12, 1, 2, 3],
   photo_path: null,
@@ -617,5 +618,24 @@ describe('spec 051: cooking in progress, cooked, detail, source', () => {
     await setup({ recipe: { ...detail, source_text: 'La Cuisine de Mamie · p. 48' } });
     expect(screen.getByRole('img', { name: 'Source: La Cuisine de Mamie · p. 48' })).toBeTruthy();
     expect(screen.queryByText(/via/)).toBeNull();
+  });
+});
+
+describe('A followed recipe (spec 115 FR-013)', () => {
+  it('its maker, Save in place of the pencil, Report; Start and Groceries stay', async () => {
+    const followed = { onSave: vi.fn(), saving: false, onReport: vi.fn() };
+    await setup({ recipe: { ...detail, created_by: null, followed_from: 'x', followed_maker: 'Les Martin', source_text: 'La Cuisine de Mamie' }, followed, onShare: undefined });
+    expect(screen.getByLabelText('Made by Les Martin')).toBeTruthy();
+    expect(screen.getByLabelText('Source: La Cuisine de Mamie')).toBeTruthy();
+    expect(screen.getByText('Save this recipe to change it')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Edit recipe' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Share recipe' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start recipe' })).toBeTruthy();
+    vi.useRealTimers();
+    await expectAccessible();
+    tap('Save');
+    expect(followed.onSave).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText('Report this recipe'));
+    expect(followed.onReport).toHaveBeenCalledOnce();
   });
 });

@@ -468,17 +468,20 @@ function Cooking({
         <ListRow flush last title={strings.recipePage.more.scaleByIngredient} trailing={{ kind: 'chevron' }} onPress={openSheet('scale', onScaleByIngredient)} />
       </ListGroup>
       <ListGroup inset title={c.optionsSection}>
-        <ListRow
-          flush
-          title={c.editStep(at + 1)}
-          trailing={{ kind: 'chevron' }}
-          onPress={() => {
-            const step = steps[at];
-            if (!step) return;
-            setOptionsOpen(false);
-            onEditStep(stepEditTarget(recipe, choices, step.id));
-          }}
-        />
+        {/* A followed recipe is saved before it's changed (spec 115). */}
+        {recipe.followed_from ? null : (
+          <ListRow
+            flush
+            title={c.editStep(at + 1)}
+            trailing={{ kind: 'chevron' }}
+            onPress={() => {
+              const step = steps[at];
+              if (!step) return;
+              setOptionsOpen(false);
+              onEditStep(stepEditTarget(recipe, choices, step.id));
+            }}
+          />
+        )}
         <MoreOptions
           choices={choices}
           settings={cooking}
