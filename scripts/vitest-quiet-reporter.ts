@@ -12,6 +12,15 @@ export default class QuietReporter implements Reporter {
         failed++;
         lines.push(`FAIL ${mod.moduleId}`, `  ${error.message}`);
       }
+      // A describe's own beforeAll or afterAll that threw: no test in it is marked failed.
+      for (const suite of mod.children.allSuites()) {
+        for (const error of suite.errors()) {
+          failed++;
+          lines.push(`FAIL ${mod.moduleId} > ${suite.fullName} (setup or cleanup)`, `  ${error.message}`);
+          const frame = error.stacks?.[0];
+          if (frame) lines.push(`  at ${frame.file}:${frame.line}:${frame.column}`);
+        }
+      }
       for (const test of mod.children.allTests('failed')) {
         failed++;
         lines.push(`FAIL ${mod.moduleId} > ${test.fullName}`);
