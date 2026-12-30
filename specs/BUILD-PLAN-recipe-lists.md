@@ -116,7 +116,7 @@ No clash found: no table, route, event or component already uses the new names. 
 
 ## PR checklist
 
-- [x] 1 · 114 Recipe lists: [#221](https://github.com/gabdeum/our-cocon/pull/221), not merged
+- [x] 1 · 114 Recipe lists: [#221](https://github.com/gabdeum/our-cocon/pull/221), merged
 - [ ] 2 · 115 part A, following and saving
 - [ ] 3 · 115 part B, the share sheet and Public
 - [ ] 4 · 116 More recipes
