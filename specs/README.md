@@ -154,6 +154,7 @@ No MCP servers are configured for Claude Code; add one only when a spec needs it
 | 113 | 116 More recipes (search other families' recipes and lists) | 115, 006, 078 | OC-MoreRecipes, OC-MoreRecipes-Search, OC-MoreRecipes-Lists, OC-MoreRecipes-Wide, OC-RecipesNoMatch |
 | 114 | 117 Let people with the link edit (Notes, wish lists) | 115, 106, 113, 073–075 | OC-SharedNotesEdit, OC-SharedWishEdit, OC-ListEditedByGuest |
 | 115 | 118 Notifications for lists you follow | 115, 112, 046, 059, 104 | OC-NotifLockList, OC-NotifSettingsLists, OC-FollowedListNotif |
+| 116 | 119 Find lists to follow, one kind at a time | 115, 105, 112, 065 | OC-FindListsRow, OC-FindListsAsk, OC-FindListsAsk-Medium, OC-FindRecipeLists, OC-FindRecipeLists-Wide, OC-FindMovieLists, OC-FindMovieLists-Medium, OC-FindWishLists, OC-ListNewFollowKind (UI doc: OC-FindLists.md) |
 | — | 032 Later: deferred tasks, by priority | — | — |
 
 Specs 001–027 finish recipes and groceries. The calendar (033–044) comes next; Home (028), the Menu (029) and the accessibility pass (030) are built last because they span every module. Phone notifications (046–049) follow, in that order, then the top bar (050) across every pushed screen.
@@ -252,3 +253,4 @@ These have no drawn screen; their UI spec is the source of truth: sign-in, set u
 - 2026-12-19: Build order row 109: spec 112 (public movie lists, browsing and following), from the movie lists hand-off (cocon-movie-lists-follow-handoff-20261219). Spec 109 no longer waits for TMDB's answer: it starts with the free key. Hand-off note: `specs/handoff/cocon-movie-lists-follow-handoff-20261219.md`.
 - 2026-12-24: Build order row 110: spec 113 (wish lists, tags, link previews that read more shops, assistants writing in the member's language), from Gabriel's feedback.
 - 2026-12-29: Build order rows 111–115: recipe lists and sharing, specs 114–118 (recipe lists, public lists of every kind, More recipes, editing by link, notifications for followed lists), from the recipe lists and sharing hand-off (cocon-recipe-lists-sharing-handoff-20261229). Hand-off note: `specs/handoff/cocon-recipe-lists-sharing-handoff-20261229.md`.
+- 2026-12-30: Build order row 116: spec 119 (find lists to follow, one kind at a time), from Gabriel's feedback (cocon-find-lists-by-kind-handoff-20261230). Hand-off note: `specs/handoff/cocon-find-lists-by-kind-handoff-20261230.md`.
