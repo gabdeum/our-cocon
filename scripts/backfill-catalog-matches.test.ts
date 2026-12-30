@@ -54,7 +54,9 @@ describe.skipIf(!local)('the catalog backfill against local Supabase', () => {
          ($1, $2, 4, 'Japanese short-grain rice', 300, 'g', null)`,
       [family, recipe],
     );
-    // Last edited a week ago (the stamp would say now).
+    // Last edited a week ago (the stamp would say now). What waits for the commit (spec 115's triggers)
+    // runs at once, or the table can't be altered.
+    await db.query('set constraints all immediate');
     await db.query('alter table public.recipes disable trigger recipes_stamp');
     await db.query('update public.recipes set updated_at = $2 where id = $1', [recipe, lastWeek]);
     await db.query('alter table public.recipes enable trigger recipes_stamp');
