@@ -58,6 +58,7 @@ export function FollowLists({ kind, onKind, hidden = 0, onShowAgain, online, bro
       {...cardMeta(l)}
       posters={l.type === 'movie' ? l.posters.map((p) => posterUrl(p, 'w185')) : l.photos.map(fullPhotoUrl)}
       shape={l.type === 'movie' ? 'poster' : 'square'}
+      besidePosters={season.some((x) => x.type === 'movie')}
       tag={isFollowed(l) ? f.following : undefined}
       layout={layout}
       width={width}

@@ -12,7 +12,7 @@ A list someone else made, before opening it (spec 112, `design/ui/OC-MovieListsF
 
 White, radius 22 (`radius-xl`). Name 16/900 (2 lines), meta 13/700 `ink-muted`, posters radius 8. Tag "Following" on sage.
 
-`shape="square"` (115, recipes and wishes): photos instead of posters. `tile`: 58 × 58, radius 12, at the bottom of the posters' 78 so names line up in a mixed row; `row`: 48, radius 10, fanned 13 apart; `compact`: 56, radius 14.
+`shape="square"` (115, recipes and wishes): photos instead of posters. `tile`: 58 × 58, radius 12, `besidePosters` puts them at the bottom of the posters' 78, so names line up in a row that also has posters; `row`: 48, radius 10, fanned 13 apart; `compact`: 56, radius 14.
 
 | State | Look |
 | --- | --- |

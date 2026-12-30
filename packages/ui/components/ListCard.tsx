@@ -14,6 +14,8 @@ export interface ListCardProps {
   posters: readonly string[];
   /** Spec 115: recipes' and wishes' photos are square; posters (the default) 2:3. */
   shape?: 'poster' | 'square';
+  /** `tile` with square photos: as tall as posters, when a card with posters shares its row. */
+  besidePosters?: boolean;
   /** "Following", on sage. */
   tag?: string;
   /**
@@ -46,7 +48,7 @@ function PosterThumb({ uri, letter, size, className }: { uri?: string; letter?: 
 }
 
 /** A list made by someone else, before opening it (ListCard README, specs 112 and 115). */
-export function ListCard({ name, meta, metaLabel, posters, shape = 'poster', tag, layout, width, selected, onPress }: ListCardProps) {
+export function ListCard({ name, meta, metaLabel, posters, shape = 'poster', besidePosters, tag, layout, width, selected, onPress }: ListCardProps) {
   const size: Size = (shape === 'square' ? SQUARE : POSTER)[layout];
   const letter = name.charAt(0).toUpperCase();
   const words = (
@@ -75,8 +77,7 @@ export function ListCard({ name, meta, metaLabel, posters, shape = 'poster', tag
       style={width ? { width } : undefined}
     >
       {layout === 'tile' ? (
-        // As tall as posters, so the names of a mixed row line up.
-        <View aria-hidden className="flex-row items-end gap-6 overflow-hidden" style={{ height: POSTER.tile.height }}>
+        <View aria-hidden className="flex-row items-end gap-6 overflow-hidden" style={{ height: besidePosters ? POSTER.tile.height : size.height }}>
           {posters.length > 0 ? posters.slice(0, width ? 4 : 5).map((uri, i) => <PosterThumb key={i} uri={uri} size={size} />) : <PosterThumb letter={letter} size={size} />}
         </View>
       ) : layout === 'row' && posters.length > 1 ? (
