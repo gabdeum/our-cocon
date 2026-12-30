@@ -1,7 +1,7 @@
 # Build plan: recipe lists and sharing (specs 114–118)
 
 From `specs/handoff/cocon-recipe-lists-sharing-handoff-20261229.md`, planned against `main` @ bda934e on 2026-12-29.
-**Status: approved by Gabriel on 2026-12-30, with every default below accepted. Building.**
+**Status: approved by Gabriel on 2026-12-30, with every default below accepted. All six PRs are built.**
 
 ## Context
 
@@ -121,7 +121,7 @@ No clash found: no table, route, event or component already uses the new names. 
 - [x] 3 · 115 part B, the share sheet and Public: [#223](https://github.com/gabdeum/our-cocon/pull/223), merged
 - [x] 4 · 116 More recipes: [#224](https://github.com/gabdeum/our-cocon/pull/224), merged
 - [x] 5 · 117 Let people with the link edit: [#225](https://github.com/gabdeum/our-cocon/pull/225), merged
-- [ ] 6 · 118 Notifications for lists you follow
+- [x] 6 · 118 Notifications for lists you follow: [#226](https://github.com/gabdeum/our-cocon/pull/226)
 
 ## Answers and decisions
 

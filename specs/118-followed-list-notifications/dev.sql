@@ -21,6 +21,7 @@ end;
 $$;
 
 -- 2. Pretend it's the next day: what waited is sent within a minute.
+delete from public.list_news_sends s where exists (select 1 from public.list_news_sends o where o.list_id = s.list_id and o.member_id = s.member_id and o.day > s.day);
 update public.list_news_sends set day = day - 1;
 
 -- 3. Who hears about what, and what was sent.
