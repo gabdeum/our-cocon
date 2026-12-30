@@ -18,4 +18,5 @@ An on/off toggle, always inside a setting row that explains what it does.
 
 - The whole row is the tap target. `role="switch"` with `aria-checked`.
 - The hint says what On (or Off) does, in plain words: "Off: hides temperature checks in steps".
+- When a switch is greyed because of a setting elsewhere, its hint is an underlined link there: "Turned off in Notifications" (`SettingRow onHintPress`, spec 118).
 - Changes apply instantly; no Save button for switches.

@@ -96,6 +96,14 @@ describe('sendMany (spec 104)', () => {
     ]);
   });
 
+  it('spec 118: list news goes on its own, never in a summary, and not to a phone that turned it off', async () => {
+    const { db } = fakeDb([phone('p1', ANNA), phone('p2', BEN, { lists_on: false })]);
+    const expo = fakeExpo();
+    const news: Notification = { ...todo('Rainy days', [ANNA, BEN]), kind: 'list_news' };
+    await createNotifier(db, { fetch: expo.fetch }).sendMany([news], bundle);
+    expect(expo.sent.map((m) => m.to)).toEqual(['ExponentPushToken[p1xxxxxxxx]']);
+  });
+
   it('an event a phone only gets on "All family events" is neither named nor counted on a phone set to Mine', async () => {
     const { db } = fakeDb([phone('p1', ANNA, { reminders_scope: 'mine' }), phone('p2', BEN, { reminders_scope: 'all' })]);
     const expo = fakeExpo();

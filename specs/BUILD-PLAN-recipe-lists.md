@@ -1,7 +1,7 @@
 # Build plan: recipe lists and sharing (specs 114–118)
 
 From `specs/handoff/cocon-recipe-lists-sharing-handoff-20261229.md`, planned against `main` @ bda934e on 2026-12-29.
-**Status: approved by Gabriel on 2026-12-30, with every default below accepted. Building.**
+**Status: approved by Gabriel on 2026-12-30, with every default below accepted. All six PRs are built.**
 
 ## Context
 
@@ -120,8 +120,8 @@ No clash found: no table, route, event or component already uses the new names. 
 - [x] 2 · 115 part A, following and saving: [#222](https://github.com/gabdeum/our-cocon/pull/222), merged
 - [x] 3 · 115 part B, the share sheet and Public: [#223](https://github.com/gabdeum/our-cocon/pull/223), merged
 - [x] 4 · 116 More recipes: [#224](https://github.com/gabdeum/our-cocon/pull/224), merged
-- [x] 5 · 117 Let people with the link edit: [#225](https://github.com/gabdeum/our-cocon/pull/225)
-- [ ] 6 · 118 Notifications for lists you follow
+- [x] 5 · 117 Let people with the link edit: [#225](https://github.com/gabdeum/our-cocon/pull/225), merged
+- [x] 6 · 118 Notifications for lists you follow: [#226](https://github.com/gabdeum/our-cocon/pull/226)
 
 ## Answers and decisions
 
@@ -131,3 +131,4 @@ No clash found: no table, route, event or component already uses the new names. 
 - 2026-12-30 (PR 3, 115 part B): no new question came up. Decisions Gabriel may want to know: publishing makes the link right away; a link that was public keeps showing "Shown as" and no names after the list is private, until it's stopped; Gift list mode on, Only me, or taking a list down stops that link. For 117: the Notes switch "Let people edit it" becomes Just look · Edit.
 - 2026-12-30 (PR 4, 116): no new question came up. Choices are in the spec's Changelog and "As built (116)". Worth knowing: Postgres' own text search is used, not the extension the plan named; Popular shows 20 without paging; searches in other families' lists and their results are no longer saved on the device, for 112 and 115 too.
 - 2026-12-30 (PR 5, 117): no new question came up. Choices are in the spec's Changelog and "As built (117)". Worth knowing: a link that was public can't become Edit, even once the list is private; every guest change now reads "Changed via the shared link", ticks included; two people editing the same wish list item at once: the last save wins, and Undo brings the earlier one back; assistants are told that a list's words may come from people outside the family.
+- 2026-12-30 (PR 6, 118): no new question came up. Choices are in the spec's Changelog and "As built (118)". Worth knowing: without quiet hours, the next day's notification can come just after midnight; what comes back to a list within a day isn't told again; French and Spanish notifications have no verb. Left for later: L255 to L257 in `specs/032-later/spec.md`.

@@ -31,8 +31,8 @@ const ConverterResultUnitEvent = z.enum([...converterUnits, 'cups_of', 'fan_c', 
  * The highest step count events take: a recipe's 100 steps (MAX_STEPS) plus any its variants add.
  * Senders cap what they send at this, so a longer recipe never makes `track` throw.
  */
-/** Spec 046: what led to the notifications ask (the first timer, the first reminder, or the page). */
-export const NotificationAskTrigger = z.enum(['timer', 'reminder', 'todo', 'settings']);
+/** Spec 046: what led to the notifications ask (the first timer, the first reminder, the first list followed (118), or the page). */
+export const NotificationAskTrigger = z.enum(['timer', 'reminder', 'todo', 'follow', 'settings']);
 export type NotificationAskTrigger = z.infer<typeof NotificationAskTrigger>;
 
 // Spec 065: how the sheet an event comes from showed: the bottom sheet (below 600), a popover or a centred card.
@@ -370,7 +370,7 @@ export const events = {
   notifications_permission_result: z.strictObject({ granted: z.boolean(), trigger: NotificationAskTrigger }),
   notification_opened: z.strictObject({ kind: NotificationKind, cold_start: z.boolean() }),
   notification_settings_changed: z.strictObject({
-    setting: z.enum(['timers_live', 'timers_alert', 'reminders_on', 'reminders_scope', 'default_reminder', 'todo_on', 'quiet_hours', 'quiet_enabled']),
+    setting: z.enum(['timers_live', 'timers_alert', 'reminders_on', 'reminders_scope', 'default_reminder', 'todo_on', 'lists_on', 'quiet_hours', 'quiet_enabled']),
     // 'changed': quiet hours (spec 059), never the times themselves.
     value: z.enum(['on', 'off', 'mine', 'all', 'changed', ...DefaultReminder.options]),
   }),
@@ -571,6 +571,9 @@ export const events = {
   follow_title_added: z.strictObject({ source: ListSource }),
   list_made_public: z.strictObject({ type: PublicListType }),
   list_made_private: z.strictObject({ type: PublicListType }),
+  // Spec 118: a followed list's own switch, and (server, the notifier) one notification sent, with how many items it told about.
+  list_news_changed: z.strictObject({ on: z.boolean() }),
+  list_news_sent: z.strictObject({ type: PublicListType, count: z.int().min(1) }),
   list_reported: z.strictObject({ source: ListSource, type: PublicListType }),
   // Spec 115: other families' recipes (never a recipe's name or its maker). `from`: before saving, on
   // a followed one, or the + in a list or in More recipes.

@@ -13,7 +13,7 @@ import { strings } from '../../strings';
 import { FollowedListSettings } from './FollowedListSettings';
 import { ListSettingsSheet } from './ListSettingsSheet';
 import { usePublicFollowers } from './use-public';
-import { refreshFollowed, useUnfollow } from './use-follow';
+import { refreshFollowed, useListNews, useUnfollow } from './use-follow';
 import { useDeleteList } from './use-lists';
 
 export interface ListSettingsPanelProps {
@@ -46,6 +46,7 @@ export function ListSettingsPanel({ id, onClose, leave, fromPage = false, visibl
   const del = useDeleteList(() => leave(() => router.dismissTo('/lists' as Href)));
   const unfollow = useUnfollow();
   const toast = useToast();
+  const news = useListNews(list.data);
   const followers = usePublicFollowers(list.data?.public === true);
   if (state.status !== 'ready' || !list.data) return null;
   const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(state.family.id) });
@@ -69,6 +70,8 @@ export function ListSettingsPanel({ id, onClose, leave, fromPage = false, visibl
             void refresh();
           }
         }}
+        news={news}
+        onNotifications={() => leave(() => router.push('/settings/notifications' as Href))}
         onMakeOurs={() => {
           void makeListOurs(client, listId)
             .then(() => {

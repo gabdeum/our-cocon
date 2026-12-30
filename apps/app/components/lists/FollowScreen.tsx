@@ -7,6 +7,7 @@ import { SplitView, theme, useLayoutTier } from '@cocon/ui';
 import { askSources, draftReport, failureOf, followOf, inOurLists, loadSources, ourRecipes, sourcesKey } from '../../lib/list-sources';
 import { markListOpened } from '../../lib/lists';
 import { titleLanguage, useFamilyToday } from '../../lib/movies';
+import { useNotifications } from '../../lib/notifications-context';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
@@ -110,6 +111,7 @@ export function FollowScreen({ selected, onSelect, initialKind = 'all' }: { sele
 function FollowPreviewScreen({ source, listRef, opened, onBack, onHidden, wide }: { source: ListSource; listRef: string; opened: boolean; onBack?: () => void; onHidden: () => void; wide: boolean }) {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
+  const { maybeAsk } = useNotifications();
   const toast = useToast();
   const online = useOnline();
   const now = useClock();
@@ -155,6 +157,8 @@ function FollowPreviewScreen({ source, listRef, opened, onBack, onHidden, wide }
       else if (type) tracker.track('list_copied', { source, type, from: 'preview' });
       await refreshFollowed(queryClient, familyId);
       if (op === 'copy') toast.show({ text: f.copied });
+      // Spec 118 FR-007: once, on an iPhone that hasn't been asked.
+      else maybeAsk('follow');
     } else if (r.reason === 'not_found') setGone(true);
     else toast.show({ text: op === 'follow' ? f.followFailed : f.copyFailed, tone: 'warn' });
     setBusy(null);

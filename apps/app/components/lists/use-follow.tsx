@@ -4,11 +4,12 @@ import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { GiftThumb } from '@cocon/ui';
 import { giftListSettings, SavedPublicRecipe, SYNC_AFTER_HOURS, SyncResult, TitleDetails, titleKey, type ListSource, type PublicGiftRow } from '@cocon/schemas';
-import { addTitle, createGift, deleteGift, deleteList, hideMaker, loadGiftNames, loadHiddenMakers, loadLists, loadTitleNames, loadTitleWatches, removeTitle, showMakers, takeFollowEnded, type StoredList } from '@cocon/data';
+import { addTitle, createGift, deleteGift, deleteList, hideMaker, loadGiftNames, loadHiddenMakers, loadListNews, loadLists, loadTitleNames, loadTitleWatches, removeTitle, setListNews, showMakers, takeFollowEnded, type StoredList } from '@cocon/data';
 import { giftNamesKey, giftPrice, newGiftPhotoPath, uploadGiftPhoto } from '../../lib/gifts';
 import { askSources, carryItem, hiddenMakersKey } from '../../lib/list-sources';
-import { listsKey } from '../../lib/lists';
+import { listNewsKey, listsKey } from '../../lib/lists';
 import { titleLanguage, titleNamesKey, titleWatchesKey } from '../../lib/movies';
+import { useNotifications } from '../../lib/notifications-context';
 import { useOnline } from '../../lib/online';
 import { fullPhotoUrl } from '../../lib/recipe-photo';
 import { downloadPhoto, isJpeg } from '../../lib/save-shared';
@@ -158,6 +159,42 @@ export function useFollowedList(list: StoredList | null | undefined) {
   useEffect(() => {
     if (ended) void sayEnded();
   }, [id, ended]);
+}
+
+/** Spec 118 FR-006: "Tell me about new recipes", as FollowedListSettings shows it. */
+export interface ListNews {
+  on: boolean;
+  /** Off for every list, in Notifications or in the iPhone's Settings: shown off, and the hint opens Notifications. */
+  turnedOff: boolean;
+  /** Not known yet. */
+  loading: boolean;
+  onChange: (on: boolean) => void;
+}
+
+/** Undefined where there are no notifications (the web), and for a list that isn't followed. */
+export function useListNews(list: Pick<StoredList, 'id' | 'follows_source'> | null | undefined): ListNews | undefined {
+  const { state, client, tracker } = useSession();
+  const { supported, status, prefs } = useNotifications();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const familyId = state.status === 'ready' ? state.family.id : '';
+  const id = list?.id ?? '';
+  const shown = supported && familyId !== '' && Boolean(list?.follows_source);
+  const key = listNewsKey(familyId, id);
+  const news = useQuery({ queryKey: key, queryFn: () => loadListNews(client, id), enabled: shown });
+  if (!shown) return undefined;
+  const save = async (on: boolean) => {
+    await queryClient.cancelQueries({ queryKey: key });
+    queryClient.setQueryData(key, on);
+    try {
+      await setListNews(client, id, on);
+      tracker.track('list_news_changed', { on });
+    } catch {
+      queryClient.setQueryData(key, !on);
+      toast.show({ text: strings.lists.settings.saveFailed, tone: 'warn' });
+    }
+  };
+  return { on: news.data ?? false, turnedOff: !prefs.lists_on || status === 'denied', loading: news.data === undefined, onChange: (on) => void save(on) };
 }
 
 /** FR-009: Add to… for a wish list's item, over the family's own wish lists. */

@@ -221,3 +221,21 @@ describe('a summary of several at once (spec 104)', () => {
     expect(summaryNotificationText(items, reminderWordsByLanguage.es)).toEqual({ title: '3 pendientes y 2 planes', body: 'Bins, Call Mom, Water the plants +2 más' });
   });
 });
+
+describe('something new in a followed list (spec 118 FR-004)', () => {
+  const { en, fr, es } = reminderWordsByLanguage;
+  it('one item by its name; two by both; more, the first two and how many are left', () => {
+    expect(en.listNews('Les Martin', 'recipe', ['Stollen'], 0)).toBe('Les Martin added Stollen');
+    expect(en.listNews('Les Martin', 'recipe', ['Stollen', 'Mulled apple juice'], 0)).toBe('Les Martin added 2 recipes: Stollen and Mulled apple juice');
+    expect(en.listNews('Les Martin', 'gift', ['Lamp', 'Rug'], 8)).toBe('Les Martin added 10 items: Lamp, Rug and 8 more');
+    expect(en.listNews('Trakt', 'movie', ['Heat', 'Alien'], 1)).toBe('Trakt added 3 titles: Heat, Alien and 1 more');
+  });
+
+  it('in French and Spanish, right for one maker or several', () => {
+    expect(fr.listNews('Les Martin', 'recipe', ['Stollen'], 0)).toBe('Les Martin : nouvelle recette, Stollen');
+    expect(fr.listNews('Les Martin', 'gift', ['Lampe', 'Tapis'], 0)).toBe('Les Martin : 2 nouveaux articles, Lampe et Tapis');
+    expect(fr.listNews('Eva', 'movie', ['Heat', 'Alien'], 1)).toBe('Eva : 3 nouveaux titres, Heat, Alien et 1 autre');
+    expect(es.listNews('Los García', 'recipe', ['Stollen'], 0)).toBe('Los García: receta nueva, Stollen');
+    expect(es.listNews('Los García', 'recipe', ['Stollen', 'Turrón'], 8)).toBe('Los García: 10 recetas nuevas, Stollen, Turrón y 8 más');
+  });
+});

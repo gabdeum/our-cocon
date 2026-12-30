@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { DEFAULT_NOTIFICATION_PREFS, type NotificationAskTrigger, type NotificationPrefs, type Tracker } from '@cocon/schemas';
-import { AskSheet } from '../components/notifications/AskSheet';
+import { AskSheet, type AskSheetTrigger } from '../components/notifications/AskSheet';
 import { strings } from '../strings';
 import {
   deviceId,
@@ -29,8 +29,8 @@ export interface NotificationsContextValue {
   status: PermissionStatus | null;
   prefs: NotificationPrefs;
   setPref: <K extends keyof NotificationPrefs>(key: K, value: NotificationPrefs[K]) => void;
-  /** FR-002: shows the ask sheet when it may (the first timer, event reminder or reminder), never at launch. */
-  maybeAsk: (trigger: 'timer' | 'reminder' | 'todo') => void;
+  /** FR-002: shows the ask sheet when it may (the first timer, event reminder, reminder or list followed), never at launch. */
+  maybeAsk: (trigger: AskSheetTrigger) => void;
   /** The iPhone's own prompt, from the sheet or the page's "Turn on notifications". */
   turnOn: (trigger: NotificationAskTrigger) => Promise<void>;
   openSettings: () => void;
@@ -60,7 +60,7 @@ export interface NotificationsProviderProps {
   userId: string;
   /** Opens a tapped notification's screen (FR-006). */
   navigate: (route: string) => void;
-  /** A reminder that arrived while the app is open: a StatusBanner with the same text, "Open" goes to the event (or the reminder's drawer). */
+  /** A reminder that arrived while the app is open: a StatusBanner with the same text, "Open" goes to the event (or the reminder's drawer, or the list). */
   showBanner: (text: string, onOpen: () => void) => void;
   now?: () => number;
   /**
@@ -75,7 +75,7 @@ export interface NotificationsProviderProps {
 export function NotificationsProvider({ native, storage, client, tracker, userId, navigate, showBanner, now = Date.now, afterSheets = sheetsGone, children }: NotificationsProviderProps) {
   const [status, setStatus] = useState<PermissionStatus | null>(null);
   const [prefs, setPrefs] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
-  const [asking, setAsking] = useState<'timer' | 'reminder' | 'todo' | null>(null);
+  const [asking, setAsking] = useState<AskSheetTrigger | null>(null);
   const [busy, setBusy] = useState(false);
   const ask = useRef<AskState>(NO_ASK);
   const prefsRef = useRef(prefs);
@@ -140,14 +140,14 @@ export function NotificationsProvider({ native, storage, client, tracker, userId
     if (!native) return;
     return native.onForeground((n) => {
       const opened = openedRoute(n.data);
-      // Event reminders (049) and reminders to do (059); a timer has its own alert in the app.
+      // Event reminders (049) and reminders to do (059), a followed list's news (118); a timer has its own alert in the app.
       if (!opened || opened.kind === 'timer_done' || !userRef.current) return;
       showBanner(strings.notifications.inApp(n.title, n.body), () => navigate(opened.route));
     });
   }, [native, showBanner, navigate]);
 
   const maybeAsk = useCallback(
-    (trigger: 'timer' | 'reminder' | 'todo') => {
+    (trigger: AskSheetTrigger) => {
       if (!native || !userRef.current) return;
       void (async () => {
         const current = status ?? (await native.permission().catch(() => 'undetermined' as const));

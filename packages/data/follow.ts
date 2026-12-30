@@ -97,6 +97,18 @@ export async function loadHiddenMakers(client: Pick<Db, 'rpc'>): Promise<number>
   return z.int().min(0).parse(data);
 }
 
+/** Spec 118 FR-006: whether this member hears about what's new in a followed list. */
+export async function loadListNews(client: Pick<Db, 'from'>, listId: string): Promise<boolean> {
+  const { data, error } = await client.from('list_news_settings').select('enabled').eq('list_id', z.uuid().parse(listId)).maybeSingle();
+  if (error) throw error;
+  return data?.enabled ?? false;
+}
+
+export async function setListNews(client: Pick<Db, 'rpc'>, listId: string, on: boolean): Promise<void> {
+  const { error } = await client.rpc('set_list_news', { p_list: z.uuid().parse(listId), p_on: on });
+  if (error) throw error;
+}
+
 /** What the database says when someone changes what's another family's: a followed recipe or list. */
 export const isFollowedRefusal = (error: unknown): boolean => {
   const message = (error as { message?: unknown } | null)?.message;

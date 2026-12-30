@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   invoke: vi.fn(),
   tracker: { track: vi.fn() },
   online: true,
+  notifications: { supported: true, status: 'granted', prefs: { lists_on: true }, maybeAsk: vi.fn() },
   data: {} as Record<string, ReturnType<typeof vi.fn>>,
 }));
 vi.mock('react-native', async (actual) => ({ ...(await actual<typeof import('react-native')>()), useWindowDimensions: () => ({ width: h.width, height: 844, scale: 2, fontScale: 1 }) }));
@@ -29,6 +30,7 @@ vi.mock('expo-image-picker', () => ({}));
 vi.mock('expo-image-manipulator', () => ({}));
 vi.mock('../../lib/language', () => ({ useLanguage: () => ({ language: 'en' }) }));
 vi.mock('../../lib/online', () => ({ useOnline: () => h.online }));
+vi.mock('../../lib/notifications-context', () => ({ useNotifications: () => h.notifications }));
 vi.mock('../RouteRail', () => ({ RouteRail: () => null }));
 vi.mock('../../lib/app-details', () => ({ appDetails: () => ({}) }));
 vi.mock('../../lib/session', () => ({
@@ -41,7 +43,7 @@ vi.mock('../../lib/session', () => ({
 vi.mock('@cocon/data', async (actual) => {
   const real = await actual<typeof import('@cocon/data')>();
   const fakes = Object.fromEntries(
-    ['loadLists', 'loadList', 'loadTitles', 'loadTitle', 'loadTitleNames', 'loadTitleWatches', 'loadCalendarSettings', 'loadPublicFollowers', 'addTitle', 'removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'takeFollowEnded', 'updateList', 'createList', 'loadHiddenMakers', 'hideMaker', 'showMakers', 'loadRecipeList', 'loadListRecipes', 'loadGiftNames', 'createGift', 'deleteGift'].map((k) => [k, vi.fn()]),
+    ['loadLists', 'loadList', 'loadTitles', 'loadTitle', 'loadTitleNames', 'loadTitleWatches', 'loadCalendarSettings', 'loadPublicFollowers', 'addTitle', 'removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'takeFollowEnded', 'updateList', 'createList', 'loadHiddenMakers', 'hideMaker', 'showMakers', 'loadRecipeList', 'loadListRecipes', 'loadGiftNames', 'createGift', 'deleteGift', 'loadListNews', 'setListNews'].map((k) => [k, vi.fn()]),
   );
   Object.assign(h.data, fakes);
   return { ...real, ...fakes };
@@ -101,6 +103,7 @@ let answers: Record<string, unknown>;
 beforeEach(() => {
   h.width = 390;
   h.online = true;
+  Object.assign(h.notifications, { supported: true, status: 'granted', prefs: { lists_on: true } });
   h.params = {};
   vi.clearAllMocks();
   answers = { browse: { season: [listOf('recipe')], popular: [], trakt: true }, preview: recipePage, follow: { list_id: FOLLOWED }, save_recipe: { recipe_id: id(50) }, recipe: fullRecipe };
@@ -115,7 +118,8 @@ beforeEach(() => {
   h.data.loadHiddenMakers?.mockResolvedValue(0);
   h.data.hideMaker?.mockResolvedValue(id(70));
   h.data.createGift?.mockResolvedValue({ id: id(60) });
-  for (const k of ['showMakers', 'deleteGift', 'makeListOurs', 'updateList']) h.data[k]?.mockResolvedValue(undefined);
+  h.data.loadListNews?.mockResolvedValue(true);
+  for (const k of ['setListNews', 'showMakers', 'deleteGift', 'makeListOurs', 'updateList']) h.data[k]?.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
 
@@ -133,7 +137,7 @@ describe('A recipe list before following it (FR-009)', () => {
     preview();
     expect(await screen.findByText('By Les Martin')).toBeTruthy();
     expect(screen.getByText(/^3 recipes · 38 follow · updated /)).toBeTruthy();
-    expect(screen.getByText('Following shows its recipes in your Recipes. A copy makes them yours to change.')).toBeTruthy();
+    expect(screen.getByText('Following shows its recipes in your Recipes and tells you when there are new ones. A copy makes them yours to change.')).toBeTruthy();
     expect(screen.getAllByText('1 h 45 · Serves 8')).toHaveLength(3);
     expect(await screen.findByRole('img', { name: 'Sablés de Noël saved' })).toBeTruthy();
     expect(screen.getByText('1 already in our recipes')).toBeTruthy();
@@ -294,5 +298,80 @@ describe('A followed recipe list or wish list (FR-012–FR-014)', () => {
     expect(screen.getByText(/The ones you saved stay\.$/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Make it ours/ }));
     await waitFor(() => expect(h.tracker.track).toHaveBeenCalledWith('list_copied', { source: 'cocon', type: 'recipe', from: 'settings' }));
+  });
+});
+
+// Spec 118: what's new in a followed list, on the phone.
+describe('Notifications for a followed list', () => {
+  const settings = async (type: 'recipe' | 'gift' = 'recipe') => {
+    h.data.loadList?.mockResolvedValue(followed(type));
+    show(<ListSettingsPanel id={FOLLOWED} onClose={vi.fn()} leave={(go) => go()} />);
+    await screen.findByText(/^Made by Les Martin/);
+  };
+  const on = (name: string) => screen.getByRole('switch', { name }).getAttribute('aria-checked');
+
+  it('FR-007: Follow asks, once it follows; Make a copy and a failed follow don’t', async () => {
+    preview();
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a copy' }));
+    await waitFor(() => expect(asked('copy')).toHaveLength(1));
+    answers.follow = 503;
+    fireEvent.click(await screen.findByRole('button', { name: 'Follow' }));
+    expect(await screen.findByText("Couldn't follow this list. Try again.")).toBeTruthy();
+    expect(h.notifications.maybeAsk).not.toHaveBeenCalled();
+    answers.follow = { list_id: FOLLOWED };
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    await waitFor(() => expect(h.notifications.maybeAsk).toHaveBeenCalledWith('follow'));
+  });
+
+  it('FR-006: its own switch, in its kind’s words, saved at once', async () => {
+    await settings();
+    await waitFor(() => expect(on('Tell me about new recipes')).toBe('true'));
+    expect(screen.getByText('At most one notification a day')).toBeTruthy();
+    await expectAccessible();
+    fireEvent.click(screen.getByRole('switch', { name: 'Tell me about new recipes' }));
+    await waitFor(() => expect(h.tracker.track).toHaveBeenCalledWith('list_news_changed', { on: false }));
+    expect(h.data.setListNews).toHaveBeenCalledWith(expect.anything(), FOLLOWED, false);
+    expect(on('Tell me about new recipes')).toBe('false');
+    cleanup();
+    await settings('gift');
+    expect(screen.getByRole('switch', { name: 'Tell me about new items' })).toBeTruthy();
+  });
+
+  it('a switch that couldn’t be saved says so and goes back', async () => {
+    h.data.setListNews?.mockRejectedValue(new Error('offline'));
+    await settings();
+    await waitFor(() => expect(on('Tell me about new recipes')).toBe('true'));
+    fireEvent.click(screen.getByRole('switch', { name: 'Tell me about new recipes' }));
+    expect(await screen.findByText("Couldn't save. Try again.")).toBeTruthy();
+    expect(on('Tell me about new recipes')).toBe('true');
+    expect(h.tracker.track).not.toHaveBeenCalledWith('list_news_changed', expect.anything());
+  });
+
+  it('off in Notifications (or in iPhone Settings), it shows off, and the hint opens that page', async () => {
+    for (const off of [{ prefs: { lists_on: false } }, { prefs: { lists_on: true }, status: 'denied' }]) {
+      Object.assign(h.notifications, off);
+      await settings();
+      await waitFor(() => expect(h.data.loadListNews).toHaveBeenCalled());
+      expect(on('Tell me about new recipes')).toBe('false');
+      fireEvent.click(screen.getByRole('switch', { name: 'Tell me about new recipes' }));
+      expect(h.data.setListNews).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('link', { name: 'Turned off in Notifications' }));
+      expect(h.router.push).toHaveBeenLastCalledWith('/settings/notifications');
+      await expectAccessible();
+      cleanup();
+    }
+  });
+
+  it('isn’t there on the web, and waits for a connection', async () => {
+    h.notifications.supported = false;
+    await settings();
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(h.data.loadListNews).not.toHaveBeenCalled();
+    cleanup();
+    h.notifications.supported = true;
+    h.online = false;
+    await settings();
+    fireEvent.click(await screen.findByRole('switch', { name: 'Tell me about new recipes' }));
+    expect(h.data.setListNews).not.toHaveBeenCalled();
   });
 });

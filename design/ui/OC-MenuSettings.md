@@ -63,7 +63,8 @@ Lead: "On this iPhone. Your phone’s settings can still turn them all off." Off
 - **Timers**: "Timer on Lock Screen" / "Countdown on the Lock Screen and Dynamic Island" · "Ring when a timer ends" / "Even when the app is closed".
 - **Plans**: "Remind me before plans" / "For plans that have a reminder" · "Remind me about" segmented: "Plans I’m in" · "All family plans" · "Default reminder" / "For new plans" › (existing choices). Hint: the existing `managedHint`.
 - **To-dos**: one switch "When a to-do is due" / "Only to-dos given to you. A nudge every hour until it’s done." (the existing `todo_on`; no separate nudge switch).
-- **Quiet hours**: switch "Pause at night" / "To-dos wait until morning. Timers and plan reminders still ring." · row "Quiet hours" "{from} – {to}" › (existing sheet). Switch off: the row hides and nothing is held.
+- **Lists you follow** (118): one switch "When something new is added" / "At most once a day for each list" (`lists_on`).
+- **Quiet hours**: switch "Pause at night" / "To-dos and list news wait until morning. Timers and plan reminders still ring." · row "Quiet hours" "{from} – {to}" › (existing sheet). Switch off: the row hides and nothing is held.
 
 ## Language & display (`/settings/display`, Just for you)
 

@@ -37,9 +37,9 @@ function setup(over: Partial<NotificationSettingsProps> = {}) {
 const flush = () => act(async () => undefined);
 
 describe('Notifications (OC-MenuSettings)', () => {
-  it('US2: back to the Menu, the scope tag, then Timers, Plans, To-dos and Quiet hours, as drawn', async () => {
+  it('US2: back to the Menu, the scope tag, then Timers, Plans, To-dos, Lists you follow and Quiet hours, as drawn', async () => {
     const { onBack } = setup();
-    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Notifications', 'Timers', 'Plans', 'To-dos', 'Quiet hours']);
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Notifications', 'Timers', 'Plans', 'To-dos', 'Lists you follow', 'Quiet hours']);
     expect(screen.getByRole('heading', { name: 'Notifications, just for you' })).toBeTruthy();
     expect(screen.getByText('On this iPhone. Your phone’s settings can still turn them all off.')).toBeTruthy();
     expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual([
@@ -47,6 +47,7 @@ describe('Notifications (OC-MenuSettings)', () => {
       'Ring when a timer ends',
       'Remind me before plans',
       'When a to-do is due',
+      'When something new is added',
       'Pause at night',
     ]);
     expect(screen.getByRole('link', { name: /Quiet hours/ }).textContent).toContain('22:00 – 07:00');
@@ -56,7 +57,8 @@ describe('Notifications (OC-MenuSettings)', () => {
       'For plans that have a reminder',
       'For new plans',
       'Only to-dos given to you. A nudge every hour until it’s done.',
-      'To-dos wait until morning. Timers and plan reminders still ring.',
+      'At most once a day for each list',
+      'To-dos and list news wait until morning. Timers and plan reminders still ring.',
     ])
       expect(screen.getByText(hint)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Plans I’m in' }).getAttribute('aria-pressed')).toBe('true');
@@ -80,6 +82,8 @@ describe('Notifications (OC-MenuSettings)', () => {
     expect(onPref).toHaveBeenLastCalledWith('reminders_on', false);
     fireEvent.click(screen.getByRole('switch', { name: 'When a to-do is due' }));
     expect(onPref).toHaveBeenLastCalledWith('todo_on', false);
+    fireEvent.click(screen.getByRole('switch', { name: 'When something new is added' }));
+    expect(onPref).toHaveBeenLastCalledWith('lists_on', false);
   });
 
   it('spec 100 FR-010: "Pause at night" off hides the hours; on shows them again; a failed save says so', async () => {

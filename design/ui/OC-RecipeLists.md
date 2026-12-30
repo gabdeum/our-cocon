@@ -70,7 +70,7 @@ Gift list mode keeps "Let guests say “I’m getting this”" in place of 3.
 ## Lists to follow and a list before following (115)
 
 - As 112's build, minus the overline. Chips All · Recipes · Movies · Wishes. Meta: "{maker} · {n} recipes · {n} follow".
-- Buttons Follow (olive) and Make a copy (soft). Hint for recipes: "Following shows its recipes in your Recipes and tells you when there are new ones. A copy makes them yours to change." Until 118 ships, leave out "and tells you when there are new ones". For wishes: "Following keeps it in your Lists as {maker} made it, and updates it when they change it. A copy is yours to change."
+- Buttons Follow (olive) and Make a copy (soft). Hint for recipes: "Following shows its recipes in your Recipes and tells you when there are new ones. A copy makes them yours to change." For wishes: "Following keeps it in your Lists as {maker} made it, and updates it when they change it. A copy is yours to change."
 - End: "Report this list" and "Hide {maker}’s lists", underlined, side by side, wrapping when long.
 
 ## Another family's recipe (115, 116)
@@ -117,7 +117,7 @@ What shipped, where it differs from the sources above or fills in what they leav
 
 What shipped, where it differs from the sources above or fills in what they leave open:
 
-- **Left for part B**: the share sheet, the Public choice and its limits, the globe language menu, "Public · {n} families follow" on one's own list, and **Share on a followed recipe** (it shares the public list's link, so it comes with it). Until 118 ships, the recipes hint leaves out "and tells you when there are new ones".
+- **Left for part B**: the share sheet, the Public choice and its limits, the globe language menu, "Public · {n} families follow" on one's own list, and **Share on a followed recipe** (it shares the public list's link, so it comes with it). The recipes hint left out "and tells you when there are new ones" until 118.
 - **Lists to follow**: the search field says "Search lists, like “lunchbox”" beside an open list, where the long one doesn't fit. Trakt is only asked for All and Movies. Recipe and wish cards show square photos: 58 in a tile, at the bottom of the posters' height only when a poster card shares the row.
 - **Before following**: rows are a new component, `PublicItemRow` (photo 56, name, one line, + or a sage tick). From 600 they are white cards in two columns. The tick shows only for a recipe the family saved; following alone leaves the + (NC-38). A recipe is saved from the + at once; an item's + opens "Add to…". A wish list has its tags as pills. No separate "+ 7 more" page: it loads the rest in place.
 - **A recipe before saving**: `/recipes/more/[ref]`. It has the shared recipe's Servings, Ingredients and Steps, with a step's time as text, not a timer. The source line has its own chip after the maker's. Once saved, the page becomes the family's recipe, with the toast "Saved. It’s yours to change."
@@ -163,3 +163,13 @@ What shipped, where it differs from the sources above or fills in what they leav
 - **The family's list**: "Changed via the shared link · 2 min ago · Undo" takes the place of "Edited by …", or sits under it when a member edited since. On a wish list it's under the count. The bottom bar is the app's own (the drawing follows).
 - **Undo** asks first when the family changed the same things since: "Undo what changed via the link?", Undo / Keep the list.
 - A guest's tick now reads "Changed via the shared link" too (106 said "Ticked").
+
+## As built (118, 2026-12-30)
+
+What shipped, where it differs from the sources above or fills in what they leave open:
+
+- **Followed list's settings**: the card sits right under the list's card, before Who sees it (movies and wishes). The words follow the kind: "Tell me about new recipes", "… new titles", "… new items". Offline the switch is greyed.
+- **Turned off in Notifications**: the switch shows off and greyed; the hint is an underlined link that opens Notifications (`SettingRow` gained `onHintPress`). It also shows when notifications are off for Our Cocon in iPhone Settings: that page says how to turn them back on.
+- **Ask sheet at the first Follow** (not drawn): "Hear about new things", "Turn on notifications to know when something new is added to a list you follow, at most once a day for each list." It's the same sheet as for timers and reminders, so it shows once in all, not once for each.
+- **On the Lock Screen**: "Les Martin added Stollen" for one, "Les Martin added 2 recipes: Stollen and Mulled apple juice", "Les Martin added 10 recipes: Stollen, Mulled apple juice and 8 more". One of Trakt's own lists says "Trakt added …". In French and Spanish there's no verb, which would have to agree with the maker's name: "Les Martin : 2 nouvelles recettes, Stollen et Jus de pomme chaud".
+- While the app is open it shows as the banner reminders use, with Open.

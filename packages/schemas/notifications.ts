@@ -9,6 +9,8 @@ export const NotificationPrefs = z.strictObject({
   reminders_scope: z.enum(['mine', 'all']),
   /** Spec 059 FR-007: reminders (things to do) and their nudges on this phone. */
   todo_on: z.boolean(),
+  /** Spec 118 FR-005: what's added to the lists this person follows. */
+  lists_on: z.boolean(),
 });
 export type NotificationPrefs = z.infer<typeof NotificationPrefs>;
 /**
@@ -24,13 +26,15 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   reminders_on: true,
   reminders_scope: 'mine',
   todo_on: true,
+  lists_on: true,
 };
 
 /**
  * `reminder`: an event's (spec 049); `todo`: a reminder to do (spec 059); `checkin`: a family check-in
- * (spec 082); `summary`: several of the first two at once, as one (spec 104).
+ * (spec 082); `summary`: several of the first two at once, as one (spec 104); `list_news`: something
+ * new in a list they follow (spec 118).
  */
-export const NotificationKind = z.enum(['timer_done', 'reminder', 'todo', 'checkin', 'summary']);
+export const NotificationKind = z.enum(['timer_done', 'reminder', 'todo', 'checkin', 'summary', 'list_news']);
 export type NotificationKind = z.infer<typeof NotificationKind>;
 
 /**
@@ -45,11 +49,11 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
 /**
  * FR-006: where tapping a notification goes. Only Timers, one event's occurrence, one reminder's
- * drawer (spec 059), one check-in's form (spec 082) and Home, for a summary (spec 104): a payload is never trusted to open anything
- * else in the app.
+ * drawer (spec 059), one check-in's form (spec 082), Home, for a summary (spec 104), and one list
+ * (spec 118): a payload is never trusted to open anything else in the app.
  */
 export const NotificationRoute = z.string().regex(
-  new RegExp(`^(/|/timers|/calendar/${UUID}\\?date=\\d{4}-\\d{2}-\\d{2}|/reminders\\?open=${UUID}|/checkin/${UUID}\\?entry=push)$`),
+  new RegExp(`^(/|/timers|/calendar/${UUID}\\?date=\\d{4}-\\d{2}-\\d{2}|/reminders\\?open=${UUID}|/checkin/${UUID}\\?entry=push|/lists/${UUID})$`),
 );
 
 /**
