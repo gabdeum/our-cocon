@@ -219,7 +219,7 @@ update public.gifts set name = 'Our sofa' where id = pg_temp.id('sofa');
 select is((select public.undo_list_guest_edit(e.id) from public.list_guest_edit(pg_temp.id('room')) e), 'changed', 'the family changed that item since: the app asks');
 
 -- Undo asks before taking away an item someone has since, or the family worked on.
-select public.undo_list_guest_edit(e.id, true) from public.list_guest_edit(pg_temp.id('room')) e;
+select is((select public.undo_list_guest_edit(e.id, true) from public.list_guest_edit(pg_temp.id('room')) e), 'ok', 'told to, it goes on');
 select pg_temp.server();
 insert into ids select 'vase', (public.shared_list_item(pg_temp.token('room'), pg_temp.id('mia'), 'add', null, pg_temp.item('Vase')) ->> 'gift')::uuid;
 select pg_temp.login('00000000-0000-0000-0000-00000000117a');
