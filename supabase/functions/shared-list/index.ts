@@ -2,10 +2,12 @@
 // signed out. See handler.ts.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { handle, type Refusal } from './handler.ts';
+import { sealPhoto } from '../_shared/photo-links.ts';
 import { CHIP_IN_APPS, chipInEffective, GiftDelivery, GiftGuestWrite, giftCase, giftListSettings, shopUrl } from '../_shared/gifts.ts';
 
 // Both are set by Supabase for every function, locally and self-hosted.
-const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 // The server's PostHog project (set for every function in infra/supabase/cocon.override.yml, named
@@ -53,6 +55,8 @@ Deno.serve((request) =>
     // Spec 108: gift photos; spec 114: recipe photos.
     signPhotos: (paths, seconds) => sign('gift-photos', paths, seconds),
     signRecipePhotos: (paths, seconds) => sign('recipe-photos', paths, seconds),
+    // Spec 115: opened by `list-sources`.
+    sealPhoto: (bucket, path) => sealPhoto(bucket, path, serviceKey, Date.now()),
     gifts: {
       giftListSettings,
       chipInEffective,

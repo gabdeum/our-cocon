@@ -49,7 +49,7 @@
 4. **Scale or convert.** Recipe → "…" next to Servings → panel → "Scale by an ingredient" (ScaleIng → "Apply to recipe" → Recipe) or "Unit converter" (Units → close → Recipe).
 5. **Create.** Recipes → "New" → EditBasics → "Next: Ingredients" → EditIngredients → "Next: Steps" → EditSteps → "Next: Variants" → EditVariants → "Save recipe" → Recipe.
 6. **Edit and delete.** Recipe → "Edit recipe" (pencil in the top bar) → Edit modal at Details → … → Save. To delete: Details › This recipe → "Delete recipe" → Delete dialog → "Delete recipe" → Recipes, with a StatusBanner "Recipe deleted · Undo". The recipe's own settings (screen, scale, thermometer) are in This recipe too; units are each member's (Menu › Language & display).
-7. **Share.** Recipe → share icon → Share → "Copy link" → friend opens `/r/[token]` → SharedView. The grocery list: Groceries → share icon → ShareGroceries → "Create link" → friend opens `/g/[token]` → SharedGroceries. A list (spec 106): Lists → row ⋮ → Share, or the list's share icon → Share “{name}” → "Create link" → friend opens `/l/[token]` → the shared list.
+7. **Share.** Recipe → share icon → Share → "Copy link" → friend opens `/r/[token]` → SharedView. The grocery list: Groceries → share icon → ShareGroceries → "Create link" → friend opens `/g/[token]` → SharedGroceries. A list (spec 106): Lists → row ⋮ → Share, or the list's share icon → Share “{name}” → "Copy link" (it makes the link) → friend opens `/l/[token]` → the shared list.
 8. **Connect AI.** Menu → "AI assistants" → Connect → "Connect" on an assistant → guided sheet (spec 025). In the assistant, adding Our Cocon opens Approve access (`/oauth/consent`; signed out, sign in first and come back) → "Allow" → back to the assistant.
 9. **Start and invite.** Sign in → (first time) onboarding (see Onboarding below) → Home. Menu → "Family" → "Invite someone" → share sheet → the invitee opens `/join/[token]` → signs in → "Join {family}" → Home.
    Signed out, every page except Sign in, the sign-in link, Join, a shared recipe, event, grocery list or list (`/r`, `/e`, `/g`, `/l`) and Approve access goes to Sign in.
@@ -116,7 +116,7 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-ListClassic · OC-ListClassicSeveral · OC-ListClassicNone · OC-ListClassic-Wide | `/lists/[id]` (classic) | stack | 105 |
 | OC-ListClassicEdit | `/lists/[id]` (same screen, editing; `?edit=settings` from List settings) | stack | 105 |
 | OC-ListSettings · OC-GiftSettings | `/lists/[id]/settings` | sheet | 105, 107 |
-| OC-ListShare | `/lists/[id]/share` | sheet (centred card from 600) | 106 (built) |
+| OC-ListShare (retired by 115) | `/lists/[id]/share` | sheet (centred card from 600) | 106 (built) |
 | Shared list (classic, gifts, movies) | `/l/[token]` (public, no tab bar, never the iPhone app) | page | 106 (classic, built), 108 (gifts, built), 109 |
 | OC-Gifts | `/lists/[id]` (gift) | stack | 107 |
 | OC-GiftItem | over `/lists/[id]` (gift), from an item | sheet (centred card from 600) | 113 |
@@ -130,7 +130,7 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-MovieListFollowPreview | `/lists/follow/[source]/[ref]` | stack | 112 (built) |
 | OC-MovieAddToList | over a list to follow or a title page | sheet (centred card from 600) | 112 (built) |
 | OC-MovieListFollowed | `/lists/[id]` (a followed movie list) | stack | 112 (built) |
-| OC-MovieListFollowedSettings · OC-MovieListSettingsPublic | `/lists/[id]/settings` (followed list · own movie list) | sheet | 112 (built) |
+| OC-MovieListFollowedSettings · OC-MovieListSettingsPublic (retired by 115) | `/lists/[id]/settings` (followed list · own movie list) | sheet | 112 (built) |
 | OC-ListsFollowRow · OC-ListNewFollow | changed parts of `/lists` and `/lists/new` | tab · sheet | 112 (retired by 115) |
 | Recently deleted (lists) | `/settings/deleted` | stack | 018, 105 |
 | OC-ListsKinds · OC-ListNewRecipes | changed parts of `/lists` and `/lists/new` | tab · sheet | 114, 115 (built) |
@@ -140,7 +140,7 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-RecipeInLists · OC-RecipeAddToList | changed part of `/recipes/[id]` · over it | stack · sheet | 114 (built) |
 | OC-RecipesListPill · OC-RecipesListPicked · OC-RecipesListPicker | changed parts of `/recipes` · over it | tab · sheet | 114 (built), 115, 116 |
 | OC-SharedRecipeList | `/l/[token]` (recipe list), a recipe at `/l/[token]/recipes/[id]` | page | 114 (built), 115 |
-| OC-ListShareChoice · OC-ListShareWish · OC-ListShareNotes · OC-ListShareGift | `/lists/[id]/share` (OC-ListShare is retired once 115 is built) | sheet | 115, 117 |
+| OC-ListShareChoice · OC-ListShareWish · OC-ListShareNotes · OC-ListShareGift | `/lists/[id]/share` (replaces OC-ListShare) | sheet | 115 (built), 117 |
 | OC-ListsFollow · OC-ListsFollow-Medium · OC-ListsFollow-Wide | `/lists/follow` (OC-MovieListsFollow, its -Medium and -Wide, OC-ListsFollowRow and OC-ListNewFollow are retired) | stack | 115 (built) |
 | OC-RecipeListFollowPreview · OC-WishListFollowPreview | `/lists/follow/[source]/[ref]` (recipe · wish list) | stack | 115 (built) |
 | OC-RecipeFollowPreview | `/recipes/more/[ref]`, also from a list before following | stack | 115 (built), 116 |
@@ -150,7 +150,7 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-SharedNotesEdit · OC-SharedWishEdit · OC-ListEditedByGuest | `/l/[token]` (guest can edit) · `/lists/[id]` after a guest's change | page · stack | 117 |
 | OC-NotifLockList · OC-NotifSettingsLists · OC-FollowedListNotif | Lock Screen · changed parts of `/settings/notifications` · `/lists/[id]/settings` (followed) | — · stack · sheet | 118 |
 
-Public list card (OC-MovieListSettingsPublic) is retired once 115 is built: the choice moves to the share sheet.
+Public list card (OC-MovieListSettingsPublic) is retired since 115: the choice is in the share sheet.
 
 Places (spec 110) was removed on 2026-12-18: places and trips will be their own app.
 

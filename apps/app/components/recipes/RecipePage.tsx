@@ -374,7 +374,7 @@ function LoadedRecipe({
         title: recipe.name,
         titleMode: 'onScroll',
         actions: [
-          onShare ? <IconButton key="share" variant="round" icon="share" label={p.share} onPress={onShare} /> : null,
+          onShare ? <IconButton key="share" variant="round" icon="share" label={p.share} disabled={followed !== undefined && !online} onPress={onShare} /> : null,
           followed ? null : <IconButton key="edit" variant="round" icon="edit" label={p.edit} onPress={onEdit} />,
         ],
       }}

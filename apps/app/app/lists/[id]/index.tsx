@@ -18,7 +18,7 @@ import { useFollowedList, useUnfollow } from '../../../components/lists/use-foll
 import { useDeleteGift } from '../../../components/lists/use-delete-gift';
 import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
 import { giftActivityKey, giftsKey, useGiftPhotoUrls } from '../../../lib/gifts';
-import { listHintKey, listKey, listsKey, markListOpened, takeListOpened } from '../../../lib/lists';
+import { isShareable, listHintKey, listKey, listsKey, markListOpened, takeListOpened } from '../../../lib/lists';
 import { useOnline } from '../../../lib/online';
 import { GROCERIES_PAGE, GROCERIES_TAB } from '../../../lib/open-groceries';
 import { useSession } from '../../../lib/session';
@@ -97,23 +97,26 @@ export default function ListRoute() {
         <MovieListScreen
           id={id}
           list={list.data}
+          followers={lists.followers?.[id]}
           query={params.q}
           onBack={split ? undefined : back}
           onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
-          onShare={list.data.visibility === 'family' && !list.data.follows_source ? () => router.push(`/lists/${id}/share` as Href) : undefined}
+          onShare={isShareable(list.data) ? () => router.push(`/lists/${id}/share` as Href) : undefined}
         />
       ) : list.data?.type === 'recipe' && id ? (
         <RecipeListScreen
           key={id}
           list={list.data}
+          followers={lists.followers?.[id]}
           onBack={split ? undefined : back}
           onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
-          onShare={list.data.follows_source ? undefined : () => router.push(`/lists/${id}/share` as Href)}
+          onShare={isShareable(list.data) ? () => router.push(`/lists/${id}/share` as Href) : undefined}
         />
       ) : gift && id ? (
         <GiftList
           key={id}
           list={list.data}
+          followers={lists.followers?.[id]}
           gifts={gifts.data}
           activity={activity.data}
           failed={gifts.isError && gifts.data === undefined}
@@ -124,7 +127,7 @@ export default function ListRoute() {
           online={online}
           onBack={split ? undefined : back}
           onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
-          onShare={list.data?.visibility === 'family' && !list.data.follows_source ? () => router.push(`/lists/${id}/share` as Href) : undefined}
+          onShare={list.data && isShareable(list.data) ? () => router.push(`/lists/${id}/share` as Href) : undefined}
           onAdd={() => router.push(`/lists/${id}/gifts/new` as Href)}
           onEdit={(g) => router.push(`/lists/${id}/gifts/${g.id}` as Href)}
           onDelete={(g) => void removeGift(g.id)}

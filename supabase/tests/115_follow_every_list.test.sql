@@ -87,7 +87,6 @@ insert into public.gifts (family_id, list_id, name, price_cents, currency, shop_
   select pg_temp.id('fam_a'), pg_temp.id('wish'), n, 1200, 'EUR', 'https://shop.example/' || split_part(n, ' ', 2), 'Shop', 'For our Léo, size 2', true, array['Room'], case n when 'Lamp' then pg_temp.id('fam_a') || '/' || pg_temp.id('wish') || '/00000000-0000-4000-8000-000000000004.jpg' end
   from unnest(array['Lamp', 'Rug', 'Shit bin']) n;
 select throws_ok(format('update public.lists set public = true where id = %L', pg_temp.id('dinners')), '42501', null, 'a member can''t make a list public past the app''s own function');
-select throws_ok(format('select public.set_list_public(%L, true, ''Us'')', pg_temp.id('dinners')), 'P0001', 'list_not_found', 'and that one takes only movie lists until part B');
 select pg_temp.server();
 select throws_ok(format('update public.lists set public = true, public_name = ''Us'' where id = %L', pg_temp.id('notes')), '23514', null, 'Notes are never public, whoever asks (SC-002)');
 select throws_ok(format('update public.lists set public = true, public_name = ''Us'' where id = %L', pg_temp.id('gifts')), '23514', null, 'nor a wish list in Gift list mode (SC-002)');

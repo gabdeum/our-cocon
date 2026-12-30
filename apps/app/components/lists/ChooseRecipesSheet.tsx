@@ -126,11 +126,14 @@ export function ChooseRecipesSheet({ listName, recipes, photoUrls, failed, onRet
   );
 }
 
-/** Add new recipes automatically (FR-005, FR-008): New list's last step and List settings. */
-export function AutoAddCard({ value, onChange, disabled }: { value: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+/**
+ * Add new recipes automatically (FR-005, FR-008): New list's last step and List settings. `isPublic`:
+ * the recipes that join will be public too (spec 115).
+ */
+export function AutoAddCard({ value, isPublic, onChange, disabled }: { value: boolean; isPublic?: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
   return (
     <Card>
-      <SettingRow label={t.auto} hint={t.autoHint} value={value} onValueChange={onChange} disabled={disabled} last />
+      <SettingRow label={t.auto} hint={isPublic ? `${t.autoHint} ${strings.lists.publicList.autoAddHint}` : t.autoHint} value={value} onValueChange={onChange} disabled={disabled} last />
     </Card>
   );
 }

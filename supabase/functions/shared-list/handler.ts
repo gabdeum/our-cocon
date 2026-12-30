@@ -2,6 +2,7 @@
 // Kept free of Deno and npm imports so the tests run it with fake dependencies; index.ts wires the
 // real ones. The database checks the link on every call; this only checks shapes.
 
+import type { Bucket } from '../_shared/photo-links.ts';
 import { ownPhoto, photoPaths, type Shared } from '../_shared/recipe-photos.ts';
 
 /** A share token: 32 random bytes in base64url (packages/schemas/share.ts). */
@@ -67,6 +68,8 @@ export interface Deps {
   signPhotos: (paths: string[], seconds: number) => Promise<Record<string, string>>;
   /** The same for recipe photos (spec 114). */
   signRecipePhotos: (paths: string[], seconds: number) => Promise<Record<string, string>>;
+  /** Links that don't show whose folder a photo is in, for a list that is or was public (spec 115, NC-28). */
+  sealPhoto: (bucket: Bucket, path: string) => Promise<string>;
   gifts: GiftRules;
 }
 
@@ -142,6 +145,8 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
 /** What `shared_list` gives for a recipe list; `photo_prefix` is the family's folder. */
 interface RawRecipeList {
   type: 'recipe';
+  /** The list is or was public with this link: its page says nothing of whose it is (spec 115). */
+  public?: boolean;
   name: string;
   shared_by: string[];
   duration: string;
@@ -154,7 +159,7 @@ interface RawRecipeList {
 async function recipeListPage(list: RawRecipeList, deps: Deps) {
   const own = (r: RawRecipeList['recipes'][number]) => (ownPhoto(r.photo_path, `${list.photo_prefix}${r.id}/`) ? r.photo_path : null);
   const paths = list.recipes.flatMap((r) => own(r) ?? []);
-  const signed = paths.length > 0 ? await deps.signRecipePhotos(paths, SIGNED_SECONDS).catch(() => ({}) as Record<string, string>) : {};
+  const signed = await photoLinks('recipe-photos', paths, list.public === true, deps).catch(() => ({}) as Record<string, string>);
   return {
     type: 'recipe',
     name: list.name,
@@ -178,10 +183,21 @@ async function recipePage(token: string, recipe: string, deps: Deps): Promise<Re
   if (!UUID.test(recipe)) return json(404, { status: 'not_shared' });
   const result = await deps.rpc('shared_list_recipe', { p_token: token, p_recipe: recipe });
   if ('refused' in result) return refused(result);
-  const shared = result.data as Shared | null;
+  const shared = result.data as (Shared & { public?: boolean }) | null;
   if (!shared) return json(404, { status: 'not_shared' });
-  const paths = photoPaths(shared);
-  return json(200, { recipe: shared.recipe, signedPhotos: paths.length > 0 ? await deps.signRecipePhotos(paths, SIGNED_SECONDS) : {} });
+  const links = await photoLinks('recipe-photos', photoPaths(shared), shared.public === true, deps);
+  const page = { recipe: shared.recipe, signedPhotos: links };
+  if (shared.public !== true) return json(200, page);
+  // The family's folder reads as the recipe's own id, as other families get it (`_masked_photo`).
+  const family = shared.photo_prefix.split('/')[0] ?? '';
+  return json(200, UUID.test(family) ? JSON.parse(JSON.stringify(page).replaceAll(family, recipe)) : { ...page, signedPhotos: {} });
+}
+
+/** A link to each photo, by its path: signed by Storage, or one that shows no path for a public list. */
+async function photoLinks(bucket: Bucket, paths: string[], isPublic: boolean, deps: Deps): Promise<Record<string, string>> {
+  if (paths.length === 0) return {};
+  if (isPublic) return Object.fromEntries(await Promise.all(paths.map(async (p) => [p, await deps.sealPhoto(bucket, p)] as const)));
+  return bucket === 'recipe-photos' ? deps.signRecipePhotos(paths, SIGNED_SECONDS) : deps.signPhotos(paths, SIGNED_SECONDS);
 }
 
 // --- Spec 108: gift lists ----------------------------------------------------------------------------
@@ -189,6 +205,8 @@ async function recipePage(token: string, recipe: string, deps: Deps): Promise<Re
 /** What `shared_list` gives for a gift list (the migration's), before this endpoint checks it. */
 interface RawGiftList {
   type: 'gift';
+  /** As a recipe list's. */
+  public?: boolean;
   name: string;
   shared_by: string[];
   can_edit: boolean;
@@ -239,7 +257,7 @@ async function giftPage(list: RawGiftList, deps: Deps) {
   const { settings, gifts } = giftCases(list, deps.gifts);
   for (let i = 0; i < Math.min(list.expired ?? 0, 50); i++) await safeTrack(deps, { event: 'gift_claim_released', properties: { reason: 'expired' } });
   const paths = gifts.flatMap((g) => (g.photo_path && PHOTO.test(g.photo_path) && g.photo_path.startsWith(list.photo_prefix) ? [g.photo_path] : []));
-  const signed = paths.length > 0 ? await deps.signPhotos(paths, SIGNED_SECONDS).catch(() => ({}) as Record<string, string>) : {};
+  const signed = await photoLinks('gift-photos', paths, list.public === true, deps).catch(() => ({}) as Record<string, string>);
   return {
     type: 'gift',
     name: list.name,

@@ -2048,16 +2048,38 @@ export const fr: Strings = {
       unfollowFailed: 'Impossible de ne plus la suivre. Réessayez.',
       familyHint: 'Toute la famille peut la voir',
     },
-    // FR-011 (OC-MovieListSettingsPublic).
+    // Spec 115: the share sheet's choice and what a public list says (OC-ListShareChoice).
     publicList: {
-      title: 'Liste publique',
-      hint: 'Les autres familles Cocon peuvent la trouver dans Listes à suivre et la suivre. Elles voient son nom et ses titres, jamais ce que vous avez vu ni qui est dans votre famille.',
+      who: 'Qui peut la voir',
+      link: 'Seulement avec le lien',
+      linkHint: 'Pas besoin de compte pour l’ouvrir',
+      public: 'Publique dans Our Cocon',
+      publicHint: 'Toutes les familles peuvent la trouver et la suivre',
+      linkOnly: 'Seules les personnes qui ont le lien peuvent la voir. Pas besoin de compte.',
+      change: 'Modifier',
+      wishNote: 'Les autres peuvent regarder. Seule votre famille peut la modifier.',
+      from: {
+        movie: (n: number) => `Elle apparaît dans les listes à suivre à partir de ${n} titres.`,
+        recipe: (n: number) => `Elle apparaît dans les listes à suivre à partir de ${n} recettes.`,
+        gift: (n: number) => `Elle apparaît dans les listes à suivre à partir de ${n} articles.`,
+      },
+      autoAdd: 'Les nouvelles recettes rejoignent cette liste toutes seules : elles seront publiques aussi.',
+      autoAddHint: 'Cette liste est publique, elles seront donc publiques aussi.',
       shownAs: 'Affichée comme',
       about: 'Une phrase à son sujet',
       optional: '(facultatif)',
-      follows: (n: number) => (n === 0 ? 'Aucune famille ne la suit encore' : n === 1 ? '1 famille la suit' : `${n} familles la suivent`),
-      otherWords: 'Choisissez d’autres mots.',
-      tooMany: 'Vous avez déjà 20 listes publiques. Désactivez-en une d’abord.',
+      save: 'Enregistrer',
+      privateTitle: 'La rendre privée ?',
+      privateConfirm: 'La rendre privée',
+      privateKeep: 'La garder publique',
+      followersKeep: (n: number | null) => (n === null ? 'Les familles qui la suivent gardent leur copie.' : n === 1 ? '1 famille la suit. Elle garde sa copie.' : `${n} familles la suivent. Elles gardent leur copie.`),
+      linkStops: 'Le lien que vous avez partagé ne marchera plus.',
+      failed: 'Impossible de la rendre publique. Réessayez.',
+      privateFailed: 'Impossible de la rendre privée. Réessayez.',
+      /** Share on a followed recipe. */
+      shareFailed: 'Impossible de la partager. Réessayez.',
+      otherWords: (words: string | null) => (words ? `Choisissez d’autres mots : « ${words} »` : 'Choisissez d’autres mots.'),
+      tooMany: 'Vous avez déjà 20 listes publiques. Rendez-en une privée d’abord.',
       blocked: 'Cette liste ne peut plus être publique. Écrivez-nous dans Aide et avis.',
     },
     movies: {
@@ -2171,17 +2193,12 @@ export const fr: Strings = {
   // design/ui/OC-Lists.md › Sharing (spec 106): a list's share sheet (the grocery sheet's other words).
   listShare: {
     title: (name: string) => `Partager « ${name} »`,
-    info: (canEdit: boolean) =>
-      canEdit
-        ? 'Toute personne qui a le lien peut voir la liste en direct, sans compte. Elle peut cocher des cases.'
-        : 'Toute personne qui a le lien peut voir la liste en direct, sans compte.',
+    noLink: 'Pas encore de lien',
+    works: 'Marche jusqu’à ce que vous arrêtiez le partage',
+    change: 'Modifier',
+    stop: 'Arrêter le partage',
     canEdit: 'Autoriser les modifications',
     canEditHint: 'Ils peuvent cocher des cases',
-    /** Gift lists (spec 108): guests say what they're getting. */
-    giftInfo: (canEdit: boolean) =>
-      canEdit
-        ? 'Toute personne qui a le lien peut voir la liste en direct, sans compte. Elle peut dire ce qu’elle offre.'
-        : 'Toute personne qui a le lien peut voir la liste en direct, sans compte.',
     giftCanEdit: 'Laisser les invités dire « Je m’en occupe »',
     giftCanEditHint: 'Pour que personne n’achète le même cadeau',
     /** What Message, Email and More send. */

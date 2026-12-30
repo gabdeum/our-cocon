@@ -12,6 +12,7 @@
 //     nothing of whose it is. A link is only made while the list is public, or for a family's own copy.
 // Kept free of Deno and npm imports so the tests run it with fake dependencies; index.ts wires the real ones.
 import { bearer, headers, json } from '../_shared/http.ts';
+import { openPhoto, sealPhoto, type Bucket } from '../_shared/photo-links.ts';
 import { photoPaths, type Shared } from '../_shared/recipe-photos.ts';
 import { details as filmDetails, NotFound, Unavailable, whole, type Details, type FilmDeps } from '../titles/handler.ts';
 
@@ -29,15 +30,12 @@ export const DUE_AT_ONCE = 8;
 /** How many followers the database's syncs write at once: that many means there may be more. */
 export const SYNC_PAGE = 100;
 
-/** How long a photo's link works. */
-export const PHOTO_SECONDS = 60 * 60;
 /** How many photos one call copies into a family's folder; the nightly job does the rest. */
 export const PHOTO_COPIES = 48;
 const COPIES_AT_ONCE = 8;
 
 type Language = 'en' | 'fr' | 'es';
 type ListKind = 'recipe' | 'movie' | 'gift';
-type Bucket = 'recipe-photos' | 'gift-photos';
 type Source = 'cocon' | 'trakt';
 type TitleRef = { tmdb_id: number; kind: 'movie' | 'series' };
 type TraktTitle = TitleRef & { title: string; year: number | null };
@@ -435,50 +433,17 @@ async function copyPhotos(user: string | null, deps: Deps): Promise<number> {
   }
 }
 
-const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-function fromBase64url(text: string): Uint8Array<ArrayBuffer> | null {
-  try {
-    return Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
-  } catch {
-    return null;
-  }
-}
-
-/** The links' own key, made from the service key: no other secret to set up, and never sent anywhere. */
-async function photoKey(deps: Deps) {
-  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(deps.serviceKey), 'HKDF', false, ['deriveKey']);
-  const info = new TextEncoder().encode('cocon list-sources photo links');
-  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-}
-
-/** A link to one stored photo, for an hour. */
-export async function photoLink(bucket: Bucket, path: string, deps: Deps): Promise<string> {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const what = new TextEncoder().encode(JSON.stringify({ b: bucket, p: path, e: Math.floor(deps.now() / 1000) + PHOTO_SECONDS }));
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await photoKey(deps), what));
-  const all = new Uint8Array(iv.length + sealed.length);
-  all.set(iv);
-  all.set(sealed, iv.length);
-  return `/functions/v1/list-sources?photo=${base64url(all)}`;
-}
+const photoLink = (bucket: Bucket, path: string, deps: Deps) => sealPhoto(bucket, path, deps.serviceKey, deps.now());
 
 /** GET ?photo=…: the photo itself, for a link made here less than an hour ago. */
 async function showPhoto(token: string, deps: Deps): Promise<Response> {
   const gone = json(404, { status: 'not_found' });
-  const all = /^[A-Za-z0-9_-]{40,600}$/.test(token) ? fromBase64url(token) : null;
-  if (!all || !deps.serviceKey) return gone;
-  let link: Raw;
-  try {
-    link = obj(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, await photoKey(deps), all.slice(12)))));
-  } catch {
-    return gone;
-  }
-  const left = Number(link.e) - Math.floor(deps.now() / 1000);
-  if (!(left > 0) || typeof link.b !== 'string' || typeof link.p !== 'string') return gone;
-  const file = await deps.photo(link.b, link.p).catch(() => null);
+  const link = await openPhoto(token, deps.serviceKey, deps.now());
+  if (!link) return gone;
+  const file = await deps.photo(link.bucket, link.path).catch(() => null);
   if (!file || !/^image\/(jpeg|webp)$/.test(file.type)) return gone;
   return new Response(file.body, {
-    headers: { 'Content-Type': file.type, 'Cache-Control': `private, max-age=${left}`, 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' },
+    headers: { 'Content-Type': file.type, 'Cache-Control': `private, max-age=${link.left}`, 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' },
   });
 }
 

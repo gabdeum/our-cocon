@@ -10,7 +10,8 @@ const f = strings.lists.follow;
 
 export const sourcesKey = (familyId: string, ...rest: readonly (string | number)[]) => ['list_sources', familyId, ...rest] as const;
 /** How many families follow each of our public lists; under `lists`, so a change to one refetches it. */
-export const followersKey = (familyId: string) => ['lists', familyId, 'followers'] as const;
+// "public": a cache saved by an earlier version holds plain numbers under "followers".
+export const followersKey = (familyId: string) => ['lists', familyId, 'public'] as const;
 
 /** Spec 115: how many makers the family hid; under `list_sources`, so hiding one refetches it. */
 export const hiddenMakersKey = (familyId: string) => sourcesKey(familyId, 'hidden');

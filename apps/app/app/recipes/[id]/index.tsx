@@ -13,6 +13,7 @@ import { useCookActions } from '../../../components/cooking/use-cook-actions';
 import { RecipePage, type RecipeTab } from '../../../components/recipes/RecipePage';
 import { RecipeWithList } from '../../../components/recipes/RecipeWithList';
 import { useSavePublicRecipe } from '../../../components/lists/use-follow';
+import { useShareFollowedRecipe } from '../../../components/lists/use-share-followed';
 import { useRecipeInLists } from '../../../components/recipes/use-recipe-in-lists';
 import { useRecipeList } from '../../../components/recipes/use-recipe-list';
 import { recipeLayout } from '../../../lib/recipe-layout';
@@ -59,6 +60,7 @@ export default function RecipeRoute() {
   const inLists = useRecipeInLists(recipe.data, recipe.data?.photo_path ? photoUrls[recipe.data.photo_path] : undefined);
   const theirs = recipe.data?.followed_from ?? null;
   const { save, saving } = useSavePublicRecipe();
+  const shareTheirs = useShareFollowedRecipe();
   const cook = useOpenCooks().data?.find((s) => s.recipe_id === id) ?? null;
   const cooked = useCooked(id).data ?? null;
   const { use24h } = useCalendarDisplay().prefs;
@@ -134,8 +136,8 @@ export default function RecipeRoute() {
         onTabChange={(next: RecipeTab) => router.setParams({ tab: next })}
         storage={deviceStorage}
         onBack={layout.split ? undefined : back}
-        // A followed recipe's link would be its maker's to give: none yet (spec 115).
-        onShare={theirs ? undefined : go('share')}
+        // A followed recipe has no link of ours: Share sends its maker's public list (spec 115).
+        onShare={theirs && id ? () => void shareTheirs(id) : go('share')}
         followed={
           theirs && recipe.data
             ? {

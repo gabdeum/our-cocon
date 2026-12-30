@@ -68,6 +68,8 @@ What shipped, where it differs from the sources above or fills in what they leav
 
 ## Sharing (106)
 
+> **The sheet is replaced by spec 115** (2026-12-30): `OC-RecipeLists.md` › Share sheet. The public pages below stand, with a globe language menu in place of the pills.
+
 - Sheet title "Share “{name}”". How long pills as 072; **Until I stop** preselected for lists.
 - Switch by type: classic "Let people edit it" / "They can tick boxes"; gift "Let guests say “I’m getting this”" / "So nobody buys the same gift"; movies: none.
 - Link pill text `ourcocon.com/l/{token}`; status line "Until you stop sharing · opened by Mamie Claire and 3 others" (or "Ends …" per 072).

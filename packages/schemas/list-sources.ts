@@ -34,6 +34,8 @@ export const FollowKind = z.enum(['all', ...PublicListType.options]);
 export type FollowKind = z.infer<typeof FollowKind>;
 
 export const PUBLIC_NAME_MAX = 40;
+/** Spec 115 FR-007: how much a public list needs to be in Lists to follow (`_public_list_ready`). */
+export const PUBLIC_MIN: Record<PublicListType, number> = { movie: 5, recipe: 3, gift: 3 };
 export const PUBLIC_ABOUT_MAX = 120;
 
 /** FR-003: "For the season". `trakt`: what Trakt is searched for; `terms`: any of them in a Cocon list. */

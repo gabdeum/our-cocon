@@ -1,5 +1,5 @@
 // Spec 112 in the app: Lists to follow (FR-003), a list before following it (FR-005), Add to a list
-// (FR-008), a followed list and its settings (FR-007, FR-009), the Public list card (FR-011), Report
+// (FR-008), a followed list and its settings (FR-007, FR-009), Public in the share sheet (115 FR-003), Report
 // this list (FR-012, SC-006) and what each says when it can't.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -31,6 +31,7 @@ vi.mock('../../lib/language', () => ({ useLanguage: () => ({ language: 'en' }) }
 vi.mock('../../lib/online', () => ({ useOnline: () => h.online }));
 vi.mock('../RouteRail', () => ({ RouteRail: () => null }));
 vi.mock('../../lib/app-details', () => ({ appDetails: () => ({}) }));
+vi.mock('../../lib/list-share', async (actual) => ({ ...(await actual<typeof import('../../lib/list-share')>()), loadListShare: vi.fn(async () => null), stopListShare: vi.fn(async () => undefined), shareListLink: vi.fn(async () => 'copied') }));
 vi.mock('../../lib/session', () => ({
   useSession: () => ({
     state: { status: 'ready', family: { ...family, name: 'The Demanges' }, members: [gabriel], me: gabriel, userId: gabriel.user_id },
@@ -41,7 +42,7 @@ vi.mock('../../lib/session', () => ({
 vi.mock('@cocon/data', async (actual) => {
   const real = await actual<typeof import('@cocon/data')>();
   const fakes = Object.fromEntries(
-    ['loadLists', 'loadList', 'loadTitles', 'loadTitle', 'loadTitleNames', 'loadTitleWatches', 'loadCalendarSettings', 'loadPublicFollowers', 'addTitle', 'removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'takeFollowEnded', 'updateList', 'createList', 'loadHiddenMakers', 'hideMaker', 'showMakers', 'loadRecipeList', 'loadListRecipes', 'loadGiftNames', 'createGift', 'deleteGift'].map((k) => [k, vi.fn()]),
+    ['loadLists', 'loadList', 'loadTitles', 'loadTitle', 'loadTitleNames', 'loadTitleWatches', 'loadCalendarSettings', 'loadPublicFollowers', 'loadFollowedRecipeLink', 'setGiftListSettings', 'addTitle', 'removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'takeFollowEnded', 'updateList', 'createList', 'loadHiddenMakers', 'hideMaker', 'showMakers', 'loadRecipeList', 'loadListRecipes', 'loadGiftNames', 'createGift', 'deleteGift'].map((k) => [k, vi.fn()]),
   );
   Object.assign(h.data, fakes);
   return { ...real, ...fakes };
@@ -50,8 +51,11 @@ vi.mock('@cocon/data', async (actual) => {
 const { FollowScreen } = await import('./FollowScreen');
 const { MovieListScreen } = await import('./MovieListScreen');
 const { useFollowedList } = await import('./use-follow');
+const { ListSharePanel } = await import('./ListSharePanel');
 const { ListSettingsPanel } = await import('./ListSettingsPanel');
 const { ListsScreen } = await import('./ListsScreen');
+const { useShareFollowedRecipe } = await import('./use-share-followed');
+const { loadListShare, shareListLink, stopListShare } = await import('../../lib/list-share');
 const { NewListSheet } = await import('./NewListSheet');
 const { TitleScreen } = await import('./TitleScreen');
 const { default: NewListRoute } = await import('../../app/lists/new');
@@ -93,13 +97,14 @@ beforeEach(() => {
     if (typeof a !== 'number') return { data: a, error: null };
     return { data: null, error: { context: new Response(JSON.stringify({ status: a === 404 ? 'not_found' : 'unavailable' }), { status: a }) } };
   });
+  vi.mocked(loadListShare).mockResolvedValue(null);
   h.data.loadLists?.mockResolvedValue([own]);
   h.data.loadList?.mockResolvedValue(followed);
   h.data.loadTitles?.mockResolvedValue([]);
   h.data.loadTitleNames?.mockResolvedValue([{ id: '00000000-0000-4000-8000-0000000000a1', list_id: LIST, tmdb_id: 1, kind: 'movie', title: 'Klaus', top_cast: [], director: null }]);
   h.data.loadTitleWatches?.mockResolvedValue([{ id: 'w', tmdb_id: 1, kind: 'movie', watched_on: '2026-12-01', who: [], created_by: gabriel.user_id }]);
   h.data.loadCalendarSettings?.mockResolvedValue({ homeTimeZone: 'Europe/Paris' });
-  h.data.loadPublicFollowers?.mockResolvedValue({ [LIST]: 12 });
+  h.data.loadPublicFollowers?.mockResolvedValue({ [LIST]: { follows: 12, listed: true } });
   h.data.addTitle?.mockResolvedValue('00000000-0000-4000-8000-0000000000b1');
   for (const k of ['removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'updateList']) h.data[k]?.mockResolvedValue(undefined);
   h.data.takeFollowEnded?.mockResolvedValue(true);
@@ -334,44 +339,107 @@ describe('A followed list (FR-007)', () => {
   });
 });
 
-describe('Public list (FR-011, FR-012)', () => {
-  it('the switch makes it public under the cocon’s name and has its titles checked; words refused say so', async () => {
+describe('Public in Our Cocon (spec 115 FR-003, FR-004), with the list’s data', () => {
+  it('the choice makes it public under the cocon’s name and has its titles checked', async () => {
     h.data.loadList?.mockResolvedValue(own);
-    show(<ListSettingsPanel id={LIST} onClose={vi.fn()} leave={(go) => go()} />);
-    fireEvent.click(await screen.findByRole('switch', { name: /^Public list/ }));
-    const shown = await screen.findByLabelText<HTMLInputElement>('Shown as');
-    expect(shown.value).toBe('The Demanges');
-    expect(h.data.setListPublic).toHaveBeenCalledWith(expect.anything(), LIST, { public: true, name: 'The Demanges', about: '', language: 'en' });
+    show(<ListSharePanel id={LIST} onClose={vi.fn()} />);
+    const choice = await screen.findByRole('radio', { name: /^Public in Our Cocon/ });
+    await waitFor(() => expect(choice.getAttribute('aria-disabled')).not.toBe('true'));
+    fireEvent.click(choice);
+    await waitFor(() => expect(h.data.setListPublic).toHaveBeenCalledWith(expect.anything(), LIST, { public: true, name: 'The Demanges', about: '', language: 'en' }));
     await waitFor(() => expect(asked('publish')).toEqual([{ op: 'publish', list_id: LIST }]));
-    expect(h.tracker.track).toHaveBeenCalledWith('list_made_public', {});
-    await expectAccessible();
-    h.data.setListPublic?.mockRejectedValueOnce({ message: 'blocked_words' });
-    fireEvent.change(shown, { target: { value: 'Something rude' } });
-    fireEvent.blur(shown);
-    expect(await screen.findByText('Please choose other words.')).toBeTruthy();
+    expect(h.tracker.track).toHaveBeenCalledWith('list_made_public', { type: 'movie' });
   });
 
-  it('refused as it is switched on: the words can be changed, and saving them makes it public', async () => {
-    h.data.loadList?.mockResolvedValue(own);
-    h.data.setListPublic?.mockRejectedValueOnce({ message: 'blocked_words' });
-    show(<ListSettingsPanel id={LIST} onClose={vi.fn()} leave={(go) => go()} />);
-    fireEvent.click(await screen.findByRole('switch', { name: /^Public list/ }));
-    expect(await screen.findByText('Please choose other words.')).toBeTruthy();
-    expect(screen.getByRole('switch', { name: /^Public list/ }).getAttribute('aria-checked')).toBe('false');
-    const shown = screen.getByLabelText('Shown as');
-    fireEvent.change(shown, { target: { value: 'Film fans' } });
-    fireEvent.blur(shown);
-    await waitFor(() => expect(h.data.setListPublic).toHaveBeenLastCalledWith(expect.anything(), LIST, { public: true, name: 'Film fans', about: '', language: 'en' }));
-    await waitFor(() => expect(screen.getByRole('switch', { name: /^Public list/ }).getAttribute('aria-checked')).toBe('true'));
-  });
-
-  it('a public list says how many families follow it; turning it off is one tap', async () => {
-    h.data.loadList?.mockResolvedValue({ ...own, public: true, public_name: 'The Demanges', public_about: 'Fridays' });
-    show(<ListSettingsPanel id={LIST} onClose={vi.fn()} leave={(go) => go()} />);
-    expect(await screen.findByText('12 families follow it')).toBeTruthy();
-    fireEvent.click(screen.getByRole('switch', { name: /^Public list/ }));
-    await waitFor(() => expect(h.tracker.track).toHaveBeenCalledWith('list_made_private', {}));
+  it('private again, after the followers question', async () => {
+    h.data.loadList?.mockResolvedValue({ ...own, public: true, public_name: 'Film fans', public_about: 'Fridays' });
+    show(<ListSharePanel id={LIST} onClose={vi.fn()} />);
+    expect(await screen.findByText('Film fans')).toBeTruthy();
+    await waitFor(() => expect(h.data.loadPublicFollowers).toHaveBeenCalled());
+    await act(async () => void fireEvent.click(screen.getByRole('radio', { name: /^Only with the link/ })));
+    expect(screen.getByText('12 families follow it. They keep their own copy.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Make it private' }));
+    await waitFor(() => expect(h.tracker.track).toHaveBeenCalledWith('list_made_private', { type: 'movie' }));
     expect(h.data.setListPublic).toHaveBeenCalledWith(expect.anything(), LIST, { public: false });
+    expect(asked('publish')).toEqual([]);
+  });
+
+  it('NC-29: an Only me list has no Share, unless it is public already', async () => {
+    const onClose = vi.fn();
+    h.data.loadList?.mockResolvedValue({ ...own, visibility: 'private' });
+    show(<ListSharePanel id={LIST} onClose={onClose} />);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    cleanup();
+    onClose.mockClear();
+    h.data.loadList?.mockResolvedValue({ ...own, visibility: 'private', public: true });
+    show(<ListSharePanel id={LIST} onClose={onClose} />);
+    expect((await screen.findByRole('radio', { name: /^Public in Our Cocon/ })).getAttribute('aria-checked')).toBe('true');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('List settings: Only me asks first for a public list, and has no Public card', async () => {
+    h.data.loadList?.mockResolvedValue({ ...own, public: true });
+    show(<ListSettingsPanel id={LIST} onClose={vi.fn()} leave={(go) => go()} />);
+    await screen.findByText('List settings');
+    await waitFor(() => expect(h.data.loadPublicFollowers).toHaveBeenCalled());
+    expect(screen.queryByRole('switch')).toBeNull();
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Only me' })));
+    expect(h.data.updateList).not.toHaveBeenCalled();
+    expect(screen.getByText('12 families follow it. They keep their own copy. The link you shared will stop working.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Make it private' }));
+    await waitFor(() => expect(h.data.updateList).toHaveBeenCalledWith(expect.anything(), LIST, { visibility: 'private' }));
+    await waitFor(() => expect(h.tracker.track).toHaveBeenCalledWith('list_made_private', { type: 'movie' }));
+  });
+});
+
+describe('What ends Public, and Share on a followed recipe (spec 115)', () => {
+  it('FR-004: Gift list mode asks first for a public wish list, then makes it private', async () => {
+    h.data.loadList?.mockResolvedValue({ ...own, type: 'gift', public: true, settings: { gift_mode: false } });
+    show(<ListSettingsPanel id={LIST} onClose={vi.fn()} leave={(go) => go()} />);
+    const mode = await screen.findByRole('switch', { name: 'Gift list mode' });
+    await waitFor(() => expect(h.data.loadPublicFollowers).toHaveBeenCalled());
+    await act(async () => void fireEvent.click(mode));
+    expect(h.data.setGiftListSettings).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it public' }));
+    expect(h.data.setGiftListSettings).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.click(screen.getByRole('switch', { name: 'Gift list mode' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Make it private' }));
+    await waitFor(() => expect(h.data.setGiftListSettings).toHaveBeenCalledWith(expect.anything(), LIST, { gift_mode: true }));
+    await waitFor(() => expect(h.tracker.track).toHaveBeenCalledWith('list_made_private', { type: 'gift' }));
+  });
+
+  it('Stop sharing a public list counts as making it private', async () => {
+    // Not once: the faked session has a new client at each render, so the link is loaded again.
+    vi.mocked(loadListShare).mockResolvedValue({ token: 't', duration: 'none', expires_at: null, can_edit: false, created_at: '2026-12-30T10:00:00Z', opened: { count: 0, names: [] } });
+    h.data.loadList?.mockResolvedValue({ ...own, public: true, public_name: 'Film fans' });
+    show(<ListSharePanel id={LIST} onClose={vi.fn()} />);
+    const stop = await screen.findByRole('button', { name: 'Stop sharing' });
+    await waitFor(() => expect(stop.getAttribute('aria-disabled')).not.toBe('true'));
+    await act(async () => void fireEvent.click(stop));
+    const ask = within(await screen.findByRole('alertdialog'));
+    await act(async () => void fireEvent.click(ask.getByRole('button', { name: 'Stop sharing' })));
+    expect(stopListShare).toHaveBeenCalledWith(expect.anything(), 't');
+    expect(h.tracker.track).toHaveBeenCalledWith('list_made_private', { type: 'movie' });
+  });
+
+  it('a followed recipe sends its maker’s list, or says it’s gone or didn’t work', async () => {
+    const Share = () => {
+      const share = useShareFollowedRecipe();
+      return <button onClick={() => void share('r1')}>Send</button>;
+    };
+    show(<Share />);
+    const send = () => act(async () => void fireEvent.click(screen.getByText('Send')));
+    h.data.loadFollowedRecipeLink?.mockResolvedValueOnce({ name: 'Baking', token: 't' });
+    await send();
+    expect(shareListLink).toHaveBeenCalledWith('Baking', 't');
+    expect(screen.getByText('Link copied')).toBeTruthy();
+    h.data.loadFollowedRecipeLink?.mockResolvedValueOnce(null);
+    await send();
+    expect(screen.getByText('This list isn’t shared any more.')).toBeTruthy();
+    h.data.loadFollowedRecipeLink?.mockRejectedValueOnce(new Error('down'));
+    await send();
+    expect(screen.getByText('Couldn’t share it. Try again.')).toBeTruthy();
+    expect(shareListLink).toHaveBeenCalledOnce();
   });
 });
 

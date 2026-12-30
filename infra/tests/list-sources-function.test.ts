@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { BrowseResult, FollowedPhotos, ListSourcesRequest, SearchListsResult, SEASONS_TO_FOLLOW, seasonToFollow, SourceListPage, type SourceList } from '../../packages/schemas/list-sources';
 import { TitleDetails } from '../../packages/schemas/movies';
-import { handle, PHOTO_SECONDS, readTraktList, TRAKT_API, type Deps } from '../../supabase/functions/list-sources/handler';
+import { PHOTO_SECONDS } from '../../supabase/functions/_shared/photo-links';
+import { handle, readTraktList, TRAKT_API, type Deps } from '../../supabase/functions/list-sources/handler';
 import { TMDB_API } from '../../supabase/functions/titles/handler';
 
 // Spec 112: the list-sources function (supabase/functions/list-sources), with a fake Trakt, TMDB and

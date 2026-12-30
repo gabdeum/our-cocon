@@ -8,6 +8,7 @@ import { Button, Callout, GiftCard, IconButton, Pill, PillRow, PushedScreen, Row
 import { giftPrice, sortGifts } from '../../lib/gifts';
 import { followedBy } from '../../lib/list-sources';
 import type { PhotoUrls } from '../../lib/recipe-photo';
+import { publicLine } from '../../lib/lists';
 import { getLanguage, strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
 import { GiftItemSheet } from './GiftItemSheet';
@@ -21,6 +22,8 @@ type Filter = { kind: 'all' | 'open' } | { kind: 'tag'; tag: string };
 export interface GiftListProps {
   /** Undefined while it loads; null when it's gone (deleted, or someone else's Only me list). */
   list: StoredList | null | undefined;
+  /** How many families follow it, when it's public (spec 115). */
+  followers?: number;
   /** Undefined while they load. */
   gifts: readonly StoredGift[] | undefined;
   /** Spec 108: guests' claims and chip-ins (who only once the date has passed or the list is closed, SC-003). */
@@ -53,7 +56,7 @@ export interface GiftListProps {
  * its sheet (GiftItemSheet). One the family follows (spec 115 FR-012): "Following · by Mia & Tom", and
  * nothing to add, change or share.
  */
-export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tracker, today, online, onBack, onShare, onSettings, onAdd, onEdit, onDelete }: GiftListProps) {
+export function GiftList({ list, followers, gifts, activity, failed, onRetry, photoUrls, tracker, today, online, onBack, onShare, onSettings, onAdd, onEdit, onDelete }: GiftListProps) {
   const { tier } = useLayoutTier();
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
@@ -100,7 +103,7 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
   for (const c of guests?.chipIns ?? []) raised.set(c.gift_id, (raised.get(c.gift_id) ?? 0) + c.amount_cents);
   const funded = (gift: StoredGift) => gift.price_cents !== null && gift.price_cents > 0 && (raised.get(gift.id) ?? 0) >= gift.price_cents;
   const taken = (gifts ?? []).filter((x) => claims.has(x.id)).length;
-  const line = [settings.gift_mode && settings.event_date ? dateLabel(settings.event_date) : null, gifts ? g.ideas(gifts.length) : null, taken > 0 ? g.taken(taken) : null]
+  const line = [settings.gift_mode && settings.event_date ? dateLabel(settings.event_date) : null, gifts ? g.ideas(gifts.length) : null, taken > 0 ? g.taken(taken) : null, list ? publicLine(list, followers) : null]
     .filter(Boolean)
     .join(strings.lists.join);
   const tags = listTags(gifts ?? []);

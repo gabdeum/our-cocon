@@ -3,7 +3,7 @@ import { strings } from '../strings';
 import { expiresAtFor, type GroceryShareLink } from './grocery-share';
 import { appUrl } from './links';
 import { shareMessage, systemShare, type ShareDeps, type ShareOutcome } from './system-share';
-import type { ShareLink } from '../components/shared/ShareLinkSheet';
+import type { ShareLink } from '../components/shared/use-share-link';
 import type { Client } from './supabase';
 
 // Spec 106: a family list shared by link, `/l/<token>`, through the spec 072 sheet. The database

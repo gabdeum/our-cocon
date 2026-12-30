@@ -155,6 +155,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const pageLanguage = useMemo<PublicLanguage>(
     () => ({
       label: strings.settings.language.title,
+      closeLabel: strings.lists.menu.close,
       value: language,
       options: languages.map((key) => ({ key, label: strings.settings.language.names[key] })),
       onChange: (key) => {

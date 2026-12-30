@@ -3,6 +3,7 @@ import { CalendarDate, ClockTime, EventOverride, Recurrence, SlotKey, SlotTimes,
 import { StoreProfile } from './catalog';
 import { UnitSystem } from './family';
 import { Aisle } from './groceries';
+import { SharedPhoto } from './gifts';
 import { ListBody } from './lists';
 import { PhotoLink } from './list-sources';
 import { CatalogKey, PhotoPath, SizeWord, Unit, VariantKind, type IngredientRow, type StepRow } from './recipes';
@@ -79,9 +80,9 @@ export const SharedRecipeResponse = z.object({
   }),
   /**
    * Signed links by photo path, for the header and step photos (032-later L26), without their
-   * host: `/storage/v1/object/sign/…`. The reader puts its Supabase URL in front.
+   * host (`SharedPhoto`). The reader puts its Supabase URL in front.
    */
-  signedPhotos: z.record(z.string(), z.string().regex(/^\/storage\/v1\/object\/sign\/[^\s]+$/)),
+  signedPhotos: z.record(z.string(), SharedPhoto),
 });
 
 /** Spec 115 FR-009: another family's recipe before saving it: what a shared one gives, and the public list it's in. */
@@ -250,6 +251,8 @@ export type SharedListResponse = z.infer<typeof SharedListResponse>;
 /** Spec 109 FR-009: a shared movie list, view only: its titles and whether the family watched each. */
 export const SharedMovieListResponse = z.object({
   type: z.literal('movie'),
+  /** The list is or was public (spec 115, NC-28): what the family watched isn't said. Absent from older answers. */
+  public: z.boolean().optional(),
   name: z.string().max(80),
   shared_by: z.array(z.string()).max(4),
   can_edit: z.literal(false),
@@ -289,7 +292,7 @@ export const SharedRecipeListResponse = z.object({
       serves: z.int().min(1),
       variant_count: z.int().min(0),
       /** A signed link without its host: the reader puts its Supabase URL in front. */
-      photo: z.string().regex(/^\/storage\/v1\/object\/sign\/[^\s]+$/).nullable(),
+      photo: SharedPhoto.nullable(),
     }),
   ),
 });

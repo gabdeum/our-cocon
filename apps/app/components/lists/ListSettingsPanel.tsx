@@ -1,19 +1,18 @@
 import { Linking } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { z } from 'zod';
 import { todayIn } from '@cocon/calendar';
-import { loadList, loadPublicFollowers, makeListOurs, setGiftListSettings, setListPublic, updateList } from '@cocon/data';
+import { loadList, makeListOurs, setGiftListSettings, updateList } from '@cocon/data';
 import { useCalendarDisplay } from '../../lib/calendar-prefs';
-import { askSources, followersKey, traktUrl } from '../../lib/list-sources';
+import { traktUrl } from '../../lib/list-sources';
 import { listKey, listsKey } from '../../lib/lists';
-import { titleLanguage } from '../../lib/movies';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { FollowedListSettings } from './FollowedListSettings';
 import { ListSettingsSheet } from './ListSettingsSheet';
+import { usePublicFollowers } from './use-public';
 import { refreshFollowed, useUnfollow } from './use-follow';
 import { useDeleteList } from './use-lists';
 
@@ -47,10 +46,11 @@ export function ListSettingsPanel({ id, onClose, leave, fromPage = false, visibl
   const del = useDeleteList(() => leave(() => router.dismissTo('/lists' as Href)));
   const unfollow = useUnfollow();
   const toast = useToast();
-  const ownMovies = list.data?.type === 'movie' && !list.data.follows_source;
-  const followers = useQuery({ queryKey: followersKey(familyId ?? ''), queryFn: () => loadPublicFollowers(client), enabled: familyId !== null && ownMovies && list.data?.public === true });
+  const followers = usePublicFollowers(list.data?.public === true);
   if (state.status !== 'ready' || !list.data) return null;
   const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(state.family.id) });
+  // Spec 115 FR-004: Only me and Gift list mode end being public.
+  const wasPublic = list.data.public;
   const { id: listId, type, follows_source: source, follows_ref: ref } = list.data;
   if (source && type !== 'classic') {
     const followed = list.data;
@@ -104,6 +104,7 @@ export function ListSettingsPanel({ id, onClose, leave, fromPage = false, visibl
         onChange={async (change) => {
           try {
             await updateList(client, list.data?.id ?? '', change);
+            if (change.visibility === 'private' && wasPublic && type !== 'classic') tracker.track('list_made_private', { type });
             if (change.auto_add !== undefined) tracker.track('recipe_list_auto_changed', { on: change.auto_add });
             if (list.data?.type === 'gift') tracker.track('gift_list_settings_changed', { field: change.name !== undefined ? 'name' : 'visibility' });
           } finally {
@@ -119,6 +120,7 @@ export function ListSettingsPanel({ id, onClose, leave, fromPage = false, visibl
                   try {
                     await setGiftListSettings(client, list.data?.id ?? '', patch);
                     tracker.track('gift_list_settings_changed', { field });
+                    if (patch.gift_mode && wasPublic) tracker.track('list_made_private', { type: 'gift' });
                   } finally {
                     void queryClient.invalidateQueries({ queryKey: listsKey(state.family.id) });
                   }
@@ -127,26 +129,7 @@ export function ListSettingsPanel({ id, onClose, leave, fromPage = false, visibl
               }
             : undefined
         }
-        publicList={
-          ownMovies
-            ? {
-                familyName: state.family.name,
-                follows: list.data.public ? followers.data?.[listId] : undefined,
-                onChange: async (change) => {
-                  const was = list.data?.public;
-                  try {
-                    await setListPublic(client, listId, change.public ? { ...change, language: titleLanguage() } : change);
-                  } finally {
-                    void refresh();
-                  }
-                  if (change.public === was) return;
-                  tracker.track(change.public ? 'list_made_public' : 'list_made_private', {});
-                  // Its titles are checked with the film database before other families see their words.
-                  if (change.public) void askSources(client, { op: 'publish', list_id: listId }, z.unknown());
-                },
-              }
-            : undefined
-        }
+        follows={list.data.public ? (followers?.[listId]?.follows ?? null) : undefined}
         onDelete={() => {
           if (list.data) del.ask(list.data);
         }}

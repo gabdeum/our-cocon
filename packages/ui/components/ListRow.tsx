@@ -117,6 +117,8 @@ export type ListRowTrailing =
   /** Spec 101: a count at the end of a Menu pane row ("2"), 13/800 ink-muted. */
   | { kind: 'count'; text: string }
   | { kind: 'node'; node: ReactNode }
+  /** The end radio of an `option` row, shown on every row: the share sheet's "Who can see it" (spec 115). */
+  | { kind: 'radio'; checked: boolean }
   /** The chosen one of a few options (New list's kind): an olive check inside the row, so it shares its fill. */
   | { kind: 'check' };
 
@@ -155,7 +157,7 @@ export interface ListRowProps {
    * (in a `compact` ListGroup).
    */
   compact?: boolean;
-  /** One of a few options, picked by its tap (Show recipes from, spec 114): a radio, on when `trailing` is `check`. */
+  /** One of a few options, picked by its tap (Show recipes from, spec 114): a radio, on when `trailing` is `check` or a checked `radio`. */
   option?: boolean;
   /** The page open beside the list: surface-soft fill, title 900, white icon tile, `aria-current="page"`. */
   selected?: boolean;
@@ -300,7 +302,7 @@ export function ListRow({
     <Pressable
       // A compact row (the Menu pane) opens a page: a link, like a row with a chevron.
       role={isCheck ? leading.kind : option ? 'radio' : trailing?.kind === 'chevron' || compact ? 'link' : 'button'}
-      aria-checked={isCheck ? leading.checked : option ? trailing?.kind === 'check' : undefined}
+      aria-checked={isCheck ? leading.checked : option ? trailing?.kind === 'check' || (trailing?.kind === 'radio' && trailing.checked) : undefined}
       aria-label={accessibilityLabel}
       aria-current={selected ? 'page' : undefined}
       onPress={onPress}
@@ -381,6 +383,8 @@ function Trailing({ trailing }: { trailing: ListRowTrailing }) {
       );
     case 'check':
       return <Icon name="check" size={22} color="olive" />;
+    case 'radio':
+      return <Mark kind="radio" checked={trailing.checked} />;
     case 'chevron':
       return trailing.text ? (
         <View className="flex-row items-center gap-12">

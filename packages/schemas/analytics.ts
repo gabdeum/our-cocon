@@ -564,8 +564,8 @@ export const events = {
   list_unfollowed: z.strictObject({ source: ListSource, type: PublicListType }),
   list_copied: z.strictObject({ source: ListSource, type: PublicListType, from: z.enum(['preview', 'settings']) }),
   follow_title_added: z.strictObject({ source: ListSource }),
-  list_made_public: z.strictObject({}),
-  list_made_private: z.strictObject({}),
+  list_made_public: z.strictObject({ type: PublicListType }),
+  list_made_private: z.strictObject({ type: PublicListType }),
   list_reported: z.strictObject({ source: ListSource, type: PublicListType }),
   // Spec 115: other families' recipes (never a recipe's name or its maker). `from`: before saving, on
   // a followed one, or the + in a list.

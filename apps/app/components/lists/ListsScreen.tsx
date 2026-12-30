@@ -25,7 +25,7 @@ import {
 } from '@cocon/ui';
 import type { ListFilter, Tracker } from '@cocon/schemas';
 import type { ListPin, StoredList } from '@cocon/data';
-import { arrangeLists, listFilters, SEARCH_FROM, type GroceriesSummary, type ListEntry } from '../../lib/lists';
+import { arrangeLists, isShareable, listFilters, SEARCH_FROM, type GroceriesSummary, type ListEntry } from '../../lib/lists';
 import { useOnline } from '../../lib/online';
 import { useClock } from '../../lib/use-clock';
 import { useFailureToast } from '../../lib/toast';
@@ -375,7 +375,7 @@ function ListMenu({
   const m = l.menu;
   const groceries = entry.kind === 'groceries';
   const followed = Boolean(entry.list?.follows_source);
-  const shareable = groceries || (entry.list?.visibility === 'family' && !followed);
+  const shareable = groceries || (entry.list !== null && isShareable(entry.list));
   return (
     <BottomSheet visible={visible} kind="menu" anchorRef={anchorRef} onClose={onClose} onDismissed={onDismissed} page={page} title={entry.name} closeLabel={m.close}>
       <ListGroup>

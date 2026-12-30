@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Modal, Pressable, View, useWindowDimensions, type HostInstance } from 'react-native';
+import { Modal, Platform, Pressable, View, useWindowDimensions, type HostInstance, type Role } from 'react-native';
 import { cn, focusRing } from '../cn';
 import { theme } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -13,6 +13,8 @@ export interface ActionMenuItem {
   tone?: 'danger';
   /** On the right, quieter: when a snooze ends ("Thu 12", spec 057). */
   detail?: string;
+  /** One of a few options: the one in use has an olive check (the public pages' languages, spec 115). */
+  selected?: boolean;
   /** A thin line above it, between groups. */
   separatorBefore?: boolean;
 }
@@ -33,6 +35,8 @@ export interface ActionMenuProps {
   trigger?: 'round' | 'dots';
 }
 
+// React Native has no role for a menu's radio item: a radio there, ARIA's own on the web.
+const RADIO_ITEM = Platform.OS === 'web' ? ('menuitemradio' as Role) : 'radio';
 const WIDTH = 236;
 const GAP = 8;
 
@@ -107,7 +111,8 @@ export function ActionMenu({ label, items, icon = 'more', disabled, menuLabel, c
             <View key={item.label}>
               {item.separatorBefore ? <View aria-hidden className="mx-10 my-2 h-px bg-line" /> : null}
               <Pressable
-                role="menuitem"
+                role={item.selected === undefined ? 'menuitem' : RADIO_ITEM}
+                aria-checked={item.selected}
                 aria-label={item.detail ? `${item.label}, ${item.detail}` : undefined}
                 onPress={() => {
                   close();
@@ -123,6 +128,7 @@ export function ActionMenu({ label, items, icon = 'more', disabled, menuLabel, c
                     {item.detail}
                   </Text>
                 ) : null}
+                {item.selected ? <Icon name="check" size={20} color="olive" /> : null}
               </Pressable>
             </View>
           ))}

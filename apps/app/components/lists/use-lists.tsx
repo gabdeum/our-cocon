@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteList, loadGiftNames, loadListPins, loadLists, loadPublicFollowers, loadTitleNames, loadTitleWatches, setListPin, type StoredList } from '@cocon/data';
+import { deleteList, loadGiftNames, loadListPins, loadLists, loadTitleNames, loadTitleWatches, setListPin, type StoredList } from '@cocon/data';
 import { router, type Href } from 'expo-router';
 import { GROCERIES_LIST_KEY, titleKey, type Tracker } from '@cocon/schemas';
 import { Dialog, type LayoutTier } from '@cocon/ui';
@@ -8,7 +8,6 @@ import { combineRows, groceryListKey, loadGroceryList, shopper, toBuyCount } fro
 import { groceryShareKey, loadGroceryShare } from '../../lib/grocery-share';
 import { loadSharedListIds, sharedListIdsKey } from '../../lib/list-share';
 import { giftNamesKey } from '../../lib/gifts';
-import { followersKey } from '../../lib/list-sources';
 import { titleNamesKey, titleWatchesKey } from '../../lib/movies';
 import { listPinsKey, listsKey, markListOpened, type GroceriesSummary, type ListEntry } from '../../lib/lists';
 import { openGroceries } from '../../lib/open-groceries';
@@ -17,6 +16,7 @@ import { useToast } from '../../lib/toast';
 import { useClock } from '../../lib/use-clock';
 import { strings } from '../../strings';
 import type { ListsScreenProps } from './ListsScreen';
+import { usePublicFollowers } from './use-public';
 import { useFamilyRecipes, useRecipeListChoices } from './use-recipe-lists';
 
 const l = strings.lists;
@@ -93,8 +93,8 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     for (const t of titleNames.data) if (seen.has(titleKey(t))) byList.set(t.list_id, (byList.get(t.list_id) ?? 0) + 1);
     return byList;
   }, [watches.data, titleNames.data]);
-  const publicAny = (lists.data ?? []).some((x) => x.public);
-  const followers = useQuery({ queryKey: followersKey(familyId ?? ''), queryFn: () => loadPublicFollowers(client), enabled: enabled && publicAny });
+  const publicFollowers = usePublicFollowers((lists.data ?? []).some((x) => x.public));
+  const followers = useMemo(() => (publicFollowers ? Object.fromEntries(Object.entries(publicFollowers).map(([key, f]) => [key, f.follows])) : undefined), [publicFollowers]);
   const now = useClock();
   const groceries = useMemo<GroceriesSummary>(() => {
     const items = grocery.data;
@@ -110,7 +110,7 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     titles,
     recipes,
     watched,
-    followers: followers.data,
+    followers,
     // Always there since spec 115: recipes, movies and wish lists.
     onFindFollow: () => router.push('/lists/follow?from=lists_row' as Href),
     pins: pins.data ?? [],

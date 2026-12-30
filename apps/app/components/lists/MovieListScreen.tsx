@@ -14,6 +14,8 @@ import { TitleSearchSheet, type AddOutcome } from './TitleSearchSheet';
 export interface MovieListScreenProps {
   id: string;
   list: StoredList | null | undefined;
+  /** How many families follow it, when it's public. */
+  followers?: number;
   /** A name tapped on a title page: the list opens searched for it (FR-006). */
   query?: string;
   onBack?: () => void;
@@ -22,7 +24,7 @@ export interface MovieListScreenProps {
 }
 
 /** The movie list's data: its titles, the family's watches, the eye and the add sheet (spec 109). */
-export function MovieListScreen({ id, list, query, onBack, onSettings, onShare }: MovieListScreenProps) {
+export function MovieListScreen({ id, list, followers, query, onBack, onSettings, onShare }: MovieListScreenProps) {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -55,6 +57,7 @@ export function MovieListScreen({ id, list, query, onBack, onSettings, onShare }
         // A name from a title page starts a fresh search.
         key={`${id}:${query ?? ''}`}
         list={list}
+        followers={followers}
         titles={titles.data}
         watches={watches.data ?? []}
         failed={titles.isError && titles.data === undefined}
