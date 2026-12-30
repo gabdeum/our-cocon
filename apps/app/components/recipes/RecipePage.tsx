@@ -11,6 +11,7 @@ import {
   Link,
   ListGroup,
   Meta,
+  MetaButton,
   PhotoPlaceholder,
   Photo,
   PhotoScreen,
@@ -94,6 +95,8 @@ export interface RecipePageProps {
   visit?: number;
   /** Opened from a grocery-list card (spec 052 FR-006): starts at the servings it's on the list for, once. */
   openAtServings?: number;
+  /** Spec 114 FR-009: the lists it's in, or "Add to a list". Left out until they're known. */
+  lists?: { label: string; a11y?: string; onPress: () => void };
   /** Signed links of the recipe's and steps' photos, by path (032-later L10). */
   photoUrls?: PhotoUrls;
   /** Spec 067 (lib/recipe-layout.ts): side by side from 600, beside the list from 960. The phone's by default. */
@@ -162,6 +165,7 @@ function LoadedRecipe({
   optionsPage,
   visit = 0,
   openAtServings,
+  lists,
   photoUrls = {},
   layout = phoneLayout,
 }: RecipePageProps & { recipe: RecipeDetail }) {
@@ -393,6 +397,7 @@ function LoadedRecipe({
             <Meta key={chip} label={chip} />
           ))}
           <Meta label={chips.source} icon="book" accessibilityLabel={p.sourceA11y(chips.source)} tone="sage" />
+          {lists ? <MetaButton label={lists.label} icon="lists" accessibilityLabel={lists.a11y} onPress={lists.onPress} /> : null}
         </PillRow>
         {cookedText ? (
           <Text size={13} weight="700" color="ink-muted" className="mt-10">

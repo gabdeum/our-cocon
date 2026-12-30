@@ -1,4 +1,4 @@
-import { ListBody, ListName, ListPinKey, ListSource, ListType, ListVisibility, NewList } from '@cocon/schemas';
+import { ListBody, ListName, ListPinKey, ListRecipeIds, ListSource, ListType, ListVisibility, NewList } from '@cocon/schemas';
 import { z } from 'zod';
 import type { Db } from './client';
 
@@ -35,16 +35,21 @@ const Stored = z.object({
   synced_at: Instant.nullable(),
   /** The list it followed isn't shared any more: said once, then cleared (`takeFollowEnded`). */
   follow_ended_at: Instant.nullable(),
+  /** Spec 114 FR-006: a recipe list that takes every new recipe by itself. */
+  auto_add: z.boolean(),
 });
 export type StoredList = z.infer<typeof Stored>;
 
-const COLUMNS = 'id, type, name, visibility, body, settings, edited_by, edited_at, edited_via_link, created_by, created_at, source, public, public_name, public_about, follows_source, follows_ref, follows_maker, synced_at, follow_ended_at';
+const COLUMNS = 'id, type, name, visibility, body, settings, edited_by, edited_at, edited_via_link, created_by, created_at, source, public, public_name, public_about, follows_source, follows_ref, follows_maker, synced_at, follow_ended_at, auto_add';
+
+/** Without the kinds this version of the app doesn't know: one new kind never hides the other lists. */
+const knownKinds = <T extends { type: string }>(rows: readonly T[]) => rows.filter((r) => ListType.safeParse(r.type).success);
 
 /** The family's lists this member sees, newest first (FR-004's "All lists"). */
 export async function loadLists(client: Pick<Db, 'from'>): Promise<StoredList[]> {
   const { data, error } = await client.from('lists').select(COLUMNS).is('deleted_at', null).order('created_at', { ascending: false }).order('id');
   if (error) throw error;
-  return z.array(Stored).parse(data);
+  return z.array(Stored).parse(knownKinds(data));
 }
 
 /** One list, or null when it's gone, deleted, or someone else's Only me list. */
@@ -58,13 +63,13 @@ export async function loadList(client: Pick<Db, 'from'>, id: string): Promise<St
 
 const Brief = Stored.omit({ settings: true, public: true, public_name: true, public_about: true, follows_source: true, follows_ref: true, follows_maker: true, synced_at: true, follow_ended_at: true });
 export type BriefList = z.infer<typeof Brief>;
-const BRIEF_COLUMNS = 'id, type, name, visibility, body, edited_by, edited_at, edited_via_link, created_by, created_at, source';
+const BRIEF_COLUMNS = 'id, type, name, visibility, body, edited_by, edited_at, edited_via_link, created_by, created_at, source, auto_add';
 
 /** The lists the member sees, without their settings, newest first. */
 export async function loadBriefLists(client: Pick<Db, 'from'>): Promise<BriefList[]> {
   const { data, error } = await client.from('lists').select(BRIEF_COLUMNS).is('deleted_at', null).order('created_at', { ascending: false }).order('id');
   if (error) throw error;
-  return z.array(Brief).parse(data);
+  return z.array(Brief).parse(knownKinds(data));
 }
 
 /** One list without its settings, or null when it's gone, deleted, or someone else's Only me list. */
@@ -123,11 +128,12 @@ export async function createList(client: Pick<Db, 'from'>, familyId: string, inp
   return Stored.parse(data);
 }
 
-/** FR-008: List settings' Name and Who sees it. */
-export async function updateList(client: Pick<Db, 'from'>, id: string, change: { name?: string; visibility?: ListVisibility }): Promise<void> {
+/** FR-008: List settings' Name and Who sees it; a recipe list's switch (spec 114 FR-008). */
+export async function updateList(client: Pick<Db, 'from'>, id: string, change: { name?: string; visibility?: ListVisibility; auto_add?: boolean }): Promise<void> {
   const patch = {
     ...(change.name === undefined ? {} : { name: ListName.parse(change.name) }),
     ...(change.visibility === undefined ? {} : { visibility: ListVisibility.parse(change.visibility) }),
+    ...(change.auto_add === undefined ? {} : { auto_add: z.boolean().parse(change.auto_add) }),
   };
   const { data, error } = await client.from('lists').update(patch).eq('id', z.uuid().parse(id)).select('id');
   if (error) throw error;
@@ -181,7 +187,7 @@ export async function loadDeletedLists(client: Pick<Db, 'from'>, since: string):
     .order('deleted_at', { ascending: false })
     .order('id');
   if (error) throw error;
-  return z.array(Deleted).parse(data);
+  return z.array(Deleted).parse(knownKinds(data));
 }
 
 /** Removes a deleted list for good, with what's in it (the database only removes deleted ones). */
@@ -190,6 +196,59 @@ export async function deleteListNow(client: Pick<Db, 'from'>, id: string): Promi
   if (error) throw error;
   if (data.length === 0) throw new Error('list_not_found');
 }
+
+// --- Spec 114: the recipes in recipe lists -----------------------------------------------------------
+
+const ListRecipe = z.object({ list_id: z.uuid(), recipe_id: z.uuid(), created_at: Instant });
+export type ListRecipe = z.infer<typeof ListRecipe>;
+
+/** The API answers at most this many rows at once (supabase/config.toml, max_rows). */
+const PAGE = 1000;
+
+/**
+ * Which recipes are in the family's recipe lists (or one of them), last added first. Recipes in
+ * Recently deleted are in it too: whoever shows a list keeps only the recipes it can read.
+ */
+export async function loadListRecipes(client: Pick<Db, 'from'>, listId?: string): Promise<ListRecipe[]> {
+  const all: ListRecipe[] = [];
+  for (;;) {
+    let query = client.from('list_recipes').select('list_id, recipe_id, created_at').order('created_at', { ascending: false }).order('id');
+    if (listId !== undefined) query = query.eq('list_id', z.uuid().parse(listId));
+    const { data, error } = await query.range(all.length, all.length + PAGE - 1);
+    if (error) throw error;
+    all.push(...z.array(ListRecipe).parse(data));
+    if (data.length < PAGE) return all;
+  }
+}
+
+/** A list's recipes among `recipes`, last added first; those added together, newest recipe first. */
+export function recipesOfList<T extends { id: string }>(listId: string, rows: readonly ListRecipe[], recipes: readonly T[]): T[] {
+  const added = new Map(rows.flatMap((r) => (r.list_id === listId ? [[r.recipe_id, r.created_at] as const] : [])));
+  return recipes
+    .filter((r) => added.has(r.id))
+    .sort((a, b) => Date.parse(added.get(b.id) ?? '') - Date.parse(added.get(a.id) ?? ''));
+}
+
+/** FR-005: Create list, with its recipes and its switch, in one call. */
+export async function createRecipeList(client: Pick<Db, 'rpc'>, name: string, recipeIds: readonly string[], autoAdd: boolean): Promise<string> {
+  const { data, error } = await client.rpc('create_recipe_list', { p_name: ListName.parse(name), p_recipes: ListRecipeIds.parse(recipeIds), p_auto_add: autoAdd });
+  if (error) throw error;
+  return z.uuid().parse(data);
+}
+
+/** FR-007, FR-009: puts recipes in a list and takes others out; returns how many changed. */
+export async function changeListRecipes(client: Pick<Db, 'rpc'>, listId: string, change: { add?: readonly string[]; remove?: readonly string[] }): Promise<number> {
+  const { data, error } = await client.rpc('change_list_recipes', {
+    p_list: z.uuid().parse(listId),
+    p_add: ListRecipeIds.parse(change.add ?? []),
+    p_remove: ListRecipeIds.parse(change.remove ?? []),
+  });
+  if (error) throw error;
+  return z.int().parse(data);
+}
+
+/** The database's own words for a list with 500 recipes. */
+export const isListFull = (error: unknown) => (error as { message?: unknown } | null)?.message === 'list_full';
 
 // --- Pins and the edit hint (FR-002, FR-013) ---------------------------------------------------
 

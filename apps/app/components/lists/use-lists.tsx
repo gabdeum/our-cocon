@@ -17,6 +17,7 @@ import { useToast } from '../../lib/toast';
 import { useClock } from '../../lib/use-clock';
 import { strings } from '../../strings';
 import type { ListsScreenProps } from './ListsScreen';
+import { useFamilyRecipes, useRecipeListChoices } from './use-recipe-lists';
 
 const l = strings.lists;
 
@@ -32,7 +33,7 @@ export function useMyMemberId(): string | null {
  * this member's pins and Groceries' count, each from the same query as its own screen, so they agree
  * and follow live changes.
  */
-export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared' | 'gifts' | 'titles' | 'watched' | 'followers' | 'onFindFollow'> {
+export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared' | 'gifts' | 'titles' | 'recipes' | 'watched' | 'followers' | 'onFindFollow'> {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -74,6 +75,14 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     }
     return byList;
   }, [titleNames.data]);
+  // Spec 114 FR-011: a recipe list's "14 recipes" and its search over their names.
+  const recipeLists = useRecipeListChoices();
+  const { recipes: familyRecipes } = useFamilyRecipes((lists.data ?? []).some((x) => x.type === 'recipe'));
+  const recipes = useMemo(() => {
+    if (!recipeLists?.length || !familyRecipes) return undefined;
+    const names = new Map(familyRecipes.map((r) => [r.id, r.name]));
+    return new Map(recipeLists.map((c) => [c.id, [...c.recipeIds].flatMap((id) => names.get(id) ?? [])]));
+  }, [recipeLists, familyRecipes]);
   // Spec 112: a followed list's "1 watched" and a public one's "12 families follow".
   const followsAny = (lists.data ?? []).some((x) => x.follows_source !== null);
   const watches = useQuery({ queryKey: titleWatchesKey(familyId ?? ''), queryFn: () => loadTitleWatches(client), enabled: enabled && followsAny });
@@ -99,6 +108,7 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     shared,
     gifts,
     titles,
+    recipes,
     watched,
     followers: followers.data,
     // FR-004: once the family has a movie list.

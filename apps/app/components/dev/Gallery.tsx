@@ -44,6 +44,7 @@ import {
   IconTile,
   ListCard,
   ListTypeIcon,
+  MetaButton,
   PosterTile,
   WatchedButton,
   GiftCard,
@@ -582,6 +583,8 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <FilterButton label="Filters · 1" />
           <Pill label="In season" selected />
           <Pill label="Under 30 min" />
+          <Pill label="Lists" opens />
+          <Pill label="Weeknight dinners" opens selected />
         </PillRow>
         <PillRow>
           <Choice label="Classic" selected />
@@ -603,6 +606,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <Tag label="To buy" tone="warn" />
           <Tag label="+1" tone="honey" />
           <Tag label="Latest recipe" tone="white" />
+          <MetaButton icon="recipes" label="Weeknight dinners" onPress={noop} />
           <Tag label="Tip" tone="soft" />
         </PillRow>
         <PillRow>
@@ -726,6 +730,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
           <ListTypeIcon kind="classic" />
           <ListTypeIcon kind="gift" />
           <ListTypeIcon kind="movie" />
+          <ListTypeIcon kind="recipe" />
         </PillRow>
         <ListGroup>
           <ListRow title="Groceries" sub="7 items to buy · Eva is shopping" leading={{ kind: 'list', list: 'groceries' }} action={{ icon: 'more-vertical', accessibilityLabel: 'More for Groceries', onPress: noop }} />
@@ -1171,6 +1176,7 @@ export function Gallery({ onBack, onOpenSheetRoute, onOpenModalRoute }: { onBack
             action={{ icon: 'more-vertical', accessibilityLabel: 'Edit Sourdough loaf', onPress: noop }}
             onPress={noop}
           />
+          <ListRow title="Leek quiche" sub="1 h 10" leading={{ kind: 'checkbox', checked: true, photo: {} }} onPress={noop} />
           <ListRow title="Heavy cream" sub="Already on the list (100 ml) → will be 400 ml" subTone="warn" leading={{ kind: 'checkbox', checked: true }} trailing={{ kind: 'value', text: '300 ml' }} onPress={noop} last />
         </ListGroup>
         <View>

@@ -330,3 +330,48 @@ describe('In progress (spec 051 FR-003)', () => {
     expect(screen.queryByRole('region', { name: /In progress/ })).toBeNull();
   });
 });
+
+describe('the Lists pill (spec 114 FR-010)', () => {
+  const dinners = { id: 'l1', name: 'Weeknight dinners', recipeIds: new Set([quiche.id, tart.id]) };
+
+  it('SC-005: isn’t there without a recipe list', () => {
+    setup();
+    expect(screen.queryByRole('button', { name: 'Show recipes from a list' })).toBeNull();
+  });
+
+  it('opens Show recipes from; a tap picks and closes', async () => {
+    const onPickList = vi.fn();
+    setup({ lists: [dinners], onPickList });
+    const pill = screen.getByRole('button', { name: 'Show recipes from a list' });
+    expect(pill.textContent).toBe('Lists');
+    fireEvent.click(pill);
+    const sheet = screen.getByRole('dialog', { name: 'Show recipes from' });
+    expect(within(sheet).getByRole('radio', { name: /All recipes/ }).getAttribute('aria-checked')).toBe('true');
+    expect(within(sheet).getByText('2 recipes')).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('radio', { name: /Weeknight dinners/ }));
+    expect(onPickList).toHaveBeenCalledWith('l1');
+  });
+
+  it('a picked list: its name, its count, Open list; the search stays inside it', () => {
+    const onOpenList = vi.fn();
+    setup({ lists: [dinners], pickedList: 'l1', onOpenList });
+    expect(screen.getByRole('button', { name: 'Recipes from Weeknight dinners. Change the list' })).toBeTruthy();
+    expect(screen.getByText('Weeknight dinners · 2')).toBeTruthy();
+    expect(screen.queryByText('Dish 1')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open list' }));
+    expect(onOpenList).toHaveBeenCalledWith('l1');
+    type('onion');
+    settle();
+    expect(screen.queryByText('Dish 1')).toBeNull();
+  });
+
+  it('a list deleted meanwhile shows every recipe again', () => {
+    setup({ lists: [dinners], pickedList: 'gone' });
+    expect(screen.getByText(`All recipes · ${all.length}`)).toBeTruthy();
+  });
+
+  it('an empty list says so', () => {
+    setup({ lists: [{ ...dinners, recipeIds: new Set() }], pickedList: 'l1' });
+    expect(screen.getByText('No recipes in this list yet.')).toBeTruthy();
+  });
+});

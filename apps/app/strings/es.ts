@@ -470,6 +470,8 @@ export const es: Strings = {
       titles_added: (who: string, n: number, name: string, list: string) => (n === 1 ? `${who} añadió ${name} a ${list}` : `${who} añadió ${n} títulos a ${list}`),
       title_watched: (who: string, name: string) => `${who} marcó ${name} como visto`,
       title_removed: (who: string, name: string) => `${who} quitó ${name}`,
+      list_recipes_added: (who: string, n: number, name: string, list: string) => (n === 1 ? `${who} añadió ${name} a ${list}` : `${who} añadió ${n} recetas a ${list}`),
+      list_recipes_removed: (who: string, n: number, name: string, list: string) => (n === 1 ? `${who} quitó ${name} de ${list}` : `${who} quitó ${n} recetas de ${list}`),
       other: (who: string, n: number) => (n === 1 ? `${who} hizo 1 cambio` : `${who} hizo ${n} cambios`),
     },
     /** In a title when the reader may not see the event, or it's gone for good. */
@@ -946,6 +948,8 @@ export const es: Strings = {
     inSeason: 'De temporada',
     under30: 'Menos de 30 min',
     allGroup: (n: number) => `Todas las recetas · ${n}`,
+    /** Spec 114: a list picked with the Lists pill. */
+    listGroup: (name: string, n: number) => `${name} · ${n}`,
     // Spec 051 FR-003: recipes being cooked, above the list.
     inProgress: (n: number) => `En curso · ${n}`,
     /** "Step 3 of 6 · Gabriel · since 18:40", or "… · started yesterday" after 24 hours untouched. */
@@ -1617,7 +1621,7 @@ export const es: Strings = {
     searchPlaceholderWide: 'Buscar en las listas y su contenido',
     searchHint: 'Prueba “Pugh” o “junta del grifo”',
     filtersLabel: 'Mostrar',
-    filters: { all: 'Todas', classic: 'Listas', gift: 'Deseos', movie: 'Películas', shared: 'Compartidas' },
+    filters: { all: 'Todas', classic: 'Notas', gift: 'Deseos', movie: 'Películas', recipe: 'Recetas', shared: 'Compartidas' },
     pinned: 'Fijadas',
     allLists: 'Todas las listas',
     resultLine: (lists: number, items: number) => `${lists} ${lists === 1 ? 'lista' : 'listas'} · ${items} ${items === 1 ? 'coincidencia' : 'coincidencias'}`,
@@ -1639,9 +1643,10 @@ export const es: Strings = {
     join: ' · ',
     groceries: 'Compra',
     types: {
-      classic: { name: 'Lista', hint: 'Notas, casillas y enlaces' },
+      classic: { name: 'Notas', hint: 'Texto, casillas y enlaces' },
       gift: { name: 'Lista de deseos', hint: 'Lo que quieres comprar o recibir, rellenado desde enlaces de tiendas' },
       movie: { name: 'Películas y series', hint: 'Carteles y reparto añadidos para ti' },
+      recipe: { name: 'Recetas', hint: 'Las recetas que elijas, o todas' },
     },
     // FR-006: the row's ⋮.
     menu: {
@@ -1717,6 +1722,40 @@ export const es: Strings = {
       discardBody: 'Tus cambios en esta lista no se guardarán.',
       discard: 'Descartar',
       keepEditing: 'Seguir editando',
+    },
+    // Spec 114: recipe lists (design/ui/OC-RecipeLists.md; OC-RecipeList, OC-RecipeListChoose, OC-RecipeAddToList).
+    recipes: {
+      eyebrow: 'Recetas',
+      count: (n: number) => `${n} ${n === 1 ? 'receta' : 'recetas'}`,
+      choose: 'Elegir recetas',
+      empty: 'Todavía no hay recetas en esta lista.',
+      noMatch: (q: string) => `Ninguna receta coincide con “${q}”.`,
+      loadFailed: 'No se pudieron cargar las recetas. Revisa tu conexión e inténtalo de nuevo.',
+      // Choose recipes, then New recipes (New list's two steps).
+      selected: (n: number, total: number) => `${n} de ${total} ${n === 1 ? 'seleccionada' : 'seleccionadas'}`,
+      allSelected: (n: number) => (n === 1 ? '1 seleccionada' : `Las ${n} seleccionadas`),
+      selectAll: 'Seleccionar todas',
+      deselectAll: 'Quitar la selección',
+      next: 'Siguiente',
+      save: 'Guardar',
+      noneYet: 'Tu familia todavía no tiene recetas. Puedes añadirlas a esta lista más tarde.',
+      saveFailed: 'No se pudo guardar. Inténtalo de nuevo.',
+      full: 'Una lista puede tener hasta 500 recetas.',
+      newTitle: 'Recetas nuevas',
+      auto: 'Añadir las recetas nuevas automáticamente',
+      autoHint: 'Cada receta que guardes a partir de ahora va a esta lista. Puedes quitar las que quieras.',
+      // From a recipe.
+      inLists: (n: number) => `En ${n} listas`,
+      inListA11y: (name: string) => `En la lista ${name}. Cambiar sus listas`,
+      inListsA11y: (n: number) => `En ${n} listas. Cambiar sus listas`,
+      addToList: 'Añadir a una lista',
+      // The Lists pill on the Recipes tab.
+      pill: 'Listas',
+      pillA11y: 'Mostrar las recetas de una lista',
+      pickedA11y: (name: string) => `Recetas de ${name}. Cambiar de lista`,
+      showFrom: 'Mostrar recetas de',
+      all: 'Todas las recetas',
+      openList: 'Abrir la lista',
     },
     // Spec 107: gift lists (design/ui/OC-Lists.md › Gifts; OC-Gifts, OC-GiftAdd, OC-GiftSettings, OC-GiftChipInWays).
     gifts: {

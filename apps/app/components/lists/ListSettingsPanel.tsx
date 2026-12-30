@@ -104,6 +104,7 @@ export function ListSettingsPanel({ id, onClose, leave, fromPage = false, visibl
         onChange={async (change) => {
           try {
             await updateList(client, list.data?.id ?? '', change);
+            if (change.auto_add !== undefined) tracker.track('recipe_list_auto_changed', { on: change.auto_add });
             if (list.data?.type === 'gift') tracker.track('gift_list_settings_changed', { field: change.name !== undefined ? 'name' : 'visibility' });
           } finally {
             void queryClient.invalidateQueries({ queryKey: listsKey(state.family.id) });

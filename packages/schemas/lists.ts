@@ -7,7 +7,7 @@ import { normalizeText, searchWords } from './search';
 // the exact format of Plan and To-do notes (notes.ts, notes-markdown.ts: FR-011). Shared by the app
 // and, from spec 111, the MCP server. Limits match supabase/migrations/*_lists.sql.
 
-export const ListType = z.enum(['classic', 'gift', 'movie']);
+export const ListType = z.enum(['classic', 'gift', 'movie', 'recipe']);
 export type ListType = z.infer<typeof ListType>;
 
 /** "The family" or "Only me" (FR-007). */
@@ -15,7 +15,7 @@ export const ListVisibility = z.enum(['family', 'private']);
 export type ListVisibility = z.infer<typeof ListVisibility>;
 
 /** The types the New list sheet offers: each spec adds its own once it has shipped (FR-007). */
-export const OFFERED_LIST_TYPES = ['classic', 'gift', 'movie'] as const satisfies readonly ListType[];
+export const OFFERED_LIST_TYPES = ['classic', 'gift', 'movie', 'recipe'] as const satisfies readonly ListType[];
 
 /** Groceries' key in `list_pins` (FR-002): pinned for everyone until they unpin it. */
 export const GROCERIES_LIST_KEY = 'groceries';
@@ -34,22 +34,31 @@ export const ListName = z
 
 export const ListBody = z.string().max(LIST_BODY_MAX, `Keep the list under ${LIST_BODY_MAX} characters.`);
 
+/** Spec 114: a recipe list holds at most this many recipes. */
+export const LIST_RECIPES_MAX = 500;
+/** The recipes to put in a list or take out of it, once each. */
+export const ListRecipeIds = z
+  .array(z.uuid())
+  .max(LIST_RECIPES_MAX, `A list can hold up to ${LIST_RECIPES_MAX} recipes.`)
+  .transform((ids) => [...new Set(ids)]);
+
 export const NewList = z.strictObject({ type: ListType, name: ListName, visibility: ListVisibility });
 export type NewList = z.infer<typeof NewList>;
 
-/** Each type's `settings` (FR-001). Classic and movie lists have none; gift lists' are spec 107's. */
+/** Each type's `settings` (FR-001). Classic, movie and recipe lists have none; gift lists' are spec 107's. */
 export const ListSettings = {
   classic: z.strictObject({}),
   gift: GiftListSettings,
   movie: z.strictObject({}),
+  recipe: z.strictObject({}),
 } as const satisfies Record<ListType, z.ZodType>;
 
 /** For analytics: a list's type, or Groceries. */
-export const ListKind = z.enum(['classic', 'gift', 'movie', 'groceries']);
+export const ListKind = z.enum(['classic', 'gift', 'movie', 'recipe', 'groceries']);
 export type ListKind = z.infer<typeof ListKind>;
 
 /** The Lists tab's chips (FR-005): All, a type, or the lists with an active link. */
-export const ListFilter = z.enum(['all', 'classic', 'gift', 'movie', 'shared']);
+export const ListFilter = z.enum(['all', 'classic', 'gift', 'movie', 'recipe', 'shared']);
 export type ListFilter = z.infer<typeof ListFilter>;
 
 // --- Checklists in a body (FR-013) -------------------------------------------------------------

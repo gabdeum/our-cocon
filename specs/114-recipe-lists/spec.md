@@ -1,6 +1,6 @@
 # 114 — Recipe lists
 
-**Status**: Ready · **Depends on**: 105 (lists), 106 (share a list by link), 111 (list tools), 013 and 051 (recipe page), 006 and 007 (Recipes tab, filters), 067 (split view)
+**Status**: Built 2026-12-30 · **Depends on**: 105 (lists), 106 (share a list by link), 111 (list tools), 013 and 051 (recipe page), 006 and 007 (Recipes tab, filters), 067 (split view)
 
 A family groups its recipes into lists: "Weeknight dinners", "Christmas 2026", or a cookbook that holds everything. A recipe list is a fourth kind of list, for the whole family. It is made from the Lists tab, filled by choosing recipes, and can take every new recipe by itself. The Recipes tab gets one pill to show the recipes of one list. The regular kind of list is renamed **Notes**. Layout and copy: `design/ui/OC-RecipeLists.md` (binding), sources `OC-ListNewRecipes`, `OC-RecipeListChoose`, `OC-RecipeListAuto`, `OC-RecipeList`, `OC-RecipeList-Wide`, `OC-RecipeListSettings`, `OC-RecipeInLists`, `OC-RecipeAddToList`, `OC-RecipesListPill`, `OC-RecipesListPicker`, `OC-RecipesListPicked`, `OC-ListsKinds`, `OC-SharedRecipeList`.
 
@@ -34,7 +34,7 @@ A family groups its recipes into lists: "Weeknight dinners", "Christmas 2026", o
 
 | Event | When | Properties |
 | --- | --- | --- |
-| `list_created`, `list_opened`, `list_deleted`, `list_share_*` (existing) | as today | `type` gains `recipe` |
+| `list_created`, `list_opened`, `list_deleted`, `list_share_*` (existing) | as today | `type` gains `recipe`; `list_opened.from` gains `recipes` (Open list on the Recipes tab) |
 | `recipe_list_filled` | Create list, or Save in Choose recipes | `count`, `all` (bool), `auto_add` (bool), `from` (new_list, list) |
 | `recipe_list_auto_changed` | the switch in List settings | `on` |
 | `recipe_added_to_list` | Add in Add to a list | `lists` (how many it's now in) |
@@ -61,3 +61,4 @@ No list or recipe names.
 
 - 2026-12-29: Written from the hand-off cocon-recipe-lists-sharing-handoff-20261229, canvas "Our Cocon — Share and find lists".
 - 2026-12-29: Gabriel accepted every default.
+- 2026-12-30: Built (migration `20261230090000_recipe_lists.sql`). Differences from the text above and `design/ui/OC-RecipeLists.md` are in its "As built (114)". Choices made on the way: `search_recipes` with a list needs the Lists permission, without one it doesn't (NC-41); a recipe that joins a list by itself has no activity entry of its own; the 500 limit counts recipes in Recently deleted too, so restoring one never goes over; `create_list` by an assistant takes up to 500 recipes, the add and remove tools 50; Save to my recipes on a shared list's recipe comes back to that page after signing in. While a page shows in a sheet, the dialog now has that page's name for screen readers (every sheet to sheet).

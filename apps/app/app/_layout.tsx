@@ -53,6 +53,8 @@ import { linkOn } from '../lib/links';
 // Spec 076: the device's language before anything renders, then the person's.
 import { LanguageProvider } from '../lib/language';
 import { PaywallGate, PlanProvider } from '../lib/plan-context';
+import { filterScope } from '../lib/recipe-filters';
+import { keepsPickedList, setPickedList } from '../lib/recipe-lists';
 import { strings, useLanguageChange } from '../strings';
 import { playChime, vibrateDone } from '../lib/chime';
 import { trackUsage } from '../lib/usage';
@@ -79,6 +81,18 @@ function SessionGate() {
       <LoadingScreen label={strings.sync.loading} />
     </View>
   ) : null;
+}
+
+/** Spec 114 NC-37: the list picked on the Recipes tab is forgotten once the person leaves Recipes. */
+function PickedListKeeper() {
+  const { state } = useSession();
+  const pathname = usePathname();
+  const scope = filterScope(state);
+  const keeps = keepsPickedList(pathname);
+  useEffect(() => {
+    if (!keeps) setPickedList(scope, null);
+  }, [keeps, scope]);
+  return null;
 }
 
 /** Live changes for the signed-in family (spec 004), once they have one. */
@@ -296,6 +310,7 @@ export default function RootLayout() {
               <LanguageProvider>
               <PlanProvider>
                 <OpeningSheets />
+                <PickedListKeeper />
                 <PaywallGate />
                 <NavigationTheme value={navigationTheme}>
                 <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
@@ -310,7 +325,8 @@ export default function RootLayout() {
                   <Stack.Screen name="r/[token]" />
                   <Stack.Screen name="e/[token]" />
                   <Stack.Screen name="g/[token]" />
-                  <Stack.Screen name="l/[token]" />
+                  <Stack.Screen name="l/[token]/index" />
+                  <Stack.Screen name="l/[token]/recipes/[id]" />
                   <Stack.Screen name="oauth/consent" />
                   <Stack.Screen name="recipes/filters" options={presentation.sheet} />
                   <Stack.Screen name="recipes/new" options={card(presentation.fullScreen)} />

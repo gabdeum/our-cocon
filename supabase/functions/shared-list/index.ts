@@ -1,4 +1,4 @@
-// Spec 106: GET /functions/v1/shared-list?token=<token>&guest=<id> and POST {token, op: 'tick', …},
+// Spec 106: GET /functions/v1/shared-list?token=<token>&guest=<id> (or &recipe=<id>, spec 114) and POST {token, op: 'tick', …},
 // signed out. See handler.ts.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { handle, type Refusal } from './handler.ts';
@@ -26,6 +26,17 @@ async function capture(event: string, properties: Record<string, unknown>) {
   });
 }
 
+/** Signed links by path: only the path and token (the host is Supabase's internal one, the page puts its own in front). */
+async function sign(bucket: string, paths: string[], seconds: number): Promise<Record<string, string>> {
+  const { data, error } = await admin.storage.from(bucket).createSignedUrls(paths, seconds);
+  if (error) throw error;
+  const relative = (url: string) => {
+    const u = new URL(url);
+    return u.pathname + u.search;
+  };
+  return Object.fromEntries(data.flatMap((d) => (d.path && d.signedUrl && !d.error ? [[d.path, relative(d.signedUrl)]] : [])));
+}
+
 Deno.serve((request) =>
   handle(request, {
     rpc: async (fn, args) => {
@@ -39,17 +50,9 @@ Deno.serve((request) =>
     // A guest is no one we know: an anonymous event.
     track: (event, properties) => capture(event, properties),
     trackGift: (e) => capture(e.event, e.properties),
-    // Spec 108: gift photos, as shared recipes sign theirs (only the path and token: the host is
-    // Supabase's internal one, the page puts its own in front).
-    signPhotos: async (paths, seconds) => {
-      const { data, error } = await admin.storage.from('gift-photos').createSignedUrls(paths, seconds);
-      if (error) throw error;
-      const relative = (url: string) => {
-        const u = new URL(url);
-        return u.pathname + u.search;
-      };
-      return Object.fromEntries(data.flatMap((d) => (d.path && d.signedUrl && !d.error ? [[d.path, relative(d.signedUrl)]] : [])));
-    },
+    // Spec 108: gift photos; spec 114: recipe photos.
+    signPhotos: (paths, seconds) => sign('gift-photos', paths, seconds),
+    signRecipePhotos: (paths, seconds) => sign('recipe-photos', paths, seconds),
     gifts: {
       giftListSettings,
       chipInEffective,

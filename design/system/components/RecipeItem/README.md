@@ -10,7 +10,7 @@ A recipe in a list: thumbnail, name, one meta line and who added it.
 | Thumbnail | 84 × 84, radius 16, photo cover (placeholder: peach / honey / sage) |
 | Name | 17/900 ink, max 2 lines |
 | Meta | 14/600 ink-muted: "1 h 10 · Serves 6 · French · 2 variants" |
-| Source | 13/700 olive, 6 above: the recipe's source, "La Cuisine de Mamie · p. 48", or "ChatGPT" or "Mia" when it has none (spec 051) |
+| Source | 13/700 olive, 6 above: the recipe's source, "La Cuisine de Mamie · p. 48", or "ChatGPT" or "Mia" when it has none (spec 051). Left out on a shared list's page (spec 114) |
 
 ## States
 

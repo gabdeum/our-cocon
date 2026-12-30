@@ -1,5 +1,5 @@
-import { View } from 'react-native';
-import { cn } from '../cn';
+import { Pressable, View } from 'react-native';
+import { cn, focusRing } from '../cn';
 import { Icon, type IconName } from './Icon';
 import { Text, type TextColor, type Weight } from './Text';
 
@@ -59,5 +59,30 @@ export function Meta({ label, tone = 'soft', icon, accessibilityLabel, className
         {label}
       </Text>
     </View>
+  );
+}
+
+/**
+ * Meta chip that opens a sheet (Tag README › Meta button; OC-RecipeInLists, spec 114): white with a
+ * line border, an icon, the label 14/800 and a right arrow. 31 tall, 44 to the finger.
+ */
+export function MetaButton({ label, icon, accessibilityLabel, onPress, disabled }: { label: string; icon: IconName; accessibilityLabel?: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable
+      role="button"
+      aria-haspopup="dialog"
+      aria-label={accessibilityLabel}
+      hitSlop={7}
+      onPress={onPress}
+      disabled={disabled}
+      aria-disabled={disabled || undefined}
+      className={cn('min-h-[31px] max-w-full flex-row items-center gap-6 self-start rounded-pill border-2 border-line bg-surface-card py-4 pl-12 pr-10 active:bg-surface-card-pressed', disabled && 'opacity-dimmed', focusRing)}
+    >
+      <Icon name={icon} size={15} color="ink" />
+      <Text size={14} weight="800" numberOfLines={1} className="min-w-0 shrink">
+        {label}
+      </Text>
+      <Icon name="chevron-right" size={15} color="ink" />
+    </Pressable>
   );
 }

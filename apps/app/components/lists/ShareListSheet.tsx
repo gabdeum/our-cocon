@@ -29,7 +29,7 @@ export function ShareListSheet({ name, type, giftMode = true, tracker, ...props 
     () => ({
       title: s.title(name),
       info: gifts ? s.giftInfo : s.info,
-      // Classic lists tick boxes; gift lists (108) say "I'm getting this"; plain wish lists and movies: none.
+      // Classic lists tick boxes; gift lists (108) say "I'm getting this"; plain wish lists, movies and recipes: none.
       // Without the switch a link is view only, and guests get no buttons.
       editSwitch: type === 'classic' ? { label: s.canEdit, hint: s.canEditHint } : gifts ? { label: s.giftCanEdit, hint: s.giftCanEditHint } : null,
       defaultDuration: 'none',

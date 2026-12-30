@@ -7,9 +7,10 @@ The tile leading a list's row in the Lists tab (spec 105, `design/ui/OC-Lists.md
 | Kind | Tone | Icon |
 | --- | --- | --- |
 | `groceries` | honey | `groceries` |
-| `classic` (List) | sage | `lists` |
+| `classic` (Notes) | sage | `lists` |
 | `gift` (Gift ideas, spec 107) | peach | `gift` |
 | `movie` (Movies & series, spec 109) | soft | `movie` |
+| `recipe` (Recipes, spec 114) | honey | `recipes` |
 
 | Size | Spec |
 | --- | --- |

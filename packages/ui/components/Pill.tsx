@@ -12,24 +12,31 @@ interface ToggleProps extends Omit<PressableProps, 'children' | 'style'> {
   className?: string;
 }
 
-/** Filter pill (Pill README › filter): 40 tall, honey when selected. Multi-select filters. */
-export function Pill({ label, selected = false, className, ...props }: ToggleProps) {
+/**
+ * Filter pill (Pill README › filter): 40 tall, honey when selected. Multi-select filters.
+ * `opens`: a down arrow, for a pill that opens a sheet to pick one thing and then shows its name
+ * (Recipes' "Lists", spec 114); at most 180 wide, a long name ends in "…".
+ */
+export function Pill({ label, selected = false, opens = false, className, ...props }: ToggleProps & { opens?: boolean }) {
   return (
     <Pressable
       role="button"
       hitSlop={2}
-      {...pressedState(selected)}
+      aria-haspopup={opens ? 'dialog' : undefined}
+      {...(opens ? null : pressedState(selected))}
       className={cn(
-        'h-[40px] flex-row items-center gap-6 rounded-pill px-14',
+        'h-[40px] flex-row items-center rounded-pill',
+        opens ? 'max-w-[180px] gap-4 pl-14 pr-10' : 'gap-6 px-14',
         selected ? 'bg-honey active:bg-honey-pressed' : 'bg-surface-soft active:bg-surface-soft-pressed',
         focusRing,
         className,
       )}
       {...props}
     >
-      <Text size={14} weight={selected ? '800' : '700'} numberOfLines={1}>
+      <Text size={14} weight={selected ? '800' : '700'} numberOfLines={1} className={opens ? 'min-w-0 shrink' : undefined}>
         {label}
       </Text>
+      {opens ? <Icon name="chevron-down" size={18} color="ink" /> : null}
     </Pressable>
   );
 }

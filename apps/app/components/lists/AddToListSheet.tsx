@@ -1,20 +1,28 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable } from 'react-native';
-import { titleKey, type TitleDetails } from '@cocon/schemas';
 import type { StoredList } from '@cocon/data';
 import { BottomSheet, ListGroup, ListRow, Text, cn, focusRing } from '@cocon/ui';
 import { strings } from '../../strings';
-import { Poster } from './MovieList';
 
 const f = strings.lists.follow;
 
 export interface AddToListSheetProps {
-  title: Pick<TitleDetails, 'title' | 'year' | 'kind' | 'genres' | 'poster_path' | 'tmdb_id'>;
-  /** The family's own movie lists the member sees (never one they follow). */
+  /** "Add Paddington 2 to…", "Add to a list". */
+  title: string;
+  /** Under it: "2017 · Movie · Comedy", or the recipe's name. */
+  lead: string;
+  /** Its poster or photo. */
+  leading: ReactNode;
+  kind: 'movie' | 'recipe';
+  /** "12 titles", "14 recipes". */
+  countText: (n: number) => string;
+  /** Under the lists: what isn't here and why. */
+  hint?: string;
+  /** The family's own lists of that kind the member sees (never one they follow). */
   lists: readonly StoredList[];
-  /** How many titles each has, by list id. */
+  /** How many titles or recipes each has, by list id. */
   counts: ReadonlyMap<string, number>;
-  /** The lists that have this title already. */
+  /** The lists that have this one already. */
   inLists: ReadonlySet<string>;
   /** Adds it (true) or takes it off again (NC-22); resolves false when it couldn't. */
   onChange: (list: StoredList, add: boolean) => Promise<boolean>;
@@ -23,8 +31,11 @@ export interface AddToListSheetProps {
   online: boolean;
 }
 
-/** Add to a list (spec 112 FR-008, OC-MovieAddToList): the title, the family's movie lists with Add / Added, New list. */
-export function AddToListSheet({ title, lists, counts, inLists, onChange, onNewList, onClose, online }: AddToListSheetProps) {
+/**
+ * Add to a list (specs 112 FR-008 and 114 FR-009; OC-MovieAddToList, OC-RecipeAddToList): the title
+ * or recipe, the family's lists of that kind with Add / Added, New list.
+ */
+export function AddToListSheet({ title, lead, leading, kind, countText, hint, lists, counts, inLists, onChange, onNewList, onClose, online }: AddToListSheetProps) {
   // What was tapped here, before the lists are read again.
   const [changed, setChanged] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [saving, setSaving] = useState<string | null>(null);
@@ -42,9 +53,9 @@ export function AddToListSheet({ title, lists, counts, inLists, onChange, onNewL
   return (
     <BottomSheet
       visible={!leaving}
-      title={f.addTitle(title.title)}
-      lead={[title.year ? String(title.year) : null, strings.lists.movies.kind[title.kind], title.genres[0]].filter(Boolean).join(strings.lists.join)}
-      leading={<Poster path={title.poster_path} title={title.title} width={40} />}
+      title={title}
+      lead={lead}
+      leading={leading}
       closeLabel={f.close}
       closeButton
       onClose={onClose}
@@ -53,7 +64,7 @@ export function AddToListSheet({ title, lists, counts, inLists, onChange, onNewL
       }}
     >
       {lists.length > 0 ? (
-        <ListGroup key={titleKey(title)}>
+        <ListGroup>
           {lists.map((l, i) => {
             const had = inLists.has(l.id);
             const on = changed.get(l.id) ?? had;
@@ -64,8 +75,8 @@ export function AddToListSheet({ title, lists, counts, inLists, onChange, onNewL
               <ListRow
                 key={l.id}
                 title={l.name}
-                sub={[l.visibility === 'private' ? f.onlyMe : null, strings.lists.titles(count)].filter(Boolean).join(strings.lists.join)}
-                leading={{ kind: 'list', list: 'movie' }}
+                sub={[l.visibility === 'private' ? f.onlyMe : null, countText(count)].filter(Boolean).join(strings.lists.join)}
+                leading={{ kind: 'list', list: kind }}
                 trailing={{
                   kind: 'node',
                   node: (
@@ -95,9 +106,11 @@ export function AddToListSheet({ title, lists, counts, inLists, onChange, onNewL
       <ListGroup>
         <ListRow title={f.newList} leading={{ kind: 'icon', icon: 'plus' }} trailing={{ kind: 'chevron' }} onPress={() => setLeaving(true)} disabled={!online} last />
       </ListGroup>
-      <Text size={13} weight="600" color="ink-muted">
-        {f.addHint}
-      </Text>
+      {hint ? (
+        <Text size={13} weight="600" color="ink-muted">
+          {hint}
+        </Text>
+      ) : null}
     </BottomSheet>
   );
 }

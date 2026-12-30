@@ -25,12 +25,13 @@ const rules: GiftRules = {
   kind: (app) => CHIP_IN_APPS[app].kind,
 };
 
-function deps(answers: Record<string, Answer> = {}, base: unknown = list): Deps & { rpc: ReturnType<typeof vi.fn>; track: ReturnType<typeof vi.fn>; trackGift: ReturnType<typeof vi.fn>; signPhotos: ReturnType<typeof vi.fn> } {
+function deps(answers: Record<string, Answer> = {}, base: unknown = list): Deps & { rpc: ReturnType<typeof vi.fn>; track: ReturnType<typeof vi.fn>; trackGift: ReturnType<typeof vi.fn>; signPhotos: ReturnType<typeof vi.fn>; signRecipePhotos: ReturnType<typeof vi.fn> } {
   return {
     rpc: vi.fn(async (fn: string) => answers[fn] ?? (fn === 'shared_list' ? { data: base } : { data: null })),
     track: vi.fn(async () => undefined),
     trackGift: vi.fn(async () => undefined),
     signPhotos: vi.fn(async (paths: string[]) => Object.fromEntries(paths.map((p) => [p, `/storage/v1/object/sign/gift-photos/${p}?token=t`]))),
+    signRecipePhotos: vi.fn(async (paths: string[]) => Object.fromEntries(paths.map((p) => [p, `/storage/v1/object/sign/recipe-photos/${p}?token=t`]))),
     gifts: rules,
   };
 }
@@ -288,5 +289,65 @@ describe('shared-list endpoint, gift lists', () => {
     expect((await handle(write({ op: 'claim', gift: 'nope' }), d)).status).toBe(400);
     expect((await handle(write({ op: 'claim', gift: bike }), deps({}, giftList({ can_edit: false })))).status).toBe(403);
     expect((await handle(write({ op: 'claim', gift: '12345678-1234-4234-8234-123456789012' }), d)).status).toBe(410);
+  });
+});
+
+describe('spec 114: a shared recipe list', () => {
+  const family = '22222222-2222-4222-8222-222222222222';
+  const quiche = '33333333-3333-4333-8333-333333333333';
+  const soup = '44444444-4444-4444-8444-444444444444';
+  const photo = `${family}/${quiche}/55555555-5555-4555-8555-555555555555.jpg`;
+  const recipes = {
+    type: 'recipe',
+    name: 'Weeknight dinners',
+    shared_by: ['Gabriel', 'Eva'],
+    duration: 'none',
+    expires_at: null,
+    photo_prefix: `${family}/`,
+    recipes: [
+      { id: quiche, name: 'Quiche', total_minutes: 70, serves: 6, variant_count: 2, photo_path: photo },
+      // A path outside the recipe's own folder is never signed.
+      { id: soup, name: 'Soup', total_minutes: null, serves: 4, variant_count: 0, photo_path: photo },
+    ],
+  };
+
+  it('is view only: the rows with a signed photo, never a path of their own', async () => {
+    const d = deps({}, recipes);
+    const res = await handle(get(`?token=${token}`), d);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toEqual({
+      type: 'recipe',
+      name: 'Weeknight dinners',
+      shared_by: ['Gabriel', 'Eva'],
+      can_edit: false,
+      duration: 'none',
+      expires_at: null,
+      recipes: [
+        { id: quiche, name: 'Quiche', total_minutes: 70, serves: 6, variant_count: 2, photo: `/storage/v1/object/sign/recipe-photos/${photo}?token=t` },
+        { id: soup, name: 'Soup', total_minutes: null, serves: 4, variant_count: 0, photo: null },
+      ],
+    });
+    expect(d.signRecipePhotos).toHaveBeenCalledWith([photo], expect.any(Number));
+    expect(d.signPhotos).not.toHaveBeenCalled();
+  });
+
+  it('opens one recipe through the list’s own link', async () => {
+    const shared = { recipe: { name: 'Quiche', photo_path: photo, steps: [], variants: [] }, photo_prefix: `${family}/${quiche}/` };
+    const d = deps({ shared_list_recipe: { data: shared } });
+    const res = await handle(get(`?token=${token}&recipe=${quiche}`), d);
+    expect(res.status).toBe(200);
+    expect(d.rpc).toHaveBeenCalledWith('shared_list_recipe', { p_token: token, p_recipe: quiche });
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(['recipe', 'signedPhotos']);
+  });
+
+  it('SC-004: a recipe that left the list, or a made-up id, is not shared', async () => {
+    const gone = await handle(get(`?token=${token}&recipe=${soup}`), deps());
+    expect(gone.status).toBe(404);
+    expect(await gone.json()).toEqual({ status: 'not_shared' });
+    const d = deps();
+    expect((await handle(get(`?token=${token}&recipe=../x`), d)).status).toBe(404);
+    expect(d.rpc).not.toHaveBeenCalled();
   });
 });

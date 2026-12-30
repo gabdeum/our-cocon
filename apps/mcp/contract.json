@@ -176,6 +176,46 @@
     }
   },
   {
+    "name": "add_recipes_to_list",
+    "title": "Add recipes to a list",
+    "description": "Put some of the family’s recipes in one of their recipe lists (\"Weeknight dinners\"), up to 50 at once. Find their ids with search_recipes. A recipe can be in several lists; one that’s already there is left as it is.\nIt shows straight away in the app as added via you, and the family can undo it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The list’s id from list_lists (its exact name works too)."
+        },
+        "recipe_ids": {
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "description": "The recipes’ ids, from search_recipes."
+        }
+      },
+      "required": [
+        "list_id",
+        "recipe_ids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Add recipes to a list",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "add_titles",
     "title": "Add movies or series to a list",
     "description": "Add up to 50 movies or series to a movies & series list in one go, by tmdb_id and kind, or by title (with year and kind when you know them). Our Cocon fills in the poster, cast, genres and overview from the film database.\nWhen a title matches several, it comes back under ambiguous with candidates: ask the member which one (or pick the obvious one) and send it again by tmdb_id. Titles already on the list are left as they are.\nThey show straight away in the app as added via you, and the family can undo it. Reply with the list’s link.",
@@ -581,7 +621,7 @@
   {
     "name": "create_list",
     "title": "Add a list",
-    "description": "Add a list for the family: a classic list (a note with checklists: packing, to-do, ideas), a wish list (type \"gift\": products to buy for the home, ideas, presents; items added with add_gifts) or a movies & series list (type \"movie\", titles added with add_titles).\nDon’t ask for what you can estimate: a list is classic and seen by the whole family unless it’s for products, presents or films, or the member says it’s private (\"only me\"). Name it as the family would: \"Packing for Lisbon\".\nA wish list is a plain list of products unless gift_mode is on: then people outside the family with its link can take items, chip in and see the delivery address. Turn it on for a birthday, a wedding or another occasion others give for; leave it off for things the family buys itself (furniture, a home project).\nIt shows straight away in the app as added via you, and the family can undo it. Reply with its link.",
+    "description": "Add a list for the family: a classic list (a note with checklists: packing, to-do, ideas), a wish list (type \"gift\": products to buy for the home, ideas, presents; items added with add_gifts) a movies & series list (type \"movie\", titles added with add_titles) or a recipe list (type \"recipe\": some of the family’s recipes, \"Weeknight dinners\").\nA recipe list takes recipe_ids from search_recipes now, or later with add_recipes_to_list. With auto_add every recipe the family saves from then on joins it: turn it on only for a list of everything (\"Our cookbook\") or when the member asks. It’s always for the whole family.\nDon’t ask for what you can estimate: a list is classic and seen by the whole family unless it’s for products, presents or films, or the member says it’s private (\"only me\"). Name it as the family would: \"Packing for Lisbon\".\nA wish list is a plain list of products unless gift_mode is on: then people outside the family with its link can take items, chip in and see the delivery address. Turn it on for a birthday, a wedding or another occasion others give for; leave it off for things the family buys itself (furniture, a home project).\nIt shows straight away in the app as added via you, and the family can undo it. Reply with its link.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -593,12 +633,13 @@
           "description": "Short, as the family would name it. Up to 80 characters."
         },
         "type": {
-          "description": "classic (the default), gift (a wish list) or movie.",
+          "description": "classic (the default), gift (a wish list), movie or recipe.",
           "type": "string",
           "enum": [
             "classic",
             "gift",
-            "movie"
+            "movie",
+            "recipe"
           ]
         },
         "visibility": {
@@ -623,6 +664,20 @@
           "type": "string",
           "format": "date",
           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "recipe_ids": {
+          "description": "Recipe lists only: the recipes to start with, by their ids from search_recipes.",
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "auto_add": {
+          "description": "Recipe lists only: every new recipe the family saves joins this list by itself. Off unless you say so.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -1727,7 +1782,7 @@
   {
     "name": "get_list",
     "title": "Read a list",
-    "description": "Read a classic list: its name, who sees it, its note (Markdown: checklists, headings, links, tables) and how many items are ticked. Wish lists and movies & series lists have their own tools (get_gifts, get_titles); here they return only their name and link.",
+    "description": "Read a classic list: its name, who sees it, its note (Markdown: checklists, headings, links, tables) and how many items are ticked. A recipe list comes with its recipes, last added first (get_recipe reads one; search_recipes with list_id searches inside it). Wish lists and movies & series lists have their own tools (get_gifts, get_titles); here they return only their name and link.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1892,18 +1947,19 @@
   {
     "name": "list_lists",
     "title": "See the lists",
-    "description": "The family’s lists the member sees (and their own Only me lists): classic lists (notes with checklists), wish lists (type gift: things to buy or be given), and movies & series lists. The grocery list isn’t here: use list_groceries.\ntype keeps one kind; query searches names and what’s inside (checklist items, wish list items, titles, cast and directors), as the app’s Lists search does.\nEach list comes with its id, a one-line summary, whether the member pinned it, and its link. Then read one with get_list, get_gifts or get_titles.",
+    "description": "The family’s lists the member sees (and their own Only me lists): classic lists (notes with checklists), wish lists (type gift: things to buy or be given), movies & series lists, and recipe lists (type recipe: some of the family’s recipes). The grocery list isn’t here: use list_groceries.\ntype keeps one kind; query searches names and what’s inside (checklist items, wish list items, titles, cast and directors, recipe names), as the app’s Lists search does.\nEach list comes with its id, a one-line summary, whether the member pinned it, and its link. Then read one with get_list (recipe lists too), get_gifts or get_titles.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "type": {
-          "description": "Only lists of this kind: classic, gift (wish lists), or movie (movies & series).",
+          "description": "Only lists of this kind: classic, gift (wish lists), movie (movies & series) or recipe.",
           "type": "string",
           "enum": [
             "classic",
             "gift",
-            "movie"
+            "movie",
+            "recipe"
           ]
         },
         "query": {
@@ -2089,6 +2145,46 @@
     }
   },
   {
+    "name": "remove_recipes_from_list",
+    "title": "Take recipes out of a list",
+    "description": "Take recipes out of a recipe list, up to 50 at once. The recipes themselves stay with the family: only delete_recipe deletes one. The family can undo it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The list’s id from list_lists (its exact name works too)."
+        },
+        "recipe_ids": {
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "description": "The recipes’ ids, from search_recipes."
+        }
+      },
+      "required": [
+        "list_id",
+        "recipe_ids"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Take recipes out of a list",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "remove_title",
     "title": "Remove a title from a list",
     "description": "Take a movie or series off its list. Its watches stay. It goes to Recently deleted: the family can restore it for 30 days. Ask the member before removing one they didn’t name.",
@@ -2119,7 +2215,7 @@
   {
     "name": "search_recipes",
     "title": "Search recipes",
-    "description": "Find the family’s recipes, the same way the app’s search and filters do. Every field is optional; with none you get every recipe, most recently added first. Each result has a link to the recipe in the app: share it with the member.",
+    "description": "Find the family’s recipes, the same way the app’s search and filters do. Every field is optional; with none you get every recipe, most recently added first. list_id keeps to one of the family’s recipe lists. Each result has a link to the recipe in the app: share it with the member.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2165,6 +2261,12 @@
             "type": "string",
             "maxLength": 60
           }
+        },
+        "list_id": {
+          "description": "Only the recipes in this recipe list: its id from list_lists (its exact name works too).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
         }
       },
       "additionalProperties": false

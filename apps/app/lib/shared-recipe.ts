@@ -11,6 +11,16 @@ export interface SharedEndpoint {
 /** The shared page's query key. Not under `recipes`, so family changes never touch it. */
 export const sharedRecipeKey = (token: string) => ['shared-recipe', token] as const;
 
+/** A recipe of a shared recipe list (spec 114): never saved on the device either (lib/query.ts). */
+export const sharedListRecipeKey = (token: string, recipe: string) => ['shared-recipe', token, recipe] as const;
+
+/** The endpoint's answer, checked, with full photo links. */
+export function readSharedRecipe(body: unknown, supabaseUrl: string): SharedLoad {
+  const parsed = parseSharedRecipe(body, supabaseUrl.replace(/\/+$/, ''));
+  if (!parsed) throw new Error('Unexpected shared recipe');
+  return { kind: 'shared', ...parsed };
+}
+
 /**
  * A shared recipe from the share endpoint (spec 019 FR-002), signed out. "Not shared" for a bad,
  * stopped or deleted link (all the same to the viewer); throws when the endpoint can't be reached,
@@ -24,7 +34,5 @@ export async function loadSharedRecipe(token: string, { supabaseUrl, anonKey, fe
   });
   if (res.status === 404) return { kind: 'not_shared' };
   if (!res.ok) throw new Error(`Share endpoint answered ${res.status}`);
-  const parsed = parseSharedRecipe(await res.json(), base);
-  if (!parsed) throw new Error('Unexpected shared recipe');
-  return { kind: 'shared', ...parsed };
+  return readSharedRecipe(await res.json(), base);
 }

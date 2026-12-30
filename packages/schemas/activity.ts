@@ -48,6 +48,8 @@ export const ActivityKind = z.enum([
   'titles_added',
   'title_watched',
   'title_removed',
+  'list_recipes_added',
+  'list_recipes_removed',
   'other',
 ]);
 export type ActivityKind = z.infer<typeof ActivityKind>;
@@ -72,7 +74,7 @@ export const ActivityEntry = z.object({
   kind: ActivityKind,
   created_at: z.string(),
   count: z.int().min(0),
-  /** Grocery items, or (spec 111) the gifts and titles an entry changed: the first three. */
+  /** Grocery items, or (specs 111, 114) the gifts, titles and recipes of a list an entry changed: the first three. */
   names: z.array(z.string()),
   recipe_id: z.uuid().nullable(),
   recipe_name: z.string().nullable(),

@@ -21,7 +21,7 @@ export const giftLink = (ctx: Pick<ToolContext, 'appUrl'>, listId: string, id: s
 export const titleLink = (ctx: Pick<ToolContext, 'appUrl'>, listId: string, id: string) => `${ctx.appUrl}/lists/${listId}/titles/${id}`;
 
 /** How a type reads in a sentence. */
-export const typeWords: Record<ListType, string> = { classic: 'list', gift: 'wish list', movie: 'movies & series list' };
+export const typeWords: Record<ListType, string> = { classic: 'list', gift: 'wish list', movie: 'movies & series list', recipe: 'recipe list' };
 
 export const ListRef = z
   .string()
@@ -58,10 +58,11 @@ export async function findList(ctx: Pick<ToolContext, 'db'>, ref: string, type?:
 }
 
 /** The tools that read a type, for a refusal. */
-const toolsFor: Record<ListType, string> = {
+export const toolsFor: Record<ListType, string> = {
   classic: 'Use get_list and update_list for it.',
   gift: 'Use get_gifts, add_gifts, tag_gifts, update_gift and remove_gift for it.',
   movie: 'Use get_titles, add_titles, mark_watched and remove_title for it.',
+  recipe: 'Use get_list, add_recipes_to_list and remove_recipes_from_list for it.',
 };
 
 /** "Eva", or "Eva via ChatGPT" when an assistant did it. */

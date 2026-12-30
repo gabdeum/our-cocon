@@ -163,8 +163,8 @@ describe('Lists tab (spec 105)', () => {
     vi.useFakeTimers();
     const many = [jobs, packing, list(), list(), list()];
     const { tracker } = setup({ lists: many });
-    // Only the Lists chip besides All: the family has no other type yet.
-    expect(screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent)).toContain('Lists');
+    // Only the Notes chip besides All: the family has no other type yet.
+    expect(screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent)).toContain('Notes');
     expect(screen.queryByText('Gifts')).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Search lists'), { target: { value: 'tap' } });
@@ -189,4 +189,20 @@ describe('Lists tab (spec 105)', () => {
     expect(screen.getByText('Weekend jobs')).toBeTruthy();
     expect(screen.getByText('Groceries')).toBeTruthy();
   });
+});
+
+it('spec 114 FR-011: recipe lists count their recipes, have a chip, and are found by a recipe’s name', async () => {
+  vi.useFakeTimers();
+  const dinners = list({ name: 'Weeknight dinners', type: 'recipe' });
+  setup({ lists: [jobs, packing, dinners, list(), list(), list()], recipes: new Map([[dinners.id, ['Leek quiche', 'Tomato soup']]]) });
+  expect(screen.getByText('2 recipes')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Notes' })).toBeTruthy();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'quiche' } });
+  act(() => vi.advanceTimersByTime(LIST_SEARCH_DEBOUNCE_MS));
+  expect(screen.getByText('Weeknight dinners')).toBeTruthy();
+  expect(screen.queryByText('Weekend jobs')).toBeNull();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Recipes' }));
+  expect(screen.getByText('Weeknight dinners')).toBeTruthy();
+  expect(screen.queryByText('Weekend jobs')).toBeNull();
 });

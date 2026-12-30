@@ -1,12 +1,16 @@
 import { z } from 'zod';
 import {
   createBriefList,
+  createRecipeList,
   loadBriefList,
   loadBriefLists,
   loadGiftListDates,
   loadGiftNames,
   loadListPins,
+  loadListRecipes,
+  loadRecipeList,
   loadTitleNames,
+  recipesOfList,
   setGiftListDate,
   setGiftMode,
   setListBody,
@@ -20,6 +24,7 @@ import {
   checklistItemAt,
   GROCERIES_LIST_KEY,
   LIST_BODY_MAX,
+  LIST_RECIPES_MAX,
   ListName,
   normalizeText,
   readNotes,
@@ -29,16 +34,17 @@ import {
 import { defineTool, ToolError } from '../../src/tools.js';
 import { loadCalendar } from '../calendar/shared.js';
 import { notesHelp } from '../notes.js';
-import { byWhom, findList, listLink, ListRef, typeWords } from './shared.js';
+import { asListError, knownRecipes, listedRecipe, RecipeId, recipesIn } from './recipes.js';
+import { byWhom, findList, listLink, ListRef, toolsFor, typeWords } from './shared.js';
 
 // Spec 111 FR-003, FR-004: the lists, and classic lists' notes.
 
-const ListTypeArg = z.enum(['classic', 'gift', 'movie']);
+const ListTypeArg = z.enum(['classic', 'gift', 'movie', 'recipe']);
 
 const BODY_HELP = `${notesHelp(LIST_BODY_MAX)} A list is mostly its checklist: one "- [ ] " line per thing to do, buy or pack, ticked "- [x] ".`;
 
 /** FR-003: the list's line on the Lists tab, in words. */
-function summary(list: BriefList, extra: { gifts?: number; titles?: number; eventDate?: string | null }): string {
+function summary(list: BriefList, extra: { gifts?: number; titles?: number; recipes?: number; eventDate?: string | null }): string {
   const parts: string[] = [];
   if (list.type === 'classic') {
     const { total, checked } = checklistCounts(list.body);
@@ -46,6 +52,9 @@ function summary(list: BriefList, extra: { gifts?: number; titles?: number; even
   } else if (list.type === 'gift') {
     if (extra.eventDate) parts.push(`for ${extra.eventDate}`);
     parts.push(`${extra.gifts ?? 0} ${extra.gifts === 1 ? 'idea' : 'ideas'}`);
+  } else if (list.type === 'recipe') {
+    parts.push(`${extra.recipes ?? 0} ${extra.recipes === 1 ? 'recipe' : 'recipes'}`);
+    if (list.auto_add) parts.push('new recipes join by themselves');
   } else parts.push(`${extra.titles ?? 0} ${extra.titles === 1 ? 'title' : 'titles'}`);
   if (list.visibility === 'private') parts.push('only you');
   return parts.join(' · ');
@@ -57,12 +66,12 @@ export const listListsTool = defineTool({
   access: 'read',
   needs: 'lists',
   description: [
-    'The family’s lists the member sees (and their own Only me lists): classic lists (notes with checklists), wish lists (type gift: things to buy or be given), and movies & series lists. The grocery list isn’t here: use list_groceries.',
-    'type keeps one kind; query searches names and what’s inside (checklist items, wish list items, titles, cast and directors), as the app’s Lists search does.',
-    'Each list comes with its id, a one-line summary, whether the member pinned it, and its link. Then read one with get_list, get_gifts or get_titles.',
+    'The family’s lists the member sees (and their own Only me lists): classic lists (notes with checklists), wish lists (type gift: things to buy or be given), movies & series lists, and recipe lists (type recipe: some of the family’s recipes). The grocery list isn’t here: use list_groceries.',
+    'type keeps one kind; query searches names and what’s inside (checklist items, wish list items, titles, cast and directors, recipe names), as the app’s Lists search does.',
+    'Each list comes with its id, a one-line summary, whether the member pinned it, and its link. Then read one with get_list (recipe lists too), get_gifts or get_titles.',
   ].join('\n'),
   input: z.strictObject({
-    type: ListTypeArg.optional().describe('Only lists of this kind: classic, gift (wish lists), or movie (movies & series).'),
+    type: ListTypeArg.optional().describe('Only lists of this kind: classic, gift (wish lists), movie (movies & series) or recipe.'),
     query: z.string().trim().min(1).max(100).optional().describe('Words to find in list names and inside lists.'),
   }),
   async run(args, ctx) {
@@ -77,11 +86,15 @@ export const listListsTool = defineTool({
     for (const g of giftNames) gifts.set(g.list_id, [...(gifts.get(g.list_id) ?? []), g.name]);
     const titles = new Map<string, string[]>();
     for (const t of titleNames) titles.set(t.list_id, [...(titles.get(t.list_id) ?? []), [t.title, ...t.top_cast, t.director ?? ''].filter(Boolean).join(' · ')]);
+    // Read only when there's a recipe list: the family's recipes, by list.
+    const recipeLists = lists.filter((l) => l.type === 'recipe');
+    const [rows, all] = recipeLists.length > 0 ? await Promise.all([loadListRecipes(ctx.db), loadRecipeList(ctx.db)]) : [[], []];
+    const recipes = new Map(recipeLists.map((l) => [l.id, recipesOfList(l.id, rows, all).map((r) => r.name)]));
     const pinned = (id: string) => pins.find((p) => p.list_key === id)?.pinned_at != null;
     const shown = lists
       .filter((l) => !args.type || l.type === args.type)
       .flatMap((l) => {
-        const lines = l.type === 'gift' ? (gifts.get(l.id) ?? []) : l.type === 'movie' ? (titles.get(l.id) ?? []) : l.body.split(/\r?\n/);
+        const lines = l.type === 'gift' ? (gifts.get(l.id) ?? []) : l.type === 'movie' ? (titles.get(l.id) ?? []) : l.type === 'recipe' ? (recipes.get(l.id) ?? []) : l.body.split(/\r?\n/);
         const found = args.query ? searchList(l.name, lines, args.query) : null;
         if (found && !found.name && found.count === 0) return [];
         return [
@@ -90,7 +103,7 @@ export const listListsTool = defineTool({
             type: l.type,
             name: l.name,
             visibility: l.visibility === 'private' ? 'only_me' : 'family',
-            summary: summary(l, { gifts: gifts.get(l.id)?.length, titles: titles.get(l.id)?.length, eventDate: dates.get(l.id)?.event_date }),
+            summary: summary(l, { gifts: gifts.get(l.id)?.length, titles: titles.get(l.id)?.length, recipes: recipes.get(l.id)?.length, eventDate: dates.get(l.id)?.event_date }),
             pinned: pinned(l.id),
             ...(found && found.count > 0 ? { matches: found.hits.map((h) => `${h.pre}${h.hit}${h.post}`), more_matches: Math.max(0, found.count - found.hits.length) } : {}),
             link: listLink(ctx, l.id),
@@ -113,7 +126,7 @@ export const getListTool = defineTool({
   access: 'read',
   needs: 'lists',
   description:
-    'Read a classic list: its name, who sees it, its note (Markdown: checklists, headings, links, tables) and how many items are ticked. Wish lists and movies & series lists have their own tools (get_gifts, get_titles); here they return only their name and link.',
+    'Read a classic list: its name, who sees it, its note (Markdown: checklists, headings, links, tables) and how many items are ticked. A recipe list comes with its recipes, last added first (get_recipe reads one; search_recipes with list_id searches inside it). Wish lists and movies & series lists have their own tools (get_gifts, get_titles); here they return only their name and link.',
   input: z.strictObject({ list_id: ListRef }),
   async run(args, ctx) {
     const list = await findList(ctx, args.list_id);
@@ -128,6 +141,10 @@ export const getListTool = defineTool({
     };
     if (list.type === 'gift') return { ...base, note: 'A wish list: read its items with get_gifts.' };
     if (list.type === 'movie') return { ...base, note: 'A movies & series list: read its titles with get_titles.' };
+    if (list.type === 'recipe') {
+      const recipes = await recipesIn(ctx, list.id);
+      return { ...base, auto_add: list.auto_add, count: recipes.length, recipes: recipes.map((r) => listedRecipe(ctx, r)) };
+    }
     const { total, checked } = checklistCounts(list.body);
     return { ...base, body: list.body, checklist: { items: total, ticked: checked } };
   },
@@ -139,18 +156,21 @@ export const createListTool = defineTool({
   access: 'write',
   needs: 'lists',
   description: [
-    'Add a list for the family: a classic list (a note with checklists: packing, to-do, ideas), a wish list (type "gift": products to buy for the home, ideas, presents; items added with add_gifts) or a movies & series list (type "movie", titles added with add_titles).',
+    'Add a list for the family: a classic list (a note with checklists: packing, to-do, ideas), a wish list (type "gift": products to buy for the home, ideas, presents; items added with add_gifts) a movies & series list (type "movie", titles added with add_titles) or a recipe list (type "recipe": some of the family’s recipes, "Weeknight dinners").',
+    'A recipe list takes recipe_ids from search_recipes now, or later with add_recipes_to_list. With auto_add every recipe the family saves from then on joins it: turn it on only for a list of everything ("Our cookbook") or when the member asks. It’s always for the whole family.',
     'Don’t ask for what you can estimate: a list is classic and seen by the whole family unless it’s for products, presents or films, or the member says it’s private ("only me"). Name it as the family would: "Packing for Lisbon".',
     'A wish list is a plain list of products unless gift_mode is on: then people outside the family with its link can take items, chip in and see the delivery address. Turn it on for a birthday, a wedding or another occasion others give for; leave it off for things the family buys itself (furniture, a home project).',
     'It shows straight away in the app as added via you, and the family can undo it. Reply with its link.',
   ].join('\n'),
   input: z.strictObject({
     name: ListName.describe('Short, as the family would name it. Up to 80 characters.'),
-    type: ListTypeArg.optional().describe('classic (the default), gift (a wish list) or movie.'),
+    type: ListTypeArg.optional().describe('classic (the default), gift (a wish list), movie or recipe.'),
     visibility: z.enum(['family', 'only_me']).optional().describe('family (the default) or only_me: only the member sees it. Only when the member says so.'),
     body: z.string().max(LIST_BODY_MAX).optional().describe(`Classic lists only: the note. ${BODY_HELP}`),
     gift_mode: z.boolean().optional().describe('Wish lists only: whether people with the link can buy from it or chip in. Left out: on with an event_date, off without.'),
     event_date: z.iso.date().optional().describe('Wish lists in gift list mode only: the day the gifts are for (a birthday, Christmas), YYYY-MM-DD.'),
+    recipe_ids: z.array(RecipeId).max(LIST_RECIPES_MAX).optional().describe('Recipe lists only: the recipes to start with, by their ids from search_recipes.'),
+    auto_add: z.boolean().optional().describe('Recipe lists only: every new recipe the family saves joins this list by itself. Off unless you say so.'),
   }),
   async run(args, ctx) {
     const type = args.type ?? 'classic';
@@ -158,6 +178,24 @@ export const createListTool = defineTool({
     if (args.event_date !== undefined && type !== 'gift') throw new ToolError('Only a wish list has a date. Leave event_date out, or make it a wish list (type gift).');
     if (args.gift_mode !== undefined && type !== 'gift') throw new ToolError('Only a wish list has a gift list mode. Leave gift_mode out, or make it a wish list (type gift).');
     if (args.gift_mode === false && args.event_date !== undefined) throw new ToolError('Only a list in gift list mode has a date. Leave event_date out, or turn gift_mode on.');
+    if (type !== 'recipe' && (args.recipe_ids !== undefined || args.auto_add !== undefined)) throw new ToolError('Only a recipe list has recipe_ids and auto_add. Leave them out, or make it a recipe list (type recipe).');
+    if (type === 'recipe') {
+      if (args.visibility === 'only_me') throw new ToolError('A recipe list is always for the whole family. Leave visibility out.');
+      const { known, missing } = knownRecipes(await loadRecipeList(ctx.db), args.recipe_ids ?? []);
+      const id = await createRecipeList(ctx.db, args.name, known, args.auto_add ?? false).catch((error: unknown) => {
+        throw asListError(error);
+      });
+      return {
+        id,
+        type,
+        name: args.name,
+        visibility: 'family',
+        recipes: known.length,
+        auto_add: args.auto_add ?? false,
+        ...(missing.length > 0 ? { not_found: missing, note: 'Those recipes aren’t there any more, or aren’t this family’s. Use search_recipes for their ids.' } : {}),
+        link: listLink(ctx, id),
+      };
+    }
     const giftMode = args.gift_mode ?? args.event_date !== undefined;
     const body = args.body === undefined ? '' : checkedBody(args.body);
     const list = await createBriefList(ctx.db, ctx.familyId, { type, name: args.name, visibility: args.visibility === 'only_me' ? 'private' : 'family' }, body);
@@ -254,7 +292,7 @@ export const updateListTool = defineTool({
     if (name === undefined && !touchesBody) throw new ToolError('Nothing to change. Send what changes.');
     let list = await findList(ctx, list_id);
     if (touchesBody && list.type !== 'classic') {
-      throw new ToolError(`“${list.name}” is a ${typeWords[list.type]}: only classic lists have a note. ${list.type === 'gift' ? 'Use add_gifts or update_gift.' : 'Use add_titles or mark_watched.'}`);
+      throw new ToolError(`“${list.name}” is a ${typeWords[list.type]}: only classic lists have a note. ${toolsFor[list.type]}`);
     }
     if (name !== undefined && name !== list.name) await updateList(ctx.db, list.id, { name });
     if (touchesBody) {

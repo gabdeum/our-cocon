@@ -258,6 +258,28 @@ export const SharedMovieListResponse = z.object({
 });
 export type SharedMovieListResponse = z.infer<typeof SharedMovieListResponse>;
 
+/** Spec 114 FR-012: a shared recipe list, view only. A row opens its recipe (`SharedRecipeResponse`). */
+export const SharedRecipeListResponse = z.object({
+  type: z.literal('recipe'),
+  name: z.string().max(80),
+  shared_by: z.array(z.string()).max(4),
+  can_edit: z.literal(false),
+  duration: ShareDuration,
+  expires_at: z.string().nullable(),
+  recipes: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      total_minutes: z.int().nullable(),
+      serves: z.int().min(1),
+      variant_count: z.int().min(0),
+      /** A signed link without its host: the reader puts its Supabase URL in front. */
+      photo: z.string().regex(/^\/storage\/v1\/object\/sign\/[^\s]+$/).nullable(),
+    }),
+  ),
+});
+export type SharedRecipeListResponse = z.infer<typeof SharedRecipeListResponse>;
+
 /**
  * Spec 106 FR-007: a guest's tick, as the page sends it: the line (from 0, as the note parser
  * counts) and the body's version it was made on. The endpoint checks the same shape by hand.

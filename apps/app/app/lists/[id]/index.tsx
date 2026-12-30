@@ -11,6 +11,7 @@ import { GroceriesScreen } from '../../../components/groceries/GroceriesScreen';
 import { ClassicList } from '../../../components/lists/ClassicList';
 import { GiftList } from '../../../components/lists/GiftList';
 import { MovieListScreen } from '../../../components/lists/MovieListScreen';
+import { RecipeListScreen } from '../../../components/lists/RecipeListScreen';
 import { listMenuPage } from '../../../components/lists/list-menu-pages';
 import { ListsScreen } from '../../../components/lists/ListsScreen';
 import { useUnfollow } from '../../../components/lists/use-follow';
@@ -27,7 +28,7 @@ import { useSession } from '../../../lib/session';
  * it, and picking another list swaps it on this same route; Groceries opens here too
  * (`/lists/groceries`), and below 960 that goes to the Groceries screen. `?edit=settings`: List
  * settings › Edit the list opens the editor. Spec 109: a movie list; `?q=` opens it searched for a
- * name tapped on a title page.
+ * name tapped on a title page. Spec 114: a recipe list.
  */
 export default function ListRoute() {
   const params = useLocalSearchParams<{ id: string; edit?: string; q?: string }>();
@@ -99,6 +100,14 @@ export default function ListRoute() {
           onBack={split ? undefined : back}
           onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
           onShare={list.data.visibility === 'family' && !list.data.follows_source ? () => router.push(`/lists/${id}/share` as Href) : undefined}
+        />
+      ) : list.data?.type === 'recipe' && id ? (
+        <RecipeListScreen
+          key={id}
+          list={list.data}
+          onBack={split ? undefined : back}
+          onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
+          onShare={() => router.push(`/lists/${id}/share` as Href)}
         />
       ) : gift && id ? (
         <GiftList

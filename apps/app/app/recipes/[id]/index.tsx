@@ -12,6 +12,7 @@ import { AlreadyCookingSheet } from '../../../components/cooking/AlreadyCookingS
 import { useCookActions } from '../../../components/cooking/use-cook-actions';
 import { RecipePage, type RecipeTab } from '../../../components/recipes/RecipePage';
 import { RecipeWithList } from '../../../components/recipes/RecipeWithList';
+import { useRecipeInLists } from '../../../components/recipes/use-recipe-in-lists';
 import { useRecipeList } from '../../../components/recipes/use-recipe-list';
 import { recipeLayout } from '../../../lib/recipe-layout';
 import { useCalendarDisplay } from '../../../lib/calendar-prefs';
@@ -53,6 +54,7 @@ export default function RecipeRoute() {
     if (familyId && id) trackUsage(client, 'recipes');
   }, [client, familyId, id]);
   const photoUrls = useRecipePhotoUrls(client, familyId, recipePhotoPaths(recipe.data));
+  const inLists = useRecipeInLists(recipe.data, recipe.data?.photo_path ? photoUrls[recipe.data.photo_path] : undefined);
   const cook = useOpenCooks().data?.find((s) => s.recipe_id === id) ?? null;
   const cooked = useCooked(id).data ?? null;
   const { use24h } = useCalendarDisplay().prefs;
@@ -164,7 +166,9 @@ export default function RecipeRoute() {
         openAtServings={z.coerce.number().int().min(1).max(50).safeParse(params.servings).data}
         photoUrls={photoUrls}
         cooking={cooking}
+        lists={inLists.chip}
       />
+      {inLists.sheet}
       <AlreadyCookingSheet
         cook={busy ? { member: name(busy.started_by), step: busy.current_step + 1, mine: busy.started_by === userId } : null}
         onResume={() => {
