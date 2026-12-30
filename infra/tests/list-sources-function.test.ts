@@ -72,7 +72,7 @@ function setup(routes: Record<string, Route> = {}, db: Record<string, (args: Rec
     fetch,
     photo: async (bucket, path) => {
       const file = files.get(`${bucket}/${path}`);
-      return file ? { body: new Response(file).body!, type: 'image/jpeg' } : null;
+      return file ? { body: new Blob([file]).stream(), type: 'image/jpeg' } : null;
     },
     copyPhoto: async (bucket, from, to) => {
       const file = files.get(`${bucket}/${from}`);
@@ -336,7 +336,7 @@ describe('spec 115: recipes and wish lists', () => {
     const t = setup({}, { find_public_lists: () => [cocon()], public_list: () => ({ ...recipes(), items: rows }), ...folders });
     const { body } = await t.call({ op: 'browse', month: 5, language: 'en' });
     expect(t.calls.find((c) => c.fn === 'find_public_lists')?.args.p_type).toBe('movie');
-    expect(Object.keys((body as { popular: object[] }).popular[0]!).sort()).toEqual(['about', 'follows', 'likes', 'maker', 'name', 'posters', 'ref', 'source', 'titles', 'updated_at']);
+    expect(Object.keys((body as { popular: object[] }).popular[0] ?? {}).sort()).toEqual(['about', 'follows', 'likes', 'maker', 'name', 'posters', 'ref', 'source', 'titles', 'updated_at']);
     expect((await t.call({ op: 'preview', source: 'cocon', ref: COCON_ID, language: 'en', offset: 0 })).status).toBe(404);
   });
 
@@ -348,7 +348,7 @@ describe('spec 115: recipes and wish lists', () => {
     expect(text).not.toContain(FAMILY);
     expect(text).not.toContain(FILE);
     t.files.set(`recipe-photos/${FAMILY}/${LEEK}/${FILE}`, 'the photo');
-    const res = await t.open(page.items[0]!.photo!);
+    const res = await t.open(page.items[0]?.photo ?? '');
     expect([res.status, res.headers.get('Content-Type'), await res.text()]).toEqual([200, 'image/jpeg', 'the photo']);
     expect(res.headers.get('Cache-Control')).toBe(`private, max-age=${PHOTO_SECONDS}`);
   });
@@ -356,7 +356,7 @@ describe('spec 115: recipes and wish lists', () => {
   it('a photo’s link ends after an hour, can’t be changed or made up, and none is made once the list is private (SC-003)', async () => {
     const t = setup({}, { find_public_lists: () => [recipes()], ...folders });
     t.files.set(`recipe-photos/${FAMILY}/${LEEK}/${FILE}`, 'the photo');
-    const link = BrowseResult.parse((await t.call({ op: 'browse', month: 5, language: 'en', kind: 'recipe' })).body).popular[0]!.photos[0]!;
+    const link = BrowseResult.parse((await t.call({ op: 'browse', month: 5, language: 'en', kind: 'recipe' })).body).popular[0]?.photos[0] ?? '';
     expect((await t.open(link)).status).toBe(200);
     expect((await t.open(link, { now: () => NOW + PHOTO_SECONDS * 1000 })).status).toBe(404);
     expect((await t.open(link, { serviceKey: 'another' })).status).toBe(404);
@@ -364,7 +364,7 @@ describe('spec 115: recipes and wish lists', () => {
     const flipped = link.slice(0, -5) + (link.at(-5) === 'A' ? 'B' : 'A') + link.slice(-4);
     for (const bad of [flipped, `/functions/v1/list-sources?photo=${masked(LEEK)}`, '/functions/v1/list-sources?photo=AAAA', '/functions/v1/list-sources']) expect((await t.open(bad)).status).toBe(404);
     const gone = setup({}, { find_public_lists: () => [recipes()], public_photo_folders: () => [] });
-    expect(BrowseResult.parse((await gone.call({ op: 'browse', month: 5, language: 'en', kind: 'recipe' })).body).popular[0]!.photos).toEqual([]);
+    expect(BrowseResult.parse((await gone.call({ op: 'browse', month: 5, language: 'en', kind: 'recipe' })).body).popular[0]?.photos).toEqual([]);
   });
 
   const shared = { recipe: { photo_path: masked(LEEK), steps: [{ photo_path: masked(LEEK, STEP) }, { photo_path: `${COCON_ID}/${COCON_ID}/${STEP}` }], variants: [] }, list: { ref: COCON_ID, name: 'Weeknight dinners', maker: 'The Demange cocon' } };
