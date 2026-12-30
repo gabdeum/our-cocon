@@ -152,6 +152,10 @@ describe('The list’s page (FR-007)', () => {
     expect(props.onChoose).toHaveBeenCalledOnce();
     await expectAccessible();
   });
+  it('spec 115: a public list says so, with how many families follow it', () => {
+    page({ list: { ...list, public: true }, followers: 4 });
+    expect(screen.getByText('3 recipes · Public · 4 families follow')).toBeTruthy();
+  });
   it('searches names and ingredients', () => {
     page();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'lentil' } });
@@ -175,6 +179,10 @@ it('List settings: the switch, no Who sees it (FR-008)', async () => {
   fireEvent.click(screen.getByRole('switch', { name: 'Add new recipes automatically' }));
   await flush();
   expect(onChange).toHaveBeenCalledWith({ auto_add: true });
+  expect(screen.queryByText(/they’ll be public too/)).toBeNull();
+  cleanup();
+  render(<ListSettingsSheet list={{ ...list, public: true }} me={gabriel.user_id} online onClose={vi.fn()} onEdit={vi.fn()} onChange={onChange} onDelete={vi.fn()} />, { wrapper: ToastProvider });
+  expect(screen.getByText(/This list is public, so they’ll be public too\.$/)).toBeTruthy();
 });
 
 describe('From a recipe (FR-009)', () => {

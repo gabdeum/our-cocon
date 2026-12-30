@@ -31,7 +31,7 @@ vi.mock('../../lib/language', () => ({ useLanguage: () => ({ language: 'en' }) }
 vi.mock('../../lib/online', () => ({ useOnline: () => h.online }));
 vi.mock('../RouteRail', () => ({ RouteRail: () => null }));
 vi.mock('../../lib/app-details', () => ({ appDetails: () => ({}) }));
-vi.mock('../../lib/list-share', async (actual) => ({ ...(await actual<typeof import('../../lib/list-share')>()), loadListShare: vi.fn(async () => null) }));
+vi.mock('../../lib/list-share', async (actual) => ({ ...(await actual<typeof import('../../lib/list-share')>()), loadListShare: vi.fn(async () => null), stopListShare: vi.fn(async () => undefined), shareListLink: vi.fn(async () => 'copied') }));
 vi.mock('../../lib/session', () => ({
   useSession: () => ({
     state: { status: 'ready', family: { ...family, name: 'The Demanges' }, members: [gabriel], me: gabriel, userId: gabriel.user_id },
@@ -42,7 +42,7 @@ vi.mock('../../lib/session', () => ({
 vi.mock('@cocon/data', async (actual) => {
   const real = await actual<typeof import('@cocon/data')>();
   const fakes = Object.fromEntries(
-    ['loadLists', 'loadList', 'loadTitles', 'loadTitle', 'loadTitleNames', 'loadTitleWatches', 'loadCalendarSettings', 'loadPublicFollowers', 'addTitle', 'removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'takeFollowEnded', 'updateList', 'createList', 'loadHiddenMakers', 'hideMaker', 'showMakers', 'loadRecipeList', 'loadListRecipes', 'loadGiftNames', 'createGift', 'deleteGift'].map((k) => [k, vi.fn()]),
+    ['loadLists', 'loadList', 'loadTitles', 'loadTitle', 'loadTitleNames', 'loadTitleWatches', 'loadCalendarSettings', 'loadPublicFollowers', 'loadFollowedRecipeLink', 'setGiftListSettings', 'addTitle', 'removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'takeFollowEnded', 'updateList', 'createList', 'loadHiddenMakers', 'hideMaker', 'showMakers', 'loadRecipeList', 'loadListRecipes', 'loadGiftNames', 'createGift', 'deleteGift'].map((k) => [k, vi.fn()]),
   );
   Object.assign(h.data, fakes);
   return { ...real, ...fakes };
@@ -54,6 +54,8 @@ const { useFollowedList } = await import('./use-follow');
 const { ListSharePanel } = await import('./ListSharePanel');
 const { ListSettingsPanel } = await import('./ListSettingsPanel');
 const { ListsScreen } = await import('./ListsScreen');
+const { useShareFollowedRecipe } = await import('./use-share-followed');
+const { loadListShare, shareListLink, stopListShare } = await import('../../lib/list-share');
 const { NewListSheet } = await import('./NewListSheet');
 const { TitleScreen } = await import('./TitleScreen');
 const { default: NewListRoute } = await import('../../app/lists/new');
@@ -95,6 +97,7 @@ beforeEach(() => {
     if (typeof a !== 'number') return { data: a, error: null };
     return { data: null, error: { context: new Response(JSON.stringify({ status: a === 404 ? 'not_found' : 'unavailable' }), { status: a }) } };
   });
+  vi.mocked(loadListShare).mockResolvedValue(null);
   h.data.loadLists?.mockResolvedValue([own]);
   h.data.loadList?.mockResolvedValue(followed);
   h.data.loadTitles?.mockResolvedValue([]);
@@ -386,6 +389,57 @@ describe('Public in Our Cocon (spec 115 FR-003, FR-004), with the list’s data'
     fireEvent.click(screen.getByRole('button', { name: 'Make it private' }));
     await waitFor(() => expect(h.data.updateList).toHaveBeenCalledWith(expect.anything(), LIST, { visibility: 'private' }));
     await waitFor(() => expect(h.tracker.track).toHaveBeenCalledWith('list_made_private', { type: 'movie' }));
+  });
+});
+
+describe('What ends Public, and Share on a followed recipe (spec 115)', () => {
+  it('FR-004: Gift list mode asks first for a public wish list, then makes it private', async () => {
+    h.data.loadList?.mockResolvedValue({ ...own, type: 'gift', public: true, settings: { gift_mode: false } });
+    show(<ListSettingsPanel id={LIST} onClose={vi.fn()} leave={(go) => go()} />);
+    const mode = await screen.findByRole('switch', { name: 'Gift list mode' });
+    await waitFor(() => expect(h.data.loadPublicFollowers).toHaveBeenCalled());
+    await act(async () => void fireEvent.click(mode));
+    expect(h.data.setGiftListSettings).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it public' }));
+    expect(h.data.setGiftListSettings).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.click(screen.getByRole('switch', { name: 'Gift list mode' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Make it private' }));
+    await waitFor(() => expect(h.data.setGiftListSettings).toHaveBeenCalledWith(expect.anything(), LIST, { gift_mode: true }));
+    await waitFor(() => expect(h.tracker.track).toHaveBeenCalledWith('list_made_private', { type: 'gift' }));
+  });
+
+  it('Stop sharing a public list counts as making it private', async () => {
+    // Not once: the faked session has a new client at each render, so the link is loaded again.
+    vi.mocked(loadListShare).mockResolvedValue({ token: 't', duration: 'none', expires_at: null, can_edit: false, created_at: '2026-12-30T10:00:00Z', opened: { count: 0, names: [] } });
+    h.data.loadList?.mockResolvedValue({ ...own, public: true, public_name: 'Film fans' });
+    show(<ListSharePanel id={LIST} onClose={vi.fn()} />);
+    const stop = await screen.findByRole('button', { name: 'Stop sharing' });
+    await waitFor(() => expect(stop.getAttribute('aria-disabled')).not.toBe('true'));
+    await act(async () => void fireEvent.click(stop));
+    const ask = within(await screen.findByRole('alertdialog'));
+    await act(async () => void fireEvent.click(ask.getByRole('button', { name: 'Stop sharing' })));
+    expect(stopListShare).toHaveBeenCalledWith(expect.anything(), 't');
+    expect(h.tracker.track).toHaveBeenCalledWith('list_made_private', { type: 'movie' });
+  });
+
+  it('a followed recipe sends its maker’s list, or says it’s gone or didn’t work', async () => {
+    const Share = () => {
+      const share = useShareFollowedRecipe();
+      return <button onClick={() => void share('r1')}>Send</button>;
+    };
+    show(<Share />);
+    const send = () => act(async () => void fireEvent.click(screen.getByText('Send')));
+    h.data.loadFollowedRecipeLink?.mockResolvedValueOnce({ name: 'Baking', token: 't' });
+    await send();
+    expect(shareListLink).toHaveBeenCalledWith('Baking', 't');
+    expect(screen.getByText('Link copied')).toBeTruthy();
+    h.data.loadFollowedRecipeLink?.mockResolvedValueOnce(null);
+    await send();
+    expect(screen.getByText('This list isn’t shared any more.')).toBeTruthy();
+    h.data.loadFollowedRecipeLink?.mockRejectedValueOnce(new Error('down'));
+    await send();
+    expect(screen.getByText('Couldn’t share it. Try again.')).toBeTruthy();
+    expect(shareListLink).toHaveBeenCalledOnce();
   });
 });
 

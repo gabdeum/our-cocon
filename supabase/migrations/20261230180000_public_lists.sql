@@ -217,6 +217,12 @@ begin
     was := public._act_as(null);
     update public.lists x set public = false, public_at = null where x.id = p_list and x.public;
     perform public._act_as(was);
+    -- An Only me list (made public before this migration) has no Share: its link stops for good (spec 106).
+    if l.visibility <> 'family' then
+      perform set_config('cocon.read_only_exempt', 'on', true);
+      update public.list_share_links s set stopped_at = now() where s.list_id = p_list and s.stopped_at is null;
+      perform set_config('cocon.read_only_exempt', '', true);
+    end if;
     return;
   end if;
   if l.public_blocked_at is not null then

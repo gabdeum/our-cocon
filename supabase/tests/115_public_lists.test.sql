@@ -160,6 +160,17 @@ select is((select public from public.lists where id = pg_temp.id('films')), fals
 select pg_temp.server();
 select is(public.shared_list(pg_temp.token('films')), null, 'and its link shows nothing');
 
+-- An Only me list that was public before this migration: private again, its link stops for good.
+select public._act_as(null);
+update public.lists set public = true, public_name = 'Us' where id = pg_temp.id('alone');
+select public._public_list_link(pg_temp.id('alone'));
+select isnt(public.shared_list(pg_temp.token('alone')), null, 'an old public Only me list opens by its link');
+select pg_temp.login('00000000-0000-0000-0000-0000000115ba');
+select public.set_list_public(pg_temp.id('alone'), false);
+select is(pg_temp.token('alone'), null, 'made private, its link stops');
+update public.lists set visibility = 'family' where id = pg_temp.id('alone');
+select is(pg_temp.token('alone'), null, 'and doesn''t come back when the list becomes the family''s');
+
 -- --- Limits and words (FR-007, NC-30) ------------------------------------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-0000000115ba');
 update public.recipes set name = 'Shit pie' where id = pg_temp.id('pie');

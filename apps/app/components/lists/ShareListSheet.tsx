@@ -108,6 +108,7 @@ export function ShareListSheet({ name, type, giftMode = true, publicList, api, l
     setAsking(null);
     if (!publicList) return;
     setSaving(false);
+    setRefused(null);
     try {
       await publicList.onChange({ public: false });
       setEditing(false);

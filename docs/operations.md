@@ -273,12 +273,15 @@ update public.lists set public_blocked_at = now() where id = '<the list id>';
 
 The list leaves Lists to follow at once, its link stops working, its followers keep what they have as their own list, and its family can't make it public again; they still have the list. To allow it again, set `public_blocked_at = null`: the family can then switch it back on. A Trakt list can't be taken down from here: report it to Trakt.
 
-**Report this recipe** arrives the same way, with the recipe's id. To take one recipe down and leave the rest of the list, take it out of its maker's public lists:
+**Report this recipe** arrives the same way, with the recipe's id. To take one recipe down and leave the rest of the list, take it out of its maker's public lists, and of lists that were public and still have that link:
 
 ```sql
 delete from public.list_recipes i using public.lists l
-where l.id = i.list_id and l.public and i.recipe_id = '<the recipe id>';
+where l.id = i.list_id and i.recipe_id = '<the recipe id>'
+  and (l.public or exists (select 1 from public.list_share_links s where s.list_id = l.id and s.stopped_at is null and s.was_public));
 ```
+
+The answer says how many rows went, e.g. `DELETE 1`. `DELETE 0` means nothing changed: check the id.
 
 It leaves the public page and every follower's Recipes at once (up to 50 followers; the others when they open the list, or that night). The maker keeps the recipe, and could add it again: then take the list down. Families who saved it keep their copy.
 

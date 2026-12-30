@@ -118,7 +118,7 @@ No clash found: no table, route, event or component already uses the new names. 
 
 - [x] 1 · 114 Recipe lists: [#221](https://github.com/gabdeum/our-cocon/pull/221), merged
 - [x] 2 · 115 part A, following and saving: [#222](https://github.com/gabdeum/our-cocon/pull/222), merged
-- [ ] 3 · 115 part B, the share sheet and Public
+- [x] 3 · 115 part B, the share sheet and Public: [#223](https://github.com/gabdeum/our-cocon/pull/223)
 - [ ] 4 · 116 More recipes
 - [ ] 5 · 117 Let people with the link edit
 - [ ] 6 · 118 Notifications for lists you follow
