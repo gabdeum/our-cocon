@@ -135,7 +135,7 @@ describe('A recipe list before following it (FR-009)', () => {
     expect(screen.getByText(/^3 recipes · 38 follow · updated /)).toBeTruthy();
     expect(screen.getByText('Following shows its recipes in your Recipes. A copy makes them yours to change.')).toBeTruthy();
     expect(screen.getAllByText('1 h 45 · Serves 8')).toHaveLength(3);
-    expect(await screen.findByRole('img', { name: 'Sablés de Noël, In our recipes' })).toBeTruthy();
+    expect(await screen.findByRole('img', { name: 'Sablés de Noël saved' })).toBeTruthy();
     expect(screen.getByText('1 already in our recipes')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Save Sablés de Noël to our recipes' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Save Bûche au chocolat to our recipes' })).toBeTruthy();
@@ -200,7 +200,7 @@ describe('A wish list before following it (FR-009)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Kitchen' }));
     expect(screen.queryByText('Reading lamp')).toBeNull();
     await expectAccessible();
-    fireEvent.click(screen.getByRole('button', { name: 'Add “Folding table” to one of your lists'.replace(/[“”]/g, '') }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Folding table to one of our wish lists' }));
     const sheet = within(await screen.findByRole('dialog', { name: 'Add Folding table to…' }));
     expect(sheet.queryByText('Our Christmas baking')).toBeNull();
     fireEvent.click(await sheet.findByRole('button', { name: 'Add to For the flat' }));

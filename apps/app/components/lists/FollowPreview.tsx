@@ -133,7 +133,7 @@ export function FollowPreview({ page, left, failure, onRetry, onBack, inLists, o
         photoUri={r.photo ? fullPhotoUrl(r.photo) : undefined}
         tone={tones[i % tones.length]}
         onPress={() => onOpenRecipe(r.id)}
-        saved={mine ? `${r.name}, ${f.inOurRecipes}` : undefined}
+        saved={mine ? f.savedRecipe(r.name) : undefined}
         add={{ label: f.saveRecipe(r.name), onPress: () => onSaveRecipe(r), disabled: !online, busy: saving.has(r.id) }}
       />
     );
@@ -150,7 +150,7 @@ export function FollowPreview({ page, left, failure, onRetry, onBack, inLists, o
         photoUri={g.photo ? fullPhotoUrl(g.photo) : undefined}
         tone={tones[i % tones.length]}
         onPress={url ? () => onOpenShop(url) : undefined}
-        add={{ label: f.addToLists(g.name), onPress: () => onAddItem(g), disabled: !online }}
+        add={{ label: f.addToWishLists(g.name), onPress: () => onAddItem(g), disabled: !online }}
       />
     );
   };
@@ -212,7 +212,7 @@ export function FollowPreview({ page, left, failure, onRetry, onBack, inLists, o
       )}
       {tags.length > 0 ? (
         <RowScroll keyboardShouldPersistTaps="handled" className="-mx-20" contentContainerClassName="px-20">
-          <PillRow wrap={false}>
+          <PillRow wrap={false} label={f.kindsLabel}>
             <Pill label={strings.lists.gifts.all} selected={picked === null} onPress={() => setTag(null)} />
             {tags.map((x) => (
               <Pill key={x} label={x} selected={picked === x} onPress={() => setTag(x)} />

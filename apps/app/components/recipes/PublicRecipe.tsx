@@ -32,6 +32,8 @@ export interface PublicRecipeProps {
   saving: boolean;
   onBack: () => void;
   onOpenList: () => void;
+  /** The family follows its list already: no "Or follow the list". */
+  following: boolean;
   onSave: () => void;
   onReport: () => void;
 }
@@ -82,6 +84,7 @@ function Loaded({
   online,
   saving,
   onOpenList,
+  following,
   onSave,
   onReport,
 }: Omit<PublicRecipeProps, 'data' | 'failure' | 'onRetry' | 'onBack'> & { data: PublicRecipePageData; back: { label: string; onPress: () => void } }) {
@@ -178,9 +181,11 @@ function Loaded({
       footer={
         <View className="gap-8">
           <Button label={o.saveToOurs} variant="olive" size="lg" icon="plus" block busy={saving} disabled={!online || saving} onPress={onSave} />
-          <Text size={13} weight="600" color="ink-muted" align="center">
-            {o.orFollow}
-          </Text>
+          {following ? null : (
+            <Text size={13} weight="600" color="ink-muted" align="center">
+              {o.orFollow}
+            </Text>
+          )}
         </View>
       }
       footerMax={twoColumn ? theme.layout.footerWide : undefined}

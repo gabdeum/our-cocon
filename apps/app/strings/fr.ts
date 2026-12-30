@@ -1770,6 +1770,7 @@ export const fr: Strings = {
       /** Spec 115: without the recipes of the lists it follows. */
       ours: 'Seulement les nôtres',
       oursGroup: 'Nos recettes',
+      oursEmpty: 'Vous n’avez pas encore de recettes à vous.',
       openList: 'Ouvrir la liste',
     },
     // Spec 107: gift lists (design/ui/OC-Lists.md › Gifts; OC-Gifts, OC-GiftAdd, OC-GiftSettings, OC-GiftChipInWays).
@@ -1993,11 +1994,13 @@ export const fr: Strings = {
       alreadyRecipes: (n: number) => `${n} déjà dans nos recettes`,
       inOurRecipes: 'Dans nos recettes',
       saveRecipe: (name: string) => `Enregistrer « ${name} » dans nos recettes`,
+      savedRecipe: (name: string) => `« ${name} » enregistrée`,
       saved: 'Enregistrée. Elle est à vous, changez-la comme vous voulez.',
       saveFailed: 'Impossible d’enregistrer cette recette. Réessayez.',
       inList: (list: string) => `Dans ${list}`,
       inListWatched: (list: string) => `Dans ${list} · vu`,
       addToLists: (title: string) => `Ajouter « ${title} » à l’une de vos listes`,
+      addToWishLists: (name: string) => `Ajouter « ${name} » à l’une de nos listes d’envies`,
       more: (n: number) => `+ ${n} de plus`,
       report: 'Signaler cette liste',
       // Spec 115 FR-015: for the whole family.
@@ -2009,7 +2012,7 @@ export const fr: Strings = {
       showAgainLabel: (n: number) => (n < 2 ? 'Réafficher les listes de la famille masquée' : `Réafficher les listes de ${n} familles masquées`),
       showFailed: 'Impossible de les réafficher. Réessayez.',
       reportMessage: (name: string, source: string, id: string) => `Signaler une liste\nListe : ${name} (${source} · ${id})\nRaison : `,
-      reportRecipeMessage: (recipe: string, recipeId: string, list: string, listId: string) => `Signaler une recette\nRecette : ${recipe} (${recipeId})\nListe : ${list} (${listId})\nRaison : `,
+      reportRecipeMessage: (recipe: string, recipeId: string, list: string) => `Signaler une recette\nRecette : ${recipe} (${recipeId})\nListe : ${list}\nRaison : `,
       gone: 'Cette liste n’est plus partagée.',
       followFailed: 'Impossible de suivre cette liste. Réessayez.',
       copyFailed: 'Impossible de copier cette liste. Réessayez.',

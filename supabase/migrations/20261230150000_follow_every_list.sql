@@ -79,6 +79,7 @@ begin
 end;
 $$;
 
+-- The app drops a message without an id: when it's several recipes, the family's own id stands for them.
 create function public._tell_family(p_family uuid, p_table text, p_id uuid) returns void
 language sql security definer set search_path = '' as $$
   select realtime.send(jsonb_build_object('table', p_table, 'op', 'update', 'id', p_id, 'source', 'app'), 'change', 'family:' || p_family, true)
@@ -111,6 +112,25 @@ $$;
 grant execute on function public._recipe_followed(uuid) to authenticated, cocon_assistant;
 -- Assistants say whose list a followed one is; its key there (follows_ref) stays the app's.
 grant select (follows_source, follows_maker) on public.lists to cocon_assistant;
+
+-- A copy's photos come from its maker: nobody puts another file in its folder (the storage policies ask these).
+create or replace function public._recipe_folder_deleted(path text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.recipes r
+    where r.id::text = split_part(path, '/', 2) and r.family_id::text = split_part(path, '/', 1) and (r.deleted_at is not null or r.followed_from is not null)
+  );
+$$;
+create or replace function public._gift_folder(path text, adding boolean) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.jpg$' and exists (
+    select 1 from public.lists l
+    where l.family_id::text = split_part(path, '/', 1) and l.id::text = split_part(path, '/', 2)
+      and l.family_id = public.my_family_id() and l.type = 'gift'
+      and public._sees_list(l.visibility, l.created_by)
+      and (not adding or (l.deleted_at is null and l.follows_source is null))
+  );
+$$;
 
 create function public._recipe_follow_rules() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -436,10 +456,10 @@ $$;
 -- For the Edge Function: the family folder of these recipes or wish lists, for those public right now (SC-003).
 create function public.public_photo_folders(p_ids uuid[]) returns table (id uuid, family_id uuid)
 language sql stable security definer set search_path = '' as $$
-  select l.id, l.family_id from public.lists l where l.id = any (p_ids) and l.public and l.type = 'gift'
+  select l.id, l.family_id from public.lists l where l.id = any (p_ids) and l.public and l.type = 'gift' and l.deleted_at is null
   union
-  select i.recipe_id, i.family_id from public.list_recipes i join public.lists l on l.id = i.list_id
-  where i.recipe_id = any (p_ids) and l.public and l.type = 'recipe'
+  select i.recipe_id, i.family_id from public.list_recipes i join public.lists l on l.id = i.list_id join public.recipes r on r.id = i.recipe_id
+  where i.recipe_id = any (p_ids) and l.public and l.type = 'recipe' and l.deleted_at is null and r.deleted_at is null and not public._blocked_dish(r.name)
 $$;
 
 -- --- Copies of recipes (FR-010, FR-011, FR-013) --------------------------------------------------------------
@@ -563,7 +583,7 @@ begin
       where i.recipe_id = r.id and l.deleted_at is null and l.follows_source is not null)
     and not exists (select 1 from public.cook_sessions k where k.recipe_id = r.id and k.status = 'in_progress');
   if found then
-    perform public._tell_family(p_family, 'recipes', null);
+    perform public._tell_family(p_family, 'recipes', p_family);
   end if;
   perform public._sync_flag(sync);
   perform public._act_as(was);
@@ -606,6 +626,7 @@ declare
   was text := public._act_as(null);
   sync text := public._sync_flag('on');
   c record;
+  told uuid;
 begin
   insert into public.photo_copies (to_path, bucket, from_path, family_id)
   select r.family_id || '/' || r.id || '/' || f, 'recipe-photos', s.family_id || '/' || s.id || '/' || f, r.family_id
@@ -621,7 +642,11 @@ begin
     if p_author is not null then
       perform public._add_to_auto_lists(c.family_id, c.id);
     end if;
+    told := c.family_id;
   end loop;
+  if told is not null then
+    perform public._tell_family(told, 'recipes', case when cardinality(p_ids) = 1 then p_ids[1] else told end);
+  end if;
   perform set_config('cocon.saved_by', '', true);
   perform public._sync_flag(sync);
   perform public._act_as(was);
@@ -658,7 +683,8 @@ begin
     on conflict (list_id, recipe_id) do update set created_at = excluded.created_at where i.created_at <> excluded.created_at;
   perform public._sync_flag(sync);
   perform public._retire_followed(l.family_id);
-  perform public._tell_family(l.family_id, 'recipes', null);
+  perform public._tell_family(l.family_id, 'recipes', l.family_id);
+  perform public._tell_family(l.family_id, 'list_recipes', l.id);
   perform public._act_as(was);
 end;
 $$;
@@ -1189,7 +1215,7 @@ begin
   insert into public.list_recipes (family_id, list_id, recipe_id, created_at)
     select l.family_id, l.id, i, t from unnest(ids, at) as x (i, t) on conflict do nothing;
   perform public._sync_flag(sync);
-  perform public._tell_family(l.family_id, 'recipes', null);
+  perform public._tell_family(l.family_id, 'list_recipes', l.id);
   perform public._act_as(was);
 end;
 $$;
@@ -1229,7 +1255,6 @@ begin
     end if;
     perform public._own_recipes(array[c.id], p_user, p_language);
     select * into c from public.recipes r where r.id = c.id;
-    perform public._tell_family(fam, 'recipes', c.id);
     -- A recipe someone added, as any other: in the family's activity.
     perform public._act_as(me);
     perform public._log_app_write('INSERT', 'recipes', to_jsonb(c), null);
@@ -1247,8 +1272,9 @@ create function public.followed_photos(p_user uuid, p_bucket text, p_ids uuid[])
 language sql stable security definer set search_path = '' as $$
   with me as (select m.family_id from public.members m where m.user_id = p_user)
   select r.family_id || '/' || r.id || '/' || f, s.family_id || '/' || s.id || '/' || f, false
-  from me join public.recipes r on r.family_id = me.family_id and r.id = any (p_ids) and r.followed_from is not null and p_bucket = 'recipe-photos'
-    join public.recipes s on s.id = r.followed_from
+  from me join public.recipes r on r.family_id = me.family_id and r.id = any (p_ids) and r.followed_from is not null and r.deleted_at is null and p_bucket = 'recipe-photos'
+    -- Not one its maker has deleted since, nor one others can't see.
+    join public.recipes s on s.id = r.followed_from and s.deleted_at is null and not public._blocked_dish(s.name)
       and exists (select 1 from public.list_recipes i join public.lists l on l.id = i.list_id and l.public where i.recipe_id = s.id)
     cross join lateral (select x as f from public._recipe_files(r.id) x where cardinality(p_ids) = 1 or x = split_part(r.photo_path, '/', 3)) y
   union all

@@ -266,7 +266,7 @@ export function RecipeList({
         </View>
       ) : null}
       {pickedNow && inList?.length === 0 ? (
-        <Text color="ink-muted">{inLists.empty}</Text>
+        <Text color="ink-muted">{ours ? inLists.oursEmpty : inLists.empty}</Text>
       ) : results.length === 0 && !settled ? (
         <View className="gap-12">
           <Text size={18} weight="900" role="heading" aria-level={2}>

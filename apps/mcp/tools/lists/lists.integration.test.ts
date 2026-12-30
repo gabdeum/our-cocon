@@ -500,6 +500,12 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
       expect((await call('update_list', { list_id: followedDinners.id, name: 'Mine' })).error).toMatch(/^The family follows this list/);
       expect((await call('remove_recipes_from_list', { list_id: followedDinners.id, recipe_ids: [leek.id] })).error).toMatch(/^The family follows this list/);
       expect((await call('add_gifts', { list_id: gifts.list.id, gifts: [{ name: 'Nope' }] })).error).toMatch(/^The family follows this list/);
+      // The list ends by itself: the recipe is the family's, and still says where it comes from.
+      expect((await admin.from('lists').update({ public: false }).eq('id', refs[0] as string)).error).toBeNull();
+      const kept = (await call('get_recipe', { id: leek.id })).data;
+      expect(kept).toMatchObject({ originally_from: 'another family' });
+      expect(kept).not.toHaveProperty('added_by');
+      expect((await call('update_recipe', { id: leek.id, serves: 6 })).error).toBeNull();
       expect(outputs.join('')).not.toMatch(new RegExp(`Secret surname|${theirs}`));
     } finally {
       await admin.from('families').delete().eq('id', theirs);

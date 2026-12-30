@@ -178,6 +178,17 @@ select is((select count(*)::int from public.public_photo_folders(array[pg_temp.i
 select is((select count(*)::int from public.followed_photos('00000000-0000-0000-0000-00000000115b', 'recipe-photos', array[pg_temp.id('b_leek')])), 3, 'a followed recipe''s photos: its own, its step''s and its variant''s');
 select is((select count(*)::int from public.followed_photos('00000000-0000-0000-0000-00000000115b', 'recipe-photos', array[pg_temp.id('b_leek'), pg_temp.id('leek')])), 1, 'several recipes: each its first only');
 select is((select count(*)::int from public.followed_photos('00000000-0000-0000-0000-00000000115c', 'recipe-photos', array[pg_temp.id('b_leek')])), 0, 'none for another family');
+-- Triggers off: what the deletion itself does to followers is tested below.
+select pg_temp.commits();
+alter table public.recipes disable trigger user;
+update public.recipes set deleted_at = now() where id = pg_temp.id('leek');
+select is((select count(*)::int from public.followed_photos('00000000-0000-0000-0000-00000000115b', 'recipe-photos', array[pg_temp.id('b_leek')])), 0, 'none once its maker has deleted it');
+select is((select count(*)::int from public.public_photo_folders(array[pg_temp.id('leek')])), 0, 'for anyone');
+update public.recipes set deleted_at = null where id = pg_temp.id('leek');
+alter table public.recipes enable trigger user;
+select pg_temp.login('00000000-0000-0000-0000-00000000115b');
+select throws_ok(format('insert into storage.objects (bucket_id, name) values (''recipe-photos'', %L)', pg_temp.id('fam_b') || '/' || pg_temp.id('b_leek') || '/00000000-0000-4000-8000-000000000001.jpg'), '42501', null, 'and a member can''t put another in its place');
+select pg_temp.server();
 
 -- --- Keeping up (FR-013) -------------------------------------------------------------------------------------------
 select pg_temp.yesterday();
@@ -301,6 +312,9 @@ select is(pg_temp.ours(), 'Cock-a-leekie pie,Our tart,Soup', 'each once, none of
 select lives_ok(format('update public.gifts set name = ''Our lamp'' where list_id = %L and name = ''Lamp''', pg_temp.id('b_wish')), 'a copied wish list is theirs to change');
 select is((select settings ->> 'gift_mode' from public.lists where id = pg_temp.id('b_wish')), 'false', 'a plain wish list');
 
+select pg_temp.login('00000000-0000-0000-0000-00000000115c');
+select throws_ok(format('insert into storage.objects (bucket_id, name) values (''gift-photos'', %L)', pg_temp.id('fam_c') || '/' || pg_temp.id('c_wish') || '/00000000-0000-4000-8000-000000000009.jpg'), '42501', null, 'nor a photo in a followed wish list');
+
 -- --- The end of a list (FR-014, SC-003) --------------------------------------------------------------------------------------------
 select pg_temp.server();
 delete from public.photo_copies;
@@ -329,6 +343,11 @@ select is((select count(*)::int from public.followed_photos('00000000-0000-0000-
 select ok(public.sync_cocon_follows() >= 1, 'the night''s job finishes it');
 select is((select (follows_source is null, follow_ended_at is not null)::text from public.lists where id = pg_temp.id('c_again')), '(t,t)', 'the list is theirs');
 select is((select count(*)::int from public.recipes where family_id = pg_temp.id('fam_c') and followed_from is not null and deleted_at is null), 0, 'and its recipes');
+
+-- What open screens hear (the app drops a change without an id).
+select is((select count(*)::int from realtime.messages where topic = 'family:' || pg_temp.id('fam_c') and payload ->> 'id' is null), 0, 'every change says which row');
+select ok((select count(*) from realtime.messages where topic = 'family:' || pg_temp.id('fam_c') and payload ->> 'table' = 'list_recipes' and payload ->> 'id' = pg_temp.id('c_again')::text) > 0, 'a followed list''s recipes refresh');
+select ok((select count(*) from realtime.messages where topic = 'family:' || pg_temp.id('fam_c') and payload ->> 'table' = 'recipes') > 0, 'and Recipes');
 
 select * from finish();
 rollback;

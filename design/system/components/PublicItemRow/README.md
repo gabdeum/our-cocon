@@ -19,4 +19,4 @@ The + is the 44 round soft `IconButton`. No photo: a peach, honey or sage square
 ## Rules
 
 - The photo and the words are one link; the + is beside it, never inside. Its name says what it adds: "Save Gingerbread house to our recipes".
-- The tick says it too: "Gingerbread house, in our recipes".
+- The tick says it too: "Gingerbread house saved".

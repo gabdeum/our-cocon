@@ -1770,6 +1770,7 @@ export const es: Strings = {
       /** Spec 115: without the recipes of the lists it follows. */
       ours: 'Solo las nuestras',
       oursGroup: 'Nuestras recetas',
+      oursEmpty: 'Todavía no tenéis recetas propias.',
       openList: 'Abrir la lista',
     },
     // Spec 107: gift lists (design/ui/OC-Lists.md › Gifts; OC-Gifts, OC-GiftAdd, OC-GiftSettings, OC-GiftChipInWays).
@@ -1993,11 +1994,13 @@ export const es: Strings = {
       alreadyRecipes: (n: number) => `${n} ya en nuestras recetas`,
       inOurRecipes: 'En nuestras recetas',
       saveRecipe: (name: string) => `Guardar “${name}” en nuestras recetas`,
+      savedRecipe: (name: string) => `“${name}” guardada`,
       saved: 'Guardada. Es tuya, cámbiala como quieras.',
       saveFailed: 'No se pudo guardar esta receta. Inténtalo de nuevo.',
       inList: (list: string) => `En ${list}`,
       inListWatched: (list: string) => `En ${list} · visto`,
       addToLists: (title: string) => `Añadir “${title}” a una de tus listas`,
+      addToWishLists: (name: string) => `Añadir “${name}” a una de nuestras listas de deseos`,
       more: (n: number) => `+ ${n} más`,
       report: 'Denunciar esta lista',
       // Spec 115 FR-015: for the whole family.
@@ -2009,7 +2012,7 @@ export const es: Strings = {
       showAgainLabel: (n: number) => (n === 1 ? 'Volver a mostrar las listas de la familia oculta' : `Volver a mostrar las listas de ${n} familias ocultas`),
       showFailed: 'No se pudieron volver a mostrar. Inténtalo de nuevo.',
       reportMessage: (name: string, source: string, id: string) => `Denunciar una lista\nLista: ${name} (${source} · ${id})\nMotivo: `,
-      reportRecipeMessage: (recipe: string, recipeId: string, list: string, listId: string) => `Denunciar una receta\nReceta: ${recipe} (${recipeId})\nLista: ${list} (${listId})\nMotivo: `,
+      reportRecipeMessage: (recipe: string, recipeId: string, list: string) => `Denunciar una receta\nReceta: ${recipe} (${recipeId})\nLista: ${list}\nMotivo: `,
       gone: 'Esta lista ya no se comparte.',
       followFailed: 'No se pudo seguir esta lista. Inténtalo de nuevo.',
       copyFailed: 'No se pudo copiar esta lista. Inténtalo de nuevo.',

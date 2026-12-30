@@ -130,8 +130,9 @@ export function draftReport(list: Pick<SourceList, 'name' | 'source' | 'ref'>) {
   draft = f.reportMessage(list.name, f.source[list.source], list.ref);
 }
 /** Spec 115 FR-016: the recipe's and its list's name and id, for whoever takes it down. */
-export function draftRecipeReport(recipe: { id: string; name: string }, list: { ref: string; name: string }) {
-  draft = f.reportRecipeMessage(recipe.name, recipe.id, list.name, list.ref);
+export function draftRecipeReport(recipe: { id: string; name: string }, list: { ref: string; name: string } | null) {
+  // None for a recipe still being cooked after its maker took it out of the list: its own id finds it.
+  draft = f.reportRecipeMessage(recipe.name, recipe.id, list ? `${list.name} (${list.ref})` : '—');
 }
 export function takeReportDraft(): string | null {
   const mine = draft;

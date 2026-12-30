@@ -2,11 +2,13 @@ import { Platform } from 'react-native';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
+import { loadLists } from '@cocon/data';
 import { parsePublicRecipe } from '@cocon/schemas';
 import { useLayoutTier } from '@cocon/ui';
 import { useSavePublicRecipe } from '../../../components/lists/use-follow';
 import { PublicRecipe } from '../../../components/recipes/PublicRecipe';
-import { draftRecipeReport, failureOf, loadSources, sourcesKey } from '../../../lib/list-sources';
+import { draftRecipeReport, failureOf, followOf, loadSources, sourcesKey } from '../../../lib/list-sources';
+import { listsKey } from '../../../lib/lists';
 import { useOnline } from '../../../lib/online';
 import { recipeLayout } from '../../../lib/recipe-layout';
 import { useCookingSettings } from '../../../lib/recipe-settings';
@@ -39,6 +41,8 @@ export default function PublicRecipeRoute() {
     staleTime: STALE_MS,
     retry: false,
   });
+  const lists = useQuery({ queryKey: listsKey(familyId), queryFn: () => loadLists(client), enabled: familyId !== '' });
+  const following = recipe.data !== undefined && followOf(lists.data ?? [], 'cocon', recipe.data.list.ref) !== undefined;
   if (state.status !== 'ready') return null;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/lists/follow' as Href));
   return (
@@ -51,6 +55,7 @@ export default function PublicRecipeRoute() {
       tracker={tracker}
       online={online}
       saving={ref !== null && saving.has(ref)}
+      following={following}
       onBack={back}
       onOpenList={() => router.push(`/lists/follow/cocon/${recipe.data?.list.ref ?? ''}` as Href)}
       onSave={() => {

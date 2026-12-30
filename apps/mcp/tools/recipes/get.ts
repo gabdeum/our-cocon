@@ -223,7 +223,7 @@ export const getRecipe = defineTool({
     'Read one recipe, in two forms.',
     '- as_shown: what the member sees in the app, scaled to servings, in their units, with the variants you name applied. Quote its amounts and temperatures exactly; never work them out yourself.',
     '- for_editing: the saved recipe exactly as create_recipe and update_recipe take it (its own servings, no variants applied): ingredient rows, steps naming their ingredients as {ing:Name}, add-ons and variants. To change the recipe, edit this and send back the parts that change; step numbers are these.',
-    `- from (instead of added_by): it comes with another family’s list this one follows. ${THEIR_WORDS}`,
+    `- from (instead of added_by): it comes with another family’s list this one follows. originally_from: it was another family’s before this one kept it, and can be changed. ${THEIR_WORDS}`,
   ].join('\n'),
   input,
   run: (args, ctx) => readRecipe(ctx, args.id, args),

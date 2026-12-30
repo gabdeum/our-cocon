@@ -143,7 +143,7 @@ export default function RecipeRoute() {
                 onSave: () => void save(theirs, 'followed'),
                 saving: saving.has(theirs),
                 onReport: () => {
-                  draftRecipeReport({ id: theirs, name: recipe.data?.name ?? '' }, inLists.from ?? { ref: '', name: '' });
+                  draftRecipeReport({ id: theirs, name: recipe.data?.name ?? '' }, inLists.from ?? null);
                   tracker.track('public_recipe_reported', {});
                   router.push('/settings/help/write?topic=problem' as Href);
                 },

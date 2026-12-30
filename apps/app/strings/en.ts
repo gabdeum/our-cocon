@@ -1812,6 +1812,7 @@ export const strings = {
       /** Spec 115: without the recipes of the lists it follows. */
       ours: 'Only ours',
       oursGroup: 'Our recipes',
+      oursEmpty: 'None of your own recipes yet.',
       openList: 'Open list',
     },
     // Spec 107: gift lists (design/ui/OC-Lists.md › Gifts; OC-Gifts, OC-GiftAdd, OC-GiftSettings, OC-GiftChipInWays).
@@ -2041,11 +2042,13 @@ export const strings = {
       alreadyRecipes: (n: number) => `${n} already in our recipes`,
       inOurRecipes: 'In our recipes',
       saveRecipe: (name: string) => `Save ${name} to our recipes`,
+      savedRecipe: (name: string) => `${name} saved`,
       saved: 'Saved. It’s yours to change.',
       saveFailed: "Couldn't save this recipe. Try again.",
       inList: (list: string) => `In ${list}`,
       inListWatched: (list: string) => `In ${list} · watched`,
       addToLists: (title: string) => `Add ${title} to one of your lists`,
+      addToWishLists: (name: string) => `Add ${name} to one of our wish lists`,
       more: (n: number) => `+ ${n} more`,
       report: 'Report this list',
       // Spec 115 FR-015: for the whole family.
@@ -2058,7 +2061,7 @@ export const strings = {
       showFailed: "Couldn't show them again. Try again.",
       /** FR-012: what Write to us opens with; the cursor goes after the last line. */
       reportMessage: (name: string, source: string, id: string) => `Report a list\nList: ${name} (${source} · ${id})\nReason: `,
-      reportRecipeMessage: (recipe: string, recipeId: string, list: string, listId: string) => `Report a recipe\nRecipe: ${recipe} (${recipeId})\nList: ${list} (${listId})\nReason: `,
+      reportRecipeMessage: (recipe: string, recipeId: string, list: string) => `Report a recipe\nRecipe: ${recipe} (${recipeId})\nList: ${list}\nReason: `,
       gone: 'This list isn’t shared any more.',
       followFailed: "Couldn't follow this list. Try again.",
       copyFailed: "Couldn't copy this list. Try again.",

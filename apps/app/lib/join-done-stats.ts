@@ -15,7 +15,7 @@ export interface FamilyStats {
 export async function loadFamilyStats(client: Pick<Client, 'from'>, timeZone: string, weekStartsOn: WeekStartsOn): Promise<FamilyStats> {
   const week = weekRange(todayIn(timeZone), weekStartsOn);
   const [recipes, toBuy, events] = await Promise.all([
-    client.from('recipes').select('id', { count: 'exact', head: true }).is('deleted_at', null),
+    client.from('recipes').select('id', { count: 'exact', head: true }).is('deleted_at', null).is('followed_from', null),
     client.from('grocery_items').select('id', { count: 'exact', head: true }).eq('checked', false),
     loadEvents(client, week.start, week.end),
   ]);

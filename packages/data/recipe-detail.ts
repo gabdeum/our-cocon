@@ -24,6 +24,8 @@ export interface RecipeDetail {
   /** Spec 115: another family's recipe it's a read-only copy of, and who made that; null for the family's own. */
   followed_from: string | null;
   followed_maker: string | null;
+  /** Another family's recipe this one was saved from; it's the family's own now. */
+  saved_from: string | null;
   /** Set when someone deleted it while it was open ("This recipe was deleted by {name}."). */
   deleted_at: string | null;
   deleted_by: string | null;
@@ -39,7 +41,7 @@ export interface RecipeDetail {
 const ingredientColumns =
   'id, position, name, catalog_key, quantity, unit, size_word, weight_per_piece_g, piece_noun_singular, piece_noun_plural, prep_note';
 const stepColumns = 'id, position, name, body, timer_seconds, timer_label, temp_check_c, temp_check_text, tip, photo_path';
-const columns = `id, name, description, serves, total_minutes, prep_minutes, cuisine, source_text, best_months, photo_path, base_name, created_by, source, followed_from, followed_maker, deleted_at, deleted_by,
+const columns = `id, name, description, serves, total_minutes, prep_minutes, cuisine, source_text, best_months, photo_path, base_name, created_by, source, followed_from, followed_maker, saved_from, deleted_at, deleted_by,
   keep_awake, has_scale, has_thermometer, units,
   recipe_ingredients(${ingredientColumns}), recipe_steps(${stepColumns}), recipe_variants(id, position, name, kind, changes)`;
 

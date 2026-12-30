@@ -40,7 +40,7 @@ export function ListSharePanel({ id, onClose }: { id: string | null; onClose: ()
   const recipeList = list.data?.type === 'recipe';
   const rows = useListRecipes(recipeList);
   const { recipes } = useFamilyRecipes(recipeList);
-  const notShareable = list.data?.visibility === 'private' || list.data === null;
+  const notShareable = list.data?.visibility === 'private' || list.data?.follows_source != null || list.data === null;
   useEffect(() => {
     if (notShareable) onClose();
   }, [notShareable, onClose]);

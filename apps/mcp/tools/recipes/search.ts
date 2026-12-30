@@ -43,7 +43,7 @@ export const searchRecipes = defineTool({
   title: 'Search recipes',
   access: 'read',
   description:
-    'Find the family’s recipes, the same way the app’s search and filters do. Every field is optional; with none you get every recipe, most recently added first. list_id keeps to one of the family’s recipe lists. Each result has a link to the recipe in the app: share it with the member. A recipe with from instead of added_by comes with another family’s list this one follows: it can be cooked and put on the grocery list, not changed. ' + THEIR_WORDS,
+    'Find the family’s recipes, the same way the app’s search and filters do. Every field is optional; with none you get every recipe, most recently added first. list_id keeps to one of the family’s recipe lists. Each result has a link to the recipe in the app: share it with the member. A recipe with from instead of added_by comes with another family’s list this one follows: it can be cooked and put on the grocery list, not changed. originally_from: it was another family’s before this one kept it. ' + THEIR_WORDS,
   input,
   async run(args, ctx) {
     const [all, members] = await Promise.all([loadRecipeList(ctx.db), loadMembers(ctx)]);
