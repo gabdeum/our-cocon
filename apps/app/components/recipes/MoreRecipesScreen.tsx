@@ -157,7 +157,7 @@ export function MoreRecipesScreen({ selected, onSelect }: { selected: string | n
         onSave={(id) => void save(id, 'more')}
         online={online}
         onOpen={open}
-        onOpenList={(l) => router.push(`/lists/follow/${l.source}/${l.ref}` as Href)}
+        onOpenList={(l) => router.push(`/lists/follow/${l.source}/${l.ref}?kind=${l.type}` as Href)}
         onOpenYours={(e) => openList(e, tier, 'recipes', tracker)}
         onBack={back}
         tracker={tracker}

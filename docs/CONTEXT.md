@@ -1,6 +1,6 @@
 # Our Cocon — context
 
-Last updated: 30 Dec 2026 (main @ 1e194fa).
+Last updated: 30 Dec 2026 (main @ a239d8b).
 
 This is the living, one-page summary of Our Cocon. Design handoffs update it (decisions, open items, in-progress work, new canvases) and Claude Code builds update it (what's built). Keep it short: replace stale lines rather than adding history. The repo holds the full detail and wins over this file: `CLAUDE.md`, `specs/constitution.md`, `specs/README.md` (build order and decision log), `design/README.md`, `design/flows.md`.
 
@@ -13,8 +13,8 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 - **Public lists and following (spec 115):** merged: Lists to follow covers recipes, movies and wishes; a followed list's recipes show in Recipes, read-only, and any can be saved as our own; a family's lists can be hidden or reported. A list's share sheet has one choice, "Only with the link" or "Public in Our Cocon" (Notes and Gift list mode: link only); a public list always has a view-only link whose page shows "Shown as", never first names or notes, even after it's private again. Public pages have a globe language menu. Before releasing 115: answer App Store Connect's age-rating questions again (families see others' recipes and photos).
 - **More recipes (spec 116):** merged: from Recipes, one page to search other families' public recipes (names and ingredients, in any language) or recipe lists, with the week's popular ones first. The family's own recipe lists are there too.
 - **Editing by link (spec 117):** merged: a Notes list or wish list shared by link is Just look (the default) or Edit, without an account; the family sees the change and can undo it for 7 days. Never on a public list, one that was public, or in Gift list mode. Links from before only tick. Before deploying it, run `infra/bootstrap-from-laptop.sh <server-ip>` before deploying (server scripts v25).
-- **Notifications for followed lists (spec 118):** built, in review: whoever follows a list hears when its maker adds something, at most once a day per list, after quiet hours; off for all lists in Notifications, or for one in its settings. Specs 114–118 are then done (`specs/BUILD-PLAN-recipe-lists.md`).
-- **Find lists one kind at a time (spec 119):** designed, ready to build: Lists to follow asks for the kind first (or takes it from the Lists tab's filter), then shows and searches only that kind.
+- **Notifications for followed lists (spec 118):** merged: whoever follows a list hears when its maker adds something, at most once a day per list, after quiet hours; off for all lists in Notifications, or for one in its settings. Specs 114–118 are then done (`specs/BUILD-PLAN-recipe-lists.md`).
+- **Find lists one kind at a time (spec 119):** built, in review: Lists to follow asks for the kind first (or takes it from the Lists tab's filter, or New list), then shows and searches only that kind. App only: `pnpm update:prod` is enough.
 - **iPhone version:** 1.0.0 is live on the App Store. Next is 1.4.0 (`apps/app/app.json`, wish lists and tags; it needs a new build for React Native 0.88.2), with the prod tag `v1.4.0`.
 - **Designed outside the repo:** inbound calendar sync (V2/V3), the iPad and laptop onboarding screens (`OC-Onboarding-Wide-*`, which no spec references), and feedback surveys.
 - **Naming in the app:** Events are "Plans", Reminders are "To-dos", Home is "Today".
@@ -64,7 +64,7 @@ This is the living, one-page summary of Our Cocon. Design handoffs update it (de
 | Our Cocon — Feedback survey mockups | e792e4eb-bba9-4c0a-a9af-b802a3087b72 | Specs 080–083 |
 | Our Cocon — Lists | d82b9ea9-6410-4bc3-8dde-079b21a3dd83 | Specs 105–111, built |
 | Our Cocon — Movie lists to follow | (see spec 112) | Spec 112, built |
-| Our Cocon — Share and find lists | 71519059-a70b-4994-bfff-9e9172359076 | Specs 114–118 (built), 119 (ready) |
+| Our Cocon — Share and find lists | 71519059-a70b-4994-bfff-9e9172359076 | Specs 114–119 (built) |
 | Cocon — Lists & Movie Watchlist | 2bed6960-f156-47a9-8b06-d89edfdb2529 | Earlier Lists exploration |
 | Cocon — Reminders | 158246bb-31ca-4883-a206-9c471ca1c187 | Specs 056–060 and Home v2 (096), built |
 | Our Cocon — Home redesign | c2f6a375-5f42-41bc-9c0f-7ba976d971a0 | Home v2 explorations |

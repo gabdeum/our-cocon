@@ -1,6 +1,6 @@
 # 119 — Find lists to follow, one kind at a time
 
-**Status**: Ready · **Depends on**: 115 (Lists to follow for every kind), 105 (Lists tab, New list), 112 (Trakt), 065 (popovers)
+**Status**: Built 2026-12-30 · **Depends on**: 115 (Lists to follow for every kind), 105 (Lists tab, New list), 112 (Trakt), 065 (popovers)
 
 Lists to follow mixes recipe, movie and wish lists on one page, which feels messy. Now you say what you're looking for first, then see and search only that kind. When you've already said it (the Lists tab is filtered, or a kind is picked in New list), nothing is asked. App only: no database, server or assistant change. Layout and copy: `design/ui/OC-FindLists.md` (binding).
 
@@ -57,3 +57,9 @@ No new event. Never the search words.
 
 - 2026-12-30: Written from the hand-off cocon-find-lists-by-kind-handoff-20261230.
 - 2026-12-30: Gabriel accepted every default.
+- 2026-12-30: Built. Choices the spec left open, and what differs:
+  - `follow_lists_opened` isn't sent when the address doesn't say where the page was opened from (typed, or a list's Back to its kind's page), so `lists_row` only counts the filtered Lists tab. *(Gabriel approved it with the plan)*
+  - A list before following carries its kind in its address (`?kind=`). Without it, the list's own kind is used once it has loaded; one that can't be loaded shows alone.
+  - From 960, hiding a maker keeps the search too, except on a list opened by its own address or from More recipes: its kind's page then opens afresh.
+  - More recipes keeps its "No lists match “{q}”." line, now its own string.
+  - `list-sources` is unchanged; its tests already cover "all" and no kind (FR-010).

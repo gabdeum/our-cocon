@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { LIST_QUERY_MAX, posterUrl, type BrowseResult, type FollowKind, type SearchListsResult, type SourceList, type Tracker } from '@cocon/schemas';
-import { Button, cn, ColumnScreen, focusRing, IconButton, Lead, ListCard, ListRowSkeleton, Pill, PillRow, PushedScreen, RowScroll, SearchField, Text, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
+import { LIST_QUERY_MAX, posterUrl, type BrowseResult, type PublicListType, type SearchListsResult, type SourceList, type Tracker } from '@cocon/schemas';
+import { Button, cn, ColumnScreen, focusRing, IconButton, Lead, ListCard, ListRowSkeleton, PushedScreen, RowScroll, SearchField, Text, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
 import { cardMeta, type SourceFailure } from '../../lib/list-sources';
 import { fullPhotoUrl } from '../../lib/recipe-photo';
 import { strings } from '../../strings';
@@ -10,9 +10,8 @@ import { OfflineBanner } from '../sync/OfflineBanner';
 const f = strings.lists.follow;
 
 export interface FollowListsProps {
-  /** The chip picked: every kind, or one (spec 115 FR-008). */
-  kind: FollowKind;
-  onKind: (kind: FollowKind) => void;
+  /** The one kind this page shows and searches (spec 119 FR-005). */
+  kind: PublicListType;
   /** The season's and the week's lists; undefined while they load. */
   browse: BrowseResult | undefined;
   browseFailed: SourceFailure | null;
@@ -37,11 +36,10 @@ export interface FollowListsProps {
 }
 
 /**
- * Lists to follow (spec 112 FR-003, FR-014; OC-ListsFollow, -Medium, -Wide): the search, the
- * chips All · Recipes · Movies · Wishes (spec 115 FR-008, OC-ListsFollow), For the season (sideways on the phone, two columns from 600)
- * and Popular this week.
+ * Lists to follow, of one kind (specs 112 and 119; OC-FindRecipeLists, OC-FindMovieLists, OC-FindWishLists):
+ * the search, For the season (sideways on the phone, two columns from 600) and Popular this week.
  */
-export function FollowLists({ kind, onKind, hidden = 0, onShowAgain, online, browse, browseFailed, onRetry, query, onQuery, found, searchFailed, isFollowed, onOpen, onBack, tracker, variant = 'page', current }: FollowListsProps) {
+export function FollowLists({ kind, hidden = 0, onShowAgain, online, browse, browseFailed, onRetry, query, onQuery, found, searchFailed, isFollowed, onOpen, onBack, tracker, variant = 'page', current }: FollowListsProps) {
   const { tier } = useLayoutTier();
   const column = variant === 'column';
   const twoColumns = !column && tier !== 'compact';
@@ -101,8 +99,8 @@ export function FollowLists({ kind, onKind, hidden = 0, onShowAgain, online, bro
 
   const search = (
     <SearchField
-      label={f.searchLabel}
-      placeholder={column ? f.searchPlaceholderShort : f.searchPlaceholder}
+      label={f.searchLabel[kind]}
+      placeholder={f.searchPlaceholder[kind]}
       value={query}
       onChangeText={onQuery}
       maxLength={LIST_QUERY_MAX}
@@ -111,18 +109,9 @@ export function FollowLists({ kind, onKind, hidden = 0, onShowAgain, online, bro
       returnKeyType="search"
     />
   );
-  const chips = (
-    <View role="group" aria-label={f.kindsLabel}>
-      <PillRow wrap={false}>
-        {(['all', 'recipe', 'movie', 'gift'] as const).map((k) => (
-          <Pill key={k} label={f.kinds[k]} selected={kind === k} onPress={() => onKind(k)} />
-        ))}
-      </PillRow>
-    </View>
-  );
 
-  // Trakt has movies only: down, it matters to All and Movies.
-  const trakt = kind === 'all' || kind === 'movie';
+  // Trakt has movies only: down, it matters to Movies.
+  const trakt = kind === 'movie';
   const hiddenLine =
     hidden > 0 ? (
       <View className="min-h-touch-min flex-row flex-wrap items-center justify-center">
@@ -179,11 +168,11 @@ export function FollowLists({ kind, onKind, hidden = 0, onShowAgain, online, bro
       {popular.length > 0 ? section(searching ? f.results : f.popular, twoColumns ? grid(popular, 'compact', 'gap-10') : stack(popular, column ? 'compact' : 'row')) : null}
       {season.length + popular.length === 0 && (shown.trakt || !trakt) ? (
         <Text size={16} weight="700" color="ink-muted" aria-live="polite">
-          {searching ? f.noResults(query.trim()) : f.empty}
+          {searching ? f.noResults[kind](query.trim()) : f.empty[kind]}
         </Text>
       ) : null}
       <Text size={13} weight="600" color="ink-muted" align="center">
-        {f.footer}
+        {f.footer[kind]}
       </Text>
       {hiddenLine}
     </>
@@ -196,16 +185,11 @@ export function FollowLists({ kind, onKind, hidden = 0, onShowAgain, online, bro
           <View className="flex-row items-center gap-12">
             <IconButton icon="back" label={f.back} variant="round" onPress={onBack} />
             <Text variant="displayLg" role="heading" aria-level={1} className="min-w-0 flex-1">
-              {f.title}
+              {f.title[kind]}
             </Text>
           </View>
         }
-        pinned={
-          <>
-            {search}
-            {chips}
-          </>
-        }
+        pinned={search}
       >
         <OfflineBanner screen="lists" tracker={tracker} />
         <View className="gap-14">{body}</View>
@@ -213,16 +197,15 @@ export function FollowLists({ kind, onKind, hidden = 0, onShowAgain, online, bro
     );
   }
   return (
-    <PushedScreen topBar={{ back: { label: f.back, onPress: onBack }, title: f.title, titleMode: 'onScroll' }}>
+    <PushedScreen topBar={{ back: { label: f.back, onPress: onBack }, title: f.title[kind], titleMode: 'onScroll' }}>
       <OfflineBanner screen="lists" tracker={tracker} />
       <TopBarHeading className="gap-6">
         <Text variant="displayLg" role="heading" aria-level={1}>
-          {f.title}
+          {f.title[kind]}
         </Text>
-        <Lead>{f.intro}</Lead>
+        <Lead>{f.intro[kind]}</Lead>
       </TopBarHeading>
       {search}
-      {chips}
       {body}
     </PushedScreen>
   );
