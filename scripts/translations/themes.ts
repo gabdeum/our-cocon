@@ -4,7 +4,7 @@
 export const THEMES: Record<string, readonly string[]> = {
   'Getting started': ['app', 'welcome', 'onboarding', 'join', 'oauthConsent'],
   'Home & activity': ['home', 'calCard', 'activity'],
-  Recipes: ['recipes', 'filters', 'recipePage', 'scaleSheet', 'convertSheet', 'recipeForm', 'deleteRecipe', 'recipeSettings', 'cuisines', 'recipe', 'cupsOf'],
+  Recipes: ['recipes', 'filters', 'moreRecipes', 'recipePage', 'scaleSheet', 'convertSheet', 'recipeForm', 'deleteRecipe', 'recipeSettings', 'cuisines', 'recipe', 'cupsOf'],
   'Cooking & timers': ['cook', 'cookDone', 'timers', 'timerPill', 'timersScreen', 'liveTimer'],
   Groceries: ['groceries', 'addGroceries', 'aisles'],
   Lists: ['lists', 'listShare', 'sharedList', 'giftGuest'],
