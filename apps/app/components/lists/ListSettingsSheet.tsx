@@ -9,6 +9,7 @@ import { dateGridMonth, shiftMonth } from '../../lib/event-form';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { VisibilityField } from './NewListSheet';
+import { AutoAddCard } from './ChooseRecipesSheet';
 import { PublicListCard, type PublicListProps } from './PublicListCard';
 
 const s = strings.lists.settings;
@@ -50,7 +51,7 @@ export function ListSettingsSheet({
   online: boolean;
   onClose: () => void;
   onEdit: () => void;
-  onChange: (change: { name?: string; visibility?: ListVisibility }) => Promise<void>;
+  onChange: (change: { name?: string; visibility?: ListVisibility; auto_add?: boolean }) => Promise<void>;
   onDelete: () => void;
   /** False while a screen pushed from it (Ways to chip in) is on top: the sheet would cover it. */
   visible?: boolean;
@@ -65,9 +66,11 @@ export function ListSettingsSheet({
   const [name, setName] = useState(list.name);
   const [visibility, setVisibility] = useState(list.visibility);
   const [giftMode, setGiftMode] = useState(() => giftListSettings(list.settings).gift_mode);
+  // Spec 114 FR-008: a recipe list's switch, in Who sees it's place (a recipe list is always the family's).
+  const [autoAdd, setAutoAdd] = useState(list.auto_add);
   const mine = list.created_by === me;
 
-  const save = async (change: { name?: string; visibility?: ListVisibility }) => {
+  const save = async (change: { name?: string; visibility?: ListVisibility; auto_add?: boolean }) => {
     try {
       await onChange(change);
     } catch (error) {
@@ -76,6 +79,7 @@ export function ListSettingsSheet({
       toast.show({ text: words ? strings.lists.publicList.otherWords : s.saveFailed, tone: 'warn' });
       if (words) setName(list.name);
       if (change.visibility) setVisibility(list.visibility);
+      if (change.auto_add !== undefined) setAutoAdd(list.auto_add);
     }
   };
   const saveName = () => {
@@ -114,16 +118,27 @@ export function ListSettingsSheet({
           {giftMode ? <GiftDate list={list} gift={gift} online={online} /> : null}
         </>
       ) : null}
-      <VisibilityField
-        label={s.who}
-        value={visibility}
-        onChange={(v) => {
-          setVisibility(v);
-          void save({ visibility: v });
-        }}
-        hint={visibility === 'private' ? s.meHint : mine ? s.familyHint : s.notYours}
-        disabled={!online || (!mine && visibility === 'family')}
-      />
+      {list.type === 'recipe' ? (
+        <AutoAddCard
+          value={autoAdd}
+          onChange={(on) => {
+            setAutoAdd(on);
+            void save({ auto_add: on });
+          }}
+          disabled={!online}
+        />
+      ) : (
+        <VisibilityField
+          label={s.who}
+          value={visibility}
+          onChange={(v) => {
+            setVisibility(v);
+            void save({ visibility: v });
+          }}
+          hint={visibility === 'private' ? s.meHint : mine ? s.familyHint : s.notYours}
+          disabled={!online || (!mine && visibility === 'family')}
+        />
+      )}
       {publicList ? <PublicListCard list={list} online={online} {...publicList} /> : null}
       {list.type === 'gift' && gift ? <GiftSettings list={list} gift={gift} online={online} giftMode={giftMode} /> : null}
       <View className="pt-6">

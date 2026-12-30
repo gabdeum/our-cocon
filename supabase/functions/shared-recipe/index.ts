@@ -1,6 +1,7 @@
 // Spec 019: GET /functions/v1/shared-recipe?token=<token>, signed out. See handler.ts.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
-import { handle, type Shared } from './handler.ts';
+import { handle } from './handler.ts';
+import type { Shared } from '../_shared/recipe-photos.ts';
 
 // Both are set by Supabase for every function, locally and self-hosted.
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {

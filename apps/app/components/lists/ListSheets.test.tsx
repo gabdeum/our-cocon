@@ -27,11 +27,14 @@ const list: StoredList = {
   source: 'app',
 };
 
+const noRecipes = { list: [], photoUrls: {} };
+
 describe('New list (spec 105 FR-007)', () => {
   it('only the shipped kinds; Create list stays off until there is a name', async () => {
     const onCreate = vi.fn(async () => undefined);
-    render(<NewListSheet online onCreate={onCreate} onClose={vi.fn()} />, { wrapper: ToastProvider });
-    expect(screen.getByText('Notes, checklists and links')).toBeTruthy();
+    render(<NewListSheet online recipes={noRecipes} onCreateRecipes={vi.fn()} onCreate={onCreate} onClose={vi.fn()} />, { wrapper: ToastProvider });
+    expect(screen.getByText('Notes')).toBeTruthy();
+    expect(screen.getByText('Text, checklists and links')).toBeTruthy();
     // Spec 113 offers wish lists, spec 109 movies and series (NC-13).
     expect(screen.getByText('Wish list')).toBeTruthy();
     expect(screen.getByText('Movies & series')).toBeTruthy();
@@ -49,7 +52,7 @@ describe('New list (spec 105 FR-007)', () => {
 
   it('spec 113: a wish list asks for Gift list mode, off until switched on', async () => {
     const onCreate = vi.fn(async () => undefined);
-    render(<NewListSheet online onCreate={onCreate} onClose={vi.fn()} />, { wrapper: ToastProvider });
+    render(<NewListSheet online recipes={noRecipes} onCreateRecipes={vi.fn()} onCreate={onCreate} onClose={vi.fn()} />, { wrapper: ToastProvider });
     expect(screen.queryByRole('switch', { name: 'Gift list mode' })).toBeNull();
     fireEvent.click(screen.getByText('Wish list'));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Living room' } });

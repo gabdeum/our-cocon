@@ -1,5 +1,5 @@
-import { GiftDelivery, GiftGuestWrite, SharedGiftListResponse, SharedListResponse, SharedListWrite, SharedMovieListResponse, ShareToken } from '@cocon/schemas';
-import type { SharedEndpoint } from './shared-recipe';
+import { GiftDelivery, GiftGuestWrite, SharedGiftListResponse, SharedListResponse, SharedListWrite, SharedMovieListResponse, SharedRecipeListResponse, ShareToken } from '@cocon/schemas';
+import { readSharedRecipe, type SharedEndpoint, type SharedLoad } from './shared-recipe';
 
 // Spec 106: the public page of a shared list (`/l/<token>`), signed out. It reads and ticks only
 // through the `shared-list` endpoint, which checks the link on every call (FR-005).
@@ -8,6 +8,7 @@ export type SharedListLoad =
   | { kind: 'shared'; list: SharedListResponse }
   | { kind: 'gift'; list: SharedGiftListResponse }
   | { kind: 'movie'; list: SharedMovieListResponse }
+  | { kind: 'recipe'; list: SharedRecipeListResponse }
   | { kind: 'not_shared' };
 
 /** The page's query key. Not under `lists`, so a member's own sync never touches it. */
@@ -75,9 +76,28 @@ export async function loadSharedList(token: string, guest: string | null, { supa
     if (!movie.success) throw new Error('Unexpected shared movie list');
     return { kind: 'movie', list: movie.data };
   }
+  // Spec 114 FR-012: a recipe list, view only.
+  if ((body as { type?: unknown } | null)?.type === 'recipe') {
+    const recipes = SharedRecipeListResponse.safeParse(body);
+    if (!recipes.success) throw new Error('Unexpected shared recipe list');
+    const base = supabaseUrl.replace(/\/+$/, '');
+    return { kind: 'recipe', list: { ...recipes.data, recipes: recipes.data.recipes.map((r) => ({ ...r, photo: r.photo ? `${base}${r.photo}` : null })) } };
+  }
   const parsed = SharedListResponse.safeParse(body);
   if (!parsed.success) throw new Error('Unexpected shared list');
   return { kind: 'shared', list: parsed.data };
+}
+
+/**
+ * Spec 114 FR-012: one recipe of a shared recipe list. "Not shared" once the link has ended or the
+ * recipe has left the list; throws when the endpoint can't be reached.
+ */
+export async function loadSharedListRecipe(token: string, recipe: string, { supabaseUrl, anonKey, fetch: get = fetch }: SharedEndpoint): Promise<SharedLoad> {
+  if (!ShareToken.safeParse(token).success || !UUID.test(recipe)) return { kind: 'not_shared' };
+  const res = await get(`${endpoint(supabaseUrl)}?token=${encodeURIComponent(token)}&recipe=${encodeURIComponent(recipe)}`, { headers: headers(anonKey) });
+  if (res.status === 404 && (await notShared(res))) return { kind: 'not_shared' };
+  if (!res.ok) throw new Error(`Share endpoint answered ${res.status}`);
+  return readSharedRecipe(await res.json(), supabaseUrl);
 }
 
 /** How a tick went: done, the list moved on meanwhile, or why not (the page says each its own way). */

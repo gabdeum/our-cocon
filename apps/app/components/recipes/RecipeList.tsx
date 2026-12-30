@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { announce, Button, Callout, ColumnScreen, CookSessionCard, FilterButton, Overline, Pill, PillRow, RecipeItem, RecipeItemSkeleton, RowScroll, SearchField, TabHeader, TabScreen, Text } from '@cocon/ui';
+import { announce, Button, Callout, ColumnScreen, CookSessionCard, FilterButton, Link, Overline, Pill, PillRow, RecipeItem, RecipeItemSkeleton, RowScroll, SearchField, TabHeader, TabScreen, Text } from '@cocon/ui';
 import { activeFilterKeys, emptyFilters, type RecipeFilters, type Tracker } from '@cocon/schemas';
 import { useFailureToast } from '../../lib/toast';
 import { strings } from '../../strings';
@@ -11,9 +11,12 @@ import { memberName, recipeMeta, recipeSource } from '../../lib/recipe-format';
 import { listLine, stepTotal, type CookSession } from '../../lib/cook-sessions';
 import { useOnline } from '../../lib/online';
 import type { Member } from '../../lib/session';
+import type { RecipeListChoice } from '../../lib/recipe-lists';
 import { OfflineBanner } from '../sync/OfflineBanner';
+import { PickListSheet } from './PickListSheet';
 
 const r = strings.recipes;
+const inLists = strings.lists.recipes;
 const tones = ['peach', 'honey', 'sage'] as const;
 /** FR-004: the list filters once typing pauses. */
 export const SEARCH_DEBOUNCE_MS = 150;
@@ -33,6 +36,13 @@ export interface RecipeListProps {
   onFiltersChange?: (filters: RecipeFilters) => void;
   /** Opens the Filters sheet with the current search. */
   onOpenFilters?: (query: string) => void;
+  /** Spec 114 FR-010: the family's recipe lists. None (or not known yet): no Lists pill. */
+  lists?: readonly RecipeListChoice[];
+  /** The list whose recipes show, or null for all of them. */
+  pickedList?: string | null;
+  onPickList?: (id: string | null) => void;
+  /** "Open list", on the heading's right. */
+  onOpenList?: (id: string) => void;
   /** For the In season pill; today by default. */
   now?: Date;
   footer?: ReactNode;
@@ -72,6 +82,10 @@ export function RecipeList({
   filters = emptyFilters,
   onFiltersChange,
   onOpenFilters,
+  lists = [],
+  pickedList = null,
+  onPickList,
+  onOpenList,
   now = new Date(),
   footer,
   photoUrls = {},
@@ -92,7 +106,11 @@ export function RecipeList({
   // Clearing the field shows the whole list right away; only typing waits.
   const settled = (query === '' ? '' : debounced).trim();
 
-  const results = useMemo(() => (recipes ? visibleRecipes(recipes, settled, filters) : []), [recipes, settled, filters]);
+  // Search, filters and pills apply inside the picked list. One deleted meanwhile no longer counts.
+  const list = lists.find((l) => l.id === pickedList) ?? null;
+  const [picking, setPicking] = useState(false);
+  const inList = useMemo(() => (list && recipes ? recipes.filter((x) => list.recipeIds.has(x.id)) : recipes), [recipes, list]);
+  const results = useMemo(() => (inList ? visibleRecipes(inList, settled, filters) : []), [inList, settled, filters]);
   const month = now.getMonth() + 1;
   const activeCount = activeFilterKeys(filters).length;
   const tone = useMemo(() => new Map(recipes?.map((recipe, i) => [recipe.id, tones[i % tones.length]])), [recipes]);
@@ -111,7 +129,7 @@ export function RecipeList({
 
   // FR-003: a quick pill applies its filter at once, like "Show N recipes" in the sheet.
   const applyFilters = (next: RecipeFilters) => {
-    tracker.track('recipe_filters_applied', { filter_keys: activeFilterKeys(next), result_count: recipes ? visibleRecipes(recipes, settled, next).length : 0 });
+    tracker.track('recipe_filters_applied', { filter_keys: activeFilterKeys(next), result_count: inList ? visibleRecipes(inList, settled, next).length : 0 });
     onFiltersChange?.(next);
   };
 
@@ -222,6 +240,9 @@ export function RecipeList({
           <RowScroll keyboardShouldPersistTaps="handled">
             <PillRow wrap={false}>
               <FilterButton label={r.filters(activeCount)} onPress={() => onOpenFilters?.(settled)} />
+              {lists.length > 0 ? (
+                <Pill opens label={list?.name ?? inLists.pill} aria-label={list ? inLists.pickedA11y(list.name) : inLists.pillA11y} selected={list !== null} onPress={() => setPicking(true)} />
+              ) : null}
               <Pill label={r.inSeason} selected={inSeasonOn(filters, month)} onPress={() => applyFilters(toggleInSeason(filters, month))} />
               <Pill label={r.under30} selected={under30On(filters)} onPress={() => applyFilters(toggleUnder30(filters))} />
             </PillRow>
@@ -231,7 +252,15 @@ export function RecipeList({
     >
       <OfflineBanner screen="recipes" tracker={tracker} />
       {inProgress}
-      {results.length === 0 && !settled ? (
+      {list ? (
+        <View className="mt-4 flex-row items-center gap-12">
+          <Overline className="min-w-0 flex-1">{r.listGroup(list.name, results.length)}</Overline>
+          <Link label={inLists.openList} size={14} hitSlop={10} onPress={() => onOpenList?.(list.id)} />
+        </View>
+      ) : null}
+      {list && inList?.length === 0 ? (
+        <Text color="ink-muted">{inLists.empty}</Text>
+      ) : results.length === 0 && !settled ? (
         <View className="gap-12">
           <Text size={18} weight="900" role="heading" aria-level={2}>
             {r.noFilterMatchTitle}
@@ -252,11 +281,23 @@ export function RecipeList({
         </View>
       ) : (
         <View className={column ? 'gap-8' : 'gap-14'}>
-          <Overline className="mt-4">{r.allGroup(results.length)}</Overline>
+          {list ? null : <Overline className="mt-4">{r.allGroup(results.length)}</Overline>}
           {renderItems(results)}
         </View>
       )}
       {footer}
+      {picking ? (
+        <PickListSheet
+          lists={lists}
+          total={recipes.length}
+          picked={list?.id ?? null}
+          onPick={(id) => {
+            setPicking(false);
+            if (id !== (list?.id ?? null)) onPickList?.(id);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

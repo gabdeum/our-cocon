@@ -72,6 +72,8 @@ export interface ListsScreenProps {
   gifts?: ReadonlyMap<string, readonly string[]>;
   /** Spec 109: each movie list's titles (with cast and director), by list id. */
   titles?: ReadonlyMap<string, readonly string[]>;
+  /** Spec 114: each recipe list's recipe names, by list id. */
+  recipes?: ReadonlyMap<string, readonly string[]>;
   /** Spec 112: how many of each followed list's titles are watched; how many families follow each public one. */
   watched?: ReadonlyMap<string, number>;
   followers?: Readonly<Record<string, number>>;
@@ -112,6 +114,7 @@ export function ListsScreen({
   shared,
   gifts,
   titles,
+  recipes,
   watched,
   followers,
   onFindFollow,
@@ -145,8 +148,8 @@ export function ListsScreen({
   const filters = useMemo(() => listFilters(lists ?? [], shared), [lists, shared]);
   const activeFilter = tools && filters.includes(filter) ? filter : 'all';
   const arranged = useMemo(
-    () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now, shared, gifts, titles, watched, followers }),
-    [lists, groceries, pins, tools, settled, activeFilter, members, me, now, shared, gifts, titles, watched, followers],
+    () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now, shared, gifts, titles, recipes, watched, followers }),
+    [lists, groceries, pins, tools, settled, activeFilter, members, me, now, shared, gifts, titles, recipes, watched, followers],
   );
 
   // Once per settled search, never its text; a screen reader hears how many it found.

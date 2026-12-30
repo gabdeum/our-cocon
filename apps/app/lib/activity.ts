@@ -131,6 +131,9 @@ export function entryTitle(
       return t.gifts_added(who, entry.count, first || a.aGift, list);
     case 'titles_added':
       return t.titles_added(who, entry.count, first || a.aTitle, list);
+    case 'list_recipes_added':
+    case 'list_recipes_removed':
+      return t[kind](who, entry.count, first || a.aRecipe, list);
     case 'gift_edited':
     case 'gift_removed':
       return t[kind](who, first || a.aGift);

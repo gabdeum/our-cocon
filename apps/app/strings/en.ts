@@ -492,6 +492,8 @@ export const strings = {
       titles_added: (who: string, n: number, name: string, list: string) => (n === 1 ? `${who} added ${name} to ${list}` : `${who} added ${n} titles to ${list}`),
       title_watched: (who: string, name: string) => `${who} marked ${name} watched`,
       title_removed: (who: string, name: string) => `${who} removed ${name}`,
+      list_recipes_added: (who: string, n: number, name: string, list: string) => (n === 1 ? `${who} added ${name} to ${list}` : `${who} added ${n} recipes to ${list}`),
+      list_recipes_removed: (who: string, n: number, name: string, list: string) => (n === 1 ? `${who} took ${name} out of ${list}` : `${who} took ${n} recipes out of ${list}`),
       other: (who: string, n: number) => (n === 1 ? `${who} made 1 change` : `${who} made ${n} changes`),
     },
     /** In a title when the reader may not see the event, or it's gone for good. */
@@ -986,6 +988,8 @@ export const strings = {
     inSeason: 'In season',
     under30: 'Under 30 min',
     allGroup: (n: number) => `All recipes · ${n}`,
+    /** Spec 114: a list picked with the Lists pill. */
+    listGroup: (name: string, n: number) => `${name} · ${n}`,
     // Spec 051 FR-003: recipes being cooked, above the list.
     inProgress: (n: number) => `In progress · ${n}`,
     /** "Step 3 of 6 · Gabriel · since 18:40", or "… · started yesterday" after 24 hours untouched. */
@@ -1657,7 +1661,7 @@ export const strings = {
     searchPlaceholderWide: 'Search lists and what’s in them',
     searchHint: 'Try “Pugh” or “tap washer”',
     filtersLabel: 'Show',
-    filters: { all: 'All', classic: 'Lists', gift: 'Wishes', movie: 'Movies', shared: 'Shared' },
+    filters: { all: 'All', classic: 'Notes', gift: 'Wishes', movie: 'Movies', recipe: 'Recipes', shared: 'Shared' },
     pinned: 'Pinned',
     allLists: 'All lists',
     resultLine: (lists: number, items: number) => `${lists} ${lists === 1 ? 'list' : 'lists'} · ${items} ${items === 1 ? 'item matches' : 'items match'}`,
@@ -1680,9 +1684,10 @@ export const strings = {
     join: ' · ',
     groceries: 'Groceries',
     types: {
-      classic: { name: 'List', hint: 'Notes, checklists and links' },
+      classic: { name: 'Notes', hint: 'Text, checklists and links' },
       gift: { name: 'Wish list', hint: 'Things to buy or be given, filled in from shop links' },
       movie: { name: 'Movies & series', hint: 'Posters and cast added for you' },
+      recipe: { name: 'Recipes', hint: 'Recipes you pick, or all of them' },
     },
     // FR-006: the row's ⋮.
     menu: {
@@ -1759,6 +1764,40 @@ export const strings = {
       discardBody: "Your edits to this list won't be saved.",
       discard: 'Discard',
       keepEditing: 'Keep editing',
+    },
+    // Spec 114: recipe lists (design/ui/OC-RecipeLists.md; OC-RecipeList, OC-RecipeListChoose, OC-RecipeAddToList).
+    recipes: {
+      eyebrow: 'Recipes',
+      count: (n: number) => `${n} ${n === 1 ? 'recipe' : 'recipes'}`,
+      choose: 'Choose recipes',
+      empty: 'No recipes in this list yet.',
+      noMatch: (q: string) => `No recipes match “${q}”.`,
+      loadFailed: "Couldn't load the recipes. Check your connection and try again.",
+      // Choose recipes, then New recipes (New list's two steps).
+      selected: (n: number, total: number) => `${n} of ${total} selected`,
+      allSelected: (n: number) => `All ${n} selected`,
+      selectAll: 'Select all',
+      deselectAll: 'Deselect all',
+      next: 'Next',
+      save: 'Save',
+      noneYet: 'Your family has no recipes yet. You can add them to this list later.',
+      saveFailed: "Couldn't save. Try again.",
+      full: 'A list can hold up to 500 recipes.',
+      newTitle: 'New recipes',
+      auto: 'Add new recipes automatically',
+      autoHint: 'Every recipe you save from now on goes in this list. You can take any of them out.',
+      // From a recipe.
+      inLists: (n: number) => `In ${n} lists`,
+      inListA11y: (name: string) => `In the list ${name}. Change its lists`,
+      inListsA11y: (n: number) => `In ${n} lists. Change its lists`,
+      addToList: 'Add to a list',
+      // The Lists pill on the Recipes tab.
+      pill: 'Lists',
+      pillA11y: 'Show recipes from a list',
+      pickedA11y: (name: string) => `Recipes from ${name}. Change the list`,
+      showFrom: 'Show recipes from',
+      all: 'All recipes',
+      openList: 'Open list',
     },
     // Spec 107: gift lists (design/ui/OC-Lists.md › Gifts; OC-Gifts, OC-GiftAdd, OC-GiftSettings, OC-GiftChipInWays).
     gifts: {

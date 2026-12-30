@@ -40,7 +40,7 @@ export { PhotoStrip, type PhotoStripItem, type PhotoStripProps } from './compone
 export { ChipInAppBadge, ChipInWayRow, type ChipInWayRowProps, type ChipInWayTone } from './components/ChipInWayRow';
 export { Pill, FilterButton, Choice, PersonPill, PillRow, SuggestionPill, TogglePill, RemovablePill, AddPill, type SuggestionPillProps, type RemovablePillProps } from './components/Pill';
 export { RowScroll } from './components/RowScroll';
-export { Tag, Meta, type TagTone, type MetaTone } from './components/Tag';
+export { Tag, Meta, MetaButton, type TagTone, type MetaTone } from './components/Tag';
 export { ScopeTag, type Scope } from './components/ScopeTag';
 export { PlanStatusCard, PriceCard, type PlanStatusCardProps, type PlanStatusTone, type PriceCardProps } from './components/PlanCards';
 export { Switch, SettingRow, type SwitchProps, type SettingRowProps } from './components/Switch';

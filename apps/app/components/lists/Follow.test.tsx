@@ -398,7 +398,7 @@ describe('Ways in (FR-004) and the Lists tab', () => {
 
   it('New list offers it while Movies & series is picked', () => {
     const onFollow = vi.fn();
-    render(<NewListSheet online onCreate={vi.fn()} onClose={vi.fn()} onFollow={onFollow} />);
+    render(<NewListSheet online recipes={{ list: [], photoUrls: {} }} onCreateRecipes={vi.fn()} onCreate={vi.fn()} onClose={vi.fn()} onFollow={onFollow} />);
     expect(screen.queryByText('Or follow a list people made')).toBeNull();
     fireEvent.click(screen.getByText('Movies & series'));
     fireEvent.click(screen.getByText('Or follow a list people made'));

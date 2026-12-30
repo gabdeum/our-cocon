@@ -3,6 +3,7 @@ import { Animated, PanResponder, Platform, Pressable, View, type AccessibilityAc
 import { useReduceMotion } from '../reduceMotion';
 import { cn, focusRing } from '../cn';
 import { Avatar, type AvatarColor } from './Avatar';
+import { Thumb } from './Card';
 import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 import { IconTile, type IconTileTone } from './IconTile';
@@ -97,7 +98,8 @@ export function Mark({ kind, checked }: { kind: 'checkbox' | 'radio'; checked: b
 }
 
 export type ListRowLeading =
-  | { kind: 'checkbox' | 'radio'; checked: boolean }
+  /** `photo`: a recipe's 40 photo after the box (Choose recipes, spec 114); `{}` shows the placeholder. */
+  | { kind: 'checkbox' | 'radio'; checked: boolean; photo?: { uri?: string } }
   | { kind: 'avatar'; initial: string; color: AvatarColor }
   /** An assistant's letters in a 40 px square (Settings › AI assistants, spec 025). */
   | { kind: 'tile'; letters: string; tone: IconTileTone }
@@ -153,6 +155,8 @@ export interface ListRowProps {
    * (in a `compact` ListGroup).
    */
   compact?: boolean;
+  /** One of a few options, picked by its tap (Show recipes from, spec 114): a radio, on when `trailing` is `check`. */
+  option?: boolean;
   /** The page open beside the list: surface-soft fill, title 900, white icon tile, `aria-current="page"`. */
   selected?: boolean;
   /** The row's menu (grocery rows: Edit, Move to…, Remove): long-press, right-click or the keyboard's menu key. */
@@ -215,6 +219,7 @@ export function ListRow({
   last,
   flush,
   compact,
+  option,
   selected,
   onLongPress,
   onSwipeLeft,
@@ -237,6 +242,7 @@ export function ListRow({
       {leading?.kind === 'list' ? <ListTypeIcon kind={leading.list} size={compact ? 'xs' : 'md'} /> : null}
       {leading?.kind === 'icon' ? <IconTile icon={leading.icon} tone={selected ? 'card' : 'soft'} size={compact ? 'xs' : 'sm'} /> : null}
       {isCheck ? <Mark kind={leading.kind} checked={leading.checked} /> : null}
+      {isCheck && leading.photo ? <Thumb uri={leading.photo.uri} /> : null}
       <View className="min-w-0 flex-1">
         <Text size={16} weight={selected ? '900' : '800'} color={done ? 'ink-faint' : dim ? 'ink-muted' : danger ? 'danger' : 'ink'} strike={done}>
           {title}
@@ -293,8 +299,8 @@ export function ListRow({
   const pressable = (
     <Pressable
       // A compact row (the Menu pane) opens a page: a link, like a row with a chevron.
-      role={isCheck ? leading.kind : trailing?.kind === 'chevron' || compact ? 'link' : 'button'}
-      aria-checked={isCheck ? leading.checked : undefined}
+      role={isCheck ? leading.kind : option ? 'radio' : trailing?.kind === 'chevron' || compact ? 'link' : 'button'}
+      aria-checked={isCheck ? leading.checked : option ? trailing?.kind === 'check' : undefined}
       aria-label={accessibilityLabel}
       aria-current={selected ? 'page' : undefined}
       onPress={onPress}

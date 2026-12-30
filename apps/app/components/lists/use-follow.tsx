@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { router, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { TitleDetails, type ListSource } from '@cocon/schemas';
+import { TitleDetails, titleKey, type ListSource } from '@cocon/schemas';
 import { addTitle, deleteList, loadLists, loadTitleNames, loadTitleWatches, removeTitle, type StoredList } from '@cocon/data';
 import { listsKey } from '../../lib/lists';
 import { titleNamesKey, titleWatchesKey } from '../../lib/movies';
@@ -10,6 +10,7 @@ import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { AddToListSheet } from './AddToListSheet';
+import { Poster } from './MovieList';
 
 const f = strings.lists.follow;
 
@@ -71,7 +72,13 @@ export function useAddToList(source: ListSource) {
 
   const sheet = title ? (
     <AddToListSheet
-      title={title}
+      key={titleKey(title)}
+      title={f.addTitle(title.title)}
+      lead={[title.year ? String(title.year) : null, strings.lists.movies.kind[title.kind], title.genres[0]].filter(Boolean).join(strings.lists.join)}
+      leading={<Poster path={title.poster_path} title={title.title} width={40} />}
+      kind="movie"
+      countText={strings.lists.titles}
+      hint={f.addHint}
       lists={own}
       counts={opened?.counts ?? counts}
       inLists={opened?.has ?? new Set(has.keys())}

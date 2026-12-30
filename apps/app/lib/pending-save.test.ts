@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { clearPendingSave, PENDING_SAVE_MS, pendingSave, rememberPendingSave } from './pending-save';
+import { clearPendingSave, PENDING_SAVE_MS, pendingSave, pendingSavePath, rememberPendingSave } from './pending-save';
 
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 
@@ -17,22 +17,34 @@ const token = 'a'.repeat(43);
 describe('pending save', () => {
   it('waits for the link through sign-in', async () => {
     const s = memory();
-    await rememberPendingSave(token, s, 1000);
-    expect(await pendingSave(s, 1000 + 60_000)).toBe(token);
+    await rememberPendingSave({ token }, s, 1000);
+    expect(await pendingSave(s, 1000 + 60_000)).toEqual({ token });
   });
 
   it('forgets it after an hour, or once cleared (sign-out)', async () => {
     const s = memory();
-    await rememberPendingSave(token, s, 0);
+    await rememberPendingSave({ token }, s, 0);
     expect(await pendingSave(s, PENDING_SAVE_MS + 1)).toBeNull();
-    await rememberPendingSave(token, s, 0);
+    await rememberPendingSave({ token }, s, 0);
     await clearPendingSave(s);
     expect(await pendingSave(s, 1)).toBeNull();
+  });
+
+  it('waits for a recipe of a shared list too, and goes back to its page (spec 114)', async () => {
+    const s = memory();
+    const recipe = '11111111-1111-4111-8111-111111111111';
+    await rememberPendingSave({ token, recipe }, s, 1000);
+    const waiting = await pendingSave(s, 2000);
+    expect(waiting).toEqual({ token, recipe });
+    expect(pendingSavePath({ token, recipe })).toBe(`/l/${token}/recipes/${recipe}`);
+    expect(pendingSavePath({ token })).toBe(`/r/${token}`);
   });
 
   it('ignores anything that is not a share link', async () => {
     const s = memory();
     await s.setItem('cocon.pendingSave', JSON.stringify({ token: '../x', at: 0 }));
+    expect(await pendingSave(s, 1)).toBeNull();
+    await s.setItem('cocon.pendingSave', JSON.stringify({ token, recipe: '../x', at: 0 }));
     expect(await pendingSave(s, 1)).toBeNull();
     await s.setItem('cocon.pendingSave', 'not json');
     expect(await pendingSave(s, 1)).toBeNull();

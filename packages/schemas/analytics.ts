@@ -519,7 +519,7 @@ export const events = {
   // Spec 105: Lists. Never a list's name or what's in it. `list_searched` once the search settles
   // (800 ms), with how many lists it found; `list_edited` when the editor's ✓ saves a classic list.
   list_created: z.strictObject({ type: ListType, visibility: ListVisibility }),
-  list_opened: z.strictObject({ type: ListKind, from: z.enum(['tab', 'search', 'home', 'link']) }),
+  list_opened: z.strictObject({ type: ListKind, from: z.enum(['tab', 'search', 'home', 'link', 'recipes']) }),
   list_searched: z.strictObject({ results: z.int().min(0), filter: ListFilter }),
   list_pinned: z.strictObject({ type: ListKind }),
   list_unpinned: z.strictObject({ type: ListKind }),
@@ -527,6 +527,12 @@ export const events = {
   list_item_added: z.strictObject({ type: ListType }),
   list_deleted: z.strictObject({ type: ListType }),
   list_restored: z.strictObject({ type: ListType }),
+  // Spec 114: recipe lists. `recipe_list_filled` on Create list, or Save in Choose recipes (`all`: every
+  // recipe is in it); `lists`: how many it's now in; `from_followed` waits for spec 115.
+  recipe_list_filled: z.strictObject({ count: z.int().min(0), all: z.boolean(), auto_add: z.boolean(), from: z.enum(['new_list', 'list']) }),
+  recipe_list_auto_changed: z.strictObject({ on: z.boolean() }),
+  recipe_added_to_list: z.strictObject({ lists: z.int().min(1) }),
+  recipes_list_picked: z.strictObject({ choice: z.enum(['all', 'ours', 'list']), from_followed: z.boolean() }),
   // Spec 106: a list shared by link (never its name or what's in it). `list_shared_opened` is sent by
   // the share endpoint, once per guest (a random id their browser keeps), with no person.
   list_share_created: z.strictObject({ type: ListType, duration: z.enum(['1h', 'today', 'week', 'none']), can_edit: z.boolean(), presentation: SheetPresentation }),

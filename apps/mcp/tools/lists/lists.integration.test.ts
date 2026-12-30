@@ -144,10 +144,15 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
         ['add_titles', { list_id: list.id, titles: [{ title: 'Dune' }] }],
         ['mark_watched', { title_id: randomUUID() }],
         ['remove_title', { title_id: randomUUID() }],
+        ['add_recipes_to_list', { list_id: list.id, recipe_ids: [randomUUID()] }],
+        ['remove_recipes_from_list', { list_id: list.id, recipe_ids: [randomUUID()] }],
+        // Spec 114 (NC-41): only with a list.
+        ['search_recipes', { list_id: list.id }],
       ];
       for (const [name, args] of calls) expect((await call(name, args)).error, name).toBe(refusal);
       expect((await loadBriefList(gabriel, list.id))?.name).toBe('Off test');
       expect(await loadGifts(gabriel, list.id)).toEqual([]);
+      expect((await call('search_recipes')).error).toBeNull();
       // The database refuses too, whatever the server does: the assistant's token reads nothing.
     } finally {
       await allow(true);
@@ -409,6 +414,48 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
     expect((await gabriel.rpc('undo_ai_change', { p_key: removal?.key as string })).error).toBeNull();
     expect((await loadTitles(gabriel, id)).some((t) => t.title === 'The Bear')).toBe(true);
     expect((await call('get_gifts', { list_id: id })).error).toBe('“Movie night” is a movies & series list, not a wish list. Use get_titles, add_titles, mark_watched and remove_title for it.');
+  });
+
+  it('spec 114: a recipe list is made, read, filled, emptied and undone; a new recipe joins it by itself', async () => {
+    const recipe = async (client: Db, name: string) => {
+      const { data, error } = await client.from('recipes').insert({ family_id: familyId, name, serves: 4 }).select('id').single();
+      if (error) throw error;
+      return data.id;
+    };
+    const [quiche, soup, tart] = [await recipe(gabriel, 'Quiche'), await recipe(eva, 'Soup'), await recipe(gabriel, 'Tart')];
+    const stranger = randomUUID();
+
+    expect((await call('create_list', { name: 'Dinners', type: 'recipe', visibility: 'only_me' })).error).toBe('A recipe list is always for the whole family. Leave visibility out.');
+    expect((await call('create_list', { name: 'Dinners', auto_add: true })).error).toMatch(/^Only a recipe list has recipe_ids/);
+    const created = await call('create_list', { name: 'Dinners', type: 'recipe', recipe_ids: [quiche, stranger] });
+    expect(created.data).toMatchObject({ type: 'recipe', recipes: 1, auto_add: false, visibility: 'family', not_found: [stranger] });
+    const id = created.data?.id as string;
+
+    const added = await call('add_recipes_to_list', { list_id: 'dinners', recipe_ids: [quiche, soup, tart, stranger] });
+    expect(added.data).toMatchObject({ already_in_the_list: [{ name: 'Quiche' }], not_found: [stranger] });
+    expect((added.data?.added as Result[]).map((r) => r.name).sort()).toEqual(['Soup', 'Tart']);
+    const entry = (await entries(gabriel)).find((e) => e.list_id === id && e.kind === 'list_recipes_added');
+    expect(entry).toMatchObject({ source: 'claude', can_undo: true, list_name: 'Dinners' });
+
+    const read = await call('get_list', { list_id: id });
+    expect(read.data).toMatchObject({ type: 'recipe', count: 3, auto_add: false });
+    expect((await call('list_lists', { type: 'recipe', query: 'soup' })).data?.lists).toEqual([expect.objectContaining({ id, summary: '3 recipes', matches: ['Soup'] })]);
+    const inside = await call('search_recipes', { list_id: id, query: 'quiche' });
+    expect((inside.data?.recipes as Result[]).map((r) => r.name)).toEqual(['Quiche']);
+
+    expect((await gabriel.rpc('undo_ai_change', { p_key: entry?.key as string })).error).toBeNull();
+    expect((await call('get_list', { list_id: id })).data?.recipes).toEqual([expect.objectContaining({ name: 'Quiche' })]);
+
+    const removed = await call('remove_recipes_from_list', { list_id: id, recipe_ids: [quiche, soup] });
+    expect(removed.data).toMatchObject({ removed: [{ name: 'Quiche' }], not_in_the_list: [{ name: 'Soup' }] });
+    // The recipe itself stays.
+    expect((await gabriel.from('recipes').select('deleted_at').eq('id', quiche).single()).data?.deleted_at).toBeNull();
+    expect((await call('add_recipes_to_list', { list_id: id, recipe_ids: Array.from({ length: 51 }, () => randomUUID()) })).error).toBe('recipe_ids: Send up to 50 recipes at once; send the rest in another call.');
+
+    const everything = await call('create_list', { name: 'Our cookbook', type: 'recipe', auto_add: true });
+    await recipe(eva, 'Pancakes');
+    expect((await call('get_list', { list_id: everything.data?.id })).data?.recipes).toEqual([expect.objectContaining({ name: 'Pancakes' })]);
+    expect((await call('update_list', { list_id: id, append: ['x'] })).error).toBe('“Dinners” is a recipe list: only classic lists have a note. Use get_list, add_recipes_to_list and remove_recipes_from_list for it.');
   });
 
   it('FR-008: an edit is undone back to the note it replaced', async () => {

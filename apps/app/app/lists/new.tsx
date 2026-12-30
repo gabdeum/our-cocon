@@ -1,9 +1,12 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 import { ListSource, ListType, TitleKind, TMDB_ID } from '@cocon/schemas';
-import { addTitle, createList } from '@cocon/data';
+import { addTitle, createList, createRecipeList, isListFull } from '@cocon/data';
 import { NewListSheet } from '../../components/lists/NewListSheet';
+import { useFamilyRecipes } from '../../components/lists/use-recipe-lists';
 import { listsKey, markListOpened } from '../../lib/lists';
+import { listRecipesKey } from '../../lib/recipe-lists';
 import { fetchTitleDetails } from '../../lib/movies';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
@@ -18,14 +21,16 @@ function titleToAdd(add: string | undefined) {
 }
 
 /** /lists/new (spec 105 FR-007): New list, a sheet over Lists. Creating opens the new list.
- * Spec 112 FR-008: `?type=movie&add=movie:123&source=` from Add to a list, which puts that title in it. */
+ * Spec 112 FR-008: `?type=movie&add=movie:123&source=` from Add to a list, which puts that title in it.
+ * Spec 114 FR-009: `?type=recipe&recipe=<id>` from a recipe's Add to a list, that recipe ticked. */
 export default function NewListRoute() {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const online = useOnline();
   const toast = useToast();
-  const params = useLocalSearchParams<{ type?: string; add?: string; source?: string }>();
+  const params = useLocalSearchParams<{ type?: string; add?: string; source?: string; recipe?: string }>();
   const add = titleToAdd(params.add);
+  const recipes = useFamilyRecipes();
   if (state.status !== 'ready') return null;
   return (
     <NewListSheet
@@ -33,6 +38,24 @@ export default function NewListRoute() {
       initialType={ListType.safeParse(params.type).data}
       onFollow={add ? undefined : () => router.replace('/lists/follow?from=new_list' as Href)}
       onClose={() => router.back()}
+      recipes={{ list: recipes.recipes, photoUrls: recipes.photoUrls, failed: recipes.failed, onRetry: recipes.onRetry, initial: z.uuid().safeParse(params.recipe).data }}
+      onCreateRecipes={async (name, { recipeIds, autoAdd }) => {
+        let id: string;
+        try {
+          id = await createRecipeList(client, name, recipeIds, autoAdd);
+        } catch (error) {
+          toast.show({ text: isListFull(error) ? strings.lists.recipes.full : strings.lists.recipes.saveFailed, tone: 'warn' });
+          return false;
+        }
+        const total = recipes.recipes?.length ?? 0;
+        tracker.track('list_created', { type: 'recipe', visibility: 'family' });
+        tracker.track('recipe_list_filled', { count: recipeIds.length, all: total > 0 && recipeIds.length === total, auto_add: autoAdd, from: 'new_list' });
+        void queryClient.invalidateQueries({ queryKey: listRecipesKey(state.family.id) });
+        void queryClient.invalidateQueries({ queryKey: listsKey(state.family.id) });
+        markListOpened(id);
+        router.replace(`/lists/${id}` as Href);
+        return true;
+      }}
       onCreate={async (input, giftMode) => {
         const list = await createList(client, state.family.id, input, '', giftMode);
         tracker.track('list_created', { type: list.type, visibility: list.visibility });

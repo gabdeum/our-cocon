@@ -2,10 +2,12 @@
 // Kept free of Deno and npm imports so the tests run it with fake dependencies; index.ts wires the
 // real ones. The database checks the link on every call; this only checks shapes.
 
+import { ownPhoto, photoPaths, type Shared } from '../_shared/recipe-photos.ts';
+
 /** A share token: 32 random bytes in base64url (packages/schemas/share.ts). */
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-/** The random id a guest's browser keeps (FR-003): a v4 UUID it made. */
-const GUEST = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A UUID: the random id a guest's browser keeps (FR-003), a recipe's id (spec 114). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** A list body's version: md5 in hex (SharedListResponse). */
 const VERSION = /^[0-9a-f]{32}$/;
 /** A list body is at most 20 000 characters, so never more lines (LIST_BODY_MAX). */
@@ -51,7 +53,7 @@ export interface GiftRules {
 }
 
 /** The list types a link can be for (packages/schemas/lists.ts › ListType). */
-const TYPES = ['classic', 'gift', 'movie'] as const;
+const TYPES = ['classic', 'gift', 'movie', 'recipe'] as const;
 type ListType = (typeof TYPES)[number];
 
 export interface Deps {
@@ -63,6 +65,8 @@ export interface Deps {
   trackGift: (e: GiftEvent) => Promise<void>;
   /** Signed links to gift photos by path, relative (`/storage/v1/object/sign/…`); unsigned ones left out. */
   signPhotos: (paths: string[], seconds: number) => Promise<Record<string, string>>;
+  /** The same for recipe photos (spec 114). */
+  signRecipePhotos: (paths: string[], seconds: number) => Promise<Record<string, string>>;
   gifts: GiftRules;
 }
 
@@ -101,13 +105,17 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
       const params = new URL(request.url).searchParams;
       const token = params.get('token') ?? '';
       if (!TOKEN.test(token)) return json(404, { status: 'not_shared' });
+      // Spec 114 FR-012: one recipe of a recipe list; the database checks it's still in it.
+      const recipe = params.get('recipe');
+      if (recipe !== null) return await recipePage(token, recipe, deps);
       const guest = params.get('guest') ?? '';
-      const result = await deps.rpc('shared_list', { p_token: token, ...(GUEST.test(guest) ? { p_guest: guest } : {}) });
+      const result = await deps.rpc('shared_list', { p_token: token, ...(UUID.test(guest) ? { p_guest: guest } : {}) });
       if ('refused' in result) return json(refusedStatus[result.refused], { status: result.refused });
       if (!result.data) return json(404, { status: 'not_shared' });
-      if (GUEST.test(guest)) await opened(token, guest, deps);
+      if (UUID.test(guest)) await opened(token, guest, deps);
       const raw = result.data as { type?: unknown };
       if (raw.type === 'gift') return json(200, await giftPage(raw as RawGiftList, deps));
+      if (raw.type === 'recipe') return json(200, await recipeListPage(raw as RawRecipeList, deps));
       return json(200, result.data);
     }
     if (request.method !== 'POST') return json(405, { status: 'method_not_allowed' });
@@ -127,6 +135,53 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   } catch {
     return json(500, { status: 'error' });
   }
+}
+
+// --- Spec 114: recipe lists --------------------------------------------------------------------------
+
+/** What `shared_list` gives for a recipe list; `photo_prefix` is the family's folder. */
+interface RawRecipeList {
+  type: 'recipe';
+  name: string;
+  shared_by: string[];
+  duration: string;
+  expires_at: string | null;
+  photo_prefix: string;
+  recipes: { id: string; name: string; total_minutes: number | null; serves: number; photo_path: string | null; variant_count: number }[];
+}
+
+/** FR-012: the list's rows, view only, with a signed link to each photo and never its path. */
+async function recipeListPage(list: RawRecipeList, deps: Deps) {
+  const own = (r: RawRecipeList['recipes'][number]) => (ownPhoto(r.photo_path, `${list.photo_prefix}${r.id}/`) ? r.photo_path : null);
+  const paths = list.recipes.flatMap((r) => own(r) ?? []);
+  const signed = paths.length > 0 ? await deps.signRecipePhotos(paths, SIGNED_SECONDS).catch(() => ({}) as Record<string, string>) : {};
+  return {
+    type: 'recipe',
+    name: list.name,
+    shared_by: list.shared_by,
+    can_edit: false,
+    duration: list.duration,
+    expires_at: list.expires_at,
+    recipes: list.recipes.map((r) => ({
+      id: r.id,
+      name: r.name,
+      total_minutes: r.total_minutes,
+      serves: r.serves,
+      variant_count: r.variant_count,
+      photo: signed[own(r) ?? ''] ?? null,
+    })),
+  };
+}
+
+/** One recipe, exactly as its own link would give it (`shared-recipe`), or "not shared" (SC-004). */
+async function recipePage(token: string, recipe: string, deps: Deps): Promise<Response> {
+  if (!UUID.test(recipe)) return json(404, { status: 'not_shared' });
+  const result = await deps.rpc('shared_list_recipe', { p_token: token, p_recipe: recipe });
+  if ('refused' in result) return refused(result);
+  const shared = result.data as Shared | null;
+  if (!shared) return json(404, { status: 'not_shared' });
+  const paths = photoPaths(shared);
+  return json(200, { recipe: shared.recipe, signedPhotos: paths.length > 0 ? await deps.signRecipePhotos(paths, SIGNED_SECONDS) : {} });
 }
 
 // --- Spec 108: gift lists ----------------------------------------------------------------------------
@@ -237,7 +292,7 @@ const refused = (r: { refused: Refusal }) => json(refusedStatus[r.refused], { st
 async function giftWrite(token: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
   const { guest, ...rest } = body;
   delete rest.token;
-  if (typeof guest !== 'string' || !GUEST.test(guest)) return json(400, { status: 'bad_request' });
+  if (typeof guest !== 'string' || !UUID.test(guest)) return json(400, { status: 'bad_request' });
   const write = deps.gifts.write(rest);
   if (!write) return json(400, { status: 'bad_request' });
 

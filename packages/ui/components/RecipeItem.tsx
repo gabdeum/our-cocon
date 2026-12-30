@@ -12,8 +12,8 @@ export interface RecipeItemProps {
   name: string;
   /** "1 h 10 · Serves 6 · 2 variants". */
   meta: string;
-  /** The recipe's source (spec 051 FR-015): "La Cuisine de Mamie · p. 48", "ChatGPT" or "Mia". */
-  author: string;
+  /** The recipe's source (spec 051 FR-015): "La Cuisine de Mamie · p. 48", "ChatGPT" or "Mia". Left out on a shared list (spec 114). */
+  author?: string;
   photoUri?: string;
   placeholderTone?: ThumbTone;
   onPress: () => void;
@@ -70,9 +70,11 @@ export function RecipeItem({ name, meta, author, photoUri, placeholderTone = 'pe
         <Text size={14} weight="600" color="ink-muted" className="mt-[2px]">
           {meta}
         </Text>
-        <Text size={13} weight="700" color="olive" className="mt-6">
-          {author}
-        </Text>
+        {author ? (
+          <Text size={13} weight="700" color="olive" className="mt-6">
+            {author}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );

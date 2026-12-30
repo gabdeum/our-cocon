@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toggleChecklistLine, type GiftGuestWrite, type SharedGift } from '@cocon/schemas';
-import { WebHead } from '../../components/WebHead';
-import { SharedList } from '../../components/shared/SharedList';
-import { SharedGiftList } from '../../components/shared/SharedGiftList';
-import { SharedMovieList } from '../../components/shared/SharedMovieList';
-import { GiftGiveSheet } from '../../components/shared/GiftGiveSheet';
+import { WebHead } from '../../../components/WebHead';
+import { SharedList } from '../../../components/shared/SharedList';
+import { SharedGiftList } from '../../../components/shared/SharedGiftList';
+import { SharedMovieList } from '../../../components/shared/SharedMovieList';
+import { SharedRecipeList } from '../../../components/shared/SharedRecipeList';
+import { GiftGiveSheet } from '../../../components/shared/GiftGiveSheet';
 import { dateLabel } from '@cocon/calendar';
-import { device24h } from '../../lib/calendar-prefs';
-import { giftGuestWrite, guestId, loadSharedList, PING_MS, POLL_MS, sharedListKey, sharedListTopic, tickSharedList, type GiftWriteRefusal, type SharedListLoad } from '../../lib/shared-list';
-import { useToast } from '../../lib/toast';
-import { strings } from '../../strings';
-import { supabase } from '../../lib/supabase';
-import { config } from '../../lib/tracker';
+import { device24h } from '../../../lib/calendar-prefs';
+import { giftGuestWrite, guestId, loadSharedList, PING_MS, POLL_MS, sharedListKey, sharedListTopic, tickSharedList, type GiftWriteRefusal, type SharedListLoad } from '../../../lib/shared-list';
+import { useToast } from '../../../lib/toast';
+import { strings } from '../../../strings';
+import { supabase } from '../../../lib/supabase';
+import { config } from '../../../lib/tracker';
 
 /** /l/[token] (spec 106): a family list, live, for anyone with the link. Never opens the iPhone app (FR-009). */
 export default function SharedListRoute() {
@@ -139,6 +140,18 @@ export default function SharedListRoute() {
           <meta name="robots" content="noindex" />
         </WebHead>
         <SharedMovieList list={shared.data.list} use24h={device24h()} />
+      </>
+    );
+  }
+
+  // Spec 114 FR-012: a recipe list, view only; a row opens the recipe under this same link.
+  if (shared.data?.kind === 'recipe') {
+    return (
+      <>
+        <WebHead>
+          <meta name="robots" content="noindex" />
+        </WebHead>
+        <SharedRecipeList list={shared.data.list} use24h={device24h()} onOpen={(recipe) => router.push(`/l/${token}/recipes/${recipe}` as Href)} />
       </>
     );
   }

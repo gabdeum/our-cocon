@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { z } from 'zod';
 import { ShareToken } from '@cocon/schemas';
 
 /**
@@ -11,17 +12,24 @@ export const PENDING_SAVE_MS = 60 * 60 * 1000;
 
 export type PendingStorage = Pick<typeof AsyncStorage, 'getItem' | 'setItem' | 'removeItem'>;
 
-export async function rememberPendingSave(token: string, storage: PendingStorage = AsyncStorage, now = Date.now()): Promise<void> {
-  await storage.setItem(KEY, JSON.stringify({ token, at: now })).catch(() => undefined);
+/** The link: a recipe's own token, or (spec 114) a shared recipe list's and the recipe in it. */
+const PendingSave = z.object({ token: ShareToken, recipe: z.uuid().optional() });
+export type PendingSave = z.infer<typeof PendingSave>;
+
+/** The page that saves it: `/r/<token>`, or `/l/<token>/recipes/<id>`. */
+export const pendingSavePath = (link: PendingSave) => (link.recipe === undefined ? `/r/${link.token}` : `/l/${link.token}/recipes/${link.recipe}`);
+
+export async function rememberPendingSave(link: PendingSave, storage: PendingStorage = AsyncStorage, now = Date.now()): Promise<void> {
+  await storage.setItem(KEY, JSON.stringify({ ...link, at: now })).catch(() => undefined);
 }
 
-/** The waiting link's token, or null when there's none or it waited too long. */
-export async function pendingSave(storage: PendingStorage = AsyncStorage, now = Date.now()): Promise<string | null> {
+/** The waiting link, or null when there's none or it waited too long. */
+export async function pendingSave(storage: PendingStorage = AsyncStorage, now = Date.now()): Promise<PendingSave | null> {
   const raw = await storage.getItem(KEY).catch(() => null);
   try {
-    const { token, at } = JSON.parse(raw ?? 'null') as { token?: unknown; at?: unknown };
+    const { at, ...link } = JSON.parse(raw ?? 'null') as { at?: unknown };
     if (typeof at !== 'number' || now - at > PENDING_SAVE_MS || at > now) return null;
-    return ShareToken.safeParse(token).success ? (token as string) : null;
+    return PendingSave.safeParse(link).data ?? null;
   } catch {
     return null;
   }

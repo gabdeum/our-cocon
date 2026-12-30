@@ -61,7 +61,7 @@ const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now -
 
 /**
  * FR-004: "3 of 7 done", else "Edited by Eva · 2 h ago"; a gift list (spec 107): "Sun, Jan 10 · 8
- * ideas" once its gifts are known; a movie list (spec 109): "12 titles" once they are. "only you" on
+ * ideas" once its gifts are known; a movie list (spec 109): "12 titles" once they are, a recipe list (spec 114) "14 recipes". "only you" on
  * an Only me list. Spec 112: "Following · 36 titles · 1 watched", "Public · 24 titles · 12 families
  * follow".
  */
@@ -73,7 +73,7 @@ export function listDetail(
   gifts?: readonly string[],
   titles?: number,
   /** Spec 112: a followed list's titles the family has watched; a public list's followers. */
-  more: { watched?: number; followers?: number } = {},
+  more: { watched?: number; followers?: number; recipes?: number } = {},
 ): string {
   const parts: string[] = [];
   const { total, checked } = checklistCounts(list.body);
@@ -88,6 +88,9 @@ export function listDetail(
     parts.push(l.titles(titles));
     if (list.follows_source && more.watched !== undefined) parts.push(l.follow.watched(more.watched));
     if (list.public && more.followers) parts.push(l.follow.familiesFollow(more.followers));
+  } else if (list.type === 'recipe') {
+    // Until they're known, nothing: a recipe list has no "Edited by" line.
+    if (more.recipes !== undefined) parts.push(l.recipes.count(more.recipes));
   } else parts.push(editedLine(list, members, me, now));
   if (list.visibility === 'private') parts.push(l.onlyYou);
   return parts.join(l.join);
@@ -148,6 +151,8 @@ export function arrangeLists(
     gifts?: ReadonlyMap<string, readonly string[]>;
     /** Spec 109 FR-010: each movie list's titles, one line each with the cast and director, by list id. */
     titles?: ReadonlyMap<string, readonly string[]>;
+    /** Spec 114 FR-011: each recipe list's recipe names, by list id (its count and its search). */
+    recipes?: ReadonlyMap<string, readonly string[]>;
     /** Spec 112: how many of each followed list's titles are watched; how many families follow each public one. */
     watched?: ReadonlyMap<string, number>;
     followers?: Readonly<Record<string, number>>;
@@ -166,11 +171,11 @@ export function arrangeLists(
         opts.now,
         opts.gifts?.get(list.id) ?? (opts.gifts && list.type === 'gift' ? [] : undefined),
         opts.titles ? (opts.titles.get(list.id)?.length ?? 0) : undefined,
-        { watched: opts.watched ? (opts.watched.get(list.id) ?? 0) : undefined, followers: opts.followers?.[list.id] },
+        { watched: opts.watched ? (opts.watched.get(list.id) ?? 0) : undefined, followers: opts.followers?.[list.id], recipes: opts.recipes ? (opts.recipes.get(list.id)?.length ?? 0) : undefined },
       ),
       list,
       pinned: isPinned(pins, list.id),
-      lines: list.type === 'gift' ? (opts.gifts?.get(list.id) ?? []) : list.type === 'movie' ? (opts.titles?.get(list.id) ?? []) : list.body.split(/\r?\n/),
+      lines: list.type === 'gift' ? (opts.gifts?.get(list.id) ?? []) : list.type === 'movie' ? (opts.titles?.get(list.id) ?? []) : list.type === 'recipe' ? (opts.recipes?.get(list.id) ?? []) : list.body.split(/\r?\n/),
     })),
   ];
   const kept = all.filter((e) =>
@@ -198,7 +203,7 @@ export function arrangeLists(
 /** The chips worth showing (FR-005): a type's only when the family has one; Shared only with a link. */
 export function listFilters(lists: readonly StoredList[], shared: ReadonlySet<string> = new Set()): ListFilter[] {
   const types = new Set(lists.map((x) => x.type));
-  return (['all', 'classic', 'gift', 'movie', 'shared'] as const).filter((f) =>
+  return (['all', 'classic', 'gift', 'movie', 'recipe', 'shared'] as const).filter((f) =>
     f === 'all' ? true : f === 'shared' ? shared.size > 0 : types.has(f),
   );
 }

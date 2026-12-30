@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import type { MemberColor, OnboardingStepKey } from '@cocon/schemas';
-import { pendingSave } from '../../lib/pending-save';
+import { pendingSave, pendingSavePath } from '../../lib/pending-save';
 import { analyticsPath, nextStep, stepPosition, type OnboardingKind } from '../../lib/onboarding';
 import { useSession } from '../../lib/session';
 import { strings } from '../../strings';
@@ -55,8 +55,8 @@ export function useOnboardingFlow() {
       invites_sent: extra.invitesSent ?? 0,
     });
     await refresh();
-    const token = await pendingSave();
-    router.replace(token ? `/r/${token}` : '/');
+    const waiting = await pendingSave();
+    router.replace((waiting ? pendingSavePath(waiting) : '/') as Href);
     return true;
   }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handle, photoPaths, SIGNED_SECONDS, type Deps, type Shared } from '../../supabase/functions/shared-recipe/handler';
+import { photoPaths, type Shared } from '../../supabase/functions/_shared/recipe-photos';
+import { handle, SIGNED_SECONDS, type Deps } from '../../supabase/functions/shared-recipe/handler';
 
 // Spec 019: the share endpoint (supabase/functions/shared-recipe), with fake database and storage.
 const token = 'a'.repeat(43);

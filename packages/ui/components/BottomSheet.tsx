@@ -86,6 +86,8 @@ interface PageHandle {
 
 /** Given by a sheet showing a page: the BottomSheet inside draws there, not in a Modal of its own. */
 interface PageHost {
+  /** The dialog is named by whichever title shows: the page's, while it's there. */
+  titleId: string;
   presentation: SheetPresentation;
   back: { label: string; onPress: () => void };
   pan?: GestureResponderHandlers;
@@ -173,9 +175,9 @@ type Parts = BottomSheetProps & {
 
 /** The page in a sheet's place, in a context its own BottomSheet draws into (`InlineSheet`). */
 function PageSlot({ parts, pan }: { parts: Parts; pan?: GestureResponderHandlers }) {
-  const { page, presentation, register } = parts;
+  const { page, presentation, register, titleId } = parts;
   const back = page?.back;
-  const host = useMemo<PageHost | null>(() => (back ? { presentation, back, pan, register } : null), [presentation, back, pan, register]);
+  const host = useMemo<PageHost | null>(() => (back ? { titleId, presentation, back, pan, register } : null), [titleId, presentation, back, pan, register]);
   if (!page || !host) return null;
   return <PageHostContext.Provider value={host}>{page.node}</PageHostContext.Provider>;
 }
@@ -186,9 +188,8 @@ function PageSlot({ parts, pan }: { parts: Parts; pan?: GestureResponderHandlers
  */
 function InlineSheet({ host, ...props }: BottomSheetProps & { host: PageHost }) {
   const { visible, onClose, dirty = false, children, footer, floating, closeLabel, closeButton, fieldFocus = false, ...header } = props;
-  const titleId = useId();
   const titleRef = useRef<HostInstance>(null);
-  const { register } = host;
+  const { register, titleId } = host;
   // Before paint: the sheet it's drawn in learns in the same commit that the page shows.
   useLayoutEffect(() => {
     if (!visible) return;
