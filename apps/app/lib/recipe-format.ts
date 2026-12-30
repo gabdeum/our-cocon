@@ -45,9 +45,10 @@ export function assistantName(source: string): string | null {
 /**
  * Spec 051 FR-015: where a recipe comes from, as the list, its page and the shared page show it:
  * its source ("La Cuisine de Mamie · p. 48"), else the assistant that made it ("ChatGPT"), else
- * who added it ("Mia"). Never "{name} · via {assistant}"; the activity log keeps that.
+ * who added it ("Mia"). A followed one is "From {maker}" (spec 115 FR-010). Never "{name} · via {assistant}"; the activity log keeps that.
  */
-export function recipeSource(recipe: { source_text: string | null; source: string }, creatorName: string | null): string {
+export function recipeSource(recipe: { source_text: string | null; source: string; followed_maker?: string | null }, creatorName: string | null): string {
+  if (recipe.followed_maker) return strings.recipe.from(recipe.followed_maker);
   const text = recipe.source_text?.trim();
   if (text) return text;
   if (recipe.source !== 'app') return recipe.source in strings.assistants && recipe.source !== 'other' ? (assistantName(recipe.source) as string) : strings.recipe.anAssistant;

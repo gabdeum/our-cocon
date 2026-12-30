@@ -3,7 +3,7 @@ import { addTitle, loadTitle, loadTitles, loadTitleWatches, markWatched, removeT
 import { normalizeText, TMDB_ID, TitleKind, type FoundTitle } from '@cocon/schemas';
 import { defineTool, ToolError, type ToolContext } from '../../src/tools.js';
 import { Day, loadCalendar, member, type Calendar } from '../calendar/shared.js';
-import { byWhom, findList, listLink, ListRef, services, TitleId, titleLink, titlesWords } from './shared.js';
+import { byWhom, findList, followed, listLink, ListRef, services, TitleId, titleLink, titlesWords } from './shared.js';
 
 // Spec 111 FR-006: a movies & series list's titles and the family's watches (spec 109: one log per
 // title for the whole family, across lists).
@@ -16,7 +16,7 @@ const RECOMMEND =
 const key = (t: { tmdb_id: number; kind: string }) => `${t.kind}:${t.tmdb_id}`;
 const names = (cal: Calendar, ids: readonly string[]) => ids.map((id) => cal.members.find((m) => m.id === id)?.name ?? 'A former member');
 
-function shownTitle(t: StoredTitle, watches: readonly TitleWatch[], cal: Calendar, appUrl: string) {
+function shownTitle(t: StoredTitle, watches: readonly TitleWatch[], cal: Calendar, appUrl: string, theirs = false) {
   return {
     id: t.id,
     kind: t.kind,
@@ -27,7 +27,8 @@ function shownTitle(t: StoredTitle, watches: readonly TitleWatch[], cal: Calenda
     cast: t.top_cast,
     ...(t.director ? { [t.kind === 'movie' ? 'director' : 'created_by']: t.director } : {}),
     overview: t.overview,
-    added_by: byWhom(t.created_by, t.source, cal.members),
+    // A followed list's titles are its maker's: nobody here added them.
+    ...(theirs ? {} : { added_by: byWhom(t.created_by, t.source, cal.members) }),
     watched: watches.map((w) => ({ date: w.watched_on, who: names(cal, w.who) })),
     link: titleLink({ appUrl }, t.list_id, t.id),
   };
@@ -49,9 +50,9 @@ export const getTitlesTool = defineTool({
     const byTitle = new Map<string, TitleWatch[]>();
     for (const w of watches) byTitle.set(key(w), [...(byTitle.get(key(w)) ?? []), w]);
     return {
-      list: { id: list.id, name: list.name, visibility: list.visibility === 'private' ? 'only_me' : 'family', link: listLink(ctx, list.id) },
+      list: { id: list.id, name: list.name, ...followed(list), visibility: list.visibility === 'private' ? 'only_me' : 'family', link: listLink(ctx, list.id) },
       today: cal.today,
-      titles: titles.map((t) => shownTitle(t, byTitle.get(key(t)) ?? [], cal, ctx.appUrl)),
+      titles: titles.map((t) => shownTitle(t, byTitle.get(key(t)) ?? [], cal, ctx.appUrl, list.follows_source !== null)),
       ...(titles.length === 0 ? { note: 'No titles yet. add_titles adds them.' } : {}),
     };
   },

@@ -115,15 +115,18 @@ export interface SaveSharedDeps {
   newId: () => string;
 }
 
+/** A photo's bytes from its link; null when it can't be read. */
+export async function downloadPhoto(url: string): Promise<Uint8Array | null> {
+  try {
+    const res = await fetch(url);
+    return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
 const defaultDeps: SaveSharedDeps = {
-  download: async (url) => {
-    try {
-      const res = await fetch(url);
-      return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
-    } catch {
-      return null;
-    }
-  },
+  download: downloadPhoto,
   newId: randomUUID,
 };
 

@@ -8,7 +8,7 @@ import { markListOpened } from '../../lib/lists';
 import { useRecipePhotoUrls } from '../../lib/recipe-photo';
 import { loadRecipeList, recipeListKey } from '../../lib/recipes';
 import { filterScope, setRecipeFilters, setSheetSearch, useRecipeFilters } from '../../lib/recipe-filters';
-import { setPickedList, usePickedList } from '../../lib/recipe-lists';
+import { ONLY_OURS, setPickedList, usePickedList } from '../../lib/recipe-lists';
 import { useSession } from '../../lib/session';
 import { useRecipeListChoices } from '../lists/use-recipe-lists';
 import type { RecipeListProps } from './RecipeList';
@@ -55,7 +55,7 @@ export function useRecipeList(enabled = true): Omit<RecipeListProps, 'onOpen'> {
     lists,
     pickedList,
     onPickList: (id) => {
-      tracker.track('recipes_list_picked', { choice: id === null ? 'all' : 'list', from_followed: false });
+      tracker.track('recipes_list_picked', { choice: id === null ? 'all' : id === ONLY_OURS ? 'ours' : 'list', from_followed: Boolean(lists?.find((l) => l.id === id)?.maker) });
       setPickedList(scope, id);
     },
     onOpenList: (id) => {

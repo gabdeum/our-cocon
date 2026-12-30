@@ -63,7 +63,7 @@ const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now -
  * FR-004: "3 of 7 done", else "Edited by Eva · 2 h ago"; a gift list (spec 107): "Sun, Jan 10 · 8
  * ideas" once its gifts are known; a movie list (spec 109): "12 titles" once they are, a recipe list (spec 114) "14 recipes". "only you" on
  * an Only me list. Spec 112: "Following · 36 titles · 1 watched", "Public · 24 titles · 12 families
- * follow".
+ * follow"; every kind since spec 115.
  */
 export function listDetail(
   list: StoredList,
@@ -87,11 +87,11 @@ export function listDetail(
   } else if (list.type === 'movie' && titles !== undefined) {
     parts.push(l.titles(titles));
     if (list.follows_source && more.watched !== undefined) parts.push(l.follow.watched(more.watched));
-    if (list.public && more.followers) parts.push(l.follow.familiesFollow(more.followers));
   } else if (list.type === 'recipe') {
     // Until they're known, nothing: a recipe list has no "Edited by" line.
     if (more.recipes !== undefined) parts.push(l.recipes.count(more.recipes));
   } else parts.push(editedLine(list, members, me, now));
+  if (list.public && more.followers) parts.push(l.follow.familiesFollow(more.followers));
   if (list.visibility === 'private') parts.push(l.onlyYou);
   return parts.join(l.join);
 }

@@ -1,4 +1,4 @@
-// Spec 112: POST /functions/v1/list-sources {op: 'browse' | 'search' | …}, a member's token. See handler.ts.
+// Specs 112 and 115: POST /functions/v1/list-sources {op: 'browse' | 'search' | …}, a member's token; GET ?photo=…. See handler.ts.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { CACHE_DAYS } from '../titles/handler.ts';
 import { TitleDetails } from '../_shared/movies.ts';
@@ -84,5 +84,21 @@ Deno.serve((request) =>
       if (error) throw error;
     },
     fetch: (target, init) => fetch(target, init),
+    photo: async (bucket, path) => {
+      const response = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } });
+      if (!response.ok || !response.body) {
+        await response.body?.cancel();
+        return null;
+      }
+      return { body: response.body, type: response.headers.get('Content-Type') ?? '' };
+    },
+    copyPhoto: async (bucket, from, to) => {
+      const { error } = await admin.storage.from(bucket).copy(from, to);
+      if (!error) return true;
+      const status = String((error as { statusCode?: unknown }).statusCode ?? (error as { status?: unknown }).status ?? '');
+      if (status === '409' || /exists/i.test(error.message)) return true;
+      if (status === '404' || /not.?found/i.test(error.message)) return false;
+      throw error;
+    },
   }),
 );

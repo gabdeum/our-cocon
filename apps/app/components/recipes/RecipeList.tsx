@@ -11,7 +11,7 @@ import { memberName, recipeMeta, recipeSource } from '../../lib/recipe-format';
 import { listLine, stepTotal, type CookSession } from '../../lib/cook-sessions';
 import { useOnline } from '../../lib/online';
 import type { Member } from '../../lib/session';
-import type { RecipeListChoice } from '../../lib/recipe-lists';
+import { ONLY_OURS, type RecipeListChoice } from '../../lib/recipe-lists';
 import { OfflineBanner } from '../sync/OfflineBanner';
 import { PickListSheet } from './PickListSheet';
 
@@ -38,7 +38,7 @@ export interface RecipeListProps {
   onOpenFilters?: (query: string) => void;
   /** Spec 114 FR-010: the family's recipe lists. None (or not known yet): no Lists pill. */
   lists?: readonly RecipeListChoice[];
-  /** The list whose recipes show, or null for all of them. */
+  /** The list whose recipes show, `ONLY_OURS` (spec 115), or null for all of them. */
   pickedList?: string | null;
   onPickList?: (id: string | null) => void;
   /** "Open list", on the heading's right. */
@@ -108,8 +108,15 @@ export function RecipeList({
 
   // Search, filters and pills apply inside the picked list. One deleted meanwhile no longer counts.
   const list = lists.find((l) => l.id === pickedList) ?? null;
+  // Spec 115 FR-010: Only ours, while the family follows a recipe list.
+  const follows = lists.some((l) => l.maker !== null);
+  const ours = follows && pickedList === ONLY_OURS;
+  const pickedNow = ours ? ONLY_OURS : (list?.id ?? null);
   const [picking, setPicking] = useState(false);
-  const inList = useMemo(() => (list && recipes ? recipes.filter((x) => list.recipeIds.has(x.id)) : recipes), [recipes, list]);
+  const inList = useMemo(
+    () => (recipes && list ? recipes.filter((x) => list.recipeIds.has(x.id)) : recipes && ours ? recipes.filter((x) => !x.followed_from) : recipes),
+    [recipes, list, ours],
+  );
   const results = useMemo(() => (inList ? visibleRecipes(inList, settled, filters) : []), [inList, settled, filters]);
   const month = now.getMonth() + 1;
   const activeCount = activeFilterKeys(filters).length;
@@ -241,7 +248,7 @@ export function RecipeList({
             <PillRow wrap={false}>
               <FilterButton label={r.filters(activeCount)} onPress={() => onOpenFilters?.(settled)} />
               {lists.length > 0 ? (
-                <Pill opens label={list?.name ?? inLists.pill} aria-label={list ? inLists.pickedA11y(list.name) : inLists.pillA11y} selected={list !== null} onPress={() => setPicking(true)} />
+                <Pill opens label={list?.name ?? (ours ? inLists.ours : inLists.pill)} aria-label={list ? inLists.pickedA11y(list.name) : ours ? inLists.pickedA11y(inLists.ours) : inLists.pillA11y} selected={pickedNow !== null} onPress={() => setPicking(true)} />
               ) : null}
               <Pill label={r.inSeason} selected={inSeasonOn(filters, month)} onPress={() => applyFilters(toggleInSeason(filters, month))} />
               <Pill label={r.under30} selected={under30On(filters)} onPress={() => applyFilters(toggleUnder30(filters))} />
@@ -258,8 +265,8 @@ export function RecipeList({
           <Link label={inLists.openList} underline size={14} hitSlop={10} onPress={() => onOpenList?.(list.id)} />
         </View>
       ) : null}
-      {list && inList?.length === 0 ? (
-        <Text color="ink-muted">{inLists.empty}</Text>
+      {pickedNow && inList?.length === 0 ? (
+        <Text color="ink-muted">{ours ? inLists.oursEmpty : inLists.empty}</Text>
       ) : results.length === 0 && !settled ? (
         <View className="gap-12">
           <Text size={18} weight="900" role="heading" aria-level={2}>
@@ -281,7 +288,7 @@ export function RecipeList({
         </View>
       ) : (
         <View className={column ? 'gap-8' : 'gap-14'}>
-          {list ? null : <Overline className="mt-4">{r.allGroup(results.length)}</Overline>}
+          {list ? null : <Overline className="mt-4">{ours ? r.listGroup(inLists.oursGroup, results.length) : r.allGroup(results.length)}</Overline>}
           {renderItems(results)}
         </View>
       )}
@@ -290,10 +297,11 @@ export function RecipeList({
         <PickListSheet
           lists={lists}
           total={recipes.length}
-          picked={list?.id ?? null}
+          ours={follows ? recipes.filter((x) => !x.followed_from).length : undefined}
+          picked={pickedNow}
           onPick={(id) => {
             setPicking(false);
-            if (id !== (list?.id ?? null)) onPickList?.(id);
+            if (id !== pickedNow) onPickList?.(id);
           }}
           onClose={() => setPicking(false)}
         />

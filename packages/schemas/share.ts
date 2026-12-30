@@ -4,6 +4,7 @@ import { StoreProfile } from './catalog';
 import { UnitSystem } from './family';
 import { Aisle } from './groceries';
 import { ListBody } from './lists';
+import { PhotoLink } from './list-sources';
 import { CatalogKey, PhotoPath, SizeWord, Unit, VariantKind, type IngredientRow, type StepRow } from './recipes';
 import { parseVariantChanges, type RecipeVariant } from './variants';
 import { PosterPath, TitleKind } from './movies';
@@ -83,6 +84,12 @@ export const SharedRecipeResponse = z.object({
   signedPhotos: z.record(z.string(), z.string().regex(/^\/storage\/v1\/object\/sign\/[^\s]+$/)),
 });
 
+/** Spec 115 FR-009: another family's recipe before saving it: what a shared one gives, and the public list it's in. */
+export const PublicRecipeResponse = SharedRecipeResponse.extend({
+  signedPhotos: z.record(z.string(), PhotoLink),
+  list: z.object({ ref: z.uuid(), name: z.string(), maker: z.string() }),
+});
+
 export interface SharedRecipe {
   name: string;
   description: string | null;
@@ -109,8 +116,16 @@ export interface SharedRecipe {
  */
 export function parseSharedRecipe(body: unknown, supabaseUrl: string): { recipe: SharedRecipe; photoUrls: Record<string, string> } | null {
   const parsed = SharedRecipeResponse.safeParse(body);
-  if (!parsed.success) return null;
-  const { recipe, signedPhotos } = parsed.data;
+  return parsed.success ? readShared(parsed.data, supabaseUrl) : null;
+}
+
+/** Another family's public recipe, read the same way, with the list it's in. */
+export function parsePublicRecipe(body: unknown, supabaseUrl: string): { recipe: SharedRecipe; photoUrls: Record<string, string>; list: z.infer<typeof PublicRecipeResponse>['list'] } | null {
+  const parsed = PublicRecipeResponse.safeParse(body);
+  return parsed.success ? { ...readShared(parsed.data, supabaseUrl), list: parsed.data.list } : null;
+}
+
+function readShared({ recipe, signedPhotos }: Pick<z.infer<typeof SharedRecipeResponse>, 'recipe' | 'signedPhotos'>, supabaseUrl: string) {
   const base = supabaseUrl.replace(/\/+$/, '');
   return {
     recipe: { ...recipe, variants: recipe.variants.map((v, position) => ({ ...v, position, changes: parseVariantChanges(v.changes) })) },

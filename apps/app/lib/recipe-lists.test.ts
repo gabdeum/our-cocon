@@ -29,15 +29,15 @@ describe('Choose recipes (FR-004)', () => {
 
 describe('the family’s recipe lists', () => {
   const lists = [
-    { id: 'l1', name: 'Weeknight dinners', type: 'recipe' },
-    { id: 'l2', name: 'Packing', type: 'classic' },
+    { id: 'l1', name: 'Weeknight dinners', type: 'recipe', follows_maker: null },
+    { id: 'l2', name: 'Packing', type: 'classic', follows_maker: null },
   ];
   it('only recipe lists, without recipes in Recently deleted', () => {
     const rows = [
       { list_id: 'l1', recipe_id: 'a', created_at: '2026-12-30T10:00:00Z' },
       { list_id: 'l1', recipe_id: 'deleted', created_at: '2026-12-30T10:00:00Z' },
     ];
-    expect(recipeListChoices(lists, rows, ids('a', 'b'))).toEqual([{ id: 'l1', name: 'Weeknight dinners', recipeIds: new Set(['a']) }]);
+    expect(recipeListChoices(lists, rows, ids('a', 'b'))).toEqual([{ id: 'l1', name: 'Weeknight dinners', maker: null, recipeIds: new Set(['a']) }]);
   });
   it('copies as text: one recipe name per line', () => {
     expect(recipeListText('Weeknight dinners', [{ name: 'Quiche' }, { name: 'Soup' }])).toBe('Weeknight dinners\n\nQuiche\nSoup');

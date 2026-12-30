@@ -1,4 +1,4 @@
-import { Callout, StepCard, TimerRow } from '@cocon/ui';
+import { Callout, Meta, StepCard, TimerRow } from '@cocon/ui';
 import type { Tracker } from '@cocon/schemas';
 import { strings } from '../../strings';
 import type { StepLine } from '../../lib/recipe-view';
@@ -18,7 +18,8 @@ export function RecipeStep({
 }: {
   step: StepLine;
   index: number;
-  recipeId: string;
+  /** Whose timers these are. Left out for a recipe that isn't ours yet (spec 115): the time shows, without a timer to start. */
+  recipeId?: string;
   recipeName: string;
   tracker: Tracker;
   photoUri?: string;
@@ -32,7 +33,8 @@ export function RecipeStep({
       photo={photoUri ? { uri: photoUri, label: p.stepPhoto(step.number) } : undefined}
     >
       {step.tempCheck ? <Callout variant="temp" label={stepCopy.tempLabel} text={step.tempCheck} /> : null}
-      {step.timer ? <StepTimer stepId={step.id} index={index} recipeId={recipeId} recipeName={recipeName} timer={step.timer} tracker={tracker} /> : null}
+      {step.timer && !recipeId ? <Meta label={step.timer.duration} icon="timer" /> : null}
+      {step.timer && recipeId ? <StepTimer stepId={step.id} index={index} recipeId={recipeId} recipeName={recipeName} timer={step.timer} tracker={tracker} /> : null}
       {step.tip ? <Callout variant="tip" label={stepCopy.tipLabel} text={step.tip} /> : null}
     </StepCard>
   );

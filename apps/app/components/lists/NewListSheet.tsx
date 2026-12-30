@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ListName, OFFERED_LIST_TYPES, type ListType, type ListVisibility, type NewList } from '@cocon/schemas';
+import { ListName, OFFERED_LIST_TYPES, type ListType, type ListVisibility, type NewList, type PublicListType } from '@cocon/schemas';
 import type { RecipeListItem } from '@cocon/data';
 import { BottomSheet, Button, Card, cn, focusRing, Icon, ListGroup, ListRow, SegmentedControl, SettingRow, Text, TextField } from '@cocon/ui';
 import type { PhotoUrls } from '../../lib/recipe-photo';
@@ -38,8 +38,8 @@ export function NewListSheet({
   online: boolean;
   /** Spec 112 FR-008: Movies & series, from Add to a list. */
   initialType?: ListType;
-  /** FR-004: "Or follow a list people made", while Movies & series is picked. */
-  onFollow?: () => void;
+  /** FR-004: "Or follow a list people made", for every kind but Notes (spec 115 FR-008). */
+  onFollow?: (type: PublicListType) => void;
   /** Spec 114: the family's recipes, for Choose recipes; `initial` starts ticked (from a recipe's Add to a list). */
   recipes: { list: readonly RecipeListItem[] | undefined; photoUrls: PhotoUrls; failed?: boolean; onRetry?: () => void; initial?: string };
   /** Creates a recipe list with its recipes, in one call. Resolves false when it couldn't (it has said so). */
@@ -146,8 +146,8 @@ export function NewListSheet({
           ))}
         </ListGroup>
       </View>
-      {type === 'movie' && onFollow ? (
-        <Pressable role="link" aria-label={`${strings.lists.follow.orFollow}, ${strings.lists.follow.findHint}`} onPress={onFollow} className={cn('min-h-control-md flex-row items-center gap-12 rounded-[18px] bg-surface-soft px-14 py-12 active:bg-surface-soft-pressed', focusRing)}>
+      {type !== 'classic' && onFollow ? (
+        <Pressable role="link" aria-label={`${strings.lists.follow.orFollow}, ${strings.lists.follow.findHint}`} onPress={() => onFollow(type)} className={cn('min-h-control-md flex-row items-center gap-12 rounded-[18px] bg-surface-soft px-14 py-12 active:bg-surface-soft-pressed', focusRing)}>
           <View className="min-w-0 flex-1">
             <Text size={15} weight="900">
               {strings.lists.follow.orFollow}

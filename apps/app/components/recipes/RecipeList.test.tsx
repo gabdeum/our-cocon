@@ -37,6 +37,7 @@ function recipe(name: string, fields: Partial<RecipeListItem> = {}): RecipeListI
     created_by: mia.user_id,
     source: 'app',
     source_text: null,
+    followed_from: null, followed_maker: null, saved_from: null,
     stepCount: 6,
     created_at: `2026-10-${String(30 - (seq % 28)).padStart(2, '0')}T10:00:00Z`,
     ingredientNames: [],
@@ -332,7 +333,7 @@ describe('In progress (spec 051 FR-003)', () => {
 });
 
 describe('the Lists pill (spec 114 FR-010)', () => {
-  const dinners = { id: 'l1', name: 'Weeknight dinners', recipeIds: new Set([quiche.id, tart.id]) };
+  const dinners = { id: 'l1', name: 'Weeknight dinners', maker: null, recipeIds: new Set([quiche.id, tart.id]) };
 
   it('SC-005: isn’t there without a recipe list', () => {
     setup();
@@ -367,6 +368,28 @@ describe('the Lists pill (spec 114 FR-010)', () => {
 
   it('a list deleted meanwhile shows every recipe again', () => {
     setup({ lists: [dinners], pickedList: 'gone' });
+    expect(screen.getByText(`All recipes · ${all.length}`)).toBeTruthy();
+  });
+
+  it('spec 115: Only ours once a list is followed, which names its maker', () => {
+    const theirs = recipe('Gingerbread house', { created_by: null, followed_from: 'x', followed_maker: 'Les Martin' });
+    const baking = { id: 'l2', name: 'Our Christmas baking', maker: 'Les Martin', recipeIds: new Set([theirs.id]) };
+    const onPickList = vi.fn();
+    setup({ recipes: [quiche, theirs], lists: [dinners, baking], onPickList });
+    expect(screen.getByText('From Les Martin')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show recipes from a list' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Show recipes from' }));
+    expect(sheet.getByText('Les Martin · 1 recipe')).toBeTruthy();
+    fireEvent.click(sheet.getByRole('radio', { name: /Only ours/ }));
+    expect(onPickList).toHaveBeenCalledWith('ours');
+    cleanup();
+    setup({ recipes: [quiche, theirs], lists: [dinners, baking], pickedList: 'ours' });
+    expect(screen.getByText('Our recipes · 1')).toBeTruthy();
+    expect(screen.queryByText('Gingerbread house')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open list' })).toBeNull();
+    cleanup();
+    // Nothing followed any more: every recipe again.
+    setup({ lists: [dinners], pickedList: 'ours' });
     expect(screen.getByText(`All recipes · ${all.length}`)).toBeTruthy();
   });
 

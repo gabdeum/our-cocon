@@ -84,7 +84,7 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     return new Map(recipeLists.map((c) => [c.id, [...c.recipeIds].flatMap((id) => names.get(id) ?? [])]));
   }, [recipeLists, familyRecipes]);
   // Spec 112: a followed list's "1 watched" and a public one's "12 families follow".
-  const followsAny = (lists.data ?? []).some((x) => x.follows_source !== null);
+  const followsAny = (lists.data ?? []).some((x) => x.type === 'movie' && x.follows_source !== null);
   const watches = useQuery({ queryKey: titleWatchesKey(familyId ?? ''), queryFn: () => loadTitleWatches(client), enabled: enabled && followsAny });
   const watched = useMemo(() => {
     if (!watches.data || !titleNames.data) return undefined;
@@ -111,8 +111,8 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     recipes,
     watched,
     followers: followers.data,
-    // FR-004: once the family has a movie list.
-    onFindFollow: hasMovieLists ? () => router.push('/lists/follow?from=lists_row' as Href) : undefined,
+    // Always there since spec 115: recipes, movies and wish lists.
+    onFindFollow: () => router.push('/lists/follow?from=lists_row' as Href),
     pins: pins.data ?? [],
     members,
     me,

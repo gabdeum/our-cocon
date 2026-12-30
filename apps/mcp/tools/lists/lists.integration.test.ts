@@ -458,6 +458,60 @@ describe.skipIf(!local)('list tools and permission against local Supabase', () =
     expect((await call('update_list', { list_id: id, append: ['x'] })).error).toBe('“Dinners” is a recipe list: only classic lists have a note. Use get_list, add_recipes_to_list and remove_recipes_from_list for it.');
   });
 
+  it('spec 115: followed lists and recipes say whose they are, and are read, not changed', async () => {
+    const maker = await person('maker');
+    const theirs = (await maker.rpc('create_family', { family_name: 'Secret surname', display_name: 'Mia' })).data as string;
+    try {
+      const rows = ['Leek tart', 'Pea soup', 'Plum pie'].map((name) => ({ id: randomUUID(), family_id: theirs, name, serves: 4 }));
+      expect((await maker.from('recipes').insert(rows)).error).toBeNull();
+      const dinners = await maker.rpc('create_recipe_list', { p_name: 'Cosy dinners', p_recipes: rows.map((r) => r.id), p_auto_add: false });
+      const wish = await maker.from('lists').insert({ family_id: theirs, type: 'gift', name: 'Baby things', settings: { gift_mode: false } }).select('id').single();
+      const wishId = wish.data?.id as string;
+      expect((await maker.from('gifts').insert(['Cot', 'Lamp', 'Rug'].map((name) => ({ family_id: theirs, list_id: wishId, name })))).error).toBeNull();
+      const refs = [dinners.data as string, wishId];
+      expect((await admin.from('lists').update({ public: true, public_name: 'Les Martin', public_at: new Date().toISOString() }).in('id', refs)).error).toBeNull();
+      for (const ref of refs) {
+        const { error } = await admin.rpc('save_source_list', { p_user: userIds[0] as string, p_mode: 'follow', p_source: 'cocon', p_ref: ref, p_language: 'en' });
+        expect(error).toBeNull();
+      }
+
+      const all = (await call('list_lists')).data?.lists as Result[];
+      const followedDinners = all.find((l) => l.name === 'Cosy dinners') as Result;
+      expect(followedDinners).toMatchObject({ followed_from: 'Les Martin', summary: '3 recipes' });
+      const read = (await call('get_list', { list_id: followedDinners.id })).data as Result;
+      expect(read).toMatchObject({ followed_from: 'Les Martin', count: 3 });
+      expect(read.recipes[0]).toMatchObject({ from: 'Les Martin' });
+      expect(read).not.toHaveProperty('edited');
+      const gifts = (await call('get_gifts', { list_id: 'Baby things' })).data as Result;
+      expect(gifts.list).toMatchObject({ followed_from: 'Les Martin' });
+      expect(gifts.gifts[0]).not.toHaveProperty('added_by');
+
+      const leek = ((await call('search_recipes', { query: 'leek tart' })).data?.recipes as Result[])[0] as Result;
+      expect(leek).toMatchObject({ name: 'Leek tart', from: 'Les Martin' });
+      expect(leek).not.toHaveProperty('added_by');
+      expect((await call('get_recipe', { id: leek.id })).data).toMatchObject({ from: 'Les Martin', note: expect.stringContaining('save it first') });
+      for (const [tool, args] of [['update_recipe', { id: leek.id, name: 'Mine' }], ['delete_recipe', { id: leek.id }]] as const) {
+        expect((await call(tool, args)).error).toMatch(/they save it first/);
+      }
+      const ours = await call('create_list', { name: 'Only our own', type: 'recipe', recipe_ids: [leek.id] });
+      expect(ours.data).toMatchObject({ recipes: 0, save_first: [{ name: 'Leek tart', from: 'Les Martin' }] });
+      const added = await call('add_recipes_to_list', { list_id: ours.data?.id, recipe_ids: [leek.id] });
+      expect(added.data).toMatchObject({ added: [], save_first: [{ id: leek.id, name: 'Leek tart' }] });
+      expect((await call('update_list', { list_id: followedDinners.id, name: 'Mine' })).error).toMatch(/^The family follows this list/);
+      expect((await call('remove_recipes_from_list', { list_id: followedDinners.id, recipe_ids: [leek.id] })).error).toMatch(/^The family follows this list/);
+      expect((await call('add_gifts', { list_id: gifts.list.id, gifts: [{ name: 'Nope' }] })).error).toMatch(/^The family follows this list/);
+      // The list ends by itself: the recipe is the family's, and still says where it comes from.
+      expect((await admin.from('lists').update({ public: false }).eq('id', refs[0] as string)).error).toBeNull();
+      const kept = (await call('get_recipe', { id: leek.id })).data;
+      expect(kept).toMatchObject({ originally_from: 'another family' });
+      expect(kept).not.toHaveProperty('added_by');
+      expect((await call('update_recipe', { id: leek.id, serves: 6 })).error).toBeNull();
+      expect(outputs.join('')).not.toMatch(new RegExp(`Secret surname|${theirs}`));
+    } finally {
+      await admin.from('families').delete().eq('id', theirs);
+    }
+  });
+
   it('FR-008: an edit is undone back to the note it replaced', async () => {
     const created = await call('create_list', { name: 'Chores', body: '- [ ] Bins' });
     const id = created.data?.id as string;

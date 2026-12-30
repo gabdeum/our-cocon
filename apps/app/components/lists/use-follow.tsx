@@ -1,14 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { randomUUID } from 'expo-crypto';
 import { router, type Href } from 'expo-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { TitleDetails, titleKey, type ListSource } from '@cocon/schemas';
-import { addTitle, deleteList, loadLists, loadTitleNames, loadTitleWatches, removeTitle, type StoredList } from '@cocon/data';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { GiftThumb } from '@cocon/ui';
+import { giftListSettings, SavedPublicRecipe, SYNC_AFTER_HOURS, SyncResult, TitleDetails, titleKey, type ListSource, type PublicGiftRow } from '@cocon/schemas';
+import { addTitle, createGift, deleteGift, deleteList, hideMaker, loadGiftNames, loadHiddenMakers, loadLists, loadTitleNames, loadTitleWatches, removeTitle, showMakers, takeFollowEnded, type StoredList } from '@cocon/data';
+import { giftNamesKey, giftPrice, newGiftPhotoPath, uploadGiftPhoto } from '../../lib/gifts';
+import { askSources, carryItem, hiddenMakersKey } from '../../lib/list-sources';
 import { listsKey } from '../../lib/lists';
-import { titleNamesKey, titleWatchesKey } from '../../lib/movies';
+import { titleLanguage, titleNamesKey, titleWatchesKey } from '../../lib/movies';
 import { useOnline } from '../../lib/online';
+import { fullPhotoUrl } from '../../lib/recipe-photo';
+import { downloadPhoto, isJpeg } from '../../lib/save-shared';
 import { useSession } from '../../lib/session';
+import type { Client } from '../../lib/supabase';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
+import { shopLabel } from '../shared/GiftGiveSheet';
 import { AddToListSheet } from './AddToListSheet';
 import { Poster } from './MovieList';
 
@@ -102,21 +110,195 @@ export function useAddToList(source: ListSource) {
   return { open, sheet };
 }
 
+/** What a followed or copied list brings, or takes along: read again. */
+export const refreshFollowed = (queryClient: QueryClient, familyId: string) =>
+  Promise.all((['lists', 'list_titles', 'recipes', 'list_recipes', 'gifts'] as const).map((table) => queryClient.invalidateQueries({ queryKey: [table, familyId] })));
+
+/** A wish list's item in one of the family's own, its photo too (spec 115 FR-009). */
+export async function addPublicItem(client: Pick<Client, 'from' | 'storage'>, familyId: string, list: Pick<StoredList, 'id' | 'settings'>, item: PublicGiftRow): Promise<string> {
+  const bytes = item.photo ? await downloadPhoto(fullPhotoUrl(item.photo)) : null;
+  const path = newGiftPhotoPath(familyId, list.id, randomUUID());
+  const photo = bytes && isJpeg(bytes) && (await uploadGiftPhoto(client, path, bytes)) ? path : null;
+  const { name, price_cents, currency, shop_url, shop_name, tags } = item;
+  const saved = await createGift(client, familyId, list.id, {
+    name, price_cents, currency, shop_url, shop_name, tags, photo_path: photo, note: '', most_wanted: false, chip_in: giftListSettings(list.settings).chip_in,
+  });
+  return saved.id;
+}
+
+/**
+ * A followed list, opened (specs 112 FR-006 and 115 FR-012): it syncs if its last sync is over 6 hours
+ * old. FR-011: one that isn't shared any more says so once, to the first who opens it.
+ */
+export function useFollowedList(list: StoredList | null | undefined) {
+  const { state, client } = useSession();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const online = useOnline();
+  const familyId = state.status === 'ready' ? state.family.id : '';
+  const id = list?.id ?? '';
+  const source = list?.follows_source ?? null;
+  const sync = useEffectEvent(async () => {
+    const age = list?.synced_at ? Date.now() - Date.parse(list.synced_at) : Infinity;
+    if (!online || age < SYNC_AFTER_HOURS * 3_600_000) return;
+    const r = await askSources(client, { op: 'sync', list_id: id }, SyncResult);
+    if (r.ok && r.data.result !== 'fresh') await refreshFollowed(queryClient, familyId);
+  });
+  useEffect(() => {
+    if (source) void sync();
+  }, [id, source]);
+  const ended = list?.follow_ended_at ?? null;
+  const sayEnded = useEffectEvent(async () => {
+    const name = list?.name ?? '';
+    const mine = await takeFollowEnded(client, id).catch(() => false);
+    if (!mine) return;
+    toast.show({ text: f.ended(name) });
+    await refreshFollowed(queryClient, familyId);
+  });
+  useEffect(() => {
+    if (ended) void sayEnded();
+  }, [id, ended]);
+}
+
+/** FR-009: Add to… for a wish list's item, over the family's own wish lists. */
+export function useAddItem() {
+  const { state, client } = useSession();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const online = useOnline();
+  const familyId = state.status === 'ready' ? state.family.id : '';
+  const lists = useQuery({ queryKey: listsKey(familyId), queryFn: () => loadLists(client), enabled: familyId !== '' });
+  const own = useMemo(() => (lists.data ?? []).filter((l) => l.type === 'gift' && !l.follows_source), [lists.data]);
+  const names = useQuery({ queryKey: giftNamesKey(familyId), queryFn: () => loadGiftNames(client), enabled: familyId !== '' && own.length > 0 });
+  const [opened, setOpened] = useState<{ item: PublicGiftRow; counts: ReadonlyMap<string, number> } | null>(null);
+  // Added from this sheet: what "Added" takes off again.
+  const [added, setAdded] = useState<ReadonlyMap<string, string>>(new Map());
+
+  const open = (item: PublicGiftRow) => {
+    const counts = new Map<string, number>();
+    for (const g of names.data ?? []) counts.set(g.list_id, (counts.get(g.list_id) ?? 0) + 1);
+    setAdded(new Map());
+    setOpened({ item, counts });
+  };
+  const change = async (list: StoredList, add: boolean): Promise<boolean> => {
+    if (!opened) return false;
+    try {
+      if (add) {
+        const id = await addPublicItem(client, familyId, list, opened.item);
+        setAdded((m) => new Map(m).set(list.id, id));
+      } else {
+        const id = added.get(list.id);
+        if (!id) return false;
+        await deleteGift(client, id);
+      }
+    } catch {
+      toast.show({ text: strings.lists.recipes.saveFailed, tone: 'warn' });
+      return false;
+    }
+    void queryClient.invalidateQueries({ queryKey: ['gifts', familyId] });
+    return true;
+  };
+  const item = opened?.item;
+  const sheet = item ? (
+    <AddToListSheet
+      key={item.id}
+      title={f.addTitle(item.name)}
+      lead={[giftPrice(item), item.shop_name ?? (item.shop_url ? shopLabel(item) : null)].filter(Boolean).join(strings.lists.join)}
+      leading={<GiftThumb photoUri={item.photo ? fullPhotoUrl(item.photo) : undefined} />}
+      kind="gift"
+      countText={strings.lists.gifts.ideas}
+      hint={f.addHint}
+      lists={own}
+      counts={opened.counts}
+      inLists={noLists}
+      online={online}
+      onChange={change}
+      onNewList={() => {
+        carryItem(item);
+        setOpened(null);
+        router.push('/lists/new?type=gift' as Href);
+      }}
+      onClose={() => setOpened(null)}
+    />
+  ) : null;
+  return { open, sheet };
+}
+const noLists: ReadonlySet<string> = new Set();
+
+/**
+ * Spec 115 FR-011: Save to our recipes, by the recipe's id at its maker's. Ours by the id it answers
+ * with (a followed copy becomes ours as it is); null when it couldn't, which it has said.
+ */
+export function useSavePublicRecipe() {
+  const { state, client, tracker } = useSession();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const familyId = state.status === 'ready' ? state.family.id : '';
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
+  const save = async (recipeId: string, from: 'preview' | 'followed' | 'list'): Promise<string | null> => {
+    if (saving.has(recipeId)) return null;
+    setSaving((s) => new Set(s).add(recipeId));
+    const r = await askSources(client, { op: 'save_recipe', recipe_id: recipeId, language: titleLanguage() }, SavedPublicRecipe);
+    if (r.ok) {
+      tracker.track('public_recipe_saved', { from });
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ['recipes', familyId] }), queryClient.invalidateQueries({ queryKey: ['list_recipes', familyId] })]);
+      toast.show({ text: f.saved });
+    } else toast.show({ text: r.reason === 'not_found' ? strings.recipePage.other.gone : f.saveFailed, tone: 'warn' });
+    setSaving((s) => new Set([...s].filter((id) => id !== recipeId)));
+    return r.ok ? r.data.recipe_id : null;
+  };
+  return { save, saving };
+}
+
+/** Spec 115 FR-015: Hide {maker}'s lists for the whole family, with Undo, and Show again. */
+export function useHiddenMakers() {
+  const { state, client, tracker } = useSession();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const familyId = state.status === 'ready' ? state.family.id : '';
+  const count = useQuery({ queryKey: hiddenMakersKey(familyId), queryFn: () => loadHiddenMakers(client), enabled: familyId !== '' });
+  // Also under `list_sources`: what was found leaves, or comes back, everywhere it shows.
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['list_sources', familyId] }), refreshFollowed(queryClient, familyId)]);
+  const showAgain = async (hidden?: string) => {
+    await showMakers(client, hidden);
+    tracker.track('public_maker_shown', {});
+    await refresh();
+  };
+  return {
+    count: count.data ?? 0,
+    hide: async (ref: string, maker: string): Promise<boolean> => {
+      let hidden: string;
+      try {
+        hidden = await hideMaker(client, ref);
+      } catch {
+        toast.show({ text: f.hideFailed, tone: 'warn' });
+        return false;
+      }
+      tracker.track('public_maker_hidden', {});
+      void refresh();
+      toast.show({ text: f.hidden(maker), undoFailed: f.showFailed, onUndo: () => showAgain(hidden) });
+      return true;
+    },
+    showAgain: () => void showAgain().catch(() => toast.show({ text: f.showFailed, tone: 'warn' })),
+  };
+}
+
 /** FR-009, NC-17: Unfollow, at once, with Undo; the list waits in Recently deleted for 30 days. */
 export function useUnfollow() {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const toast = useToast();
   const familyId = state.status === 'ready' ? state.family.id : '';
-  const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(familyId) });
-  return async (list: Pick<StoredList, 'id' | 'name' | 'follows_source'>): Promise<boolean> => {
+  // A recipe list's recipes come and go with it (spec 115 FR-014).
+  const refresh = () => refreshFollowed(queryClient, familyId);
+  return async (list: Pick<StoredList, 'id' | 'name' | 'type' | 'follows_source'>): Promise<boolean> => {
     try {
       await deleteList(client, list.id);
     } catch {
       toast.show({ text: f.unfollowFailed, tone: 'warn' });
       return false;
     }
-    if (list.follows_source) tracker.track('list_unfollowed', { source: list.follows_source });
+    if (list.follows_source && list.type !== 'classic') tracker.track('list_unfollowed', { source: list.follows_source, type: list.type });
     void refresh();
     toast.show({
       text: f.unfollowed(list.name),

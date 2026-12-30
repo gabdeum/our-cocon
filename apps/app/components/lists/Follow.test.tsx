@@ -41,7 +41,7 @@ vi.mock('../../lib/session', () => ({
 vi.mock('@cocon/data', async (actual) => {
   const real = await actual<typeof import('@cocon/data')>();
   const fakes = Object.fromEntries(
-    ['loadLists', 'loadList', 'loadTitles', 'loadTitle', 'loadTitleNames', 'loadTitleWatches', 'loadCalendarSettings', 'loadPublicFollowers', 'addTitle', 'removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'takeFollowEnded', 'updateList', 'createList'].map((k) => [k, vi.fn()]),
+    ['loadLists', 'loadList', 'loadTitles', 'loadTitle', 'loadTitleNames', 'loadTitleWatches', 'loadCalendarSettings', 'loadPublicFollowers', 'addTitle', 'removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'takeFollowEnded', 'updateList', 'createList', 'loadHiddenMakers', 'hideMaker', 'showMakers', 'loadRecipeList', 'loadListRecipes', 'loadGiftNames', 'createGift', 'deleteGift'].map((k) => [k, vi.fn()]),
   );
   Object.assign(h.data, fakes);
   return { ...real, ...fakes };
@@ -49,6 +49,7 @@ vi.mock('@cocon/data', async (actual) => {
 
 const { FollowScreen } = await import('./FollowScreen');
 const { MovieListScreen } = await import('./MovieListScreen');
+const { useFollowedList } = await import('./use-follow');
 const { ListSettingsPanel } = await import('./ListSettingsPanel');
 const { ListsScreen } = await import('./ListsScreen');
 const { NewListSheet } = await import('./NewListSheet');
@@ -69,8 +70,8 @@ const details = (n: number, title: string): TitleDetails => ({
 });
 const klaus = details(1, 'Klaus');
 const elf = details(2, 'Elf');
-const trakt: SourceList = { source: 'trakt', ref: '77', name: 'Christmas classics', maker: 'holly_jolly', about: 'For all ages.', titles: 2, likes: 2400, follows: null, updated_at: '2026-12-18T10:00:00Z', posters: [] };
-const cocon: SourceList = { source: 'cocon', ref: LIST.replace(/1$/, '9'), name: 'Friday film club', maker: 'The Nguyen cocon', about: null, titles: 42, likes: null, follows: 120, updated_at: null, posters: [] };
+const trakt: SourceList = { type: 'movie', source: 'trakt', ref: '77', name: 'Christmas classics', maker: 'holly_jolly', about: 'For all ages.', count: 2, likes: 2400, follows: null, updated_at: '2026-12-18T10:00:00Z', posters: [], photos: [] };
+const cocon: SourceList = { type: 'movie', source: 'cocon', ref: LIST.replace(/1$/, '9'), name: 'Friday film club', maker: 'The Nguyen cocon', about: null, count: 42, likes: null, follows: 120, updated_at: null, posters: [], photos: [] };
 
 /** The function's answer, by op; a number is that status. */
 let answers: Record<string, unknown>;
@@ -81,7 +82,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   answers = {
     browse: { season: [trakt], popular: [cocon], trakt: true },
-    preview: { list: trakt, all: [{ tmdb_id: 1, kind: 'movie' }, { tmdb_id: 2, kind: 'movie' }], items: [klaus, elf] },
+    preview: { type: 'movie', list: trakt, all: [{ tmdb_id: 1, kind: 'movie' }, { tmdb_id: 2, kind: 'movie' }], items: [klaus, elf] },
     follow: { list_id: FOLLOWED },
     copy: { list_id: FOLLOWED },
     sync: { result: 'synced' },
@@ -102,6 +103,8 @@ beforeEach(() => {
   h.data.addTitle?.mockResolvedValue('00000000-0000-4000-8000-0000000000b1');
   for (const k of ['removeTitle', 'deleteList', 'makeListOurs', 'setListPublic', 'updateList']) h.data[k]?.mockResolvedValue(undefined);
   h.data.takeFollowEnded?.mockResolvedValue(true);
+  h.data.loadHiddenMakers?.mockResolvedValue(0);
+  for (const k of ['loadRecipeList', 'loadListRecipes', 'loadGiftNames']) h.data[k]?.mockResolvedValue([]);
 });
 afterEach(cleanup);
 
@@ -112,18 +115,20 @@ const show = (node: ReactNode) => {
 const asked = (op: string) => h.invoke.mock.calls.filter((c) => (c[1] as { body: { op: string } }).body.op === op).map((c) => (c[1] as { body: unknown }).body);
 
 describe('Lists to follow (FR-003)', () => {
-  it('season and popular cards with who made them; a card opens its list; the chips keep one source', async () => {
+  it('season and popular cards with who made them; a card opens its list; the chips ask for one kind', async () => {
     const onSelect = vi.fn();
     show(<FollowScreen selected={null} onSelect={onSelect} />);
     expect(await screen.findByText('For the season')).toBeTruthy();
     expect(screen.getByText('holly_jolly · Trakt · 2 titles · ♥ 2.4k')).toBeTruthy();
-    expect(screen.getByText('The Nguyen cocon · Cocon · 42 titles · 120 follow')).toBeTruthy();
+    expect(screen.getByText('The Nguyen cocon · 42 titles · 120 follow')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Christmas classics, holly_jolly · Trakt · 2 titles · 2.4k likes' })).toBeTruthy();
     expect(screen.getByText('Lists made by Cocon families and by Trakt members.')).toBeTruthy();
     await expectAccessible();
-    fireEvent.click(screen.getByRole('button', { name: 'Cocon families' }));
-    expect(screen.queryByText('Christmas classics')).toBeNull();
-    fireEvent.click(screen.getByText('Friday film club'));
+    answers.browse = { season: [], popular: [cocon], trakt: true };
+    fireEvent.click(screen.getByRole('button', { name: 'Movies' }));
+    await waitFor(() => expect(screen.queryByText('Christmas classics')).toBeNull());
+    expect(asked('browse').at(-1)).toMatchObject({ kind: 'movie' });
+    fireEvent.click(await screen.findByText('Friday film club'));
     expect(onSelect).toHaveBeenCalledWith(cocon);
   });
 
@@ -136,7 +141,7 @@ describe('Lists to follow (FR-003)', () => {
     expect(screen.queryByText('For the season')).toBeNull();
     fireEvent.change(screen.getByLabelText('Search lists to follow'), { target: { value: 'zzz' } });
     expect(await screen.findByText('No lists match “zzz”.', {}, { timeout: 3000 })).toBeTruthy();
-    expect(asked('search')).toEqual([{ op: 'search', query: 'zzz', language: 'en' }]);
+    expect(asked('search')).toEqual([{ op: 'search', kind: 'all', query: 'zzz', language: 'en' }]);
   });
 
   it('from 960: the column beside the first list, its titles as posters with a +, without counting it as opened', async () => {
@@ -164,7 +169,7 @@ describe('A list before following it (FR-005)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
     expect(await screen.findByText('Following. It’s in your Lists.')).toBeTruthy();
     expect(asked('follow')).toEqual([{ op: 'follow', source: 'trakt', ref: '77', language: 'en' }]);
-    expect(h.tracker.track.mock.calls).toEqual([['follow_list_viewed', { source: 'trakt' }], ['list_followed', { source: 'trakt' }]]);
+    expect(h.tracker.track.mock.calls).toEqual([['follow_list_viewed', { source: 'trakt', type: 'movie' }], ['list_followed', { source: 'trakt', type: 'movie' }]]);
     fireEvent.click(screen.getByRole('link', { name: 'Open' }));
     expect(h.router.push).toHaveBeenCalledWith(`/lists/${FOLLOWED}`);
   });
@@ -173,7 +178,7 @@ describe('A list before following it (FR-005)', () => {
     preview();
     fireEvent.click(await screen.findByRole('button', { name: 'Make a copy' }));
     expect(await screen.findByText('Copied. It’s yours to change.')).toBeTruthy();
-    expect(h.tracker.track).toHaveBeenCalledWith('list_copied', { source: 'trakt', from: 'preview' });
+    expect(h.tracker.track).toHaveBeenCalledWith('list_copied', { source: 'trakt', type: 'movie', from: 'preview' });
     answers.copy = 503;
     fireEvent.click(screen.getByRole('button', { name: 'Make a copy' }));
     expect(await screen.findByText("Couldn't copy this list. Try again.")).toBeTruthy();
@@ -188,7 +193,7 @@ describe('A list before following it (FR-005)', () => {
   it('"+ n more" loads the rest', async () => {
     const all = Array.from({ length: 60 }, (_, i) => details(i + 1, `Film ${i + 1}`));
     h.invoke.mockImplementation(async (_: string, { body }: { body: { offset: number } }) => ({
-      data: { list: { ...trakt, titles: 60 }, all: all.map((t) => ({ tmdb_id: t.tmdb_id, kind: t.kind })), items: all.slice(body.offset, body.offset + 50) },
+      data: { type: 'movie', list: { ...trakt, count: 60 }, all: all.map((t) => ({ tmdb_id: t.tmdb_id, kind: t.kind })), items: all.slice(body.offset, body.offset + 50) },
       error: null,
     }));
     preview();
@@ -200,7 +205,7 @@ describe('A list before following it (FR-005)', () => {
   it('SC-006: Report this list opens Write to us with the list’s name, id and "Reason: " filled in', async () => {
     preview();
     fireEvent.click(await screen.findByText('Report this list'));
-    expect(h.tracker.track).toHaveBeenCalledWith('list_reported', { source: 'trakt' });
+    expect(h.tracker.track).toHaveBeenCalledWith('list_reported', { source: 'trakt', type: 'movie' });
     // The name never goes in the address.
     expect(h.router.push).toHaveBeenCalledWith('/settings/help/write?topic=problem');
     cleanup();
@@ -243,10 +248,10 @@ describe('Offline, and the routes', () => {
   });
 
   it('opening Lists to follow says where from', async () => {
-    h.params = { from: 'new_list' };
+    h.params = { from: 'new_list', kind: 'movie' };
     show(<FollowListsRoute />);
     expect(await screen.findByText('For the season')).toBeTruthy();
-    expect(h.tracker.track.mock.calls).toEqual([['follow_lists_opened', { from: 'new_list' }]]);
+    expect(h.tracker.track.mock.calls).toEqual([['follow_lists_opened', { from: 'new_list', kind: 'movie' }]]);
   });
 
   it('FR-008: the new list gets the title it was made for', async () => {
@@ -264,7 +269,12 @@ describe('Offline, and the routes', () => {
 
 describe('A followed list (FR-007)', () => {
   const stored = (n: number, title: string, new_at: string | null): StoredTitle => ({ ...details(n, title), id: `00000000-0000-4000-8000-0000000001${n}0`, list_id: FOLLOWED, created_by: null, created_at: '2026-12-15T10:00:00Z', source: 'app', new_at });
-  const page = (list: StoredList) => show(<MovieListScreen id={FOLLOWED} list={list} onSettings={vi.fn()} />);
+  // As the list's route has it: every kind of followed list syncs the same way.
+  const Page = ({ list }: { list: StoredList }) => {
+    useFollowedList(list);
+    return <MovieListScreen id={FOLLOWED} list={list} onSettings={vi.fn()} />;
+  };
+  const page = (list: StoredList) => show(<Page list={list} />);
 
   it('says whose it is and what is new; no Share, no Add; not read again within 6 hours', async () => {
     h.data.loadTitles?.mockResolvedValue([stored(2, 'Elf', new Date().toISOString()), stored(3, 'Gremlins', null)]);
@@ -313,12 +323,12 @@ describe('A followed list (FR-007)', () => {
     await expectAccessible();
     fireEvent.click(screen.getByRole('button', { name: /^Make it ours/ }));
     expect(await screen.findByText('Copied. It’s yours to change.')).toBeTruthy();
-    expect(h.tracker.track).toHaveBeenCalledWith('list_copied', { source: 'trakt', from: 'settings' });
+    expect(h.tracker.track).toHaveBeenCalledWith('list_copied', { source: 'trakt', type: 'movie', from: 'settings' });
     expect(onClose).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Unfollow' }));
     expect(await screen.findByText('You no longer follow Christmas classics')).toBeTruthy();
     expect(h.data.deleteList).toHaveBeenLastCalledWith(expect.anything(), FOLLOWED);
-    expect(h.tracker.track).toHaveBeenCalledWith('list_unfollowed', { source: 'trakt' });
+    expect(h.tracker.track).toHaveBeenCalledWith('list_unfollowed', { source: 'trakt', type: 'movie' });
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(h.data.deleteList).toHaveBeenLastCalledWith(expect.anything(), FOLLOWED, false));
   });
@@ -380,7 +390,7 @@ describe('Ways in (FR-004) and the Lists tab', () => {
     const props = tab();
     expect(screen.getByText('Public · 1 title · 12 families follow')).toBeTruthy();
     expect(screen.getByText('Following · 2 titles · 1 watched')).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: /^Find movie lists to follow/ }));
+    fireEvent.click(screen.getByRole('link', { name: /^Find lists to follow/ }));
     expect(props.onFindFollow).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'More for Christmas classics' }));
     const menu = within(screen.getByRole('dialog', { name: 'Christmas classics' }));
@@ -391,17 +401,15 @@ describe('Ways in (FR-004) and the Lists tab', () => {
     await expectAccessible();
   });
 
-  it('no way in without a movie list', () => {
-    tab({ onFindFollow: undefined });
-    expect(screen.queryByText('Find movie lists to follow')).toBeNull();
-  });
-
-  it('New list offers it while Movies & series is picked', () => {
+  it('New list offers it for every kind but Notes, and says which', () => {
     const onFollow = vi.fn();
     render(<NewListSheet online recipes={{ list: [], photoUrls: {} }} onCreateRecipes={vi.fn()} onCreate={vi.fn()} onClose={vi.fn()} onFollow={onFollow} />);
+    fireEvent.click(screen.getByText('Notes'));
     expect(screen.queryByText('Or follow a list people made')).toBeNull();
-    fireEvent.click(screen.getByText('Movies & series'));
-    fireEvent.click(screen.getByText('Or follow a list people made'));
-    expect(onFollow).toHaveBeenCalledOnce();
+    for (const [name, kind] of [['Movies & series', 'movie'], ['Recipes', 'recipe'], ['Wish list', 'gift']] as const) {
+      fireEvent.click(screen.getByText(name));
+      fireEvent.click(screen.getByText('Or follow a list people made'));
+      expect(onFollow).toHaveBeenLastCalledWith(kind);
+    }
   });
 });

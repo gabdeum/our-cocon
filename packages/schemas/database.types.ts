@@ -777,6 +777,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"hidden_makers": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"family_id": string,"id": string,"maker_family_id": string,"unfollowed": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"id"?: string,"maker_family_id": string,"unfollowed"?: (string)[]
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"id"?: string,"maker_family_id"?: string,"unfollowed"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hidden_makers_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "hidden_makers_maker_family_id_fkey"
+      columns: ["maker_family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"invite_lookup_failures": {
                   Row: {
                     "created_at": string,"id": number,"who": string
@@ -995,9 +1021,9 @@ isOneToOne: false
                   ]
                 },"lists": {
                   Row: {
-                    "auto_add": boolean,"body": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"edited_at": string,"edited_by": string | null,"edited_via_link": boolean,"family_id": string,"follow_ended_at": string | null,"follows_maker": string | null,"follows_ref": string | null,"follows_source": string | null,"id": string,"name": string,"public": boolean,"public_about": string | null,"public_at": string | null,"public_blocked_at": string | null,"public_name": string | null,"settings": NonNullable<Json>,"source": string,"sync_failed_at": string | null,"synced_at": string | null,"titles_language": string,"type": string,"updated_at": string,"updated_by": string | null,"visibility": string,"_public_list_head": Json | null
+                    "auto_add": boolean,"body": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"deleted_by": string | null,"edited_at": string,"edited_by": string | null,"edited_via_link": boolean,"family_id": string,"follow_ended_at": string | null,"follows_maker": string | null,"follows_ref": string | null,"follows_source": string | null,"id": string,"name": string,"public": boolean,"public_about": string | null,"public_at": string | null,"public_blocked_at": string | null,"public_name": string | null,"settings": NonNullable<Json>,"source": string,"sync_failed_at": string | null,"synced_at": string | null,"titles_language": string,"type": string,"updated_at": string,"updated_by": string | null,"visibility": string,"_end_follow": undefined | null,"_enough_to_list": boolean | null,"_public_list_head": Json | null
                   }
-                  ComputedFields: "_public_list_head"
+                  ComputedFields: "_end_follow" | "_enough_to_list" | "_public_list_head"
                   Insert: {
                     "auto_add"?: boolean,"body"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string,"edited_by"?: string | null,"edited_via_link"?: boolean,"family_id": string,"follow_ended_at"?: string | null,"follows_maker"?: string | null,"follows_ref"?: string | null,"follows_source"?: string | null,"id"?: string,"name": string,"public"?: boolean,"public_about"?: string | null,"public_at"?: string | null,"public_blocked_at"?: string | null,"public_name"?: string | null,"settings"?: NonNullable<Json>,"source"?: string,"sync_failed_at"?: string | null,"synced_at"?: string | null,"titles_language"?: string,"type": string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: string
                   }
@@ -1177,6 +1203,26 @@ isOneToOne: false
       referencedColumns: ["id","family_id"]
     }
                   ]
+                },"photo_copies": {
+                  Row: {
+                    "bucket": string,"created_at": string,"family_id": string,"from_path": string,"to_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bucket": string,"created_at"?: string,"family_id": string,"from_path": string,"to_path": string
+                  }
+                  Update: {
+                    "bucket"?: string,"created_at"?: string,"family_id"?: string,"from_path"?: string,"to_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "photo_copies_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"push_devices": {
                   Row: {
                     "app_version": string | null,"created_at": string,"device_id": string,"disabled_at": string | null,"expo_push_token": string | null,"family_id": string,"id": string,"last_seen_at": string,"live_activity_start_token": string | null,"member_id": string,"platform": string,"prefs": NonNullable<Json>,"updated_at": string
@@ -1289,14 +1335,14 @@ isOneToOne: false
                   ]
                 },"recipes": {
                   Row: {
-                    "base_name": string | null,"best_months": (number)[],"created_at": string,"created_by": string | null,"cuisine": string | null,"deleted_at": string | null,"deleted_by": string | null,"description": string | null,"family_id": string,"has_scale": boolean | null,"has_thermometer": boolean | null,"id": string,"keep_awake": boolean | null,"name": string,"photo_path": string | null,"prep_minutes": number | null,"serves": number,"source": string,"source_text": string | null,"total_minutes": number | null,"units": Database["public"]['Enums']["unit_system"] | null,"updated_at": string,"updated_by": string | null,"_shared_recipe_source": Json | null
+                    "base_name": string | null,"best_months": (number)[],"created_at": string,"created_by": string | null,"cuisine": string | null,"deleted_at": string | null,"deleted_by": string | null,"description": string | null,"family_id": string,"followed_from": string | null,"followed_maker": string | null,"followed_version": string | null,"has_scale": boolean | null,"has_thermometer": boolean | null,"id": string,"keep_awake": boolean | null,"name": string,"photo_path": string | null,"prep_minutes": number | null,"saved_from": string | null,"serves": number,"source": string,"source_text": string | null,"total_minutes": number | null,"units": Database["public"]['Enums']["unit_system"] | null,"updated_at": string,"updated_by": string | null,"_shared_recipe_source": Json | null
                   }
                   ComputedFields: "_shared_recipe_source"
                   Insert: {
-                    "base_name"?: string | null,"best_months"?: (number)[],"created_at"?: string,"created_by"?: string | null,"cuisine"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"description"?: string | null,"family_id": string,"has_scale"?: boolean | null,"has_thermometer"?: boolean | null,"id"?: string,"keep_awake"?: boolean | null,"name": string,"photo_path"?: string | null,"prep_minutes"?: number | null,"serves"?: number,"source"?: string,"source_text"?: string | null,"total_minutes"?: number | null,"units"?: Database["public"]['Enums']["unit_system"] | null,"updated_at"?: string,"updated_by"?: string | null
+                    "base_name"?: string | null,"best_months"?: (number)[],"created_at"?: string,"created_by"?: string | null,"cuisine"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"description"?: string | null,"family_id": string,"followed_from"?: string | null,"followed_maker"?: string | null,"followed_version"?: string | null,"has_scale"?: boolean | null,"has_thermometer"?: boolean | null,"id"?: string,"keep_awake"?: boolean | null,"name": string,"photo_path"?: string | null,"prep_minutes"?: number | null,"saved_from"?: string | null,"serves"?: number,"source"?: string,"source_text"?: string | null,"total_minutes"?: number | null,"units"?: Database["public"]['Enums']["unit_system"] | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "base_name"?: string | null,"best_months"?: (number)[],"created_at"?: string,"created_by"?: string | null,"cuisine"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"description"?: string | null,"family_id"?: string,"has_scale"?: boolean | null,"has_thermometer"?: boolean | null,"id"?: string,"keep_awake"?: boolean | null,"name"?: string,"photo_path"?: string | null,"prep_minutes"?: number | null,"serves"?: number,"source"?: string,"source_text"?: string | null,"total_minutes"?: number | null,"units"?: Database["public"]['Enums']["unit_system"] | null,"updated_at"?: string,"updated_by"?: string | null
+                    "base_name"?: string | null,"best_months"?: (number)[],"created_at"?: string,"created_by"?: string | null,"cuisine"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"description"?: string | null,"family_id"?: string,"followed_from"?: string | null,"followed_maker"?: string | null,"followed_version"?: string | null,"has_scale"?: boolean | null,"has_thermometer"?: boolean | null,"id"?: string,"keep_awake"?: boolean | null,"name"?: string,"photo_path"?: string | null,"prep_minutes"?: number | null,"saved_from"?: string | null,"serves"?: number,"source"?: string,"source_text"?: string | null,"total_minutes"?: number | null,"units"?: Database["public"]['Enums']["unit_system"] | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1782,6 +1828,9 @@ isOneToOne: false
 "_activity_kind":
 { Args: { "p_key": string }; Returns: string
                            },
+"_add_to_auto_lists":
+{ Args: { "p_family": string,"p_recipe": string }; Returns: undefined
+                           },
 "_assert_writable":
 { Args: { "fam": string }; Returns: undefined
                            },
@@ -1793,6 +1842,12 @@ isOneToOne: false
                            },
 "_behind":
 { Args: { "l": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']>,"s": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']> }; Returns: boolean
+                           },
+"_blocked_dish":
+{ Args: { "t": string }; Returns: boolean
+                           },
+"_blocked_dish_pattern":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "_blocked_words":
 { Args: { "t": string }; Returns: boolean
@@ -1806,6 +1861,18 @@ isOneToOne: false
 "_close_my_checkin_reminder":
 { Args: { "p_done": boolean,"p_instance": string,"p_member": string }; Returns: undefined
                            },
+"_copy_id":
+{ Args: { "p_copy": string,"p_original": string }; Returns: string
+                           },
+"_copy_ids":
+{ Args: { "p_copy": string,"p_text": string }; Returns: string
+                           },
+"_copy_photo":
+{ Args: { "p_copy": string,"p_family": string,"p_original": string,"p_path": string }; Returns: string
+                           },
+"_copy_recipe_list":
+{ Args: { "l": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']>,"p_author": string,"src": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']> }; Returns: undefined
+                           },
 "_created_event":
 { Args: { "eid": string }; Returns: boolean
                            },
@@ -1818,8 +1885,14 @@ isOneToOne: false
 "_demo_id":
 { Args: { "key": string,"ns": string }; Returns: string
                            },
+"_end_follow":
+{ Args: { "l": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']> }; Returns: undefined
+                           },
 "_end_follows":
 { Args: { "p_ref": string,"p_source": string }; Returns: undefined
+                           },
+"_enough_to_list":
+{ Args: { "l": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']> }; Returns: boolean
                            },
 "_event_changed_outside":
 { Args: { "at": string,"eid": string,"p_key": string }; Returns: Json
@@ -1844,11 +1917,17 @@ isOneToOne: false
 "_fold":
 { Args: { "t": string }; Returns: string
                            },
+"_followed_recipe":
+{ Args: { "p_family": string,"p_maker": string,"s": Omit<Database["public"]['Tables']["recipes"]['Row'], Database["public"]['Tables']["recipes"]['ComputedFields']> }; Returns: string
+                           },
 "_follower_count":
 { Args: { "p_list": string }; Returns: number
                            },
 "_forced_sets_ok":
 { Args: { "v": Json }; Returns: boolean
+                           },
+"_from_maker":
+{ Args: { "p_language": string,"p_maker": string }; Returns: string
                            },
 "_gift_chip_ins_visible":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1994,11 +2073,17 @@ isOneToOne: false
 "_load_catalog":
 { Args: { "data": Json }; Returns: undefined
                            },
+"_lock_followed":
+{ Args: { "p_family": string }; Returns: undefined
+                           },
 "_lock_owner":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "_log_app_write":
 { Args: { "op": string,"r": Json,"tbl": string,"was": Json }; Returns: undefined
+                           },
+"_maker_hidden":
+{ Args: { "p_maker": string }; Returns: boolean
                            },
 "_managed":
 { Args: { "fam": string,"member_id": string }; Returns: {
@@ -2026,6 +2111,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"_masked_photo":
+{ Args: { "item": string,"path": string }; Returns: string
+                           },
 "_match_ingredients":
 { Args: { "fam": string,"queries": Json }; Returns: {
               "aisle": Database["public"]['Enums']["aisle"],"catalog_key": string,"default_size": Database["public"]['Enums']["size_word"],"density_g_per_ml": number,"diet": (string)[],"family_ingredient_id": string,"how": string,"idx": number,"name": string,"noun_plural": string,"noun_singular": string,"plural": string,"size_large_g": number,"size_medium_g": number,"size_small_g": number,"whole_only": boolean
@@ -2122,11 +2210,97 @@ isOneToOne: false
 "_override_keys_ok":
 { Args: { "o": Json }; Returns: boolean
                            },
+"_own_gift_photos":
+{ Args: { "p_list": string,"p_source": string }; Returns: undefined
+                           },
+"_own_list_items":
+{ Args: { "l": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']>,"p_author"?: string }; Returns: undefined
+                           },
+"_own_recipes":
+{ Args: { "p_author": string,"p_ids": (string)[],"p_language": string }; Returns: undefined
+                           },
 "_plain_text":
 { Args: { "t": string }; Returns: string
                            },
+"_public_gifts":
+{ Args: { "p_list": string }; Returns: {
+              "chip_in": boolean,
+"created_at": string,
+"created_by": string | null,
+"currency": string | null,
+"deleted_at": string | null,
+"deleted_by": string | null,
+"family_id": string,
+"id": string,
+"list_id": string,
+"most_wanted": boolean,
+"name": string,
+"note": string,
+"photo_path": string | null,
+"position": number,
+"price_cents": number | null,
+"shop_name": string | null,
+"shop_url": string | null,
+"source": string,
+"tags": (string)[],
+"updated_at": string,
+"updated_by": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "gifts"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"_public_items_changed":
+{ Args: { "p_lists": (string)[] }; Returns: undefined
+                           },
 "_public_list_head":
 { Args: { "l": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']> }; Returns: Json
+                           },
+"_public_list_of":
+{ Args: { "p_recipe": string }; Returns: {
+              "auto_add": boolean,
+"body": string,
+"created_at": string,
+"created_by": string | null,
+"deleted_at": string | null,
+"deleted_by": string | null,
+"edited_at": string,
+"edited_by": string | null,
+"edited_via_link": boolean,
+"family_id": string,
+"follow_ended_at": string | null,
+"follows_maker": string | null,
+"follows_ref": string | null,
+"follows_source": string | null,
+"id": string,
+"name": string,
+"public": boolean,
+"public_about": string | null,
+"public_at": string | null,
+"public_blocked_at": string | null,
+"public_name": string | null,
+"settings": NonNullable<Json>,
+"source": string,
+"sync_failed_at": string | null,
+"synced_at": string | null,
+"titles_language": string,
+"type": string,
+"updated_at": string,
+"updated_by": string | null,
+"visibility": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "lists"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"_public_recipes":
+{ Args: { "p_list": string }; Returns: {
+              "listed_at": string,"recipe_id": string,"version": string
+            }[]
                            },
 "_public_titles":
 { Args: { "p_list": string }; Returns: Json
@@ -2137,8 +2311,14 @@ isOneToOne: false
 "_read_only_exempt_table":
 { Args: { "t": unknown }; Returns: boolean
                            },
+"_recipe_files":
+{ Args: { "p_recipe": string }; Returns: string[]
+                           },
 "_recipe_folder_deleted":
 { Args: { "path": string }; Returns: boolean
+                           },
+"_recipe_followed":
+{ Args: { "rid": string }; Returns: boolean
                            },
 "_record_usage":
 { Args: { "p_feature": Database["public"]['Enums']["usage_feature"] }; Returns: undefined
@@ -2162,6 +2342,9 @@ isOneToOne: false
                            },
 "_require_user":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"_retire_followed":
+{ Args: { "p_family": string }; Returns: undefined
                            },
 "_review_recipes":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2203,6 +2386,12 @@ isOneToOne: false
 "_series_last_bound":
 { Args: { "recurrence": Json,"starts_on": string }; Returns: string
                            },
+"_set_list_gifts":
+{ Args: { "l": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']>,"p_author"?: string,"src": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']> }; Returns: undefined
+                           },
+"_set_list_recipes":
+{ Args: { "l": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']>,"src": Omit<Database["public"]['Tables']["lists"]['Row'], Database["public"]['Tables']["lists"]['ComputedFields']> }; Returns: undefined
+                           },
 "_set_list_titles":
 { Args: { "p_author"?: string,"p_first": boolean,"p_list": string,"p_titles": Json }; Returns: boolean
                            },
@@ -2230,8 +2419,14 @@ isOneToOne: false
 "_sync_cocon_followers":
 { Args: { "p_final"?: boolean,"p_only"?: string,"p_source": string }; Returns: undefined
                            },
+"_sync_flag":
+{ Args: { "p_on": string }; Returns: string
+                           },
 "_take_founders_place":
 { Args: { "fam": string }; Returns: number
+                           },
+"_tell_family":
+{ Args: { "p_family": string,"p_id": string,"p_table": string }; Returns: undefined
                            },
 "_title_details":
 { Args: { "t": Omit<Database["public"]['Tables']["list_titles"]['Row'], Database["public"]['Tables']["list_titles"]['ComputedFields']> }; Returns: Json
@@ -2250,6 +2445,9 @@ isOneToOne: false
                            },
 "_variant_changes_ok":
 { Args: { "changes": Json }; Returns: boolean
+                           },
+"_write_recipe_copy":
+{ Args: { "p_copy": string,"p_maker": string,"s": Omit<Database["public"]['Tables']["recipes"]['Row'], Database["public"]['Tables']["recipes"]['ComputedFields']> }; Returns: undefined
                            },
 "accept_invite":
 { Args: { "display_name": string,"replace_own_family"?: boolean,"token": string }; Returns: Json
@@ -2413,10 +2611,15 @@ isOneToOne: false
             }[]
                            },
 "find_public_lists":
-{ Args: { "p_limit"?: number,"p_terms"?: (string)[],"p_words"?: (string)[] }; Returns: Json
+{ Args: { "p_limit"?: number,"p_terms"?: (string)[],"p_type"?: string,"p_words"?: (string)[] }; Returns: Json
                            },
 "followed_list":
 { Args: { "p_list": string,"p_user": string }; Returns: Json
+                           },
+"followed_photos":
+{ Args: { "p_bucket": string,"p_ids": (string)[],"p_user": string }; Returns: {
+              "from_path": string,"path": string,"pending": boolean
+            }[]
                            },
 "founders_cap":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -2460,6 +2663,12 @@ isOneToOne: false
                            },
 "gift_tell":
 { Args: { "p_chip_in": string,"p_contact": string,"p_gift": string,"p_guest": string,"p_message": string,"p_name": string,"p_token": string,"p_tracking": string }; Returns: boolean
+                           },
+"hidden_makers_count":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"hide_maker":
+{ Args: { "p_ref": string }; Returns: string
                            },
 "invite_status":
 { Args: { "token": string }; Returns: Json
@@ -2519,6 +2728,14 @@ isOneToOne: false
 "password_attempt_hook":
 { Args: { "event": Json }; Returns: Json
                            },
+"photo_copies_due":
+{ Args: { "p_limit": number,"p_user": string }; Returns: {
+              "bucket": string,"from_path": string,"to_path": string
+            }[]
+                           },
+"photos_copied":
+{ Args: { "p_paths": (string)[] }; Returns: undefined
+                           },
 "public_list":
 { Args: { "p_ref": string }; Returns: Json
                            },
@@ -2526,6 +2743,14 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "follows": number,"list_id": string
             }[]
+                           },
+"public_photo_folders":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "family_id": string,"id": string
+            }[]
+                           },
+"public_recipe":
+{ Args: { "p_recipe": string }; Returns: Json
                            },
 "purge_cleared_groceries":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -2629,6 +2854,9 @@ isOneToOne: false
                            },
 "save_onboarding_settings":
 { Args: { "store_profile"?: Database["public"]['Enums']["store_profile"],"time_format": string,"units": Database["public"]['Enums']["unit_system"],"week_start": string }; Returns: undefined
+                           },
+"save_public_recipe":
+{ Args: { "p_language": string,"p_recipe": string,"p_user": string }; Returns: string
                            },
 "save_recipe_ingredients":
 { Args: { "p_ingredients": Json,"p_recipe_id": string }; Returns: undefined
@@ -2736,6 +2964,9 @@ isOneToOne: false
                            },
 "shared_recipe":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"show_makers":
+{ Args: { "p_hidden"?: string }; Returns: undefined
                            },
 "skip_checkin":
 { Args: { "p_instance": string }; Returns: undefined

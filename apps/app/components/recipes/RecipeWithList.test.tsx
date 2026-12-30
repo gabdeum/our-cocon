@@ -21,6 +21,7 @@ const recipe = (id: string, name: string): RecipeListItem => ({
   created_by: gabriel.user_id,
   source: 'app',
   source_text: null,
+  followed_from: null, followed_maker: null, saved_from: null,
   stepCount: 6,
   created_at: '2026-10-20T10:00:00Z',
   ingredientNames: [],

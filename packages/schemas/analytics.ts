@@ -8,7 +8,7 @@ import { NotificationKind, TodoAction } from './notifications';
 import { AppLanguage, LanguageSetting } from './language';
 import { FilterKey } from './recipe-filters';
 import { ListFilter, ListKind, ListType, ListVisibility } from './lists';
-import { ListSource } from './list-sources';
+import { FollowKind, ListSource, PublicListType } from './list-sources';
 import { TitleKind } from './movies';
 import { ReminderActionSource, ReminderNotificationKind, ReminderRollover, ReminderSection, ReminderSnoozeOption } from './reminders';
 import { ConnectionAssistant, KnownAssistant, WriteSource } from './sources';
@@ -528,7 +528,7 @@ export const events = {
   list_deleted: z.strictObject({ type: ListType }),
   list_restored: z.strictObject({ type: ListType }),
   // Spec 114: recipe lists. `recipe_list_filled` on Create list, or Save in Choose recipes (`all`: every
-  // recipe is in it); `lists`: how many it's now in; `from_followed` waits for spec 115.
+  // recipe is in it); `lists`: how many it's now in; `from_followed`: a list it follows (spec 115).
   recipe_list_filled: z.strictObject({ count: z.int().min(0), all: z.boolean(), auto_add: z.boolean(), from: z.enum(['new_list', 'list']) }),
   recipe_list_auto_changed: z.strictObject({ on: z.boolean() }),
   recipe_added_to_list: z.strictObject({ lists: z.int().min(1) }),
@@ -558,15 +558,21 @@ export const events = {
   title_trailer_opened: z.strictObject({}),
   titles_filtered: z.strictObject({ count: z.int().min(0).max(4) }),
   // Spec 112: movie lists to follow. Never a list's name, its maker or a search.
-  follow_lists_opened: z.strictObject({ from: z.enum(['lists_row', 'new_list']) }),
-  follow_list_viewed: z.strictObject({ source: ListSource }),
-  list_followed: z.strictObject({ source: ListSource }),
-  list_unfollowed: z.strictObject({ source: ListSource }),
-  list_copied: z.strictObject({ source: ListSource, from: z.enum(['preview', 'settings']) }),
+  follow_lists_opened: z.strictObject({ from: z.enum(['lists_row', 'new_list']), kind: FollowKind }),
+  follow_list_viewed: z.strictObject({ source: ListSource, type: PublicListType }),
+  list_followed: z.strictObject({ source: ListSource, type: PublicListType }),
+  list_unfollowed: z.strictObject({ source: ListSource, type: PublicListType }),
+  list_copied: z.strictObject({ source: ListSource, type: PublicListType, from: z.enum(['preview', 'settings']) }),
   follow_title_added: z.strictObject({ source: ListSource }),
   list_made_public: z.strictObject({}),
   list_made_private: z.strictObject({}),
-  list_reported: z.strictObject({ source: ListSource }),
+  list_reported: z.strictObject({ source: ListSource, type: PublicListType }),
+  // Spec 115: other families' recipes (never a recipe's name or its maker). `from`: before saving, on
+  // a followed one, or the + in a list.
+  public_recipe_saved: z.strictObject({ from: z.enum(['preview', 'followed', 'list']) }),
+  public_recipe_reported: z.strictObject({}),
+  public_maker_hidden: z.strictObject({}),
+  public_maker_shown: z.strictObject({}),
 } as const;
 
 export type EventName = keyof typeof events;

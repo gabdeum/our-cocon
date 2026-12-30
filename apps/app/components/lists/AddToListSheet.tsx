@@ -13,7 +13,7 @@ export interface AddToListSheetProps {
   lead: string;
   /** Its poster or photo. */
   leading: ReactNode;
-  kind: 'movie' | 'recipe';
+  kind: 'movie' | 'recipe' | 'gift';
   /** "12 titles", "14 recipes". */
   countText: (n: number) => string;
   /** Under the lists: what isn't here and why. */
@@ -32,7 +32,7 @@ export interface AddToListSheetProps {
 }
 
 /**
- * Add to a list (specs 112 FR-008 and 114 FR-009; OC-MovieAddToList, OC-RecipeAddToList): the title
+ * Add to a list (specs 112 FR-008, 114 FR-009 and 115 FR-009; OC-MovieAddToList, OC-RecipeAddToList): the title
  * or recipe, the family's lists of that kind with Add / Added, New list.
  */
 export function AddToListSheet({ title, lead, leading, kind, countText, hint, lists, counts, inLists, onChange, onNewList, onClose, online }: AddToListSheetProps) {

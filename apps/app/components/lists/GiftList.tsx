@@ -6,6 +6,7 @@ import { formatPrice, giftListSettings, hasTag, keepsSurprise, listTags, type Tr
 import type { GiftActivity, StoredGift, StoredList } from '@cocon/data';
 import { Button, Callout, GiftCard, IconButton, Pill, PillRow, PushedScreen, RowScroll, Text, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
 import { giftPrice, sortGifts } from '../../lib/gifts';
+import { followedBy } from '../../lib/list-sources';
 import type { PhotoUrls } from '../../lib/recipe-photo';
 import { getLanguage, strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
@@ -49,7 +50,8 @@ export interface GiftListProps {
  * All · Still needed (gift list mode) · the tags, then the items as boxes (2 columns, 3 from 600, 4
  * beside the Lists column) or rows, most wanted first; "Add an item" fixed at the bottom. Who took a
  * gift (spec 108) never shows before the date or the list is closed (SC-003). Tapping an item opens
- * its sheet (GiftItemSheet).
+ * its sheet (GiftItemSheet). One the family follows (spec 115 FR-012): "Following · by Mia & Tom", and
+ * nothing to add, change or share.
  */
 export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tracker, today, online, onBack, onShare, onSettings, onAdd, onEdit, onDelete }: GiftListProps) {
   const { tier } = useLayoutTier();
@@ -147,7 +149,7 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
           <OfflineBanner screen="list" tracker={tracker} />
           <TopBarHeading className="gap-4">
             <Text variant="overline" color="ink-muted" uppercase>
-              {settings.gift_mode ? g.eyebrowGift : g.eyebrow}
+              {list.follows_source ? followedBy(list) : settings.gift_mode ? g.eyebrowGift : g.eyebrow}
             </Text>
             <Text variant="displayLg" role="heading" aria-level={1}>
               {list.name}
@@ -188,7 +190,7 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
               <Text size={17} weight="900">
                 {g.empty}
               </Text>
-              <Text color="ink-muted">{g.emptyBody}</Text>
+              {list.follows_source ? null : <Text color="ink-muted">{g.emptyBody}</Text>}
             </View>
           ) : shown.length === 0 ? (
             <Text color="ink-muted">{g.allTaken}</Text>
@@ -210,11 +212,13 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
           )}
         </View>
       </PushedScreen>
-      <View className="bg-surface-page px-20 pt-12" style={{ paddingBottom: Math.max(12, bottomInset), boxShadow: theme.shadow.bar }}>
-        <View className="w-full self-center" style={wide ? { maxWidth: theme.layout.listBody } : undefined}>
-          <Button label={g.add} variant="olive" icon="plus" block onPress={onAdd} disabled={!online} />
+      {list.follows_source ? null : (
+        <View className="bg-surface-page px-20 pt-12" style={{ paddingBottom: Math.max(12, bottomInset), boxShadow: theme.shadow.bar }}>
+          <View className="w-full self-center" style={wide ? { maxWidth: theme.layout.listBody } : undefined}>
+            <Button label={g.add} variant="olive" icon="plus" block onPress={onAdd} disabled={!online} />
+          </View>
         </View>
-      </View>
+      )}
       {picked ? (
         <GiftItemSheet
           gift={picked}
@@ -224,8 +228,8 @@ export function GiftList({ list, gifts, activity, failed, onRetry, photoUrls, tr
           taken={takenLabel(picked)}
           progress={progress(picked)}
           online={online}
-          onEdit={() => closeSheet(() => onEdit(picked))}
-          onDelete={() => closeSheet(() => onDelete(picked))}
+          onEdit={list.follows_source ? undefined : () => closeSheet(() => onEdit(picked))}
+          onDelete={list.follows_source ? undefined : () => closeSheet(() => onDelete(picked))}
           onClose={() => closeSheet()}
           onDismissed={() => {
             next.current?.();

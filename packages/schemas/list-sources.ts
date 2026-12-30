@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { PosterPath, TitleDetails, TitleKind, TitleLanguage, TMDB_ID } from './movies';
 
-// Spec 112: movie lists people made, to follow or copy: other Cocon families' public lists and
-// Trakt's. What the app asks the `list-sources` Edge Function and what it answers, which gets a copy
+// Specs 112 and 115: lists people made, to follow or copy: other Cocon families' public lists
+// (recipes, movies, wish lists) and Trakt's (movies). What the app asks the `list-sources` Edge Function and what it answers, which gets a copy
 // (scripts/function-schemas.mjs). Limits match supabase/migrations/*_follow_movie_lists.sql.
 
 export const ListSource = z.enum(['cocon', 'trakt']);
@@ -23,6 +23,15 @@ export const SOURCE_TITLES_MAX = 500;
 /** FR-005: a list's page shows this many rows at a time. */
 export const PREVIEW_PAGE = 50;
 export const LIST_QUERY_MAX = 100;
+/** Spec 115 FR-007: a recipe or wish list needs this many to show in Lists to follow (the database checks). */
+export const PUBLIC_ITEMS_MIN = 3;
+
+/** Spec 115: the kinds of list that can be public and followed. Notes never are. */
+export const PublicListType = z.enum(['recipe', 'movie', 'gift']);
+export type PublicListType = z.infer<typeof PublicListType>;
+/** FR-008: Lists to follow's chips. */
+export const FollowKind = z.enum(['all', ...PublicListType.options]);
+export type FollowKind = z.infer<typeof FollowKind>;
 
 export const PUBLIC_NAME_MAX = 40;
 export const PUBLIC_ABOUT_MAX = 120;
@@ -47,35 +56,57 @@ const Ask = { source: ListSource, ref: ListSourceRef, language: TitleLanguage };
 /** Each source has its own kind of id. */
 export const isSourceRef = (source: ListSource, ref: string): boolean => (source === 'cocon') === ref.includes('-');
 
-/** What the app sends the function. The nightly job sends `sync_due`, with the service key. */
+/** Spec 115: which rows of `followed_photos` are asked for: recipes, or wish lists. */
+export const PhotoOwner = z.enum(['recipe', 'gift']);
+/** At most this many recipes' or lists' photos in one request. */
+export const PHOTO_IDS_MAX = 100;
+
+/**
+ * What the app sends the function. The nightly job sends `sync_due`, with the service key. An app from
+ * before spec 115 leaves `kind` out of browse and search and `v` out of preview: it gets movie lists
+ * only, as it knows them.
+ */
 export const ListSourcesRequest = z.discriminatedUnion('op', [
   /** `month`: the family's, 1 to 12. */
-  z.strictObject({ op: z.literal('browse'), month: z.int().min(1).max(12), language: TitleLanguage }),
-  z.strictObject({ op: z.literal('search'), query: z.string().trim().min(1).max(LIST_QUERY_MAX), language: TitleLanguage }),
-  z.strictObject({ op: z.literal('preview'), ...Ask, offset: z.int().min(0).max(SOURCE_TITLES_MAX) }),
+  z.strictObject({ op: z.literal('browse'), month: z.int().min(1).max(12), language: TitleLanguage, kind: FollowKind.optional() }),
+  z.strictObject({ op: z.literal('search'), query: z.string().trim().min(1).max(LIST_QUERY_MAX), language: TitleLanguage, kind: FollowKind.optional() }),
+  z.strictObject({ op: z.literal('preview'), ...Ask, offset: z.int().min(0).max(SOURCE_TITLES_MAX), v: z.literal(2).optional() }),
   z.strictObject({ op: z.literal('follow'), ...Ask }),
   z.strictObject({ op: z.literal('copy'), ...Ask }),
   z.strictObject({ op: z.literal('sync'), list_id: z.uuid() }),
   z.strictObject({ op: z.literal('publish'), list_id: z.uuid() }),
+  /** Another family's recipe before saving it (spec 115 FR-009), and Save. */
+  z.strictObject({ op: z.literal('recipe'), recipe_id: z.uuid() }),
+  z.strictObject({ op: z.literal('save_recipe'), recipe_id: z.uuid(), language: TitleLanguage }),
+  /** Links to the photos of the family's followed recipes or wish lists (FR-006). */
+  z.strictObject({ op: z.literal('photos'), of: PhotoOwner, ids: z.array(z.uuid()).min(1).max(PHOTO_IDS_MAX) }),
   z.strictObject({ op: z.literal('sync_due') }),
 ]).refine((r) => !('source' in r) || isSourceRef(r.source, r.ref));
 export type ListSourcesRequest = z.infer<typeof ListSourcesRequest>;
 
-/** A list before following it, without its titles. */
+/** A link to another family's photo, valid an hour, without its host: it says nothing of whose it is (FR-006). */
+export const PhotoLink = z.string().regex(/^\/functions\/v1\/list-sources\?photo=[A-Za-z0-9_-]+$/);
+
+/** A list before following it, without what's in it. */
 export const SourceList = z.strictObject({
+  type: PublicListType,
   source: ListSource,
   ref: ListSourceRef,
   name: z.string().min(1).max(80),
   /** Null: one of Trakt's own lists. */
   maker: z.string().min(1).max(80).nullable(),
   about: z.string().max(500).nullable(),
-  titles: z.int().min(0),
+  /** Its titles, recipes or items. */
+  count: z.int().min(0),
   /** Trakt's hearts; null for a Cocon list. */
   likes: z.int().min(0).nullable(),
   /** How many families follow it; null for a Trakt list. */
   follows: z.int().min(0).nullable(),
   updated_at: z.string().nullable(),
+  /** A movie list's first posters. */
   posters: z.array(PosterPath).max(5),
+  /** The first photos of a recipe or wish list. */
+  photos: z.array(PhotoLink).max(5),
 });
 export type SourceList = z.infer<typeof SourceList>;
 
@@ -88,9 +119,36 @@ export type SearchListsResult = z.infer<typeof SearchListsResult>;
 export const SourceTitleRef = z.strictObject({ tmdb_id: TMDB_ID, kind: TitleKind });
 export type SourceTitleRef = z.infer<typeof SourceTitleRef>;
 
-/** FR-005: a list's page. `all`: every title it has, for "{n} already in your lists"; `items`: the rows asked for. */
-export const SourceListPage = z.strictObject({ list: SourceList, all: z.array(SourceTitleRef).max(SOURCE_TITLES_MAX), items: z.array(TitleDetails).max(PREVIEW_PAGE) });
+/** Spec 115: a recipe of a public list, as its row shows it. */
+export const PublicRecipeRow = z.strictObject({ id: z.uuid(), name: z.string(), total_minutes: z.int().nullable(), serves: z.int().min(1), photo: PhotoLink.nullable() });
+export type PublicRecipeRow = z.infer<typeof PublicRecipeRow>;
+/** An item of a public wish list. */
+export const PublicGiftRow = z.strictObject({
+  id: z.uuid(),
+  name: z.string(),
+  price_cents: z.int().nullable(),
+  currency: z.string().nullable(),
+  shop_url: z.string().regex(/^https:\/\/\S+$/).nullable(),
+  shop_name: z.string().nullable(),
+  tags: z.array(z.string()),
+  photo: PhotoLink.nullable(),
+});
+export type PublicGiftRow = z.infer<typeof PublicGiftRow>;
+
+/**
+ * FR-005: a list's page. `all`: everything in it, for "{n} already in your lists" and "{n} already in
+ * our recipes"; `items`: the rows asked for.
+ */
+export const SourceListPage = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('movie'), list: SourceList, all: z.array(SourceTitleRef).max(SOURCE_TITLES_MAX), items: z.array(TitleDetails).max(PREVIEW_PAGE) }),
+  z.strictObject({ type: z.literal('recipe'), list: SourceList, all: z.array(z.uuid()).max(SOURCE_TITLES_MAX), items: z.array(PublicRecipeRow).max(PREVIEW_PAGE) }),
+  z.strictObject({ type: z.literal('gift'), list: SourceList, all: z.array(z.uuid()).max(SOURCE_TITLES_MAX), items: z.array(PublicGiftRow).max(PREVIEW_PAGE) }),
+]);
 export type SourceListPage = z.infer<typeof SourceListPage>;
+
+export const SavedPublicRecipe = z.strictObject({ recipe_id: z.uuid() });
+/** The links by the path the family's rows have for them. */
+export const FollowedPhotos = z.strictObject({ photos: z.record(z.string(), PhotoLink) });
 
 export const SavedSourceList = z.strictObject({ list_id: z.uuid() });
 /** `fresh`: read less than 6 hours ago; `ended`: not shared any more, so it's now the family's own copy. */

@@ -1,16 +1,19 @@
 import type { z } from 'zod';
-import { READ_ONLY_HINT, TRAKT_WEB, type SourceList, type SourceTitleRef, type TitleKind } from '@cocon/schemas';
-import type { SearchableTitle, StoredList, TitleWatch } from '@cocon/data';
+import { READ_ONLY_HINT, TRAKT_WEB, type PublicGiftRow, type PublicListType, type SourceList, type SourceTitleRef, type TitleKind } from '@cocon/schemas';
+import type { RecipeListItem, SearchableTitle, StoredList, TitleWatch } from '@cocon/data';
 import { getLanguage, strings } from '../strings';
 import type { Client } from './supabase';
 
-// Spec 112: movie lists people made, through our `list-sources` function (Trakt's key stays there).
+// Specs 112 and 115: lists people made (recipes, movies, wish lists), through our `list-sources` function (Trakt's key stays there).
 
 const f = strings.lists.follow;
 
 export const sourcesKey = (familyId: string, ...rest: readonly (string | number)[]) => ['list_sources', familyId, ...rest] as const;
 /** How many families follow each of our public lists; under `lists`, so a change to one refetches it. */
 export const followersKey = (familyId: string) => ['lists', familyId, 'followers'] as const;
+
+/** Spec 115: how many makers the family hid; under `list_sources`, so hiding one refetches it. */
+export const hiddenMakersKey = (familyId: string) => sourcesKey(familyId, 'hidden');
 
 export type SourceFailure = 'unavailable' | 'too_many' | 'not_found' | 'read_only';
 
@@ -38,6 +41,9 @@ export async function loadSources<T>(client: Pick<Client, 'functions'>, body: Re
   return r.data;
 }
 
+/** Why a query of `loadSources` failed. */
+export const failureOf = (error: Error | null): SourceFailure | null => (error ? (error.message === 'too_many' || error.message === 'not_found' ? error.message : 'unavailable') : null);
+
 /** "980", "2.4k", "12k": Trakt's likes, short. */
 export function shortCount(n: number): string {
   if (n < 1000) return String(n);
@@ -49,23 +55,32 @@ const popularity = (l: SourceList) => (l.likes !== null ? f.likes(shortCount(l.l
 const popularityLabel = (l: SourceList) => (l.likes !== null ? f.likesLabel(shortCount(l.likes)) : popularity(l));
 const join = (parts: readonly (string | null)[]) => parts.filter(Boolean).join(strings.lists.join);
 
-/** FR-003: "holly_jolly · Trakt · 36 titles · ♥ 2.4k", and as a screen reader says it. */
+/** "12 recipes", "36 titles", "28 items". */
+export const countText = (type: PublicListType, n: number) => (type === 'recipe' ? strings.lists.recipes.count(n) : type === 'movie' ? strings.lists.titles(n) : f.items(n));
+
+/** Only Trakt is named: every other list is a Cocon family's (spec 115 FR-008). */
+const sourceName = (l: Pick<SourceList, 'source'>) => (l.source === 'trakt' ? f.source.trakt : null);
+
+/** "Les Martin · 12 recipes · 38 follow", "holly_jolly · Trakt · 36 titles · ♥ 2.4k", and as a screen reader says it. */
 export function cardMeta(l: SourceList): { meta: string; metaLabel: string } {
-  const start = [l.maker, f.source[l.source], strings.lists.titles(l.titles)];
+  const start = [l.maker, sourceName(l), countText(l.type, l.count)];
   return { meta: join([...start, popularity(l)]), metaLabel: join([...start, popularityLabel(l)]) };
 }
 
 /** FR-005: "36 titles · ♥ 2.4k · updated 2 days ago". */
 export function pageMeta(l: SourceList, now: number): string {
   const days = l.updated_at ? Math.floor(Math.max(0, now - Date.parse(l.updated_at)) / 86_400_000) : null;
-  return join([strings.lists.titles(l.titles), popularity(l), days === null ? null : f.updated(strings.time.daysAgo(days))]);
+  return join([countText(l.type, l.count), popularity(l), days === null ? null : f.updated(strings.time.daysAgo(days))]);
 }
 
-/** "By holly_jolly on Trakt"; "On Trakt" for Trakt's own. */
-export const madeByLine = (l: Pick<SourceList, 'maker' | 'source'>) => (l.maker ? f.by(l.maker, f.source[l.source]) : f.onSource(f.source[l.source]));
+/** "By Les Martin", "By holly_jolly on Trakt"; "On Trakt" for Trakt's own. */
+export const madeByLine = (l: Pick<SourceList, 'maker' | 'source'>) => (!l.maker ? f.onSource(f.source[l.source]) : l.source === 'trakt' ? f.byOn(l.maker, f.source.trakt) : f.by(l.maker));
 
 /** The family's list that follows this one, among those the member sees. */
 export const followOf = (lists: readonly StoredList[], source: string, ref: string) => lists.find((x) => x.follows_source === source && x.follows_ref === ref);
+
+/** "Following · by Les Martin", over a followed list's name; "Following" without a maker. */
+export const followedBy = (list: Pick<StoredList, 'follows_maker'>) => (list.follows_maker ? f.followingBy(list.follows_maker) : f.following);
 
 export type InLists = ReadonlyMap<string, { list: string; watched: boolean }>;
 const refKey = (t: { tmdb_id: number; kind: TitleKind }) => `${t.kind}:${t.tmdb_id}`;
@@ -89,6 +104,20 @@ export function inOurLists(all: readonly SourceTitleRef[], lists: readonly Store
   return new Map([...found].map(([key, list]) => [key, { list: list.name, watched: watched.has(key) }]));
 }
 
+/** Another family's recipe in our Recipes: ours to change once saved, else the copy a followed list brings. */
+export interface OurRecipe {
+  id: string;
+  saved: boolean;
+}
+
+/** Spec 115 FR-009: the recipes of other families we have, by their id there. A saved one wins (SC-005). */
+export function ourRecipes(recipes: readonly Pick<RecipeListItem, 'id' | 'followed_from' | 'saved_from'>[]): ReadonlyMap<string, OurRecipe> {
+  const ours = new Map<string, OurRecipe>();
+  for (const r of recipes) if (r.followed_from) ours.set(r.followed_from, { id: r.id, saved: false });
+  for (const r of recipes) if (r.saved_from) ours.set(r.saved_from, { id: r.id, saved: true });
+  return ours;
+}
+
 /** FR-009 See it on Trakt. */
 export const traktUrl = (ref: string) => `${TRAKT_WEB}/lists/${encodeURIComponent(ref)}`;
 
@@ -100,8 +129,24 @@ let draft: string | null = null;
 export function draftReport(list: Pick<SourceList, 'name' | 'source' | 'ref'>) {
   draft = f.reportMessage(list.name, f.source[list.source], list.ref);
 }
+/** Spec 115 FR-016: the recipe's and its list's name and id, for whoever takes it down. */
+export function draftRecipeReport(recipe: { id: string; name: string }, list: { ref: string; name: string } | null) {
+  // None for a recipe still being cooked after its maker took it out of the list: its own id finds it.
+  draft = f.reportRecipeMessage(recipe.name, recipe.id, list ? `${list.name} (${list.ref})` : '—');
+}
 export function takeReportDraft(): string | null {
   const mine = draft;
   draft = null;
+  return mine;
+}
+
+/** A wish list's item on its way to a new list (Add to… › New list), in memory only. Taken once. */
+let item: PublicGiftRow | null = null;
+export function carryItem(gift: PublicGiftRow) {
+  item = gift;
+}
+export function takeItem(): PublicGiftRow | null {
+  const mine = item;
+  item = null;
   return mine;
 }

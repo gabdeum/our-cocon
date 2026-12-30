@@ -4,7 +4,7 @@ import { scale } from '@cocon/quantity';
 import { cuisineOf, MAX_VARIANTS, RecipeInput, shopUrl, type Json } from '@cocon/schemas';
 import { defineTool, ToolError, type ToolContext } from '../../src/tools.js';
 import { fetchPhoto } from '../photos.js';
-import { familyRecipe, readRecipe, stepAddOns } from './get.js';
+import { ownRecipe, readRecipe, stepAddOns } from './get.js';
 import {
   ADD_ON_WRITING,
   checkStep,
@@ -228,14 +228,14 @@ export const updateRecipe = defineTool({
   async run(args, ctx) {
     if (args.steps && args.step_changes) throw new ToolError('Send either steps (the whole list) or step_changes (some steps), not both.');
     if (args.scale_to !== undefined && (args.serves !== undefined || args.ingredients)) throw new ToolError('Send scale_to on its own, without serves or ingredients: it sets both.');
-    const before = await familyRecipe(ctx, args.id);
+    const before = await ownRecipe(ctx, args.id);
     const sent = pickDetails(args);
     if (args.scale_to !== undefined) sent.serves = args.scale_to;
     const changingDetails = Object.keys(sent).length > 0;
     if (!changingDetails && !args.ingredients && !args.steps && !args.step_changes && !args.variants && args.image_url === undefined) throw new ToolError('Nothing to change: send the fields that change.');
 
     // Read and check everything before writing anything.
-    const { id: _id, ingredients: _i, steps: _s, variants: _v, facts: _f, created_by: _c, source: _src, deleted_at: _d, deleted_by: _db, overrides: _o, ...current } = before;
+    const { id: _id, ingredients: _i, steps: _s, variants: _v, facts: _f, created_by: _c, source: _src, deleted_at: _d, deleted_by: _db, overrides: _o, followed_from: _ff, followed_maker: _fm, saved_from: _sf, ...current } = before;
     const input = changingDetails ? recipeInput(sent, current) : null;
     const warnings: string[] = [];
     let ingredients = args.ingredients ? await ingredientRows(ctx, args.ingredients, new Set(before.ingredients.map((i) => i.id)), warnings) : null;
@@ -342,7 +342,7 @@ export const deleteRecipe = defineTool({
     'Delete a recipe. It goes to Recently deleted in the app for 30 days, where the member can restore it (Settings › Recently deleted); after that it’s gone. Make sure the member means this recipe.',
   input: z.strictObject({ id: RecipeId }),
   async run(args, ctx) {
-    const recipe = await familyRecipe(ctx, args.id);
+    const recipe = await ownRecipe(ctx, args.id);
     // The app's soft delete (spec 018): the database stamps who and when.
     const { data, error } = await ctx.db.from('recipes').update({ deleted_at: new Date().toISOString() }).eq('id', args.id).is('deleted_at', null).select('id');
     if (error) throw error;

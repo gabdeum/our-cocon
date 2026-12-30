@@ -93,7 +93,7 @@ select is(jsonb_array_length(public.find_public_lists()), 0, 'our own is left ou
 select pg_temp.login('00000000-0000-0000-0000-00000000112b');
 select is(jsonb_array_length(public.find_public_lists()), 1, 'with 5 it does');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.public_list(pg_temp.id('club'))) k),
-  array['about', 'follows', 'items', 'likes', 'maker', 'name', 'posters', 'ref', 'source', 'titles', 'updated_at'], 'a public list gives these fields and no others (SC-002)');
+  array['about', 'count', 'follows', 'items', 'likes', 'maker', 'name', 'photos', 'posters', 'ref', 'source', 'type', 'updated_at'], 'a public list gives these fields and no others (SC-002)');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.public_list(pg_temp.id('club')) -> 'items' -> 0) k),
   array['director', 'genres', 'kind', 'overview', 'poster_path', 'runtime_min', 'seasons', 'title', 'tmdb_id', 'top_cast', 'trailer_youtube_key', 'year'], 'its titles: the film''s details, no watch, no added_by (SC-002)');
 select ok(public.public_list(pg_temp.id('club'))::text !~ '112a|Gabriel', 'no member''s name or id anywhere (SC-002)');

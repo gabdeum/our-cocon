@@ -12,6 +12,10 @@ export interface ListCardProps {
   metaLabel?: string;
   /** Poster addresses, the first five at most; without any, the name's first letter on a soft tile. */
   posters: readonly string[];
+  /** Spec 115: recipes' and wishes' photos are square; posters (the default) 2:3. */
+  shape?: 'poster' | 'square';
+  /** `tile` with square photos: as tall as posters, when a card with posters shares its row. */
+  besidePosters?: boolean;
   /** "Following", on sage. */
   tag?: string;
   /**
@@ -26,12 +30,16 @@ export interface ListCardProps {
   onPress: () => void;
 }
 
-const POSTER = { tile: { width: 52, height: 78 }, row: { width: 40, height: 60 }, compact: { width: 44, height: 66 } } as const;
+type Size = { width: number; height: number; borderRadius: number };
+const POSTER = { tile: { width: 52, height: 78, borderRadius: 8 }, row: { width: 40, height: 60, borderRadius: 8 }, compact: { width: 44, height: 66, borderRadius: 8 } } as const;
+const SQUARE = { tile: { width: 58, height: 58, borderRadius: 12 }, row: { width: 48, height: 48, borderRadius: 10 }, compact: { width: 56, height: 56, borderRadius: 14 } } as const;
+/** How far each one of a row's fan shows from under the next. */
+const FAN = { poster: 17, square: 13 } as const;
 
-function PosterThumb({ uri, letter, size, className }: { uri?: string; letter?: string; size: { width: number; height: number }; className?: string }) {
-  if (uri) return <Image source={{ uri }} resizeMode="cover" style={{ ...size, borderRadius: 8 }} className={cn('shrink bg-surface-soft', className)} />;
+function PosterThumb({ uri, letter, size, className }: { uri?: string; letter?: string; size: Size; className?: string }) {
+  if (uri) return <Image source={{ uri }} resizeMode="cover" style={size} className={cn('shrink bg-surface-soft', className)} />;
   return (
-    <View style={{ ...size, borderRadius: 8 }} className={cn('items-center justify-center bg-surface-soft', className)}>
+    <View style={size} className={cn('items-center justify-center bg-surface-soft', className)}>
       <Text size={16} weight="900">
         {letter ?? ''}
       </Text>
@@ -39,9 +47,9 @@ function PosterThumb({ uri, letter, size, className }: { uri?: string; letter?: 
   );
 }
 
-/** A movie list made by someone else, before opening it (ListCard README, spec 112). */
-export function ListCard({ name, meta, metaLabel, posters, tag, layout, width, selected, onPress }: ListCardProps) {
-  const size = POSTER[layout];
+/** A list made by someone else, before opening it (ListCard README, specs 112 and 115). */
+export function ListCard({ name, meta, metaLabel, posters, shape = 'poster', besidePosters, tag, layout, width, selected, onPress }: ListCardProps) {
+  const size: Size = (shape === 'square' ? SQUARE : POSTER)[layout];
   const letter = name.charAt(0).toUpperCase();
   const words = (
     <View className={cn('gap-4', layout !== 'tile' && 'min-w-0 flex-1')}>
@@ -69,17 +77,17 @@ export function ListCard({ name, meta, metaLabel, posters, tag, layout, width, s
       style={width ? { width } : undefined}
     >
       {layout === 'tile' ? (
-        <View aria-hidden className="flex-row gap-6 overflow-hidden">
+        <View aria-hidden className="flex-row items-end gap-6 overflow-hidden" style={{ height: besidePosters ? POSTER.tile.height : size.height }}>
           {posters.length > 0 ? posters.slice(0, width ? 4 : 5).map((uri, i) => <PosterThumb key={i} uri={uri} size={size} />) : <PosterThumb letter={letter} size={size} />}
         </View>
       ) : layout === 'row' && posters.length > 1 ? (
-        <View aria-hidden style={{ width: size.width + 17 * (Math.min(posters.length, 3) - 1), height: size.height + 6 }}>
+        <View aria-hidden style={{ width: size.width + FAN[shape] * (Math.min(posters.length, 3) - 1), height: size.height + 6 }}>
           {posters
             .slice(0, 3)
             .reverse()
             .map((uri, i, fan) => (
               // The first poster is on top, at the right end of the fan.
-              <View key={i} className="absolute overflow-hidden rounded-[8px] border-l-2 border-surface-card" style={{ left: 17 * i, top: 3 * (fan.length - 1 - i) }}>
+              <View key={i} className="absolute overflow-hidden border-l-2 border-surface-card" style={{ left: FAN[shape] * i, borderRadius: size.borderRadius, top: 3 * (fan.length - 1 - i) }}>
                 <PosterThumb uri={uri} size={size} />
               </View>
             ))}

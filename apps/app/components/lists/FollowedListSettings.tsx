@@ -24,12 +24,15 @@ export interface FollowedListSettingsProps {
   onUnfollow: () => void;
 }
 
-/** A followed list's List settings (spec 112 FR-009, OC-MovieListFollowedSettings): whose it is, Who sees it, Make it ours, Unfollow. */
+/** A followed list's List settings (spec 112 FR-009, every kind since 115 FR-014; OC-RecipeListFollowedSettings): whose it is, Who sees it, Make it ours, Unfollow. */
 export function FollowedListSettings({ list, me, online, visible = true, onClose, onDismissed, onVisibility, onMakeOurs, onSeeSource, onUnfollow }: FollowedListSettingsProps) {
   const toast = useToast();
   const [visibility, setVisibility] = useState(list.visibility);
   const mine = list.created_by === me;
-  const source = f.source[list.follows_source ?? 'trakt'];
+  // Only lists of these kinds can be followed (spec 115).
+  const kind = list.type === 'recipe' || list.type === 'gift' ? list.type : 'movie';
+  const maker = list.follows_maker;
+  const madeBy = maker && list.follows_source === 'cocon' ? f.madeByFamily[kind](maker) : maker ? f.madeBy(maker, f.source.trakt) : f.madeOn(f.source[list.follows_source ?? 'trakt']);
 
   const action = (icon: IconName, title: string, sub: string | null, onPress: () => void, opts: { off?: boolean; chevron?: boolean; link?: boolean; last?: boolean }) => (
     <Pressable
@@ -57,37 +60,40 @@ export function FollowedListSettings({ list, me, online, visible = true, onClose
   return (
     <BottomSheet visible={visible} kind="flow" title={s.title} onClose={onClose} onDismissed={onDismissed} closeLabel={strings.lists.menu.close}>
       <View className="flex-row items-center gap-12 rounded-xl bg-surface-card p-14">
-        <ListTypeIcon kind="movie" />
+        <ListTypeIcon kind={kind} />
         <View className="min-w-0 flex-1">
           <Text size={16} weight="900">
             {list.name}
           </Text>
           <Text size={13} weight="700" color="ink-muted">
-            {list.follows_maker ? f.madeBy(list.follows_maker, source) : f.madeOn(source)}
+            {madeBy}
           </Text>
         </View>
       </View>
-      <VisibilityField
-        label={s.who}
-        value={visibility}
-        onChange={(v) => {
-          setVisibility(v);
-          onVisibility(v).catch(() => {
-            setVisibility(list.visibility);
-            toast.show({ text: s.saveFailed, tone: 'warn' });
-          });
-        }}
-        hint={visibility === 'private' ? s.meHint : mine ? f.familyHint : s.notYours}
-        disabled={!online || (!mine && visibility === 'family')}
-      />
+      {/* A recipe list is always the family's (spec 114 FR-001). */}
+      {kind === 'recipe' ? null : (
+        <VisibilityField
+          label={s.who}
+          value={visibility}
+          onChange={(v) => {
+            setVisibility(v);
+            onVisibility(v).catch(() => {
+              setVisibility(list.visibility);
+              toast.show({ text: s.saveFailed, tone: 'warn' });
+            });
+          }}
+          hint={visibility === 'private' ? s.meHint : mine ? f.familyHint : s.notYours}
+          disabled={!online || (!mine && visibility === 'family')}
+        />
+      )}
       <View className="rounded-xl bg-surface-card px-14">
-        {action('copy', f.makeOurs, f.makeOursHint, onMakeOurs, { off: !online, chevron: true, last: !onSeeSource })}
+        {action('copy', f.makeOurs, f.makeOursHint[kind], onMakeOurs, { off: !online, chevron: true, last: !onSeeSource })}
         {onSeeSource ? action('external', f.seeOnTrakt, null, onSeeSource, { link: true, last: true }) : null}
       </View>
       <View className="gap-8 pt-6">
         <Button label={f.unfollow} variant="danger-outline" block onPress={onUnfollow} disabled={!online} />
         <Text size={13} weight="600" color="ink-muted" align="center">
-          {f.unfollowHint}
+          {f.unfollowHint[kind]}
         </Text>
       </View>
     </BottomSheet>

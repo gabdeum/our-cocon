@@ -59,7 +59,8 @@ export interface RecipePageProps {
   storage: ChoiceStorage;
   /** Left out beside the Recipes list from 960 (spec 067 FR-005): no back button there. */
   onBack?: () => void;
-  onShare: () => void;
+  /** Left out on a followed recipe (spec 115). */
+  onShare?: () => void;
   /** The pencil (spec 051 FR-012): the recipe form's Details. */
   onEdit: () => void;
   onAddToGroceries: () => void;
@@ -97,6 +98,11 @@ export interface RecipePageProps {
   openAtServings?: number;
   /** Spec 114 FR-009: the lists it's in, or "Add to a list". Left out until they're known. */
   lists?: { label: string; a11y?: string; onPress: () => void };
+  /**
+   * Spec 115 FR-013: a followed recipe, another family's: Save in place of the pencil, and Report.
+   * Everything else (cooking, servings, groceries) works as on our own.
+   */
+  followed?: { onSave: () => void; saving: boolean; onReport: () => void };
   /** Signed links of the recipe's and steps' photos, by path (032-later L10). */
   photoUrls?: PhotoUrls;
   /** Spec 067 (lib/recipe-layout.ts): side by side from 600, beside the list from 960. The phone's by default. */
@@ -166,6 +172,7 @@ function LoadedRecipe({
   visit = 0,
   openAtServings,
   lists,
+  followed,
   photoUrls = {},
   layout = phoneLayout,
 }: RecipePageProps & { recipe: RecipeDetail }) {
@@ -211,6 +218,8 @@ function LoadedRecipe({
     [recipe, current, cooking],
   );
   const chips = recipeChips(recipe, members);
+  // A followed recipe has its maker's chip, and the book it's from when it says one.
+  const source = recipe.followed_maker ? recipe.source_text?.trim() : chips.source;
   const versions = recipe.variants.filter((v) => v.kind === 'version');
   const options = recipe.variants.filter((v) => v.kind === 'option');
 
@@ -365,8 +374,8 @@ function LoadedRecipe({
         title: recipe.name,
         titleMode: 'onScroll',
         actions: [
-          <IconButton key="share" variant="round" icon="share" label={p.share} onPress={onShare} />,
-          <IconButton key="edit" variant="round" icon="edit" label={p.edit} onPress={onEdit} />,
+          onShare ? <IconButton key="share" variant="round" icon="share" label={p.share} onPress={onShare} /> : null,
+          followed ? null : <IconButton key="edit" variant="round" icon="edit" label={p.edit} onPress={onEdit} />,
         ],
       }}
       // From 960 the rail shows the timers (spec 064).
@@ -396,7 +405,8 @@ function LoadedRecipe({
           {chips.facts.map((chip) => (
             <Meta key={chip} label={chip} />
           ))}
-          <Meta label={chips.source} icon="book" accessibilityLabel={p.sourceA11y(chips.source)} tone="sage" />
+          {recipe.followed_maker ? <Meta label={recipe.followed_maker} icon="people" accessibilityLabel={p.other.makerA11y(recipe.followed_maker)} tone="sage" /> : null}
+          {source ? <Meta label={source} icon="book" accessibilityLabel={p.sourceA11y(source)} tone="sage" /> : null}
           {lists ? <MetaButton label={lists.label} icon="lists" accessibilityLabel={lists.a11y} onPress={lists.onPress} /> : null}
         </PillRow>
         {cookedText ? (
@@ -419,6 +429,15 @@ function LoadedRecipe({
           </View>
         ) : null}
       </View>
+
+      {followed ? (
+        <View className="flex-row items-center gap-12 rounded-lg bg-surface-soft py-8 pl-16 pr-8">
+          <Text size={14} weight="700" className="min-w-0 flex-1">
+            {p.other.saveBar}
+          </Text>
+          <Button label={p.other.save} variant="ink" size="sm" busy={followed.saving} disabled={!online || followed.saving} onPress={followed.onSave} />
+        </View>
+      ) : null}
 
       {twoColumn && view ? (
         <View testID="recipe-columns" className="flex-row items-start gap-28">
@@ -467,6 +486,7 @@ function LoadedRecipe({
           ) : null}
         </>
       )}
+      {followed ? <Link label={p.other.report} tone="quiet" size={14} underline className="self-start" onPress={followed.onReport} /> : null}
       {/* FR-003: the same options, as a popover pointing at the link (spec 065). */}
       {twoColumn && current ? (
         <BottomSheet

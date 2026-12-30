@@ -47,7 +47,7 @@ export async function restoreRecipe(client: Pick<Client, 'from'>, id: string): P
   if (data.length === 0) throw new Error('Recipe not found');
 }
 
-/** The family's recipes deleted in the last 30 days, newest first (FR-003). */
+/** The family's recipes deleted in the last 30 days, newest first (FR-003). A followed one that left isn't theirs to restore (spec 115). */
 export async function loadDeleted(client: Pick<Client, 'from'>, now: Date = new Date()): Promise<DeletedRecipe[]> {
   const since = new Date(now.getTime() - KEEP_DAYS * DAY).toISOString();
   const { data, error } = await client
@@ -55,6 +55,7 @@ export async function loadDeleted(client: Pick<Client, 'from'>, now: Date = new 
     .select('id, name, deleted_at, deleted_by')
     .not('deleted_at', 'is', null)
     .gt('deleted_at', since)
+    .is('followed_from', null)
     .order('deleted_at', { ascending: false });
   if (error) throw error;
   return data.flatMap((r) => (r.deleted_at ? [{ ...r, deleted_at: r.deleted_at }] : []));

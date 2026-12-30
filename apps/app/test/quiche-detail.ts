@@ -15,6 +15,7 @@ export const quicheDetail: RecipeDetail = {
   total_minutes: 70,
   prep_minutes: null,
   source_text: null,
+  followed_from: null, followed_maker: null, saved_from: null,
   cuisine: 'french',
   best_months: [],
   photo_path: null,

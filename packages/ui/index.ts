@@ -35,6 +35,7 @@ export { ListTypeIcon, type ListTypeIconKind } from './components/ListTypeIcon';
 export { WatchedButton, type WatchedButtonProps } from './components/WatchedButton';
 export { ListCard, type ListCardProps } from './components/ListCard';
 export { PosterTile, type PosterTileProps } from './components/PosterTile';
+export { PublicItemRow, type PublicItemRowProps } from './components/PublicItemRow';
 export { GiftCard, GiftThumb, RaisedBar, type GiftCardProps } from './components/GiftCard';
 export { PhotoStrip, type PhotoStripItem, type PhotoStripProps } from './components/PhotoStrip';
 export { ChipInAppBadge, ChipInWayRow, type ChipInWayRowProps, type ChipInWayTone } from './components/ChipInWayRow';

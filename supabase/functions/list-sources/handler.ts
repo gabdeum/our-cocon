@@ -1,14 +1,18 @@
-// Spec 112: POST /functions/v1/list-sources, a member's token. Movie lists people made: other Cocon
-// families' public lists (the database decides what they show) and Trakt's, read with our client id,
-// which never reaches the app (SC-001). The ops are ListSourcesRequest's
+// Specs 112 and 115: POST /functions/v1/list-sources, a member's token. Lists people made: other Cocon
+// families' public lists of recipes, movies and wishes (the database decides what they show) and Trakt's
+// movie lists, read with our client id, which never reaches the app (SC-001). The ops are ListSourcesRequest's
 // (packages/schemas/list-sources.ts); the nightly job calls `sync_due` with the service key.
 //   - Trakt's lists are kept 6 hours and a list's titles 24 (a sync wants them under 6). Only lists
 //     with 25 likes or Trakt's own, 5 titles or more, and no blocked word (NC-15) are shown.
 //   - Each title is matched by its TMDB id to the film database (titles/handler.ts); one without is skipped.
 //   - What's followed or copied is written by the database's own functions, from what is read here:
 //     the app never sends a title.
+//   - Photos of other families' recipes and wishes (spec 115 FR-006, NC-27) come through this function:
+//     GET ?photo=<link>, where the link is the photo's place and an hour's limit, encrypted, so it says
+//     nothing of whose it is. A link is only made while the list is public, or for a family's own copy.
 // Kept free of Deno and npm imports so the tests run it with fake dependencies; index.ts wires the real ones.
 import { bearer, headers, json } from '../_shared/http.ts';
+import { photoPaths, type Shared } from '../_shared/recipe-photos.ts';
 import { details as filmDetails, NotFound, Unavailable, whole, type Details, type FilmDeps } from '../titles/handler.ts';
 
 export const TRAKT_API = 'https://api.trakt.tv';
@@ -25,30 +29,43 @@ export const DUE_AT_ONCE = 8;
 /** How many followers the database's syncs write at once: that many means there may be more. */
 export const SYNC_PAGE = 100;
 
+/** How long a photo's link works. */
+export const PHOTO_SECONDS = 60 * 60;
+/** How many photos one call copies into a family's folder; the nightly job does the rest. */
+export const PHOTO_COPIES = 48;
+const COPIES_AT_ONCE = 8;
+
 type Language = 'en' | 'fr' | 'es';
+type ListKind = 'recipe' | 'movie' | 'gift';
+type Bucket = 'recipe-photos' | 'gift-photos';
 type Source = 'cocon' | 'trakt';
 type TitleRef = { tmdb_id: number; kind: 'movie' | 'series' };
 type TraktTitle = TitleRef & { title: string; year: number | null };
 
 export type ListSourcesRequest =
-  | { op: 'browse'; month: number; language: Language }
-  | { op: 'search'; query: string; language: Language }
-  | { op: 'preview'; source: Source; ref: string; language: Language; offset: number }
+  | { op: 'browse'; month: number; language: Language; kind?: 'all' | ListKind }
+  | { op: 'search'; query: string; language: Language; kind?: 'all' | ListKind }
+  | { op: 'preview'; source: Source; ref: string; language: Language; offset: number; v?: 2 }
   | { op: 'follow' | 'copy'; source: Source; ref: string; language: Language }
   | { op: 'sync' | 'publish'; list_id: string }
+  | { op: 'recipe'; recipe_id: string }
+  | { op: 'save_recipe'; recipe_id: string; language: Language }
+  | { op: 'photos'; of: 'recipe' | 'gift'; ids: string[] }
   | { op: 'sync_due' };
 
 export interface SourceList {
+  type: ListKind;
   source: Source;
   ref: string;
   name: string;
   maker: string | null;
   about: string | null;
-  titles: number;
+  count: number;
   likes: number | null;
   follows: number | null;
   updated_at: string | null;
   posters: string[];
+  photos: string[];
 }
 
 export interface Rules {
@@ -77,6 +94,10 @@ export interface Deps {
   cacheGet: (key: string, hours: number) => Promise<unknown>;
   cachePut: (key: string, body: unknown) => Promise<void>;
   fetch: (url: string, init: RequestInit) => Promise<Response>;
+  /** A stored photo's file; null when it isn't there. */
+  photo: (bucket: string, path: string) => Promise<{ body: ReadableStream<Uint8Array>; type: string } | null>;
+  /** Copies one: false when it isn't there any more. Copied already counts as done. Throws to try again later. */
+  copyPhoto: (bucket: string, from: string, to: string) => Promise<boolean>;
 }
 
 type Raw = Record<string, unknown>;
@@ -137,16 +158,18 @@ export function readTraktList(raw: unknown, likes?: unknown): SourceList | null 
   const user = obj(l.user);
   const updated = typeof l.updated_at === 'string' && !Number.isNaN(Date.parse(l.updated_at)) ? new Date(l.updated_at).toISOString() : null;
   return {
+    type: 'movie',
     source: 'trakt',
     ref: String(ref),
     name,
     maker: l.type === 'official' ? null : text(user.username ?? user.name, 80),
     about: text(l.description, 500),
-    titles: count(l.item_count),
+    count: count(l.item_count),
     likes: count(l.likes ?? likes),
     follows: null,
     updated_at: updated,
     posters: [],
+    photos: [],
   };
 }
 
@@ -191,7 +214,7 @@ function traktItems(ref: string, hours: number, deps: Deps): Promise<TraktTitle[
 }
 
 function traktList(ref: string, hours: number, deps: Deps): Promise<SourceList> {
-  return cached(`list:${ref}`, hours, deps, async () => {
+  return cached(`list2:${ref}`, hours, deps, async () => {
     const list = readTraktList((await trakt(`/lists/${ref}`, deps)).body);
     if (!list) throw new NotFound();
     return list;
@@ -199,7 +222,7 @@ function traktList(ref: string, hours: number, deps: Deps): Promise<SourceList> 
 }
 
 /** FR-002: 25 likes or Trakt's own, and 5 titles. A list already followed stays, whatever its likes. */
-const shows = (l: SourceList, deps: Deps) => l.titles >= deps.rules.titlesMin && (l.maker === null || (l.likes ?? 0) >= deps.rules.likesMin);
+const shows = (l: SourceList, deps: Deps) => l.count >= deps.rules.titlesMin && (l.maker === null || (l.likes ?? 0) >= deps.rules.likesMin);
 
 /** Without lists that have a blocked word in their name, maker or line (NC-15). */
 async function clean(lists: SourceList[], deps: Deps): Promise<SourceList[]> {
@@ -210,7 +233,7 @@ async function clean(lists: SourceList[], deps: Deps): Promise<SourceList[]> {
 
 /** Trakt's lists at `paths` (tried in turn until there are enough) that FR-002 lets us show, with their posters. */
 function traktLists(key: string, paths: readonly string[], language: Language, deps: Deps): Promise<SourceList[]> {
-  return cached(`lists:${language}:${key}`, LISTS_HOURS, deps, async () => {
+  return cached(`lists2:${language}:${key}`, LISTS_HOURS, deps, async () => {
     const lists = new Map<string, SourceList>();
     for (const path of paths) {
       if (lists.size >= LISTS_SHOWN) break;
@@ -268,19 +291,40 @@ async function allDetails(titles: readonly TitleRef[], language: Language, deps:
 
 // --- Ops -------------------------------------------------------------------------------------------------
 
+/** Other families' lists, as the database gives them: their photos become links. */
 async function cocon(jwt: string, args: Record<string, unknown>, deps: Deps): Promise<SourceList[]> {
-  return arr(await deps.asMember(jwt, 'find_public_lists', args)) as SourceList[];
+  return withPhotos(arr(await deps.asMember(jwt, 'find_public_lists', args)) as SourceList[], deps);
+}
+
+async function withPhotos(lists: SourceList[], deps: Deps): Promise<SourceList[]> {
+  const [recipes, gifts] = await Promise.all(
+    (['recipe', 'gift'] as const).map((kind) => publicPhotos(kind, lists.filter((l) => l.type === kind).flatMap((l) => l.photos), deps)),
+  );
+  return lists.map((l) => ({ ...l, photos: l.photos.flatMap((p) => (l.type === 'recipe' ? recipes : gifts)?.get(p) ?? []) }));
+}
+
+/** An app from before spec 115 asks for no kind: it knows movie lists only. */
+const typeOf = (kind: 'all' | ListKind | undefined) => (kind === 'all' ? {} : { p_type: kind ?? 'movie' });
+const wantsTrakt = (kind: 'all' | ListKind | undefined) => kind === undefined || kind === 'all' || kind === 'movie';
+const none = { ok: true, lists: [] as SourceList[] };
+
+/** A list as an app from before spec 115 reads it. */
+function legacy({ type: _type, count: titles, photos: _photos, ...list }: SourceList) {
+  return { ...list, titles };
 }
 
 async function browse(req: Extract<ListSourcesRequest, { op: 'browse' }>, jwt: string, deps: Deps) {
   const season = deps.rules.season(req.month);
+  const type = typeOf(req.kind);
+  const films = wantsTrakt(req.kind);
   const [ours, theirs, oursSeason, theirsSeason] = await Promise.all([
-    cocon(jwt, { p_limit: LISTS_SHOWN }, deps),
-    orDown(traktLists('popular', [`/lists/trending?limit=40`, `/lists/popular?limit=40`], req.language, deps)),
-    season ? cocon(jwt, { p_terms: season.terms, p_limit: LISTS_SHOWN }, deps) : [],
-    season ? orDown(traktLists(`season:${season.trakt}`, [searchPath(season.trakt)], req.language, deps)) : { ok: true, lists: [] },
+    cocon(jwt, { ...type, p_limit: LISTS_SHOWN }, deps),
+    films ? orDown(traktLists('popular', [`/lists/trending?limit=40`, `/lists/popular?limit=40`], req.language, deps)) : none,
+    season ? cocon(jwt, { ...type, p_terms: season.terms, p_limit: LISTS_SHOWN }, deps) : [],
+    season && films ? orDown(traktLists(`season:${season.trakt}`, [searchPath(season.trakt)], req.language, deps)) : none,
   ]);
-  return { season: mixed(oursSeason, theirsSeason.lists), popular: mixed(ours, theirs.lists), trakt: theirs.ok && theirsSeason.ok };
+  const shape = (l: SourceList) => (req.kind ? l : legacy(l));
+  return { season: mixed(oursSeason, theirsSeason.lists).map(shape), popular: mixed(ours, theirs.lists).map(shape), trakt: theirs.ok && theirsSeason.ok };
 }
 
 const searchPath = (query: string) => `/search/list?query=${encodeURIComponent(query)}&limit=40`;
@@ -288,24 +332,154 @@ const searchPath = (query: string) => `/search/list?query=${encodeURIComponent(q
 async function search(req: Extract<ListSourcesRequest, { op: 'search' }>, jwt: string, deps: Deps) {
   const query = req.query.toLowerCase();
   const [ours, theirs] = await Promise.all([
-    cocon(jwt, { p_words: query.split(/\s+/).slice(0, 10), p_limit: 20 }, deps),
-    orDown(traktLists(`search:${query}`, [searchPath(query)], req.language, deps)),
+    cocon(jwt, { ...typeOf(req.kind), p_words: query.split(/\s+/).slice(0, 10), p_limit: 20 }, deps),
+    wantsTrakt(req.kind) ? orDown(traktLists(`search:${query}`, [searchPath(query)], req.language, deps)) : none,
   ]);
-  return { lists: mixed(ours, theirs.lists), trakt: theirs.ok };
+  return { lists: mixed(ours, theirs.lists).map((l) => (req.kind ? l : legacy(l))), trakt: theirs.ok };
 }
 
 async function preview(req: Extract<ListSourcesRequest, { op: 'preview' }>, jwt: string, deps: Deps) {
   const slice = <T>(xs: T[]) => xs.slice(req.offset, req.offset + deps.rules.page);
+  const films = (list: SourceList, all: TitleRef[], items: Details[]) => {
+    const page = { all: all.map((t) => ({ tmdb_id: t.tmdb_id, kind: t.kind })), items };
+    return req.v ? { type: 'movie', list, ...page } : { list: legacy(list), ...page };
+  };
   if (req.source === 'cocon') {
     const found = obj(await deps.asMember(jwt, 'public_list', { p_ref: req.ref }));
     if (!found.ref) throw new NotFound();
-    const { items, ...list } = found;
-    const all = arr(items) as Details[];
-    return { list, all: all.map((t) => ({ tmdb_id: t.tmdb_id, kind: t.kind })), items: slice(all) };
+    const { items, ...raw } = found;
+    const [list] = await withPhotos([raw as unknown as SourceList], deps);
+    if (!list) throw new NotFound();
+    if (list.type === 'movie') return films(list, arr(items) as Details[], slice(arr(items) as Details[]));
+    // An app from before spec 115 has no page for these.
+    if (!req.v) throw new NotFound();
+    const all = arr(items) as { id: string; photo: string | null }[];
+    const rows = slice(all);
+    const links = await publicPhotos(list.type, rows.flatMap((r) => r.photo ?? []), deps);
+    return { type: list.type, list, all: all.map((r) => r.id), items: rows.map((r) => ({ ...r, photo: links.get(r.photo ?? '') ?? null })) };
   }
   const [[list], all] = await Promise.all([traktList(req.ref, LISTS_HOURS, deps).then((l) => clean([l], deps)), traktItems(req.ref, ITEMS_HOURS, deps)]);
   if (!list || !shows(list, deps)) throw new NotFound();
-  return { list: { ...list, titles: all.length }, all: all.map((t) => ({ tmdb_id: t.tmdb_id, kind: t.kind })), items: await allDetails(slice(all), req.language, deps) };
+  return films({ ...list, count: all.length }, all, await allDetails(slice(all), req.language, deps));
+}
+
+// --- Spec 115: other families' recipes, and photos ---------------------------------------------------------
+
+/** FR-009: one before saving it, as a shared recipe reads (shared-recipe), with the list it's in. */
+async function recipe(id: string, jwt: string, deps: Deps) {
+  const found = obj(await deps.asMember(jwt, 'public_recipe', { p_recipe: id }));
+  if (!found.recipe) throw new NotFound();
+  const body = found.recipe as Shared['recipe'];
+  const links = await publicPhotos('recipe', photoPaths({ photo_prefix: `${id}/${id}/`, recipe: body }), deps);
+  return { recipe: body, signedPhotos: Object.fromEntries(links), list: found.list };
+}
+
+/** FR-011 Save to our recipes: the database writes it; its photos are copied right away. */
+async function saveRecipe(req: Extract<ListSourcesRequest, { op: 'save_recipe' }>, user: string, deps: Deps) {
+  const id = await deps.asServer('save_public_recipe', { p_user: user, p_recipe: req.recipe_id, p_language: req.language });
+  if (typeof id !== 'string') throw new NotFound();
+  await copyPhotos(user, deps);
+  return { recipe_id: id };
+}
+
+const bucketOf = (kind: 'recipe' | 'gift'): Bucket => (kind === 'recipe' ? 'recipe-photos' : 'gift-photos');
+
+/**
+ * Links to photos of public recipes or wish lists, by the path others get (`<id>/<id>/<file>`): only of
+ * those public right now (SC-003), wherever the path came from.
+ */
+async function publicPhotos(kind: 'recipe' | 'gift', masked: string[], deps: Deps): Promise<Map<string, string>> {
+  const idOf = (path: string) => path.split('/')[1] ?? '';
+  const out = new Map<string, string>();
+  if (masked.length === 0) return out;
+  const folders = arr(await deps.asServer('public_photo_folders', { p_ids: [...new Set(masked.map(idOf))] })) as { id: string; family_id: string }[];
+  const familyOf = new Map(folders.map((f) => [f.id, f.family_id]));
+  for (const path of new Set(masked)) {
+    const [, id = '', file = ''] = path.split('/');
+    const family = familyOf.get(id);
+    if (family) out.set(path, await photoLink(bucketOf(kind), `${family}/${id}/${file}`, deps));
+  }
+  return out;
+}
+
+/** FR-006: the photos of the family's followed recipes or wish lists, by the path their rows have. */
+async function followedPhotos(req: Extract<ListSourcesRequest, { op: 'photos' }>, user: string, deps: Deps) {
+  const rows = arr(await deps.asServer('followed_photos', { p_user: user, p_bucket: bucketOf(req.of), p_ids: req.ids })) as { path: string; from_path: string; pending: boolean }[];
+  const photos: Record<string, string> = {};
+  for (const r of rows) photos[r.path] = await photoLink(bucketOf(req.of), r.from_path, deps);
+  // Theirs by now (the list ended, or a copy was cut short): the files come over while they look.
+  if (rows.some((r) => r.pending)) await copyPhotos(user, deps);
+  return { photos };
+}
+
+/** Copies the photos waiting (a family's, or anyone's at night) into their own folders; how many are done. */
+async function copyPhotos(user: string | null, deps: Deps): Promise<number> {
+  try {
+    const due = arr(await deps.asServer('photo_copies_due', { p_user: user, p_limit: PHOTO_COPIES })) as { to_path: string; bucket: string; from_path: string }[];
+    const done: string[] = [];
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(COPIES_AT_ONCE, due.length) }, async () => {
+        while (next < due.length) {
+          const c = due[next++]!;
+          // One gone meanwhile isn't asked for again; one that failed is, the next time.
+          await deps.copyPhoto(c.bucket, c.from_path, c.to_path).then(() => done.push(c.to_path), () => undefined);
+        }
+      }),
+    );
+    if (done.length > 0) await deps.asServer('photos_copied', { p_paths: done });
+    return done.length;
+  } catch {
+    // Never in the way of what was saved: until they're copied, photos show from where they are.
+    return 0;
+  }
+}
+
+const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+function fromBase64url(text: string): Uint8Array<ArrayBuffer> | null {
+  try {
+    return Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+/** The links' own key, made from the service key: no other secret to set up, and never sent anywhere. */
+async function photoKey(deps: Deps) {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(deps.serviceKey), 'HKDF', false, ['deriveKey']);
+  const info = new TextEncoder().encode('cocon list-sources photo links');
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+/** A link to one stored photo, for an hour. */
+export async function photoLink(bucket: Bucket, path: string, deps: Deps): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const what = new TextEncoder().encode(JSON.stringify({ b: bucket, p: path, e: Math.floor(deps.now() / 1000) + PHOTO_SECONDS }));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await photoKey(deps), what));
+  const all = new Uint8Array(iv.length + sealed.length);
+  all.set(iv);
+  all.set(sealed, iv.length);
+  return `/functions/v1/list-sources?photo=${base64url(all)}`;
+}
+
+/** GET ?photo=…: the photo itself, for a link made here less than an hour ago. */
+async function showPhoto(token: string, deps: Deps): Promise<Response> {
+  const gone = json(404, { status: 'not_found' });
+  const all = /^[A-Za-z0-9_-]{40,600}$/.test(token) ? fromBase64url(token) : null;
+  if (!all || !deps.serviceKey) return gone;
+  let link: Raw;
+  try {
+    link = obj(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, await photoKey(deps), all.slice(12)))));
+  } catch {
+    return gone;
+  }
+  const left = Number(link.e) - Math.floor(deps.now() / 1000);
+  if (!(left > 0) || typeof link.b !== 'string' || typeof link.p !== 'string') return gone;
+  const file = await deps.photo(link.b, link.p).catch(() => null);
+  if (!file || !/^image\/(jpeg|webp)$/.test(file.type)) return gone;
+  return new Response(file.body, {
+    headers: { 'Content-Type': file.type, 'Cache-Control': `private, max-age=${left}`, 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' },
+  });
 }
 
 /** Follow or copy (FR-006, FR-010): the database writes the list, from what is read here. */
@@ -315,6 +489,7 @@ async function save(req: Extract<ListSourcesRequest, { op: 'follow' | 'copy' }>,
   if (req.source === 'trakt') Object.assign(args, await traktNow(req.ref, req.language, ITEMS_HOURS, deps));
   const id = await deps.asServer('save_source_list', args);
   if (typeof id !== 'string') throw new NotFound();
+  if (req.op === 'copy' && req.source === 'cocon') await copyPhotos(user, deps);
   return { list_id: id };
 }
 
@@ -375,11 +550,14 @@ async function publish(listId: string, jwt: string, deps: Deps) {
 /** The nightly job (FR-006 "once a day otherwise"). `left`: call again; false once done or Trakt is down. */
 async function syncDue(deps: Deps) {
   const cocon = Number(await deps.asServer('sync_cocon_follows', {})) || 0;
+  // Spec 115: the photos of what families saved or kept.
+  const copied = await copyPhotos(null, deps);
   // Neither the film database being down nor one list's titles stops the syncs.
   await verify(null, deps).catch(() => undefined);
   const due = arr(await deps.asServer('trakt_follows_due', { p_limit: DUE_AT_ONCE + 1 })) as { ref: string; language: Language }[];
   let synced = 0;
-  let more = cocon >= SYNC_PAGE;
+  // The database stops before a call lasts too long, so any list synced means there may be more.
+  let more = cocon > 0 || copied >= PHOTO_COPIES;
   let down = false;
   for (const f of due.slice(0, DUE_AT_ONCE)) {
     try {
@@ -397,6 +575,7 @@ async function syncDue(deps: Deps) {
 
 export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+  if (request.method === 'GET') return showPhoto(new URL(request.url).searchParams.get('photo') ?? '', deps);
   if (request.method !== 'POST') return json(405, { status: 'method_not_allowed' });
   const jwt = bearer(request);
   if (!jwt) return json(401, { status: 'unauthorized' });
@@ -424,6 +603,12 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
         return json(200, await sync(req.list_id, caller.user, deps));
       case 'publish':
         return json(200, await publish(req.list_id, jwt, deps));
+      case 'recipe':
+        return json(200, await recipe(req.recipe_id, jwt, deps));
+      case 'save_recipe':
+        return json(200, await saveRecipe(req, caller.user, deps));
+      case 'photos':
+        return json(200, await followedPhotos(req, caller.user, deps));
     }
   } catch (error) {
     if (error instanceof NotFound) return json(404, { status: 'not_found' });

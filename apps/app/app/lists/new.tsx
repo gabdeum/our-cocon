@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { ListSource, ListType, TitleKind, TMDB_ID } from '@cocon/schemas';
+import { ListSource, ListType, TitleKind, TMDB_ID, type PublicGiftRow } from '@cocon/schemas';
 import { addTitle, createList, createRecipeList, isListFull } from '@cocon/data';
 import { NewListSheet } from '../../components/lists/NewListSheet';
+import { addPublicItem } from '../../components/lists/use-follow';
 import { useFamilyRecipes } from '../../components/lists/use-recipe-lists';
+import { takeItem } from '../../lib/list-sources';
 import { listsKey, markListOpened } from '../../lib/lists';
 import { listRecipesKey } from '../../lib/recipe-lists';
 import { fetchTitleDetails } from '../../lib/movies';
@@ -22,7 +25,8 @@ function titleToAdd(add: string | undefined) {
 
 /** /lists/new (spec 105 FR-007): New list, a sheet over Lists. Creating opens the new list.
  * Spec 112 FR-008: `?type=movie&add=movie:123&source=` from Add to a list, which puts that title in it.
- * Spec 114 FR-009: `?type=recipe&recipe=<id>` from a recipe's Add to a list, that recipe ticked. */
+ * Spec 114 FR-009: `?type=recipe&recipe=<id>` from a recipe's Add to a list, that recipe ticked.
+ * Spec 115 FR-009: `?type=gift` from a wish list's Add to…, which left its item in memory. */
 export default function NewListRoute() {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
@@ -30,15 +34,16 @@ export default function NewListRoute() {
   const toast = useToast();
   const params = useLocalSearchParams<{ type?: string; add?: string; source?: string; recipe?: string }>();
   const add = titleToAdd(params.add);
+  const [item] = useState<PublicGiftRow | null>(() => (params.type === 'gift' ? takeItem() : null));
   const recipes = useFamilyRecipes();
   if (state.status !== 'ready') return null;
   return (
     <NewListSheet
       online={online}
       initialType={ListType.safeParse(params.type).data}
-      onFollow={add ? undefined : () => router.replace('/lists/follow?from=new_list' as Href)}
+      onFollow={add || item || params.recipe ? undefined : (kind) => router.replace(`/lists/follow?from=new_list&kind=${kind}` as Href)}
       onClose={() => router.back()}
-      recipes={{ list: recipes.recipes, photoUrls: recipes.photoUrls, failed: recipes.failed, onRetry: recipes.onRetry, initial: z.uuid().safeParse(params.recipe).data }}
+      recipes={{ list: recipes.own, photoUrls: recipes.photoUrls, failed: recipes.failed, onRetry: recipes.onRetry, initial: z.uuid().safeParse(params.recipe).data }}
       onCreateRecipes={async (name, { recipeIds, autoAdd }) => {
         let id: string;
         try {
@@ -47,7 +52,7 @@ export default function NewListRoute() {
           toast.show({ text: isListFull(error) ? strings.lists.recipes.full : strings.lists.recipes.saveFailed, tone: 'warn' });
           return false;
         }
-        const total = recipes.recipes?.length ?? 0;
+        const total = recipes.own?.length ?? 0;
         tracker.track('list_created', { type: 'recipe', visibility: 'family' });
         tracker.track('recipe_list_filled', { count: recipeIds.length, all: total > 0 && recipeIds.length === total, auto_add: autoAdd, from: 'new_list' });
         void queryClient.invalidateQueries({ queryKey: listRecipesKey(state.family.id) });
@@ -71,6 +76,10 @@ export default function NewListRoute() {
             toast.show({ text: strings.lists.movies.search.addFailed, tone: 'warn' });
           }
           void queryClient.invalidateQueries({ queryKey: ['list_titles', state.family.id] });
+        }
+        if (item && list.type === 'gift') {
+          await addPublicItem(client, state.family.id, list, item).catch(() => toast.show({ text: strings.lists.recipes.saveFailed, tone: 'warn' }));
+          void queryClient.invalidateQueries({ queryKey: ['gifts', state.family.id] });
         }
         void queryClient.invalidateQueries({ queryKey: listsKey(state.family.id) });
         markListOpened(list.id);

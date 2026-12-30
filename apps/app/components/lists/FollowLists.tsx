@@ -1,16 +1,18 @@
-import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
-import { LIST_QUERY_MAX, posterUrl, type BrowseResult, type ListSource, type SearchListsResult, type SourceList, type Tracker } from '@cocon/schemas';
-import { Button, ColumnScreen, IconButton, Lead, ListCard, ListRowSkeleton, Pill, PillRow, PushedScreen, RowScroll, SearchField, Text, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
+import type { ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+import { LIST_QUERY_MAX, posterUrl, type BrowseResult, type FollowKind, type SearchListsResult, type SourceList, type Tracker } from '@cocon/schemas';
+import { Button, cn, ColumnScreen, focusRing, IconButton, Lead, ListCard, ListRowSkeleton, Pill, PillRow, PushedScreen, RowScroll, SearchField, Text, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
 import { cardMeta, type SourceFailure } from '../../lib/list-sources';
+import { fullPhotoUrl } from '../../lib/recipe-photo';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
 
 const f = strings.lists.follow;
 
-type SourceChip = 'all' | ListSource;
-
 export interface FollowListsProps {
+  /** The chip picked: every kind, or one (spec 115 FR-008). */
+  kind: FollowKind;
+  onKind: (kind: FollowKind) => void;
   /** The season's and the week's lists; undefined while they load. */
   browse: BrowseResult | undefined;
   browseFailed: SourceFailure | null;
@@ -20,6 +22,10 @@ export interface FollowListsProps {
   /** What the settled search found; undefined while it runs. Ignored without a query. */
   found: { query: string; result: SearchListsResult } | undefined;
   searchFailed: SourceFailure | null;
+  /** Spec 115 FR-015: how many makers the family hid; Show again brings them all back. */
+  hidden?: number;
+  onShowAgain?: () => void;
+  online: boolean;
   /** Whether the family follows it ("Following"). */
   isFollowed: (list: SourceList) => boolean;
   onOpen: (list: SourceList) => void;
@@ -31,28 +37,28 @@ export interface FollowListsProps {
 }
 
 /**
- * Lists to follow (spec 112 FR-003, FR-014; OC-MovieListsFollow, -Medium, -Wide): the search, the
- * chips All · Cocon families · Trakt, For the season (sideways on the phone, two columns from 600)
+ * Lists to follow (spec 112 FR-003, FR-014; OC-ListsFollow, -Medium, -Wide): the search, the
+ * chips All · Recipes · Movies · Wishes (spec 115 FR-008, OC-ListsFollow), For the season (sideways on the phone, two columns from 600)
  * and Popular this week.
  */
-export function FollowLists({ browse, browseFailed, onRetry, query, onQuery, found, searchFailed, isFollowed, onOpen, onBack, tracker, variant = 'page', current }: FollowListsProps) {
+export function FollowLists({ kind, onKind, hidden = 0, onShowAgain, online, browse, browseFailed, onRetry, query, onQuery, found, searchFailed, isFollowed, onOpen, onBack, tracker, variant = 'page', current }: FollowListsProps) {
   const { tier } = useLayoutTier();
   const column = variant === 'column';
   const twoColumns = !column && tier !== 'compact';
-  const [chip, setChip] = useState<SourceChip>('all');
   const searching = query.trim() !== '';
   const shown = searching ? (found ? { season: [], popular: found.result.lists, trakt: found.result.trakt } : undefined) : browse;
   const failure = searching ? searchFailed : browseFailed;
-  const keep = (lists: readonly SourceList[]) => lists.filter((l) => chip === 'all' || l.source === chip);
-  const season = keep(shown?.season ?? []);
+  const season = shown?.season ?? [];
   // A list shows once: a seasonal one isn't repeated under Popular.
-  const popular = keep(shown?.popular ?? []).filter((l) => !season.some((x) => x.source === l.source && x.ref === l.ref));
+  const popular = (shown?.popular ?? []).filter((l) => !season.some((x) => x.source === l.source && x.ref === l.ref));
 
   const card = (l: SourceList, layout: 'tile' | 'row' | 'compact', width?: number) => (
     <ListCard
       name={l.name}
       {...cardMeta(l)}
-      posters={l.posters.map((p) => posterUrl(p, 'w185'))}
+      posters={l.type === 'movie' ? l.posters.map((p) => posterUrl(p, 'w185')) : l.photos.map(fullPhotoUrl)}
+      shape={l.type === 'movie' ? 'poster' : 'square'}
+      besidePosters={season.some((x) => x.type === 'movie')}
       tag={isFollowed(l) ? f.following : undefined}
       layout={layout}
       width={width}
@@ -106,14 +112,30 @@ export function FollowLists({ browse, browseFailed, onRetry, query, onQuery, fou
     />
   );
   const chips = (
-    <View role="group" aria-label={f.sourcesLabel}>
+    <View role="group" aria-label={f.kindsLabel}>
       <PillRow wrap={false}>
-        {(['all', 'cocon', 'trakt'] as const).map((k) => (
-          <Pill key={k} label={f.sources[k]} selected={chip === k} onPress={() => setChip(k)} />
+        {(['all', 'recipe', 'movie', 'gift'] as const).map((k) => (
+          <Pill key={k} label={f.kinds[k]} selected={kind === k} onPress={() => onKind(k)} />
         ))}
       </PillRow>
     </View>
   );
+
+  // Trakt has movies only: down, it matters to All and Movies.
+  const trakt = kind === 'all' || kind === 'movie';
+  const hiddenLine =
+    hidden > 0 ? (
+      <View className="min-h-touch-min flex-row flex-wrap items-center justify-center">
+        <Text size={14} weight="700" color="ink-muted">
+          {`${f.hiddenCount(hidden)}${strings.lists.join}`}
+        </Text>
+        <Pressable role="button" aria-label={f.showAgainLabel(hidden)} onPress={onShowAgain} disabled={!online} aria-disabled={!online || undefined} hitSlop={12} className={cn('rounded-xs', !online && 'opacity-50', focusRing)}>
+          <Text size={14} weight="800" color="olive-deep" underline>
+            {f.showAgain}
+          </Text>
+        </Pressable>
+      </View>
+    ) : null;
 
   const body = failure ? (
     <View className="items-start gap-12">
@@ -128,7 +150,7 @@ export function FollowLists({ browse, browseFailed, onRetry, query, onQuery, fou
     </View>
   ) : (
     <>
-      {!shown.trakt && chip !== 'cocon' ? (
+      {trakt && !shown.trakt ? (
         <Text size={14} weight="700" color="warn" aria-live="polite">
           {f.traktDown}
         </Text>
@@ -155,7 +177,7 @@ export function FollowLists({ browse, browseFailed, onRetry, query, onQuery, fou
           )
         : null}
       {popular.length > 0 ? section(searching ? f.results : f.popular, twoColumns ? grid(popular, 'compact', 'gap-10') : stack(popular, column ? 'compact' : 'row')) : null}
-      {season.length + popular.length === 0 && (shown.trakt || chip === 'cocon') ? (
+      {season.length + popular.length === 0 && (shown.trakt || !trakt) ? (
         <Text size={16} weight="700" color="ink-muted" aria-live="polite">
           {searching ? f.noResults(query.trim()) : f.empty}
         </Text>
@@ -163,6 +185,7 @@ export function FollowLists({ browse, browseFailed, onRetry, query, onQuery, fou
       <Text size={13} weight="600" color="ink-muted" align="center">
         {f.footer}
       </Text>
+      {hiddenLine}
     </>
   );
 
@@ -193,9 +216,6 @@ export function FollowLists({ browse, browseFailed, onRetry, query, onQuery, fou
     <PushedScreen topBar={{ back: { label: f.back, onPress: onBack }, title: f.title, titleMode: 'onScroll' }}>
       <OfflineBanner screen="lists" tracker={tracker} />
       <TopBarHeading className="gap-6">
-        <Text variant="overline" color="ink-muted" uppercase>
-          {strings.lists.movies.eyebrow}
-        </Text>
         <Text variant="displayLg" role="heading" aria-level={1}>
           {f.title}
         </Text>

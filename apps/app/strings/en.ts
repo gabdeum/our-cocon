@@ -1099,6 +1099,18 @@ export const strings = {
     stepsHint: 'Tap a step to open it in cooking mode',
     moreOptionsLink: 'More options · scale, units',
     closeOptions: 'Close options',
+    // Spec 115: another family's recipe, before saving it and followed (OC-RecipeFollowPreview, OC-RecipeFollowed).
+    other: {
+      loading: 'Loading the recipe',
+      makerA11y: (maker: string) => `Made by ${maker}`,
+      listA11y: (name: string) => `In the list ${name}. Open it`,
+      saveToOurs: 'Save to our recipes',
+      orFollow: 'Or follow the list to get all its recipes',
+      saveBar: 'Save this recipe to change it',
+      save: 'Save',
+      report: 'Report this recipe',
+      gone: 'This recipe isn’t shared any more.',
+    },
     // The Steps tab (spec 009, OC-RecipeSteps).
     steps: {
       tempLabel: 'Temperature check:',
@@ -1797,6 +1809,10 @@ export const strings = {
       pickedA11y: (name: string) => `Recipes from ${name}. Change the list`,
       showFrom: 'Show recipes from',
       all: 'All recipes',
+      /** Spec 115: without the recipes of the lists it follows. */
+      ours: 'Only ours',
+      oursGroup: 'Our recipes',
+      oursEmpty: 'None of your own recipes yet.',
       openList: 'Open list',
     },
     // Spec 107: gift lists (design/ui/OC-Lists.md › Gifts; OC-Gifts, OC-GiftAdd, OC-GiftSettings, OC-GiftChipInWays).
@@ -1975,8 +1991,8 @@ export const strings = {
     // Spec 112: lists to follow and public lists (design/ui/OC-MovieListsFollow.md).
     follow: {
       /** The way in on the Lists tab and in New list. */
-      find: 'Find movie lists to follow',
-      findHint: 'Christmas, Ghibli, Oscar winners…',
+      find: 'Find lists to follow',
+      findHint: 'Recipes, movies, wish lists…',
       orFollow: 'Or follow a list people made',
       following: 'Following',
       public: 'Public',
@@ -1985,13 +2001,14 @@ export const strings = {
       // Lists to follow (OC-MovieListsFollow).
       title: 'Lists to follow',
       back: 'Back',
-      intro: 'Ready-made lists from people who love films. Follow one to keep it in your Lists, or copy it and make it yours.',
+      intro: 'Recipes, films and wish lists from other families. Follow one to keep it in your Lists, or copy it and make it yours.',
       searchLabel: 'Search lists to follow',
-      searchPlaceholder: 'Search lists, like “Ghibli” or “road trip”',
+      searchPlaceholder: 'Search “lunchbox” or “Ghibli”',
+      /** Beside an open list from 960. */
+      searchPlaceholderShort: 'Search lists, like “lunchbox”',
       /** Beside an open list from 960, where the long one doesn't fit. */
-      searchPlaceholderShort: 'Search lists, like “Ghibli”',
-      sourcesLabel: 'Show lists from',
-      sources: { all: 'All', cocon: 'Cocon families', trakt: 'Trakt' },
+      kindsLabel: 'Show',
+      kinds: { all: 'All', recipe: 'Recipes', movie: 'Movies', gift: 'Wishes' },
       source: { cocon: 'Cocon', trakt: 'Trakt' },
       season: 'For the season',
       popular: 'Popular this week',
@@ -2000,6 +2017,8 @@ export const strings = {
       likes: (n: string) => `♥ ${n}`,
       likesLabel: (n: string) => `${n} likes`,
       follows: (n: number) => (n === 1 ? '1 follows' : `${n} follow`),
+      /** What's in a wish list. */
+      items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
       noResults: (q: string) => `No lists match “${q}”.`,
       empty: 'No lists here yet.',
       traktDown: "Couldn't reach Trakt. Lists from Cocon families still show.",
@@ -2008,23 +2027,41 @@ export const strings = {
       tooMany: 'Too many searches for now. Try again later.',
       retry: 'Try again',
       // A list before following (OC-MovieListFollowPreview).
-      by: (maker: string, source: string) => `By ${maker} on ${source}`,
+      by: (maker: string) => `By ${maker}`,
+      byOn: (maker: string, source: string) => `By ${maker} on ${source}`,
       onSource: (source: string) => `On ${source}`,
       updated: (when: string) => `updated ${when}`,
       follow: 'Follow',
       copy: 'Make a copy',
       hint: (maker: string) => `Following keeps it in your Lists as ${maker} made it, and updates it when they change it. A copy is yours to change.`,
+      hintRecipes: 'Following shows its recipes in your Recipes. A copy makes them yours to change.',
       followed: 'Following. It’s in your Lists.',
       open: 'Open',
       inThisList: 'In this list',
       already: (n: number) => `${n} already in your lists`,
+      alreadyRecipes: (n: number) => `${n} already in our recipes`,
+      inOurRecipes: 'In our recipes',
+      saveRecipe: (name: string) => `Save ${name} to our recipes`,
+      savedRecipe: (name: string) => `${name} saved`,
+      saved: 'Saved. It’s yours to change.',
+      saveFailed: "Couldn't save this recipe. Try again.",
       inList: (list: string) => `In ${list}`,
       inListWatched: (list: string) => `In ${list} · watched`,
       addToLists: (title: string) => `Add ${title} to one of your lists`,
+      addToWishLists: (name: string) => `Add ${name} to one of our wish lists`,
       more: (n: number) => `+ ${n} more`,
       report: 'Report this list',
+      // Spec 115 FR-015: for the whole family.
+      hide: (maker: string) => `Hide ${maker}’s lists`,
+      hidden: (maker: string) => `You won’t see ${maker}’s lists any more`,
+      hideFailed: "Couldn't hide their lists. Try again.",
+      hiddenCount: (n: number) => `${n} hidden`,
+      showAgain: 'Show again',
+      showAgainLabel: (n: number) => (n === 1 ? 'Show the hidden family’s lists again' : `Show the lists of ${n} hidden families again`),
+      showFailed: "Couldn't show them again. Try again.",
       /** FR-012: what Write to us opens with; the cursor goes after the last line. */
       reportMessage: (name: string, source: string, id: string) => `Report a list\nList: ${name} (${source} · ${id})\nReason: `,
+      reportRecipeMessage: (recipe: string, recipeId: string, list: string) => `Report a recipe\nRecipe: ${recipe} (${recipeId})\nList: ${list}\nReason: `,
       gone: 'This list isn’t shared any more.',
       followFailed: "Couldn't follow this list. Try again.",
       copyFailed: "Couldn't copy this list. Try again.",
@@ -2047,12 +2084,17 @@ export const strings = {
       newTag: 'New in this list',
       ended: (name: string) => `${name} isn’t shared any more, so it’s now your own copy.`,
       madeBy: (maker: string, source: string) => `Made by ${maker} on ${source}. Its name and titles change only when they change them.`,
+      madeByFamily: {
+        recipe: (maker: string) => `Made by ${maker}. Its name and recipes change only when they change them.`,
+        movie: (maker: string) => `Made by ${maker}. Its name and titles change only when they change them.`,
+        gift: (maker: string) => `Made by ${maker}. Its name and items change only when they change them.`,
+      },
       madeOn: (source: string) => `Made on ${source}. Its name and titles change only when they’re changed there.`,
       makeOurs: 'Make it ours',
-      makeOursHint: 'Stop following and keep a copy you can change. Watches stay.',
+      makeOursHint: { recipe: 'Stop following and keep a copy you can change, recipes included.', movie: 'Stop following and keep a copy you can change. Watches stay.', gift: 'Stop following and keep a copy you can change.' },
       seeOnTrakt: 'See it on Trakt',
       unfollow: 'Unfollow',
-      unfollowHint: 'It leaves your Lists. Your watches are kept, so following again brings them back.',
+      unfollowHint: { recipe: 'It leaves your Lists and its recipes leave your Recipes. The ones you saved stay.', movie: 'It leaves your Lists. Your watches are kept, so following again brings them back.', gift: 'It leaves your Lists. You can follow it again any time.' },
       unfollowed: (name: string) => `You no longer follow ${name}`,
       unfollowFailed: "Couldn't unfollow it. Try again.",
       /** Everyone in the family sees it; nobody changes it. */
@@ -2506,6 +2548,8 @@ export const strings = {
   cupsOf: (n: number, ingredient: string) => `${n <= 1 ? 'cup' : 'cups'} of ${ingredient}`,
   // A recipe's facts, wherever it is shown (specs 006, 008, 028).
   recipe: {
+    /** Spec 115: a followed recipe, by who made it. */
+    from: (maker: string) => `From ${maker}`,
     serves: (n: number) => `Serves ${n}`,
     variants: (n: number) => (n === 1 ? '1 variant' : `${n} variants`),
     /** Spec 051: a recipe an assistant we don't know by name made, with no other source. */
