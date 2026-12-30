@@ -55,7 +55,7 @@ describe('the list picked on the Recipes tab (FR-010, NC-37)', () => {
     expect(getPickedList('me')).toBe('l1');
   });
   it('stays through a recipe and its sheets, and goes with another tab', () => {
-    for (const path of ['/recipes', '/recipes/123', '/recipes/123/cook', '/recipes/filters', '/timers']) expect(keepsPickedList(path)).toBe(true);
+    for (const path of ['/recipes', '/recipes/123', '/recipes/123/cook', '/recipes/filters', '/timers', '/lists/new']) expect(keepsPickedList(path)).toBe(true);
     for (const path of ['/', '/lists', '/lists/123', '/groceries', '/calendar', '/recipes-old']) expect(keepsPickedList(path)).toBe(false);
   });
 });

@@ -78,8 +78,8 @@ export function usePickedList(scope: string | null): string | null {
   );
 }
 
-/** The pages that keep the choice: Recipes and what's opened from it (a recipe, its sheets, its timers). */
-export const keepsPickedList = (pathname: string) => /^\/(recipes|timers)(\/|$)/.test(pathname);
+/** The pages that keep the choice: Recipes and what's opened from it (a recipe, its sheets, its timers, New list from its Add to a list). */
+export const keepsPickedList = (pathname: string) => /^\/(recipes|timers|lists\/new)(\/|$)/.test(pathname);
 
 /** FR-009: which lists a recipe is in, as the chip says it. */
 export function listsChipText(names: readonly string[]): { label: string; a11y?: string } {

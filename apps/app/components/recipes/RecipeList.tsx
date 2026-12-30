@@ -255,7 +255,7 @@ export function RecipeList({
       {list ? (
         <View className="mt-4 flex-row items-center gap-12">
           <Overline className="min-w-0 flex-1">{r.listGroup(list.name, results.length)}</Overline>
-          <Link label={inLists.openList} size={14} hitSlop={10} onPress={() => onOpenList?.(list.id)} />
+          <Link label={inLists.openList} underline size={14} hitSlop={10} onPress={() => onOpenList?.(list.id)} />
         </View>
       ) : null}
       {list && inList?.length === 0 ? (

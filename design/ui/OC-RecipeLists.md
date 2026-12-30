@@ -100,3 +100,15 @@ Gift list mode keeps "Let guests say “I’m getting this”" in place of 3.
 - Expanded ≥ 960: a 440 column beside the open list or recipe, the open row outlined olive.
 
 After building each spec, add an "As built" section here.
+
+## As built (114, 2026-12-30)
+
+What shipped, where it differs from the sources above or fills in what they leave open:
+
+- **Left out until their spec**: the More recipes button and the "Look for…" row (116); Only ours, followed lists in the picker, "Or follow a list people made" for recipes and the "Public · {n} families follow" line (115).
+- **New list**: Choose recipes and New recipes take the New list sheet's place (sheet to sheet, with Back). Going back keeps the ticks. After Select all the switch starts on; any other choice starts it off.
+- **Choose recipes**: photos are 40, the size every `ListRow` leading has (drawn 44). All ticked reads "All {n} selected". Over 500: toast "A list can hold up to 500 recipes."; not saved: "Couldn't save. Try again." and the ticks stay. From a list, Save sends only what changed, so a recipe that joined meanwhile stays.
+- **The list**: `RecipeItem` rows as on the Recipes tab, two columns beside the Lists column. The search field is hidden while the list is empty. "Choose recipes" is greyed offline.
+- **Recipe page**: the chip is a `MetaButton` after the source; it waits until the lists are known.
+- **Recipes tab**: a picked list stays through a recipe, its sheets and Timers, and is forgotten on any other tab (NC-37); New list opened from a recipe's Add to a list keeps it. In "Show recipes from", lists have the recipes tile, like All recipes (drawn with a photo). A list deleted meanwhile falls back to All recipes.
+- **Shared page**: rows without who added them, two columns from 600; the footer is every shared list's ("View only · shared until they stop sharing · Made with Our Cocon"); a recipe opens at `/l/[token]/recipes/[id]` as a shared recipe does, and Save to my recipes works there too. A recipe that has left the list: "This recipe is no longer shared."

@@ -112,7 +112,7 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-Lists · OC-Lists-Medium · OC-Lists-Wide | `/lists` (tab) | tab | 105 |
 | OC-ListsRowMenu · OC-ListsRowMenu-Medium | over `/lists`, from a row's ⋮ | sheet (popover from 600) | 105 |
 | OC-Groceries | `/groceries` (a tab from 600; below 600 a pushed page over Lists at the same address, `(page)/groceries`; from 960 also `/lists/groceries`, beside the Lists column) | tab | 020, 105 |
-| OC-ListNew | `/lists/new` | sheet | 105 |
+| OC-ListNew (its list of kinds is replaced by OC-ListNewRecipes, 114) | `/lists/new` | sheet | 105 |
 | OC-ListClassic · OC-ListClassicSeveral · OC-ListClassicNone · OC-ListClassic-Wide | `/lists/[id]` (classic) | stack | 105 |
 | OC-ListClassicEdit | `/lists/[id]` (same screen, editing; `?edit=settings` from List settings) | stack | 105 |
 | OC-ListSettings · OC-GiftSettings | `/lists/[id]/settings` | sheet | 105, 107 |
@@ -133,13 +133,13 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-MovieListFollowedSettings · OC-MovieListSettingsPublic | `/lists/[id]/settings` (followed list · own movie list) | sheet | 112 (built) |
 | OC-ListsFollowRow · OC-ListNewFollow | changed parts of `/lists` and `/lists/new` | tab · sheet | 112 (built) |
 | Recently deleted (lists) | `/settings/deleted` | stack | 018, 105 |
-| OC-ListsKinds · OC-ListNewRecipes | changed parts of `/lists` and `/lists/new` | tab · sheet | 114, 115 |
-| OC-RecipeListChoose · OC-RecipeListAuto | `/lists/new` steps 1 and 2; OC-RecipeListChoose also over `/lists/[id]` (recipe) | sheet | 114 |
-| OC-RecipeList · OC-RecipeList-Wide | `/lists/[id]` (recipe) | stack | 114 |
-| OC-RecipeListSettings | `/lists/[id]/settings` (recipe) | sheet | 114 |
-| OC-RecipeInLists · OC-RecipeAddToList | changed part of `/recipes/[id]` · over it | stack · sheet | 114 |
-| OC-RecipesListPill · OC-RecipesListPicked · OC-RecipesListPicker | changed parts of `/recipes` · over it | tab · sheet | 114, 115, 116 |
-| OC-SharedRecipeList | `/l/[token]` (recipe list), a recipe at `/l/[token]/recipes/[id]` | page | 114, 115 |
+| OC-ListsKinds · OC-ListNewRecipes | changed parts of `/lists` and `/lists/new` | tab · sheet | 114 (built), 115 |
+| OC-RecipeListChoose · OC-RecipeListAuto | `/lists/new` steps 1 and 2; OC-RecipeListChoose also over `/lists/[id]` (recipe) | sheet | 114 (built) |
+| OC-RecipeList · OC-RecipeList-Wide | `/lists/[id]` (recipe) | stack | 114 (built) |
+| OC-RecipeListSettings | `/lists/[id]/settings` (recipe) | sheet | 114 (built) |
+| OC-RecipeInLists · OC-RecipeAddToList | changed part of `/recipes/[id]` · over it | stack · sheet | 114 (built) |
+| OC-RecipesListPill · OC-RecipesListPicked · OC-RecipesListPicker | changed parts of `/recipes` · over it | tab · sheet | 114 (built), 115, 116 |
+| OC-SharedRecipeList | `/l/[token]` (recipe list), a recipe at `/l/[token]/recipes/[id]` | page | 114 (built), 115 |
 | OC-ListShareChoice · OC-ListShareWish · OC-ListShareNotes · OC-ListShareGift | `/lists/[id]/share` (OC-ListShare is retired once 115 is built) | sheet | 115, 117 |
 | OC-ListsFollow · OC-ListsFollow-Medium · OC-ListsFollow-Wide | `/lists/follow` (OC-MovieListsFollow, its -Medium and -Wide, OC-ListsFollowRow and OC-ListNewFollow are retired once 115 is built) | stack | 115 |
 | OC-RecipeListFollowPreview · OC-WishListFollowPreview | `/lists/follow/[source]/[ref]` (recipe · wish list) | stack | 115 |
