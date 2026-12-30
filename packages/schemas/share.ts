@@ -5,6 +5,7 @@ import { UnitSystem } from './family';
 import { Aisle } from './groceries';
 import { SharedPhoto } from './gifts';
 import { ListBody } from './lists';
+import { LinkAccess } from './shared-edit';
 import { PhotoLink } from './list-sources';
 import { CatalogKey, PhotoPath, SizeWord, Unit, VariantKind, type IngredientRow, type StepRow } from './recipes';
 import { parseVariantChanges, type RecipeVariant } from './variants';
@@ -241,6 +242,8 @@ export const SharedListResponse = z.object({
   name: z.string().max(80),
   shared_by: z.array(z.string()).max(4),
   can_edit: z.boolean(),
+  /** Spec 117: `edit` adds changing the text to ticking. */
+  access: LinkAccess.default('look'),
   duration: ShareDuration,
   expires_at: z.string().nullable(),
   body: ListBody,

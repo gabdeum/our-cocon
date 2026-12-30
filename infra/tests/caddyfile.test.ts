@@ -48,6 +48,10 @@ describe('Caddyfile (spec 090)', () => {
     expect(caddy).toMatch(/request_body @app_store \{\n\t\tmax_size 64KB\n\t\}/);
   });
 
+  it('takes a whole note from a shared list\'s guest (spec 117), and no more', () => {
+    expect(caddy).toMatch(/request_body @shared_list \{\n\t\tmax_size 64KB\n\t\}/);
+  });
+
   it('opens gift-preview for members, with small bodies (spec 107)', () => {
     expect(caddy).toMatch(/@private not path [^\n]* \/functions\/v1\/gift-preview[ \n]/);
     expect(caddy).toMatch(/request_body @gift_preview \{\n\t\tmax_size 4KB\n\t\}/);

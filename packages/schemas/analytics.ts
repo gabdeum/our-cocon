@@ -9,6 +9,7 @@ import { AppLanguage, LanguageSetting } from './language';
 import { FilterKey } from './recipe-filters';
 import { ListFilter, ListKind, ListType, ListVisibility } from './lists';
 import { FollowKind, ListSource, PublicListType } from './list-sources';
+import { LinkAccess } from './shared-edit';
 import { TitleKind } from './movies';
 import { ReminderActionSource, ReminderNotificationKind, ReminderRollover, ReminderSection, ReminderSnoozeOption } from './reminders';
 import { ConnectionAssistant, KnownAssistant, WriteSource } from './sources';
@@ -535,10 +536,14 @@ export const events = {
   recipes_list_picked: z.strictObject({ choice: z.enum(['all', 'ours', 'list']), from_followed: z.boolean() }),
   // Spec 106: a list shared by link (never its name or what's in it). `list_shared_opened` is sent by
   // the share endpoint, once per guest (a random id their browser keeps), with no person.
-  list_share_created: z.strictObject({ type: ListType, duration: z.enum(['1h', 'today', 'week', 'none']), can_edit: z.boolean(), presentation: SheetPresentation }),
-  list_share_changed: z.strictObject({ type: ListType, duration: z.enum(['1h', 'today', 'week', 'none']).optional(), can_edit: z.boolean().optional() }),
+  list_share_created: z.strictObject({ type: ListType, duration: z.enum(['1h', 'today', 'week', 'none']), access: LinkAccess, presentation: SheetPresentation }),
+  list_share_changed: z.strictObject({ type: ListType, duration: z.enum(['1h', 'today', 'week', 'none']).optional(), access: LinkAccess.optional() }),
   list_share_stopped: z.strictObject({ type: ListType, hours_active: z.int().min(0) }),
   list_shared_opened: z.strictObject({ type: ListType }),
+  // Spec 117: a guest's change through the link (server, once per guest per hour, with no person and never
+  // what they wrote), and the family's Undo.
+  shared_list_edited: z.strictObject({ type: z.enum(['classic', 'gift']), action: z.enum(['add', 'edit', 'delete', 'text']) }),
+  shared_list_edit_undone: z.strictObject({ type: z.enum(['classic', 'gift']) }),
   // Spec 107: gift lists (never a shop link, a gift's name or a payment handle).
   gift_added: z.strictObject({ from_link: z.boolean(), filled: z.array(z.enum(['photo', 'name', 'price'])), photo: z.enum(['shop', 'own', 'none']) }),
   gift_preview_failed: z.strictObject({ reason: GiftPreviewFailure }),

@@ -283,3 +283,17 @@ export async function markListEditHintDone(client: Pick<Db, 'from'>, familyId: s
     .upsert({ family_id: z.uuid().parse(familyId), member_id: z.uuid().parse(memberId), edit_hint_done_at: new Date().toISOString() }, { onConflict: 'member_id' });
   if (error) throw error;
 }
+
+/** Spec 117 FR-005: the last changes made through the list's link, null when there are none to undo. */
+export async function loadGuestEdit(client: Pick<Db, 'rpc'>, listId: string): Promise<{ id: string; edited_at: string } | null> {
+  const { data, error } = await client.rpc('list_guest_edit', { p_list: z.uuid().parse(listId) });
+  if (error) throw error;
+  return data[0] ?? null;
+}
+
+/** Brings back what the list was before them. 'changed': someone changed the same things since, so `force` says to go on. */
+export async function undoGuestEdit(client: Pick<Db, 'rpc'>, id: string, force: boolean): Promise<'ok' | 'changed' | 'gone'> {
+  const { data, error } = await client.rpc('undo_list_guest_edit', { p_edit: z.uuid().parse(id), p_force: force });
+  if (error) throw error;
+  return z.enum(['ok', 'changed', 'gone']).parse(data);
+}

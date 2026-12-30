@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { PUBLIC_ABOUT_MAX, PUBLIC_MIN, PUBLIC_NAME_MAX, type ListType, type PublicListType, type Tracker } from '@cocon/schemas';
 import { publicRefusal, refusedWords } from '@cocon/data';
-import { BottomSheet, Button, Callout, Card, Dialog, Link, LinkField, ListRow, SettingRow, ShareTile, Text, TextField } from '@cocon/ui';
+import { BottomSheet, Button, Callout, Card, Dialog, Link, LinkField, ListRow, SegmentedControl, SettingRow, ShareTile, Text, TextField } from '@cocon/ui';
 import { strings } from '../../strings';
 import { endsText, expiresAtFor } from '../../lib/grocery-share';
 import { listShareUrl, openedText } from '../../lib/list-share';
@@ -51,26 +51,26 @@ export interface ShareListSheetProps {
  */
 export function ShareListSheet({ name, type, giftMode = true, publicList, api, listText, tracker, use24h, online, onClose }: ShareListSheetProps) {
   const gifts = type === 'gift' && giftMode;
-  // Notes tick boxes (117 brings Edit); gift lists (108) say "I'm getting this"; the others are looked at.
-  const editSwitch = type === 'classic' ? { label: s.canEdit, hint: s.canEditHint } : gifts ? { label: s.giftCanEdit, hint: s.giftCanEditHint } : null;
-  const defaultCanEdit = editSwitch !== null;
+  // Gift lists (108) start with "I'm getting this" on; every other link starts on Just look (117).
+  const defaultAccess = gifts ? 'tick' : 'look';
   const kind = useMemo<ShareLinkKind>(
     () => ({
       defaultDuration: 'none',
-      defaultCanEdit,
+      defaultAccess,
       url: listShareUrl,
       textCopied: s.textCopied,
       nothingToCopy: s.nothingToCopy,
+      refusal: (error) => ((error as { message?: unknown } | null)?.message === 'access_not_allowed' ? s.wasPublic : undefined),
       track: {
-        created: (duration, canEdit, presentation) => tracker.track('list_share_created', { type, duration, can_edit: canEdit, presentation }),
+        created: (duration, access, presentation) => tracker.track('list_share_created', { type, duration, access, presentation }),
         changed: (options) => tracker.track('list_share_changed', { type, ...options }),
         stopped: (hours) => tracker.track('list_share_stopped', { type, hours_active: hours }),
         textCopied: () => undefined,
       },
     }),
-    [type, defaultCanEdit, tracker],
+    [type, defaultAccess, tracker],
   );
-  const { link, url, busy, duration, canEdit, copied, reload, copyLink, send, copyText, change, stop } = useShareLink(kind, api, listText);
+  const { link, url, busy, duration, access, copied, reload, copyLink, send, copyText, change, stop } = useShareLink(kind, api, listText);
   const toast = useToast();
   const [showTimes, setShowTimes] = useState(false);
   const [asking, setAsking] = useState<'private' | 'stop' | null>(null);
@@ -81,6 +81,8 @@ export function ShareListSheet({ name, type, giftMode = true, publicList, api, l
 
   const isPublic = publicList?.on ?? false;
   const chosen = saving ?? isPublic;
+  // FR-001: Notes and wish lists shared by link only.
+  const canChoose = (type === 'classic' || (type === 'gift' && !gifts)) && !chosen;
   const off = busy || !online || saving !== null;
   const shown = refused ?? { name: publicList?.name ?? '', about: publicList?.about ?? '' };
 
@@ -153,6 +155,28 @@ export function ShareListSheet({ name, type, giftMode = true, publicList, api, l
           <Callout variant="info" icon="view-only" text={p.linkOnly} />
         )}
 
+        {canChoose ? (
+          <View className="gap-6">
+            <Text size={15} weight="900" aria-hidden>
+              {s.whatTheyCanDo}
+            </Text>
+            <SegmentedControl
+              label={s.whatTheyCanDo}
+              segments={[
+                { key: 'look', label: s.justLook },
+                { key: 'edit', label: s.edit },
+              ]}
+              // A link from before Edit only ticks (FR-002): neither, until one is picked.
+              value={access === 'tick' ? null : access}
+              disabled={off}
+              onChange={(next) => {
+                if (next !== access) void change({ access: next });
+              }}
+            />
+            {access === 'tick' ? <Note>{s.tickOnly}</Note> : null}
+          </View>
+        ) : null}
+
         {refused ? (
           <Text size={14} weight="700" color="warn" role="alert">
             {p.otherWords(refused.words)}
@@ -189,9 +213,9 @@ export function ShareListSheet({ name, type, giftMode = true, publicList, api, l
           )
         ) : null}
 
-        {editSwitch ? (
+        {gifts ? (
           <Card className="gap-0 px-16 py-4">
-            <SettingRow label={editSwitch.label} hint={editSwitch.hint} value={canEdit} disabled={busy || !online} onValueChange={(on) => void change({ can_edit: on })} last />
+            <SettingRow label={s.giftCanEdit} hint={s.giftCanEditHint} value={access !== 'look'} disabled={busy || !online} onValueChange={(on) => void change({ access: on ? 'tick' : 'look' })} last />
           </Card>
         ) : null}
 

@@ -20,7 +20,7 @@ import {
 } from '@cocon/schemas';
 import { defineTool, ToolError, type ToolContext } from '../../src/tools.js';
 import { loadCalendar } from '../calendar/shared.js';
-import { byWhom, findList, followed, GiftId, giftLink, listLink, ListRef, services } from './shared.js';
+import { byWhom, findList, followed, GiftId, giftLink, GUEST_WORDS, listLink, ListRef, services } from './shared.js';
 
 // Spec 111 FR-005, spec 113: a wish list's items ("gifts" in the tools' names, which stay stable). Who took or chipped in on a gift is never read here (FR-002):
 // the database gives assistants a gift's status and what was raised, nothing more.
@@ -98,6 +98,7 @@ export const getGiftsTool = defineTool({
   needs: 'lists',
   description: [
     'A wish list’s items and its tags. Each item: name, price and currency, shop and its link, note, tags, most wanted and, when the list is in gift list mode, whether guests can chip in and its status: needed, taken (a guest is getting it) or chipped_in (with the amount so far). Who took it or chipped in is never shown: the family keeps surprises.',
+    GUEST_WORDS,
     RECOMMEND,
   ].join('\n'),
   input: z.strictObject({ list_id: ListRef, tag: z.string().trim().min(1).max(GIFT_TAG_MAX).optional().describe('Only items with this tag.') }),

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Source in packages/schemas → copy in supabase/functions/_shared. Sources may import only zod and each other. */
-export const FUNCTION_SCHEMAS = { 'contact.ts': 'contact.ts', 'gifts.ts': 'gifts.ts', 'movies.ts': 'movies.ts', 'list-sources.ts': 'list-sources.ts' };
+export const FUNCTION_SCHEMAS = { 'contact.ts': 'contact.ts', 'gifts.ts': 'gifts.ts', 'movies.ts': 'movies.ts', 'list-sources.ts': 'list-sources.ts', 'notes.ts': 'notes.ts', 'search.ts': 'search.ts', 'lists.ts': 'lists.ts', 'shared-edit.ts': 'shared-edit.ts' };
 
 export function zodVersion() {
   const require = createRequire(join(root, 'packages/schemas/package.json'));

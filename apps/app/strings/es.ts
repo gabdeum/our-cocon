@@ -1665,8 +1665,19 @@ export const es: Strings = {
     editedBy: (name: string, ago: string) => `Editada por: ${name} · ${ago}`,
     editedByYou: (ago: string) => `Editada por ti · ${ago}`,
     edited: (ago: string) => `Editada ${ago}`,
-    /** NC-9: a guest's tick through the shared link (spec 106). */
-    tickedViaLink: (ago: string) => `Marcada desde el enlace compartido · ${ago}`,
+    /** A guest's change through the shared link (specs 106, 117). */
+    changedViaLink: (ago: string) => `Cambiada desde el enlace compartido · ${ago}`,
+    /** The family's Undo of a guest's changes (spec 117). */
+    guestEdit: {
+      undo: 'Deshacer',
+      undone: 'Cambios deshechos',
+      gone: 'Estos cambios ya se habían deshecho.',
+      failed: 'No se pudo deshacer. Revisa tu conexión e inténtalo de nuevo.',
+      title: '¿Deshacer lo que cambió desde el enlace?',
+      body: 'Alguien de tu familia ha cambiado lo mismo después. Esos cambios también se perderán.',
+      confirm: 'Deshacer',
+      keep: 'Conservar la lista',
+    },
     onlyYou: 'solo tú',
     titles: (n: number) => `${n} ${n === 1 ? 'título' : 'títulos'}`,
     groceriesToBuy: (n: number) => (n === 0 ? 'Nada que comprar' : `${n === 1 ? '1 artículo' : `${n} artículos`} por comprar`),
@@ -2216,8 +2227,13 @@ export const es: Strings = {
     works: 'Funciona hasta que dejes de compartir',
     change: 'Cambiar',
     stop: 'Dejar de compartir',
-    canEdit: 'Permitir que la editen',
-    canEditHint: 'Pueden marcar casillas',
+    /** Spec 117: Notes and wish lists shared only with the link. */
+    whatTheyCanDo: 'Qué pueden hacer',
+    justLook: 'Solo mirar',
+    edit: 'Editar',
+    /** A Notes link from before Edit: neither choice shows as picked. */
+    tickOnly: 'Pueden marcar casillas',
+    wasPublic: 'Este enlace fue público. Para permitir que la editen, deja de compartir y crea un enlace nuevo.',
     giftCanEdit: 'Dejar que los invitados digan «Yo me encargo»',
     giftCanEditHint: 'Para que nadie compre el mismo regalo',
     /** What Message, Email and More send. */
@@ -2260,6 +2276,27 @@ export const es: Strings = {
     tooMany: 'Demasiados cambios por ahora. Inténtalo más tarde.',
     moved: 'La lista acaba de cambiar. Vuelve a marcarla.',
     failed: 'No se pudo actualizar. Inténtalo de nuevo.',
+    // Spec 117: people with the link edit.
+    /** "Add to the checklist", where it doesn't fit beside Edit. */
+    addShort: 'Añadir',
+    backToList: 'Volver a la lista',
+    canEdit: 'Puedes editar',
+    edit: 'Editar',
+    items: (n: number) => `${n} ${n === 1 ? 'artículo' : 'artículos'}`,
+    editMoved: 'Esta lista acaba de cambiar. Copia tu texto y vuelve a cargarla.',
+    editReadOnly: 'Ahora solo puedes mirar esta lista.',
+    editTooMany: 'Son muchos cambios. Inténtalo de nuevo dentro de un rato.',
+    editOffline: 'No tienes conexión. Tu cambio no se ha guardado.',
+    editFull: 'Esta lista está llena.',
+    editTooLong: 'La lista es demasiado larga para añadir otra línea.',
+    /** A line that wasn't added; it's still in the field. */
+    addMoved: 'La lista acaba de cambiar. Inténtalo de nuevo.',
+    itemTooLong: 'Este artículo es demasiado largo. Acorta su nota o su enlace.',
+    editNotShared: 'Esta lista ya no se comparte.',
+    itemGone: 'Este artículo ya no está en la lista.',
+    copyText: 'Copiar mi texto',
+    textCopied: 'Texto copiado',
+    reload: 'Volver a cargar',
   },
   // Spec 108: la página de una lista de regalos compartida.
   giftGuest: {

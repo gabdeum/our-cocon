@@ -67,10 +67,10 @@ describe.skipIf(!local)('a list shared by link against local Supabase', () => {
   });
 
   it('SC-004: two members creating a link at once get the same link', async () => {
-    const [a, b] = await Promise.all([createListShare(alex, listId, 'none', true), createListShare(mia, listId, 'none', true)]);
+    const [a, b] = await Promise.all([createListShare(alex, listId, 'none', 'tick'), createListShare(mia, listId, 'none', 'tick')]);
     expect(a.token).toBe(b.token);
     expect([a.created, b.created].filter(Boolean)).toHaveLength(1);
-    expect(await loadListShare(mia, listId)).toMatchObject({ token: a.token, duration: 'none', can_edit: true, opened: { count: 0, names: [] } });
+    expect(await loadListShare(mia, listId)).toMatchObject({ token: a.token, duration: 'none', access: 'tick', opened: { count: 0, names: [] } });
     expect(await loadSharedListIds(alex)).toEqual([listId]);
   });
 

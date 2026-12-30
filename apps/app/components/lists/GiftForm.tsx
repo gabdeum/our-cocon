@@ -1,14 +1,15 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Image, Linking, View } from 'react-native';
-import { cleanTags, currencyDigits, GIFT_TAG_MAX, GIFT_TAGS_MAX, GiftName, hasTag, giftListSettings, chipInEffective, GIFT_NOTE_MAX, parsePrice, shopUrl, type GiftInput, type GiftPreview, type Tracker } from '@cocon/schemas';
+import { GiftName, giftListSettings, chipInEffective, GIFT_NOTE_MAX, parsePrice, shopUrl, type GiftInput, type GiftPreview, type Tracker } from '@cocon/schemas';
 import type { StoredGift, StoredList } from '@cocon/data';
-import { BottomSheet, Button, Callout, Card, Dialog, FormBar, FormScreen, Link, ListGroup, ListRow, PhotoCrop, PhotoStrip, PickerField, Pill, PillRow, SettingRow, Tag, Text, TextField, type CropRect } from '@cocon/ui';
-import { currencyName, deviceCurrency, giftCurrencies, type PreviewResult } from '../../lib/gifts';
+import { Button, Callout, Card, Dialog, FormBar, FormScreen, Link, PhotoCrop, PhotoStrip, SettingRow, Tag, Text, TextField, type CropRect } from '@cocon/ui';
+import { deviceCurrency, type PreviewResult } from '../../lib/gifts';
 import type { PickedPhoto } from '../../lib/recipe-photo';
 import { useToast } from '../../lib/toast';
 import { usePastedPhoto } from '../../lib/use-pasted-photo';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
+import { offeredTags, PriceFields, priceText, TagsField, withTyped } from './GiftFields';
 
 const f = strings.lists.gifts.form;
 const crop = strings.recipeForm.crop;
@@ -58,15 +59,6 @@ type Pick = string | null;
 const OWN = 'own';
 const SAVED = 'saved';
 
-/** Every tag once, in the order given. */
-const cleanAll = (tags: readonly string[]) => tags.filter((t, i) => tags.findIndex((x) => hasTag({ tags: [x] }, t)) === i);
-
-const priceText = (cents: number | null, currency: string | null) => {
-  if (cents === null) return '';
-  if (currencyDigits(currency) === 0) return String(cents);
-  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
-};
-
 /**
  * Add or edit a gift (spec 107 FR-004–FR-006; OC-GiftAdd): the link, the big photo and its strip,
  * Name, Price, Shop, Tags (spec 113), the Most wanted and, in gift list mode, chip-in switches, the
@@ -83,7 +75,6 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
   const [picked, setPicked] = useState<Pick>(gift?.photo_path ? SAVED : null);
   const [name, setName] = useState(gift?.name ?? '');
   const [currency, setCurrency] = useState<string | null>(gift?.currency ?? null);
-  const [pickingCurrency, setPickingCurrency] = useState(false);
   const shownCurrency = currency ?? deviceCurrency();
   const [price, setPrice] = useState(priceText(gift?.price_cents ?? null, gift?.currency ?? null));
   const [shop, setShop] = useState(gift?.shop_name ?? '');
@@ -93,13 +84,7 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
   const [tags, setTags] = useState<readonly string[]>(gift?.tags ?? []);
   const [newTag, setNewTag] = useState('');
   // The list's tags, then the ones added here.
-  const offered = cleanAll([...listed, ...(gift?.tags ?? []), ...tags]);
-  const withNewTag = () => cleanTags([...tags, ...newTag.split(',')], offered);
-  const addTag = () => {
-    if (!newTag.trim()) return;
-    setTags(withNewTag());
-    setNewTag('');
-  };
+  const offered = offeredTags(listed, gift?.tags ?? [], tags);
   const [cropping, setCropping] = useState<PickedPhoto | null>(null);
   const [denied, setDenied] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -243,7 +228,7 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
       most_wanted: mostWanted,
       chip_in: chipIn,
       // A tag typed but not added yet is saved too.
-      tags: withNewTag(),
+      tags: withTyped(tags, newTag, offered),
     };
     try {
       await save(input);
@@ -379,45 +364,9 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
           ) : null}
         </View>
         <TextField label={f.name} value={name} onChangeText={setName} maxLength={120} warning={tried && !nameOk ? f.nameRequired : undefined} />
-        <View className="flex-row gap-12">
-          <View className="min-w-0 flex-1">
-            <TextField
-              label={f.price}
-              value={price}
-              onChangeText={setPrice}
-              keyboardType="decimal-pad"
-              warning={priceCents === 'invalid' && price.trim() ? f.priceInvalid : undefined}
-            />
-          </View>
-          <View className="min-w-0 flex-1">
-            <PickerField label={f.currency} value={shownCurrency} placeholder={f.currency} onPress={() => setPickingCurrency(true)} />
-          </View>
-        </View>
+        <PriceFields price={price} onPrice={setPrice} invalid={priceCents === 'invalid'} currency={shownCurrency} onCurrency={setCurrency} />
         <TextField label={f.shop} value={shop} onChangeText={setShop} maxLength={80} />
-        <View className="gap-10">
-          <TextField
-            label={f.tags}
-            optionalLabel={strings.lists.gifts.settings.optional}
-            placeholder={f.newTag}
-            hint={tags.length >= GIFT_TAGS_MAX ? f.tagsFull : f.tagsHint}
-            value={newTag}
-            onChangeText={setNewTag}
-            onSubmitEditing={addTag}
-            submitBehavior="submit"
-            maxLength={GIFT_TAG_MAX}
-            returnKeyType="done"
-            editable={tags.length < GIFT_TAGS_MAX}
-          />
-          {newTag.trim() ? <Link label={f.addTag} icon="plus" onPress={addTag} /> : null}
-          {offered.length > 0 ? (
-            <PillRow>
-              {offered.map((tag) => {
-                const on = hasTag({ tags }, tag);
-                return <Pill key={tag} label={tag} selected={on} disabled={!on && tags.length >= GIFT_TAGS_MAX} onPress={() => setTags(on ? tags.filter((t) => !hasTag({ tags: [t] }, tag)) : cleanTags([...tags, tag], offered))} />;
-              })}
-            </PillRow>
-          ) : null}
-        </View>
+        <TagsField tags={tags} onTags={setTags} newTag={newTag} onNewTag={setNewTag} offered={offered} />
         <Card>
           <SettingRow label={f.mostWanted} hint={f.mostWantedHint} value={mostWanted} onValueChange={setMostWanted} last={!settings.gift_mode} />
           {settings.gift_mode ? <SettingRow label={f.chipIn} hint={chipHint} value={chipIn} onValueChange={setChipIn} last /> : null}
@@ -441,25 +390,6 @@ export function GiftForm({ list, gift, photoUri, io, tracker, online, save, onDe
           </View>
         ) : null}
       </FormScreen>
-      <BottomSheet visible={pickingCurrency} title={f.currencyPick} onClose={() => setPickingCurrency(false)} closeLabel={strings.lists.menu.close}>
-        <ListGroup>
-          {giftCurrencies().map((code, i, all) => (
-            <ListRow
-              key={code}
-              title={code}
-              sub={currencyName(code) ?? undefined}
-              trailing={code === shownCurrency ? { kind: 'check' } : undefined}
-              selected={code === shownCurrency}
-              onPress={() => {
-                // The price as typed keeps its number; only what it's counted in changes.
-                setCurrency(code);
-                setPickingCurrency(false);
-              }}
-              last={i === all.length - 1}
-            />
-          ))}
-        </ListGroup>
-      </BottomSheet>
       <Dialog
         visible={asking}
         title={f.discardTitle}

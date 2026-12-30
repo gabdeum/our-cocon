@@ -44,6 +44,7 @@ const list = (over: Partial<SharedGiftListResponse> = {}): SharedGiftListRespons
   name: 'James’s 1st birthday',
   shared_by: ['Gabriel', 'Eva'],
   can_edit: true,
+  access: 'tick',
   duration: 'none',
   expires_at: null,
   event_date: '2027-01-10',

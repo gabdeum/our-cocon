@@ -410,7 +410,7 @@ describe('What ends Public, and Share on a followed recipe (spec 115)', () => {
 
   it('Stop sharing a public list counts as making it private', async () => {
     // Not once: the faked session has a new client at each render, so the link is loaded again.
-    vi.mocked(loadListShare).mockResolvedValue({ token: 't', duration: 'none', expires_at: null, can_edit: false, created_at: '2026-12-30T10:00:00Z', opened: { count: 0, names: [] } });
+    vi.mocked(loadListShare).mockResolvedValue({ token: 't', duration: 'none', expires_at: null, access: 'look', created_at: '2026-12-30T10:00:00Z', opened: { count: 0, names: [] } });
     h.data.loadList?.mockResolvedValue({ ...own, public: true, public_name: 'Film fans' });
     show(<ListSharePanel id={LIST} onClose={vi.fn()} />);
     const stop = await screen.findByRole('button', { name: 'Stop sharing' });

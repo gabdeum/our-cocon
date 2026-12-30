@@ -14,7 +14,8 @@ export interface Segment<K extends string> {
 
 export interface SegmentedControlProps<K extends string> {
   segments: Segment<K>[];
-  value: K;
+  /** Null: none picked yet (a list's link from before Edit, spec 117). */
+  value: K | null;
   onChange: (key: K) => void;
   /** light: settings (units, store) · pill: hugs content · tabs: switch the view (Ingredients · 9 / Steps · 6) · hug: light, sized to its labels (the calendar's views from 600, spec 070). */
   variant?: SegmentedVariant;

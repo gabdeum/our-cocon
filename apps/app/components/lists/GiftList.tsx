@@ -11,6 +11,7 @@ import type { PhotoUrls } from '../../lib/recipe-photo';
 import { publicLine } from '../../lib/lists';
 import { getLanguage, strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
+import { GuestEditLine, type GuestEdit } from './GuestEditLine';
 import { GiftItemSheet } from './GiftItemSheet';
 
 const c = strings.lists.classic;
@@ -41,6 +42,8 @@ export interface GiftListProps {
   /** Family lists only (spec 106 FR-004). */
   onShare?: () => void;
   onSettings: () => void;
+  /** Spec 117: what a guest changed, with its Undo. */
+  guestEdit?: GuestEdit | null;
   onAdd: () => void;
   /** Edit item and Delete item, in the sheet a tap on an item opens (spec 113 FR-010). */
   onEdit: (gift: StoredGift) => void;
@@ -56,7 +59,7 @@ export interface GiftListProps {
  * its sheet (GiftItemSheet). One the family follows (spec 115 FR-012): "Following · by Mia & Tom", and
  * nothing to add, change or share.
  */
-export function GiftList({ list, followers, gifts, activity, failed, onRetry, photoUrls, tracker, today, online, onBack, onShare, onSettings, onAdd, onEdit, onDelete }: GiftListProps) {
+export function GiftList({ list, followers, gifts, activity, failed, onRetry, photoUrls, tracker, today, online, onBack, onShare, onSettings, guestEdit, onAdd, onEdit, onDelete }: GiftListProps) {
   const { tier } = useLayoutTier();
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
@@ -162,6 +165,7 @@ export function GiftList({ list, followers, gifts, activity, failed, onRetry, ph
                 {line}
               </Text>
             ) : null}
+            {guestEdit ? <GuestEditLine edit={guestEdit} online={online} /> : null}
           </TopBarHeading>
           {settings.gift_mode && settings.closed_at ? (
             <Callout variant="context" icon="view-only" text={g.closedNotice} />

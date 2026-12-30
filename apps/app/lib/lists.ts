@@ -57,7 +57,7 @@ export interface ListEntry {
   more: number;
 }
 
-const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
+export const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
 
 /**
  * Whether a list has Share (specs 106, 112, 115): ours, and the family's. One made public while it was
@@ -109,12 +109,12 @@ export function publicLine(list: Pick<StoredList, 'public' | 'follows_source'>, 
 }
 
 /**
- * "Edited by Eva · 2 h ago" ("Edited 2 h ago" when that person has left), or "Ticked via the shared
- * link · 2 min ago" after a guest's tick (spec 106, NC-9). The page's line too.
+ * "Edited by Eva · 2 h ago" ("Edited 2 h ago" when that person has left), or "Changed via the
+ * shared link · 2 min ago" after a guest's change (specs 106, 117). The page's line too.
  */
 export function editedLine(list: Pick<StoredList, 'edited_by' | 'edited_at'> & { edited_via_link?: boolean }, members: readonly Pick<Member, 'user_id' | 'display_name'>[], me: string, now: number): string {
   const ago = strings.time.ago(minutesSince(list.edited_at, now));
-  if (list.edited_via_link) return l.tickedViaLink(ago);
+  if (list.edited_via_link) return l.changedViaLink(ago);
   if (list.edited_by === me) return l.editedByYou(ago);
   const name = members.find((m) => m.user_id === list.edited_by)?.display_name;
   return name ? l.editedBy(name, ago) : l.edited(ago);

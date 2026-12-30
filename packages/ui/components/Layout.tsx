@@ -484,6 +484,8 @@ export interface PublicListScreenProps {
   sub?: string;
   /** The last line: "View only · shared until Sunday at 23:59 · Made with Our Cocon". */
   footer?: string;
+  /** Pinned at the bottom: what a guest can add or edit (spec 117). */
+  bar?: ReactNode;
   children: ReactNode;
 }
 
@@ -492,10 +494,10 @@ export interface PublicListScreenProps {
  * title, the list's own content, and the footer. No tab bar; 720 wide at
  * most from 600 (decision 3), centred.
  */
-export function PublicListScreen({ eyebrow, title, tag, sub, footer, children }: PublicListScreenProps) {
+export function PublicListScreen({ eyebrow, title, tag, sub, footer, bar, children }: PublicListScreenProps) {
   const language = useContext(PublicLanguageContext);
   const wide = useWideEdges();
-  return (
+  const page = (
     <ScrollView showsVerticalScrollIndicator={false} className="flex-1 bg-surface-page" contentContainerClassName={cn('pb-[40px] pt-24', wide ? 'px-24' : 'px-20')}>
       <View className="w-full gap-14 self-center" style={{ maxWidth: theme.layout.listBody }}>
         {eyebrow || title || sub || language ? (
@@ -529,6 +531,17 @@ export function PublicListScreen({ eyebrow, title, tag, sub, footer, children }:
         ) : null}
       </View>
     </ScrollView>
+  );
+  if (!bar) return page;
+  return (
+    <View className="flex-1 bg-surface-page">
+      {page}
+      <View className={cn('bg-surface-page pb-[28px] pt-12', wide ? 'px-24' : 'px-20')} style={{ boxShadow: theme.shadow.bar }}>
+        <View className="w-full self-center" style={{ maxWidth: theme.layout.listBody }}>
+          {bar}
+        </View>
+      </View>
+    </View>
   );
 }
 

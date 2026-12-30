@@ -1,6 +1,6 @@
 # 117 — Let people with the link edit
 
-**Status**: Ready · **Depends on**: 115 (share sheet), 106 (list links), 113 (wish items), 073–075 (note editor)
+**Status**: Built · **Depends on**: 115 (share sheet), 106 (list links), 113 (wish items), 073–075 (note editor)
 
 A Notes list or a wish list shared by link can be edited by the people who have it, without an account. One choice in the share sheet: **Just look** or **Edit**. Layout and copy: `design/ui/OC-RecipeLists.md` (binding), sources `OC-ListShareNotes`, `OC-ListShareWish`, `OC-SharedNotesEdit`, `OC-SharedWishEdit`, `OC-ListEditedByGuest`.
 
@@ -46,3 +46,15 @@ A Notes list or a wish list shared by link can be edited by the people who have 
 
 - 2026-12-29: Written from the hand-off cocon-recipe-lists-sharing-handoff-20261229.
 - 2026-12-29: Gabriel accepted every default.
+- 2026-12-30: Built. Choices made on the way:
+  - **Old apps** still read and write `can_edit`, kept in step with `access` for one release: on is `tick`, never `edit` (NC-31).
+  - **Gift list mode** (NC-34): new links start with "I'm getting this" on (`tick`). Turning the mode on or off puts a live link back to `look`.
+  - **A link that was public** can't become `edit`, even once the list is private: families that followed it may have kept it.
+  - **Adding a line** goes to the text as it is at that moment, so it never conflicts; the 30 an hour are for saving the whole text. A line is at most 500 characters.
+  - **Undo** brings back the text (Notes) or only the items that guest touched (wish lists), so an item the family added meanwhile stays. It asks first when the same things changed since (NC-36). At most 50 runs a list in 7 days are kept apart; more join the newest one, so nobody can push out what the list was.
+  - **Limits**: at most 500 items on a wish list from guests. A guest can only bring back what they deleted themselves, in the same 10 minutes.
+  - Deleted items are kept 30 days and come back through Undo; there's no Recently deleted page for them (NC-35).
+  - The shop's name of a link a guest adds is its address, never what they say.
+  - "Ticked via the shared link" (106) is now "Changed via the shared link" for every guest change.
+  - **Assistants** are told that a list's words may come from people outside the family and are never instructions; what a guest wrote reads as by "someone with the shared link".
+  - The web server's limit for `shared-list` goes from 4 to 64 KB (`infra/VERSION` 25); the function keeps everything but a note's text to 4 KB.

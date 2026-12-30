@@ -1,9 +1,11 @@
-// Spec 106: GET /functions/v1/shared-list?token=<token>&guest=<id> (or &recipe=<id>, spec 114) and POST {token, op: 'tick', …},
+// Spec 106: GET /functions/v1/shared-list?token=<token>&guest=<id> (or &recipe=<id>, spec 114) and POST {token, op, …},
 // signed out. See handler.ts.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { handle, type Refusal } from './handler.ts';
 import { sealPhoto } from '../_shared/photo-links.ts';
 import { CHIP_IN_APPS, chipInEffective, GiftDelivery, GiftGuestWrite, giftCase, giftListSettings, shopUrl } from '../_shared/gifts.ts';
+import { appendToChecklist, LIST_BODY_MAX } from '../_shared/lists.ts';
+import { SHARED_SAVE_BYTES, SHARED_WRITE_BYTES, SharedListEdit } from '../_shared/shared-edit.ts';
 
 // Both are set by Supabase for every function, locally and self-hosted.
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -15,7 +17,7 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey, {
 const posthogKey = Deno.env.get('APP_STORE_POSTHOG_KEY') ?? '';
 const posthogHost = Deno.env.get('APP_STORE_POSTHOG_HOST') || 'https://eu.i.posthog.com';
 
-const refusals: readonly string[] = ['not_shared', 'read_only', 'too_many', 'taken', 'gone', 'too_much'] satisfies Refusal[];
+const refusals: readonly string[] = ['not_shared', 'read_only', 'too_many', 'taken', 'gone', 'too_much', 'full'] satisfies Refusal[];
 
 /** A server event with no person, no family (constitution VI). At most 2 s: the guest waits. */
 async function capture(event: string, properties: Record<string, unknown>) {
@@ -52,6 +54,18 @@ Deno.serve((request) =>
     // A guest is no one we know: an anonymous event.
     track: (event, properties) => capture(event, properties),
     trackGift: (e) => capture(e.event, e.properties),
+    // Spec 117: a guest's change.
+    trackEdit: (properties) => capture('shared_list_edited', properties),
+    edits: {
+      edit: (raw) => {
+        const r = SharedListEdit.safeParse(raw);
+        return r.success ? r.data : null;
+      },
+      append: appendToChecklist,
+      bodyMax: LIST_BODY_MAX,
+      bytes: SHARED_WRITE_BYTES,
+      saveBytes: SHARED_SAVE_BYTES,
+    },
     // Spec 108: gift photos; spec 114: recipe photos.
     signPhotos: (paths, seconds) => sign('gift-photos', paths, seconds),
     signRecipePhotos: (paths, seconds) => sign('recipe-photos', paths, seconds),

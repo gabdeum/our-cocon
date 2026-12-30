@@ -1,9 +1,9 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { appendToChecklist, checklistCount, checklistCounts, LIST_BODY_MAX, ListName, type Tracker } from '@cocon/schemas';
+import { appendToChecklist, checklistCount, checklistCounts, type Tracker } from '@cocon/schemas';
 import type { StoredList } from '@cocon/data';
-import { Button, Dialog, IconButton, Meta, PushedScreen, Text, TextField, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
+import { Button, IconButton, Meta, PushedScreen, Text, TextField, TopBarHeading, theme, useLayoutTier } from '@cocon/ui';
 import { editedLine } from '../../lib/lists';
 import type { NoteChecklistSave } from '../../lib/note-checklist';
 import type { Member } from '../../lib/session';
@@ -11,7 +11,8 @@ import { useClock } from '../../lib/use-clock';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
 import { Notes } from '../shared/Notes';
-import { NotesField } from '../shared/NotesField';
+import { ListTextEditor } from '../shared/ListTextEditor';
+import { GuestEditLine, type GuestEdit } from './GuestEditLine';
 import { OfflineBanner } from '../sync/OfflineBanner';
 
 const c = strings.lists.classic;
@@ -51,6 +52,8 @@ export interface ClassicListProps {
   onSave: (name: string, body: string, seen: string) => Promise<string | null>;
   /** After the first edit, the hint goes on every device. */
   onEdited: () => void;
+  /** Spec 117: "Changed via the shared link · 2 min ago · Undo", when a guest changed it. */
+  guestEdit?: GuestEdit | null;
   /** Opened from List settings › Edit the list. */
   editFrom?: ListEditFrom | null;
   onEditOpened?: () => void;
@@ -114,8 +117,11 @@ export function ClassicList(props: ClassicListProps) {
 
   if (editing) {
     return (
-      <ClassicListEditor
-        list={list}
+      <ListTextEditor
+        title={list.name}
+        backLabel={c.back}
+        name={list.name}
+        body={list.body}
         tracker={tracker}
         online={online}
         onClose={() => setEditing(null)}
@@ -198,9 +204,13 @@ export function ClassicList(props: ClassicListProps) {
             <Text variant="displayLg" role="heading" aria-level={1}>
               {list.name}
             </Text>
-            <Text variant="caption" weight="700" color="ink-muted">
-              {editedLine(list, members, me, now)}
-            </Text>
+            {/* The guest's change says when, unless the family edited it since. */}
+            {props.guestEdit && list.edited_via_link ? null : (
+              <Text variant="caption" weight="700" color="ink-muted">
+                {editedLine(list, members, me, now)}
+              </Text>
+            )}
+            {props.guestEdit ? <GuestEditLine edit={props.guestEdit} online={online} now={now} /> : null}
           </TopBarHeading>
           {counts.total > 0 ? <Meta label={strings.lists.progress(counts.checked, counts.total)} tone="sage" icon="check" /> : null}
           <Pressable
@@ -230,82 +240,5 @@ export function ClassicList(props: ClassicListProps) {
         </View>
       </View>
     </View>
-  );
-}
-
-/**
- * FR-012 (OC-ListClassicEdit): the name and the body as a note with the formatting bar, ✓ saves.
- * Back with changes asks first.
- */
-function ClassicListEditor({
-  list,
-  tracker,
-  online,
-  onClose,
-  onSave,
-}: {
-  list: StoredList;
-  tracker: Tracker;
-  online: boolean;
-  onClose: () => void;
-  onSave: (name: string, body: string) => Promise<void>;
-}) {
-  const toast = useToast();
-  const [name, setName] = useState(list.name);
-  const [body, setBody] = useState(list.body);
-  const [saving, setSaving] = useState(false);
-  const [asking, setAsking] = useState(false);
-  const dirty = name !== list.name || body !== list.body;
-  const valid = ListName.safeParse(name).success && body.length <= LIST_BODY_MAX;
-
-  const save = async () => {
-    if (!valid || saving) return;
-    if (!dirty) return onClose();
-    setSaving(true);
-    try {
-      await onSave(name.trim(), body);
-    } catch {
-      // The editor stays open with the text (spec 105 › Warnings and errors).
-      toast.show({ text: strings.lists.classic.saveFailed, tone: 'warn' });
-      setSaving(false);
-    }
-  };
-
-  return (
-    <>
-      <PushedScreen
-        topBar={{
-          back: { label: strings.lists.classic.back, onPress: () => (dirty ? setAsking(true) : onClose()) },
-          title: list.name,
-          actions: <IconButton icon="check" label={e.done} variant="round" iconColor="olive" onPress={() => void save()} disabled={!valid || saving || !online} />,
-        }}
-      >
-        <View className="w-full gap-18 self-center" style={{ maxWidth: theme.layout.listBody }}>
-          <TextField label={e.name} value={name} onChangeText={setName} maxLength={80} returnKeyType="next" />
-          <NotesField
-            label={e.body}
-            placeholder={e.placeholder}
-            value={body}
-            onChange={setBody}
-            entity="list"
-            tracker={tracker}
-            max={LIST_BODY_MAX}
-            tooLongText={e.tooLong}
-          />
-        </View>
-      </PushedScreen>
-      <Dialog
-        visible={asking}
-        title={e.discardTitle}
-        body={e.discardBody}
-        confirmLabel={e.discard}
-        onConfirm={() => {
-          setAsking(false);
-          onClose();
-        }}
-        cancelLabel={e.keepEditing}
-        onCancel={() => setAsking(false)}
-      />
-    </>
   );
 }
