@@ -1150,6 +1150,24 @@ begin
 end;
 $$;
 
+-- As spec 112 left it, plus: a page's photos (`photos`) don't use up a member's calls.
+create or replace function public.list_sources_call(p_op text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  ok boolean;
+begin
+  if p_op = 'photos' and auth.uid() is not null and public.my_family_id() is not null then
+    return jsonb_build_object('allowed', true, 'user', auth.uid());
+  end if;
+  ok := public.titles_call();
+  if ok then
+    update public.title_calls c set calls = c.calls + case when p_op in ('follow', 'copy', 'publish') then 14 when p_op in ('search', 'save_recipe') then 4 else 0 end
+    where c.user_id = auth.uid();
+  end if;
+  return jsonb_build_object('allowed', ok, 'user', auth.uid());
+end;
+$$;
+
 -- Make a copy: every recipe the family's own (one they saved already stays the one).
 create function public._copy_recipe_list(l public.lists, src public.lists, p_author uuid) returns void
 language plpgsql security definer set search_path = '' as $$

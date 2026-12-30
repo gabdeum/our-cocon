@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { BrowseResult, ListSourcesRequest, SearchListsResult, SEASONS_TO_FOLLOW, seasonToFollow, SourceListPage, type SourceList } from '../../packages/schemas/list-sources';
+import { BrowseResult, FollowedPhotos, ListSourcesRequest, SearchListsResult, SEASONS_TO_FOLLOW, seasonToFollow, SourceListPage, type SourceList } from '../../packages/schemas/list-sources';
 import { TitleDetails } from '../../packages/schemas/movies';
-import { handle, readTraktList, TRAKT_API, type Deps } from '../../supabase/functions/list-sources/handler';
+import { handle, PHOTO_SECONDS, readTraktList, TRAKT_API, type Deps } from '../../supabase/functions/list-sources/handler';
 import { TMDB_API } from '../../supabase/functions/titles/handler';
 
 // Spec 112: the list-sources function (supabase/functions/list-sources), with a fake Trakt, TMDB and
@@ -19,11 +19,15 @@ const rawList = (id: number, over: object = {}) => ({
   ids: { trakt: id, slug: `list-${id}` }, user: { username: 'holly', name: 'Holly' }, ...over,
 });
 const item = (tmdb: number | null, type: 'movie' | 'show' = 'movie') => ({ rank: 1, type, [type]: { title: `Film ${tmdb}`, year: 2001, ids: { trakt: 1, tmdb } } });
-const cocon = (over: Partial<SourceList> = {}): SourceList => ({ source: 'cocon', ref: COCON_ID, name: 'Friday film club', maker: 'The Demange cocon', about: null, titles: 5, likes: null, follows: 3, updated_at: '2026-12-01T10:00:00+00:00', posters: ['/a.jpg'], ...over });
+const cocon = (over: Partial<SourceList> = {}): SourceList => ({ type: 'movie', source: 'cocon', ref: COCON_ID, name: 'Friday film club', maker: 'The Demange cocon', about: null, count: 5, likes: null, follows: 3, updated_at: '2026-12-01T10:00:00+00:00', posters: ['/a.jpg'], photos: [], ...over });
+
+const filmPage = (body: unknown) => SourceListPage.options[0].parse(body);
 
 type Route = (url: URL) => { status?: number; body?: unknown; pages?: number } | 'down';
 function setup(routes: Record<string, Route> = {}, db: Record<string, (args: Record<string, unknown>) => unknown> = {}, over: Partial<Deps> = {}) {
   const cache = new Map<string, unknown>();
+  /** What storage holds, by `<bucket>/<path>`. */
+  const files = new Map<string, string>();
   const calls: { fn: string; args: Record<string, unknown> }[] = [];
   const run = async (fn: string, args: Record<string, unknown>) => {
     calls.push({ fn, args });
@@ -66,13 +70,24 @@ function setup(routes: Record<string, Route> = {}, db: Record<string, (args: Rec
     cacheGet: async (key) => cache.get(key) ?? null,
     cachePut: async (key, body) => void cache.set(key, body),
     fetch,
+    photo: async (bucket, path) => {
+      const file = files.get(`${bucket}/${path}`);
+      return file ? { body: new Response(file).body!, type: 'image/jpeg' } : null;
+    },
+    copyPhoto: async (bucket, from, to) => {
+      const file = files.get(`${bucket}/${from}`);
+      if (file === 'busy') throw new Error('later');
+      if (file) files.set(`${bucket}/${to}`, file);
+      return file !== undefined;
+    },
     ...over,
   };
   const call = async (body: unknown, token = 'member') => {
     const res = await handle(new Request('http://kong/functions/v1/list-sources', { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) }), deps);
     return { status: res.status, text: await res.clone().text(), body: await res.json() };
   };
-  return { call, calls, fetch, cache, traktCalls: () => fetch.mock.calls.filter(([url]) => url.startsWith(TRAKT_API)) };
+  const open = (link: string, over: Partial<Deps> = {}) => handle(new Request(`http://kong${link}`), { ...deps, ...over });
+  return { call, open, files, deps, calls, fetch, cache, traktCalls: () => fetch.mock.calls.filter(([url]) => url.startsWith(TRAKT_API)) };
 }
 const follow = { op: 'follow', source: 'trakt', ref: '42', language: 'fr' };
 
@@ -94,7 +109,7 @@ describe('browse and search (FR-002, FR-003)', () => {
 
   it('Popular mixes Cocon and Trakt: 25 likes or Trakt’s own, 5 titles, no blocked word', async () => {
     const t = setup(routes, { find_public_lists: () => [cocon()] });
-    const { status, body } = await t.call({ op: 'browse', month: 5, language: 'en' });
+    const { status, body } = await t.call({ op: 'browse', month: 5, language: 'en', kind: 'all' });
     expect(status).toBe(200);
     const got = BrowseResult.parse(body);
     expect(got.popular.map((l) => [l.source, l.name, l.maker])).toEqual([['cocon', 'Friday film club', 'The Demange cocon'], ['trakt', 'List 1', 'holly'], ['trakt', 'List 3', null]]);
@@ -104,7 +119,7 @@ describe('browse and search (FR-002, FR-003)', () => {
 
   it('For the season follows the month', async () => {
     const t = setup(routes);
-    const got = BrowseResult.parse((await t.call({ op: 'browse', month: 12, language: 'en' })).body);
+    const got = BrowseResult.parse((await t.call({ op: 'browse', month: 12, language: 'en', kind: 'all' })).body);
     expect(got.season.map((l) => l.ref)).toEqual(['10']);
     expect(t.calls.find((c) => c.args.p_terms)?.args.p_terms).toEqual(['christmas', 'noel', 'navidad']);
   });
@@ -118,23 +133,23 @@ describe('browse and search (FR-002, FR-003)', () => {
 
   it('asks Trakt once for the same lists', async () => {
     const t = setup(routes);
-    await t.call({ op: 'browse', month: 5, language: 'en' });
+    await t.call({ op: 'browse', month: 5, language: 'en', kind: 'all' });
     const before = t.traktCalls().length;
-    await t.call({ op: 'browse', month: 5, language: 'en' });
+    await t.call({ op: 'browse', month: 5, language: 'en', kind: 'all' });
     expect(t.traktCalls().length).toBe(before);
   });
 
   it('with Trakt down, or no client id, Cocon lists still show', async () => {
     for (const over of [{}, { traktClientId: '' }]) {
       const t = setup({ '/lists/trending': () => 'down' as const, '/search/list': () => ({ status: 502 }) }, { find_public_lists: () => [cocon()] }, over);
-      expect((await t.call({ op: 'browse', month: 12, language: 'en' })).body).toMatchObject({ trakt: false, popular: [{ source: 'cocon' }] });
-      expect((await t.call({ op: 'search', query: 'film', language: 'en' })).body).toMatchObject({ trakt: false, lists: [{ source: 'cocon' }] });
+      expect((await t.call({ op: 'browse', month: 12, language: 'en', kind: 'all' })).body).toMatchObject({ trakt: false, popular: [{ source: 'cocon' }] });
+      expect((await t.call({ op: 'search', query: 'film', language: 'en', kind: 'all' })).body).toMatchObject({ trakt: false, lists: [{ source: 'cocon' }] });
     }
   });
 
   it('a search asks both with its words', async () => {
     const t = setup(routes);
-    const got = SearchListsResult.parse((await t.call({ op: 'search', query: 'Studio  Ghibli', language: 'en' })).body);
+    const got = SearchListsResult.parse((await t.call({ op: 'search', query: 'Studio  Ghibli', language: 'en', kind: 'all' })).body);
     expect(got.lists.map((l) => l.ref)).toEqual(['11']);
     expect(t.calls.find((c) => c.fn === 'find_public_lists')?.args.p_words).toEqual(['studio', 'ghibli']);
   });
@@ -144,9 +159,9 @@ describe('a list’s page (FR-005)', () => {
   it('a Trakt list: every title’s id, 50 rows at a time, one without a TMDB id skipped', async () => {
     const page = (n: number) => Array.from({ length: 100 }, (_, i) => item((n - 1) * 100 + i + 1, i % 2 ? 'show' : 'movie'));
     const t = setup({ '/lists/42': () => ({ body: rawList(42) }), '/lists/42/items/movie,show': (url) => ({ pages: 2, body: url.searchParams.get('page') === '1' ? page(1) : [...page(2).slice(0, 19), item(null)] }) });
-    const first = SourceListPage.parse((await t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 0 })).body);
-    expect([first.list.titles, first.all.length, first.items.length, first.items[1]?.kind]).toEqual([119, 119, 50, 'series']);
-    const last = SourceListPage.parse((await t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 100 })).body);
+    const first = filmPage((await t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 0, v: 2 })).body);
+    expect([first.list.count, first.all.length, first.items.length, first.items[1]?.kind]).toEqual([119, 119, 50, 'series']);
+    const last = filmPage((await t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 100, v: 2 })).body);
     expect(last.items.map((x) => x.tmdb_id)).toEqual(Array.from({ length: 19 }, (_, i) => 101 + i));
   });
 
@@ -154,13 +169,13 @@ describe('a list’s page (FR-005)', () => {
     for (const over of [{ likes: 24 }, { item_count: 4 }]) {
       const t = setup({ '/lists/42': () => ({ body: rawList(42, over) }), '/lists/42/items/movie,show': () => ({ body: [item(1)] }) });
       for (const op of ['follow', 'copy']) expect((await t.call({ ...follow, op })).status).toBe(404);
-      expect((await t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 0 })).status).toBe(404);
+      expect((await t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 0, v: 2 })).status).toBe(404);
       expect(t.calls.some((c) => c.fn === 'save_source_list')).toBe(false);
     }
   });
 
   it('a Cocon list that isn’t shared any more is not found', async () => {
-    expect((await setup().call({ op: 'preview', source: 'cocon', ref: COCON_ID, language: 'en', offset: 0 })).status).toBe(404);
+    expect((await setup().call({ op: 'preview', source: 'cocon', ref: COCON_ID, language: 'en', offset: 0, v: 2 })).status).toBe(404);
   });
 });
 
@@ -273,7 +288,7 @@ describe('who may call, and Trakt’s client id (SC-001)', () => {
 
   it('goes to Trakt in a header, and never into an answer, an address or the app', async () => {
     const t = setup({ '/lists/42': () => ({ body: rawList(42) }), '/lists/42/items/movie,show': () => ({ body: [item(1)] }) }, { save_source_list: () => LIST_ID });
-    const answers = await Promise.all([t.call({ op: 'browse', month: 12, language: 'en' }), t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 0 }), t.call(follow)]);
+    const answers = await Promise.all([t.call({ op: 'browse', month: 12, language: 'en', kind: 'all' }), t.call({ op: 'preview', source: 'trakt', ref: '42', language: 'en', offset: 0, v: 2 }), t.call(follow)]);
     expect(answers.map((a) => a.text).join()).not.toContain(CLIENT_ID);
     for (const [url, init] of t.fetch.mock.calls) {
       expect(url).not.toContain(CLIENT_ID);
@@ -290,5 +305,97 @@ describe('who may call, and Trakt’s client id (SC-001)', () => {
     };
     walk(join(__dirname, '../../apps/app'));
     expect(hits).toEqual([]);
+  });
+});
+
+describe('spec 115: recipes and wish lists', () => {
+  const FAMILY = 'fa111111-1111-4111-8111-111111111111';
+  const LEEK = '33333333-3333-4333-8333-333333333333';
+  const FILE = '44444444-4444-4444-8444-444444444444.jpg';
+  const STEP = '55555555-5555-4555-8555-555555555555.jpg';
+  const masked = (id: string, file = FILE) => `${id}/${id}/${file}`;
+  const recipes = (over: Partial<SourceList> = {}) => cocon({ type: 'recipe', name: 'Weeknight dinners', count: 60, posters: [], photos: [masked(LEEK)], ...over });
+  const rows = Array.from({ length: 60 }, (_, i) => ({ id: i === 0 ? LEEK : `33333333-3333-4333-8333-3333333334${String(i).padStart(2, '0')}`, name: `Recipe ${i}`, total_minutes: 30, serves: 4, photo: i === 0 ? masked(LEEK) : null }));
+  // Public right now, as the database says it.
+  const folders = { public_photo_folders: (a: Record<string, unknown>) => (a.p_ids as string[]).filter((id) => id === LEEK || id === COCON_ID).map((id) => ({ id, family_id: FAMILY })) };
+
+  it('browses one kind or all of them; Trakt only has movies', async () => {
+    const t = setup({ '/lists/trending': () => ({ body: [{ list: rawList(1) }] }), '/lists/popular': () => ({ body: [] }) }, { find_public_lists: () => [recipes()], ...folders });
+    const all = BrowseResult.parse((await t.call({ op: 'browse', month: 5, language: 'en', kind: 'all' })).body);
+    expect(all.popular.map((l) => l.type)).toEqual(['recipe', 'movie']);
+    expect(t.calls.find((c) => c.fn === 'find_public_lists')?.args).toEqual({ p_limit: 10 });
+    const before = t.traktCalls().length;
+    const one = BrowseResult.parse((await t.call({ op: 'browse', month: 12, language: 'en', kind: 'recipe' })).body);
+    expect([one.popular.length, one.trakt]).toEqual([1, true]);
+    expect(SearchListsResult.parse((await t.call({ op: 'search', query: 'lunch', language: 'en', kind: 'gift' })).body).lists).toHaveLength(1);
+    expect(t.traktCalls()).toHaveLength(before);
+    expect(t.calls.filter((c) => c.fn === 'find_public_lists').slice(1).map((c) => c.args.p_type)).toEqual(['recipe', 'recipe', 'gift']);
+  });
+
+  it('an app from before gets movie lists only, as it knows them', async () => {
+    const t = setup({}, { find_public_lists: () => [cocon()], public_list: () => ({ ...recipes(), items: rows }), ...folders });
+    const { body } = await t.call({ op: 'browse', month: 5, language: 'en' });
+    expect(t.calls.find((c) => c.fn === 'find_public_lists')?.args.p_type).toBe('movie');
+    expect(Object.keys((body as { popular: object[] }).popular[0]!).sort()).toEqual(['about', 'follows', 'likes', 'maker', 'name', 'posters', 'ref', 'source', 'titles', 'updated_at']);
+    expect((await t.call({ op: 'preview', source: 'cocon', ref: COCON_ID, language: 'en', offset: 0 })).status).toBe(404);
+  });
+
+  it('a recipe list’s page: 50 rows at a time, photos as links that say nothing of whose they are (FR-006)', async () => {
+    const t = setup({}, { public_list: () => ({ ...recipes(), items: rows }), ...folders });
+    const { text, body } = await t.call({ op: 'preview', source: 'cocon', ref: COCON_ID, language: 'en', offset: 0, v: 2 });
+    const page = SourceListPage.options[1].parse(body);
+    expect([page.all.length, page.items.length, page.items[1]?.photo]).toEqual([60, 50, null]);
+    expect(text).not.toContain(FAMILY);
+    expect(text).not.toContain(FILE);
+    t.files.set(`recipe-photos/${FAMILY}/${LEEK}/${FILE}`, 'the photo');
+    const res = await t.open(page.items[0]!.photo!);
+    expect([res.status, res.headers.get('Content-Type'), await res.text()]).toEqual([200, 'image/jpeg', 'the photo']);
+    expect(res.headers.get('Cache-Control')).toBe(`private, max-age=${PHOTO_SECONDS}`);
+  });
+
+  it('a photo’s link ends after an hour, can’t be changed or made up, and none is made once the list is private (SC-003)', async () => {
+    const t = setup({}, { find_public_lists: () => [recipes()], ...folders });
+    t.files.set(`recipe-photos/${FAMILY}/${LEEK}/${FILE}`, 'the photo');
+    const link = BrowseResult.parse((await t.call({ op: 'browse', month: 5, language: 'en', kind: 'recipe' })).body).popular[0]!.photos[0]!;
+    expect((await t.open(link)).status).toBe(200);
+    expect((await t.open(link, { now: () => NOW + PHOTO_SECONDS * 1000 })).status).toBe(404);
+    expect((await t.open(link, { serviceKey: 'another' })).status).toBe(404);
+    expect((await t.open(link, { serviceKey: '' })).status).toBe(404);
+    const flipped = link.slice(0, -5) + (link.at(-5) === 'A' ? 'B' : 'A') + link.slice(-4);
+    for (const bad of [flipped, `/functions/v1/list-sources?photo=${masked(LEEK)}`, '/functions/v1/list-sources?photo=AAAA', '/functions/v1/list-sources']) expect((await t.open(bad)).status).toBe(404);
+    const gone = setup({}, { find_public_lists: () => [recipes()], public_photo_folders: () => [] });
+    expect(BrowseResult.parse((await gone.call({ op: 'browse', month: 5, language: 'en', kind: 'recipe' })).body).popular[0]!.photos).toEqual([]);
+  });
+
+  const shared = { recipe: { photo_path: masked(LEEK), steps: [{ photo_path: masked(LEEK, STEP) }, { photo_path: `${COCON_ID}/${COCON_ID}/${STEP}` }], variants: [] }, list: { ref: COCON_ID, name: 'Weeknight dinners', maker: 'The Demange cocon' } };
+  it('a recipe before saving it: its own photos only; one not public is not found', async () => {
+    const t = setup({}, { public_recipe: () => shared, ...folders });
+    const { body, text } = await t.call({ op: 'recipe', recipe_id: LEEK });
+    expect(Object.keys((body as { signedPhotos: object }).signedPhotos)).toEqual([masked(LEEK), masked(LEEK, STEP)]);
+    expect(text).not.toContain(FAMILY);
+    expect((await setup().call({ op: 'recipe', recipe_id: LEEK })).status).toBe(404);
+  });
+
+  it('saves for the caller, then copies its photos; one that fails is tried again', async () => {
+    const mine = `${LIST_ID}/${LEEK}`;
+    const due = [{ bucket: 'recipe-photos', from_path: `${FAMILY}/${LEEK}/${FILE}`, to_path: `${mine}/${FILE}` }, { bucket: 'recipe-photos', from_path: `${FAMILY}/${LEEK}/${STEP}`, to_path: `${mine}/${STEP}` }, { bucket: 'recipe-photos', from_path: 'gone', to_path: 'nowhere' }];
+    const t = setup({}, { save_public_recipe: () => LEEK, photo_copies_due: () => due });
+    t.files.set(`recipe-photos/${FAMILY}/${LEEK}/${FILE}`, 'the photo');
+    t.files.set(`recipe-photos/${FAMILY}/${LEEK}/${STEP}`, 'busy');
+    expect((await t.call({ op: 'save_recipe', recipe_id: LEEK, language: 'fr' })).body).toEqual({ recipe_id: LEEK });
+    expect(t.calls.find((c) => c.fn === 'save_public_recipe')?.args).toEqual({ p_user: 'user-1', p_recipe: LEEK, p_language: 'fr' });
+    expect(t.files.get(`recipe-photos/${mine}/${FILE}`)).toBe('the photo');
+    expect((t.calls.find((c) => c.fn === 'photos_copied')?.args.p_paths as string[]).sort()).toEqual([`${mine}/${FILE}`, 'nowhere'].sort());
+    expect((await setup().call({ op: 'save_recipe', recipe_id: LEEK, language: 'fr' })).status).toBe(404);
+  });
+
+  it('photos of followed recipes, by the path the family’s rows have', async () => {
+    const path = `${LIST_ID}/${LEEK}/${FILE}`;
+    const t = setup({}, { followed_photos: () => [{ path, from_path: `${FAMILY}/${LEEK}/${FILE}`, pending: false }] });
+    const { body, text } = await t.call({ op: 'photos', of: 'recipe', ids: [LEEK] });
+    expect(Object.keys(FollowedPhotos.parse(body).photos)).toEqual([path]);
+    expect(text).not.toContain(FAMILY);
+    expect(t.calls).toEqual([{ fn: 'followed_photos', args: { p_user: 'user-1', p_bucket: 'recipe-photos', p_ids: [LEEK] } }]);
+    expect((await t.call({ op: 'photos', of: 'recipe', ids: [LEEK] }, SERVICE)).status).toBe(401);
   });
 });
