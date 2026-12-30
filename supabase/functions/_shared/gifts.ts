@@ -411,6 +411,8 @@ export const SharedGiftListResponse = z.object({
   name: z.string().max(80),
   shared_by: z.array(z.string()).max(4),
   can_edit: z.boolean(),
+  /** Spec 117 (`LinkAccess`): `edit` on a plain wish list, whose items the guest can change. */
+  access: z.enum(['look', 'tick', 'edit']).default('look'),
   duration: z.enum(['1h', 'today', 'week', 'none']),
   expires_at: z.string().nullable(),
   event_date: Day.nullable(),

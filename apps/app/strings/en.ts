@@ -1705,8 +1705,19 @@ export const strings = {
     editedBy: (name: string, ago: string) => `Edited by ${name} · ${ago}`,
     editedByYou: (ago: string) => `Edited by you · ${ago}`,
     edited: (ago: string) => `Edited ${ago}`,
-    /** NC-9: a guest's tick through the shared link (spec 106). */
-    tickedViaLink: (ago: string) => `Ticked via the shared link · ${ago}`,
+    /** A guest's change through the shared link (specs 106, 117). */
+    changedViaLink: (ago: string) => `Changed via the shared link · ${ago}`,
+    /** The family's Undo of a guest's changes (spec 117). */
+    guestEdit: {
+      undo: 'Undo',
+      undone: 'Changes undone',
+      gone: 'These changes were already undone.',
+      failed: 'Couldn’t undo. Check your connection and try again.',
+      title: 'Undo what changed via the link?',
+      body: 'Someone in your family has changed the same things since. Those changes will be lost too.',
+      confirm: 'Undo',
+      keep: 'Keep the list',
+    },
     onlyYou: 'only you',
     /** Spec 109: a movie list's detail line. */
     titles: (n: number) => `${n} ${n === 1 ? 'title' : 'titles'}`,
@@ -2281,8 +2292,13 @@ export const strings = {
     works: 'Works until you stop sharing',
     change: 'Change',
     stop: 'Stop sharing',
-    canEdit: 'Let people edit it',
-    canEditHint: 'They can tick boxes',
+    /** Spec 117: Notes and wish lists shared only with the link. */
+    whatTheyCanDo: 'What they can do',
+    justLook: 'Just look',
+    edit: 'Edit',
+    /** A Notes link from before Edit: neither choice shows as picked. */
+    tickOnly: 'They can tick boxes',
+    wasPublic: 'This link was public before. To let people edit, stop sharing and make a new link.',
     giftCanEdit: 'Let guests say “I’m getting this”',
     giftCanEditHint: 'So nobody buys the same gift',
     /** What Message, Email and More send. */
@@ -2326,6 +2342,27 @@ export const strings = {
     tooMany: 'Too many changes for now. Try again later.',
     moved: 'The list just changed. Tick again.',
     failed: "Couldn't update. Try again.",
+    // Spec 117: people with the link edit.
+    /** "Add to the checklist", where it doesn't fit beside Edit. */
+    addShort: 'Add',
+    backToList: 'Back to the list',
+    canEdit: 'You can edit',
+    edit: 'Edit',
+    items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
+    editMoved: 'This list just changed. Copy your text, then reload.',
+    editReadOnly: 'You can only look at this list now.',
+    editTooMany: 'That’s a lot of changes. Try again in a while.',
+    editOffline: 'You’re offline. Your change isn’t saved.',
+    editFull: 'This list is full.',
+    editTooLong: 'The list is too long for another line.',
+    /** A line that wasn't added; it's still in the field. */
+    addMoved: 'The list just changed. Try again.',
+    itemTooLong: 'This item is too long. Shorten its note or its link.',
+    editNotShared: 'This list is no longer shared.',
+    itemGone: 'This item isn’t on the list any more.',
+    copyText: 'Copy my text',
+    textCopied: 'Text copied',
+    reload: 'Reload',
   },
   // design/ui/OC-Lists.md › Gifts, OC-GiftGuest and OC-GiftGive (spec 108): a shared gift list's page.
   giftGuest: {

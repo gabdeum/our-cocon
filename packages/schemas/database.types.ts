@@ -903,14 +903,14 @@ isOneToOne: false
                   ]
                 },"list_share_guests": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"family_id": string,"guest": string,"id": string,"link_id": string,"list_id": string,"name": string | null,"source": string,"updated_at": string,"updated_by": string | null
+                    "created_at": string,"created_by": string | null,"edit_told_at": string | null,"family_id": string,"guest": string,"id": string,"link_id": string,"list_id": string,"name": string | null,"source": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"guest": string,"id"?: string,"link_id": string,"list_id": string,"name"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"edit_told_at"?: string | null,"family_id": string,"guest": string,"id"?: string,"link_id": string,"list_id": string,"name"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"guest"?: string,"id"?: string,"link_id"?: string,"list_id"?: string,"name"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"edit_told_at"?: string | null,"family_id"?: string,"guest"?: string,"id"?: string,"link_id"?: string,"list_id"?: string,"name"?: string | null,"source"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -935,14 +935,14 @@ isOneToOne: false
                   ]
                 },"list_share_links": {
                   Row: {
-                    "can_edit": boolean,"created_at": string,"created_by": string | null,"duration": string,"expires_at": string | null,"family_id": string,"id": string,"list_id": string,"source": string,"stopped_at": string | null,"stopped_by": string | null,"stopped_source": string | null,"token": string,"trip_id": string | null,"updated_at": string,"updated_by": string | null,"was_public": boolean
+                    "access": string,"can_edit": boolean,"created_at": string,"created_by": string | null,"duration": string,"expires_at": string | null,"family_id": string,"id": string,"list_id": string,"source": string,"stopped_at": string | null,"stopped_by": string | null,"stopped_source": string | null,"token": string,"trip_id": string | null,"updated_at": string,"updated_by": string | null,"was_public": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "can_edit"?: boolean,"created_at"?: string,"created_by"?: string | null,"duration"?: string,"expires_at"?: string | null,"family_id": string,"id"?: string,"list_id": string,"source"?: string,"stopped_at"?: string | null,"stopped_by"?: string | null,"stopped_source"?: string | null,"token": string,"trip_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"was_public"?: boolean
+                    "access"?: string,"can_edit"?: boolean,"created_at"?: string,"created_by"?: string | null,"duration"?: string,"expires_at"?: string | null,"family_id": string,"id"?: string,"list_id": string,"source"?: string,"stopped_at"?: string | null,"stopped_by"?: string | null,"stopped_source"?: string | null,"token": string,"trip_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"was_public"?: boolean
                   }
                   Update: {
-                    "can_edit"?: boolean,"created_at"?: string,"created_by"?: string | null,"duration"?: string,"expires_at"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"source"?: string,"stopped_at"?: string | null,"stopped_by"?: string | null,"stopped_source"?: string | null,"token"?: string,"trip_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"was_public"?: boolean
+                    "access"?: string,"can_edit"?: boolean,"created_at"?: string,"created_by"?: string | null,"duration"?: string,"expires_at"?: string | null,"family_id"?: string,"id"?: string,"list_id"?: string,"source"?: string,"stopped_at"?: string | null,"stopped_by"?: string | null,"stopped_source"?: string | null,"token"?: string,"trip_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"was_public"?: boolean
                   }
                   Relationships: [
                     {
@@ -961,14 +961,14 @@ isOneToOne: false
                   ]
                 },"list_share_writes": {
                   Row: {
-                    "link_id": string,"window_start": string,"writes": number
+                    "link_id": string,"saves": number,"saves_start": string,"window_start": string,"writes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "link_id": string,"window_start"?: string,"writes"?: number
+                    "link_id": string,"saves"?: number,"saves_start"?: string,"window_start"?: string,"writes"?: number
                   }
                   Update: {
-                    "link_id"?: string,"window_start"?: string,"writes"?: number
+                    "link_id"?: string,"saves"?: number,"saves_start"?: string,"window_start"?: string,"writes"?: number
                   }
                   Relationships: [
                     {
@@ -2988,9 +2988,14 @@ isOneToOne: false
               "can_edit": boolean,"created": boolean,"created_at": string,"duration": string,"expires_at": string,"token": string
             }[]
                            },
+"list_guest_edit":
+{ Args: { "p_list": string }; Returns: {
+              "edited_at": string,"id": string
+            }[]
+                           },
 "share_list":
-{ Args: { "p_can_edit": boolean,"p_duration": string,"p_expires_at": string,"p_list": string }; Returns: {
-              "can_edit": boolean,"created": boolean,"created_at": string,"duration": string,"expires_at": string,"token": string
+{ Args: { "p_access"?: string,"p_can_edit"?: boolean,"p_duration": string,"p_expires_at": string,"p_list": string }; Returns: {
+              "access": string,"can_edit": boolean,"created": boolean,"created_at": string,"duration": string,"expires_at": string,"token": string
             }[]
                            },
 "share_recipe":
@@ -3019,14 +3024,20 @@ isOneToOne: false
 "shared_list":
 { Args: { "p_guest"?: string,"p_token": string }; Returns: Json
                            },
+"shared_list_item":
+{ Args: { "p_gift"?: string,"p_guest": string,"p_item"?: Json,"p_op": string,"p_token": string }; Returns: Json
+                           },
 "shared_list_opened":
 { Args: { "p_guest": string,"p_token": string }; Returns: Json
                            },
 "shared_list_recipe":
 { Args: { "p_recipe": string,"p_token": string }; Returns: Json
                            },
+"shared_list_save":
+{ Args: { "p_added": boolean,"p_body": string,"p_guest": string,"p_token": string,"p_version": string }; Returns: Json
+                           },
 "shared_list_tick":
-{ Args: { "p_checked": boolean,"p_line": number,"p_token": string,"p_version": string }; Returns: string
+{ Args: { "p_checked": boolean,"p_guest"?: string,"p_line": number,"p_token": string,"p_version": string }; Returns: string
                            },
 "shared_recipe":
 { Args: { "p_token": string }; Returns: Json
@@ -3125,6 +3136,9 @@ isOneToOne: false
 { Args: { "p_now": string }; Returns: {
               "device_lang": string,"email": string,"family_id": string,"free_until": string,"language": string,"name": string,"time_zone": string,"track": string
             }[]
+                           },
+"undo_list_guest_edit":
+{ Args: { "p_edit": string,"p_force"?: boolean }; Returns: string
                            },
 "undo_ai_change":
 { Args: { "p_key": string,"p_skip_changed"?: boolean }; Returns: Json

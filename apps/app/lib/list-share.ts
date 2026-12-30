@@ -1,9 +1,9 @@
-import { CHECKLIST_LINE, type ShareDuration } from '@cocon/schemas';
+import { CHECKLIST_LINE, type LinkAccess, type ShareDuration } from '@cocon/schemas';
 import { strings } from '../strings';
 import { expiresAtFor, type GroceryShareLink } from './grocery-share';
 import { appUrl } from './links';
 import { shareMessage, systemShare, type ShareDeps, type ShareOutcome } from './system-share';
-import type { ShareLink } from '../components/shared/use-share-link';
+import type { ShareLink, ShareOptions } from '../components/shared/use-share-link';
 import type { Client } from './supabase';
 
 // Spec 106: a family list shared by link, `/l/<token>`, through the spec 072 sheet. The database
@@ -17,7 +17,7 @@ export function listShareUrl(token: string) {
 /** The sheet's query key. Under the table's name, like every family query. */
 export const listShareKey = (listId: string) => ['list_share_links', listId] as const;
 
-const columns = 'id, token, duration, expires_at, can_edit, created_at';
+const columns = 'id, token, duration, expires_at, access, created_at';
 
 /**
  * The list's live link, or null (none, stopped, or its time is up: a new one replaces it), with
@@ -29,22 +29,22 @@ export async function loadListShare(client: Pick<Client, 'from'>, listId: string
   if (!data || (data.expires_at && Date.parse(data.expires_at) <= now.getTime())) return null;
   const guests = await client.from('list_share_guests').select('name').eq('link_id', data.id).order('created_at');
   if (guests.error) throw guests.error;
-  const { token, duration, expires_at, can_edit, created_at } = data;
+  const { token, duration, expires_at, access, created_at } = data;
   return {
-    ...({ token, duration, expires_at, can_edit, created_at } as GroceryShareLink),
+    ...({ token, duration, expires_at, access, created_at } as ShareLink),
     opened: { count: guests.data.length, names: guests.data.flatMap((g) => (g.name ? [g.name] : [])) },
   };
 }
 
 /**
- * "Create link": the list's live link, or a new one with this time and switch. `created` says this
+ * "Create link": the list's live link, or a new one with this time and access. `created` says this
  * call made it, for `list_share_created`; two members creating at once get one link (SC-004).
  */
 export async function createListShare(
   client: Pick<Client, 'rpc'>,
   listId: string,
   duration: ShareDuration,
-  canEdit: boolean,
+  access: LinkAccess,
   now: Date = new Date(),
 ): Promise<ShareLink & { created: boolean }> {
   const { data, error } = await client.rpc('share_list', {
@@ -52,19 +52,20 @@ export async function createListShare(
     p_duration: duration,
     // A null end is "Until I stop" (the types don't know an argument can be null).
     p_expires_at: (expiresAtFor(duration, now)?.toISOString() ?? null) as string,
-    p_can_edit: canEdit,
+    p_access: access,
   });
   if (error) throw error;
   const row = data[0];
   if (!row) throw new Error('No share link');
-  return { ...(row as GroceryShareLink & { created: boolean }), opened: { count: 0, names: [] } };
+  const { can_edit: _old, ...link } = row;
+  return { ...(link as ShareLink & { created: boolean }), opened: { count: 0, names: [] } };
 }
 
-/** A pill or the switch on a live link: applies at once. A new time counts from now. */
+/** A pill, a choice or the switch on a live link: applies at once. A new time counts from now. */
 export async function setListShareOptions(
   client: Pick<Client, 'from'>,
   token: string,
-  options: { duration?: ShareDuration; can_edit?: boolean },
+  options: ShareOptions,
   now: Date = new Date(),
 ): Promise<Pick<GroceryShareLink, 'expires_at'> | null> {
   const change = options.duration ? { ...options, expires_at: expiresAtFor(options.duration, now)?.toISOString() ?? null } : options;

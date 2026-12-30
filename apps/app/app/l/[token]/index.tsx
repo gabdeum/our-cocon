@@ -1,18 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { toggleChecklistLine, type GiftGuestWrite, type SharedGift } from '@cocon/schemas';
+import { toggleChecklistLine, type GiftGuestWrite, type SharedGift, type SharedGiftListResponse, type SharedListEdit } from '@cocon/schemas';
+import { useLayoutTier } from '@cocon/ui';
 import { WebHead } from '../../../components/WebHead';
 import { SharedList } from '../../../components/shared/SharedList';
 import { SharedGiftList } from '../../../components/shared/SharedGiftList';
+import { SharedItemForm } from '../../../components/shared/SharedItemForm';
 import { SharedMovieList } from '../../../components/shared/SharedMovieList';
 import { SharedRecipeList } from '../../../components/shared/SharedRecipeList';
 import { GiftGiveSheet } from '../../../components/shared/GiftGiveSheet';
 import { dateLabel } from '@cocon/calendar';
 import { device24h } from '../../../lib/calendar-prefs';
-import { giftGuestWrite, guestId, loadSharedList, PING_MS, POLL_MS, sharedListKey, sharedListTopic, tickSharedList, type GiftWriteRefusal, type SharedListLoad } from '../../../lib/shared-list';
+import { editSharedList, giftGuestWrite, guestId, loadSharedList, PING_MS, POLL_MS, sharedListKey, sharedListTopic, tickSharedList, type GiftWriteRefusal, type SharedListLoad } from '../../../lib/shared-list';
 import { useToast } from '../../../lib/toast';
 import { strings } from '../../../strings';
 import { supabase } from '../../../lib/supabase';
@@ -22,6 +24,7 @@ import { config } from '../../../lib/tracker';
 export default function SharedListRoute() {
   const { token = '' } = useLocalSearchParams<{ token: string }>();
   const queryClient = useQueryClient();
+  const { tier } = useLayoutTier();
   const endpoint = useMemo(() => ({ supabaseUrl: config.supabaseUrl, anonKey: config.supabaseAnonKey }), []);
   // FR-003: this browser's random id, so the family sees how many people opened the link. Spec 108:
   // it's also how a guest finds their own claims again; without storage, one for this visit.
@@ -72,13 +75,34 @@ export default function SharedListRoute() {
     const run = queue.current.then(async () => {
       const latest = queryClient.getQueryData<SharedListLoad>(key);
       const version = latest?.kind === 'shared' ? latest.list.version : current.list.version;
-      const result = await tickSharedList(token, { line, checked, version }, endpoint);
+      const result = await tickSharedList(token, guest, { line, checked, version }, endpoint);
       await queryClient.invalidateQueries({ queryKey: key });
       return result;
     });
     queue.current = run.catch(() => undefined);
     return run;
   };
+
+  /** Spec 117: a guest's change, after any tick still on its way, then the list as the database has it. */
+  const edit = (change: SharedListEdit) => {
+    const run = queue.current.then(async () => {
+      const result = await editSharedList(token, guest, change, endpoint);
+      await queryClient.invalidateQueries({ queryKey: key });
+      return result;
+    });
+    queue.current = run.catch(() => undefined);
+    return run;
+  };
+  // A wish list's item being added or changed. It keeps the list it opened on, so the form stays with
+  // what was typed when the link stops.
+  const [form, setForm] = useState<{ gift: SharedGift | null; list: SharedGiftListResponse } | null>(null);
+  // Behind the form's card the list still shows: Tab mustn't reach it.
+  const behind = useRef<ComponentRef<typeof View>>(null);
+  const covered = form !== null;
+  useEffect(() => {
+    const page: unknown = behind.current;
+    if (typeof HTMLElement !== 'undefined' && page instanceof HTMLElement) page.toggleAttribute('inert', covered);
+  }, [covered]);
 
   // --- Spec 108: a gift list -----------------------------------------------------------------------
   const toast = useToast();
@@ -156,6 +180,42 @@ export default function SharedListRoute() {
     );
   }
 
+  // Spec 117: a wish list people can edit; its form over it (a card from 600), so the page keeps its place.
+  if (form || giftList?.access === 'edit') {
+    const items = giftList ?? form?.list;
+    return (
+      <>
+        <WebHead>
+          <meta name="robots" content="noindex" />
+        </WebHead>
+        {items ? (
+          <View ref={behind} className="flex-1" aria-hidden={covered} style={form && tier === 'compact' ? { display: 'none' } : undefined}>
+            <SharedGiftList
+              list={items}
+              today={todayIso}
+              use24h={device24h()}
+              onOpen={(gift) => setForm({ gift, list: items })}
+              onAdd={() => setForm({ gift: null, list: items })}
+            />
+          </View>
+        ) : null}
+        {form ? (
+          <View className={tier === 'compact' ? 'flex-1' : 'absolute inset-0'}>
+            <SharedItemForm
+              gift={form.gift}
+              list={form.list}
+              access={shared.data?.kind === 'not_shared' ? null : giftList ? giftList.access : form.list.access}
+              onEdit={edit}
+              copy={(text) => Clipboard.setStringAsync(text)}
+              openUrl={(url) => Linking.openURL(url)}
+              onClose={() => setForm(null)}
+            />
+          </View>
+        ) : null}
+      </>
+    );
+  }
+
   if (giftList) {
     return (
       <>
@@ -192,6 +252,8 @@ export default function SharedListRoute() {
         use24h={device24h()}
         onRetry={() => void shared.refetch()}
         onTick={tick}
+        onEdit={edit}
+        copy={(text) => Clipboard.setStringAsync(text)}
       />
     </>
   );

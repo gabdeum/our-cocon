@@ -26,6 +26,7 @@ export * from './reminders';
 export * from './search';
 export * from './seasons';
 export * from './share';
+export * from './shared-edit';
 export * from './sources';
 export * from './sync';
 export * from './time-input';

@@ -1,4 +1,4 @@
-import { GiftDelivery, GiftGuestWrite, SharedGiftListResponse, SharedListResponse, SharedListWrite, SharedMovieListResponse, SharedRecipeListResponse, ShareToken } from '@cocon/schemas';
+import { GiftDelivery, GiftGuestWrite, SharedGiftListResponse, SharedListEdit, SharedListResponse, SharedListWrite, SharedMovieListResponse, SharedRecipeListResponse, ShareToken } from '@cocon/schemas';
 import { readSharedRecipe, type SharedEndpoint, type SharedLoad } from './shared-recipe';
 
 // Spec 106: the public page of a shared list (`/l/<token>`), signed out. It reads and ticks only
@@ -101,17 +101,19 @@ export async function loadSharedListRecipe(token: string, recipe: string, { supa
 }
 
 /** How a tick went: done, the list moved on meanwhile, or why not (the page says each its own way). */
-export type SharedTickResult = 'ok' | 'moved' | 'not_shared' | 'read_only' | 'too_many' | 'failed';
+export type SharedTickResult = 'ok' | 'moved' | 'not_shared' | 'read_only' | 'too_many' | 'offline' | 'failed';
 
-/** FR-007: one tick through the endpoint, which checks the link again. */
-export async function tickSharedList(token: string, tick: Omit<SharedListWrite, 'op'>, { supabaseUrl, anonKey, fetch: post = fetch }: SharedEndpoint): Promise<SharedTickResult> {
+const unreached = () => (typeof navigator !== 'undefined' && navigator.onLine === false ? ('offline' as const) : ('failed' as const));
+
+/** FR-007: one tick through the endpoint, which checks the link again. `guest`: whose changes the family can undo together (spec 117). */
+export async function tickSharedList(token: string, guest: string | null, tick: Omit<SharedListWrite, 'op'>, { supabaseUrl, anonKey, fetch: post = fetch }: SharedEndpoint): Promise<SharedTickResult> {
   const write = SharedListWrite.safeParse({ op: 'tick', ...tick });
   if (!write.success) return 'failed';
   try {
     const res = await post(endpoint(supabaseUrl), {
       method: 'POST',
       headers: { ...headers(anonKey), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, ...write.data }),
+      body: JSON.stringify({ token, ...(guest ? { guest } : {}), ...write.data }),
     });
     if (res.ok) {
       const body: unknown = await res.json().catch(() => null);
@@ -122,7 +124,34 @@ export async function tickSharedList(token: string, tick: Omit<SharedListWrite, 
     if (res.status === 429) return 'too_many';
     return 'failed';
   } catch {
-    return 'failed';
+    return unreached();
+  }
+}
+
+// --- Spec 117: people with the link edit ----------------------------------------------------------
+
+/** How a change went: done, the list moved on meanwhile (nothing was saved), or why not. */
+export type SharedEditResult = 'ok' | 'moved' | 'not_shared' | 'read_only' | 'too_many' | 'too_long' | 'full' | 'gone' | 'offline' | 'failed';
+
+const EDIT_REFUSALS: readonly SharedEditResult[] = ['not_shared', 'read_only', 'too_many', 'too_long', 'full', 'gone'];
+
+/** FR-003, FR-004: one change through the endpoint, which checks the link and its access again. */
+export async function editSharedList(token: string, guest: string | null, edit: SharedListEdit, { supabaseUrl, anonKey, fetch: post = fetch }: SharedEndpoint): Promise<SharedEditResult> {
+  const checked = SharedListEdit.safeParse(edit);
+  if (!guest || !checked.success) return 'failed';
+  try {
+    const res = await post(endpoint(supabaseUrl), {
+      method: 'POST',
+      headers: { ...headers(anonKey), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, guest, ...checked.data }),
+    });
+    const status = ((await res.json().catch(() => null)) as { status?: unknown } | null)?.status;
+    if (res.ok) return status === 'moved' ? 'moved' : 'ok';
+    // The web server refuses a body that is too big itself.
+    if (res.status === 413) return 'too_long';
+    return EDIT_REFUSALS.find((r) => r === status) ?? 'failed';
+  } catch {
+    return unreached();
   }
 }
 

@@ -15,6 +15,7 @@ import { RecipeListScreen } from '../../../components/lists/RecipeListScreen';
 import { listMenuPage } from '../../../components/lists/list-menu-pages';
 import { ListsScreen } from '../../../components/lists/ListsScreen';
 import { useFollowedList, useUnfollow } from '../../../components/lists/use-follow';
+import { useGuestEdit } from '../../../components/lists/use-guest-edit';
 import { useDeleteGift } from '../../../components/lists/use-delete-gift';
 import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
 import { giftActivityKey, giftsKey, useGiftPhotoUrls } from '../../../lib/gifts';
@@ -54,6 +55,7 @@ export default function ListRoute() {
   const del = useDeleteList(() => router.dismissTo('/lists' as Href));
   const unfollow = useUnfollow();
   const removeGift = useDeleteGift(familyId, id);
+  const guestEdit = useGuestEdit(list.data);
   const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(familyId ?? '') });
   // A list opened from outside the app (a notification, a link): `list_opened` from 'link', once.
   const type = groceries ? 'groceries' : list.data?.type;
@@ -128,6 +130,7 @@ export default function ListRoute() {
           onBack={split ? undefined : back}
           onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
           onShare={list.data && isShareable(list.data) ? () => router.push(`/lists/${id}/share` as Href) : undefined}
+          guestEdit={guestEdit}
           onAdd={() => router.push(`/lists/${id}/gifts/new` as Href)}
           onEdit={(g) => router.push(`/lists/${id}/gifts/${g.id}` as Href)}
           onDelete={(g) => void removeGift(g.id)}
@@ -165,6 +168,7 @@ export default function ListRoute() {
             void refresh();
             return other;
           }}
+          guestEdit={guestEdit}
           onEdited={() => {
             if (hint.data !== false || !familyId || !memberId) return;
             void markListEditHintDone(client, familyId, memberId)

@@ -39,7 +39,7 @@ export function ListSharePanel({ id, onClose }: { id: string | null; onClose: ()
       id
         ? {
             load: () => loadListShare(client, id),
-            create: (duration, canEdit) => createListShare(client, id, duration, canEdit),
+            create: (duration, access) => createListShare(client, id, duration, access),
             setOptions: (token, options) => setListShareOptions(client, token, options),
             stop: (token) => stopListShare(client, token),
             copy: (value) => Clipboard.setStringAsync(value),

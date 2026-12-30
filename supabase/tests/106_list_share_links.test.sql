@@ -71,16 +71,16 @@ select pg_temp.login('00000000-0000-0000-0000-00000000106c');
 select is((select count(*) from public.list_share_links), 0::bigint, 'another family sees no link');
 select throws_ok($$ select * from public.share_list(pg_temp.id('jobs'), 'none', null, true) $$, '42501', null, 'another family can''t share the list');
 select pg_temp.login(null);
-select ok(not has_function_privilege('anon', 'public.share_list(uuid, text, timestamptz, boolean)', 'execute'), 'signed out can''t share');
+select ok(not has_function_privilege('anon', 'public.share_list(uuid, text, timestamptz, boolean, text)', 'execute'), 'signed out can''t share');
 select ok(not has_function_privilege('authenticated', 'public.shared_list(text, uuid)', 'execute'), 'members don''t call the endpoint''s read');
-select ok(not has_function_privilege('anon', 'public.shared_list_tick(text, integer, boolean, text)', 'execute'), 'nor does anyone signed out');
+select ok(not has_function_privilege('anon', 'public.shared_list_tick(text, integer, boolean, text, uuid)', 'execute'), 'nor does anyone signed out');
 
 -- --- The endpoint's read --------------------------------------------------------------------------
 select pg_temp.server();
 select is(public.shared_list(pg_temp.token('jobs')) ->> 'name', 'Weekend jobs', 'the page reads the list''s name');
 select is((select array_agg(n order by n) from jsonb_array_elements_text(public.shared_list(pg_temp.token('jobs')) -> 'shared_by') n), array['Eva', 'Gabriel'], 'and the family''s first names');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.shared_list(pg_temp.token('jobs'))) k),
-  array['body', 'can_edit', 'duration', 'expires_at', 'name', 'shared_by', 'type', 'version'], 'SC-002: nothing else (no ids, no emails, no who did what)');
+  array['access', 'body', 'can_edit', 'duration', 'expires_at', 'name', 'shared_by', 'type', 'version'], 'SC-002: nothing else (no ids, no emails, no who did what)');
 select is(public.shared_list('nope'), null, 'a malformed token reads nothing');
 select is(public.shared_list(repeat('a', 43)), null, 'an unknown token reads nothing');
 

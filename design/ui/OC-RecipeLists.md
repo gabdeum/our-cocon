@@ -135,7 +135,7 @@ What shipped, where it differs from the sources above or fills in what they leav
 - **Shown as · Change** opens Shown as and A line about it in place, with Save. Refused words: "Please choose other words: “…”" under the choice.
 - **Lines under Shown as**, when they apply: "It shows in Lists to follow from {n} recipes.", the wish list's "Everyone else can look…", and "New recipes join this list by themselves, so they’ll be public too."
 - "Opened by …" is a line of its own under "Works until you stop sharing · Change". Change shows the How long pills in place.
-- **Notes** keep "Let people edit it" until 117 (NC-33); Gift list mode keeps its switch, on for new links (NC-34).
+- **Notes** kept "Let people edit it" until 117, which replaced it (NC-33); Gift list mode keeps its switch, on for new links (NC-34).
 - **Private again**: "Make it private?" with Make it private / Keep it public. In List settings, Only me and Gift list mode ask the same and add "The link you shared will stop working."
 - **"Public · {n} families follow"** is under the name of our recipe, movie and wish lists.
 - **Share on a followed recipe** opens the system share sheet with the public list's name and link; no sheet of ours.
@@ -151,3 +151,15 @@ What shipped, where it differs from the sources above or fills in what they leav
 - **States**: loading shows row skeletons; too many searches: "Too many searches for now. Try again later."; nothing public yet: the same sentence on both sides.
 - **From 960**: the first recipe is open at the start, on the Lists side too; our lists and other families' lists open on their own pages. Saving keeps the recipe open, with "Open" and "In our recipes" in place of Save.
 - "Makes 40" in the drawings is now "Serves 8" (NC-42).
+
+## As built (117, 2026-12-30)
+
+What shipped, where it differs from the sources above or fills in what they leave open:
+
+- **What they can do** saves at once. A Notes link from before shows neither choice, with "They can tick boxes" under them. A link that was public can't become Edit, because others may still have it: "This link was public before. To let people edit, stop sharing and make a new link."
+- **Notes page**: the two pinned buttons are 52 tall (drawn 58; the drawing follows), so both fit on a phone. "Add to the checklist" turns into a field with a round +, which stays for the next one. Where that label doesn't fit (French, Spanish) it reads "Add". With no checklist, or several, there's only Edit, as in the app.
+- **Editor**: the family's, without the name. When the text can't be saved, a warning over it says why, with "Copy my text", and "Reload" when the list only moved on.
+- **Wish list page**: items show as boxes or rows, as the family chose. The form has Name, Price, Currency, Link, Tags and Note, then Delete item; a card over the list from 600. "Open link" only opens the shop.
+- **The family's list**: "Changed via the shared link · 2 min ago · Undo" takes the place of "Edited by …", or sits under it when a member edited since. On a wish list it's under the count. The bottom bar is the app's own (the drawing follows).
+- **Undo** asks first when the family changed the same things since: "Undo what changed via the link?", Undo / Keep the list.
+- A guest's tick now reads "Changed via the shared link" too (106 said "Ticked").

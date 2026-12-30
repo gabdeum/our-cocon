@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHIP_IN_APPS, chipInEffective, GiftDelivery, GiftGuestWrite, giftCase, giftListSettings, shopUrl } from '../../packages/schemas/gifts';
+import { appendToChecklist, LIST_BODY_MAX } from '../../packages/schemas/lists';
+import { SHARED_SAVE_BYTES, SHARED_WRITE_BYTES, SharedListEdit } from '../../packages/schemas/shared-edit';
 import { handle, type Deps, type GiftRules } from '../../supabase/functions/shared-list/handler';
 
 // Spec 106: the list share endpoint (supabase/functions/shared-list), with a fake database.
 const token = 'a'.repeat(43);
 const guest = '11111111-1111-4111-8111-111111111111';
 const version = '0123456789abcdef0123456789abcdef';
-const list = { type: 'classic', name: 'Weekend jobs', shared_by: ['Gabriel', 'Eva'], can_edit: true, duration: 'none', expires_at: null, body: '- [ ] Gutters', version };
+const list = { type: 'classic', name: 'Weekend jobs', shared_by: ['Gabriel', 'Eva'], can_edit: true, access: 'tick', duration: 'none', expires_at: null, body: '- [ ] Gutters', version };
 
 type Answer = Awaited<ReturnType<Deps['rpc']>>;
 const rules: GiftRules = {
@@ -25,7 +27,7 @@ const rules: GiftRules = {
   kind: (app) => CHIP_IN_APPS[app].kind,
 };
 
-function deps(answers: Record<string, Answer> = {}, base: unknown = list): Deps & { rpc: ReturnType<typeof vi.fn>; track: ReturnType<typeof vi.fn>; trackGift: ReturnType<typeof vi.fn>; signPhotos: ReturnType<typeof vi.fn>; signRecipePhotos: ReturnType<typeof vi.fn>; sealPhoto: ReturnType<typeof vi.fn> } {
+function deps(answers: Record<string, Answer> = {}, base: unknown = list): Deps & { rpc: ReturnType<typeof vi.fn>; track: ReturnType<typeof vi.fn>; trackGift: ReturnType<typeof vi.fn>; signPhotos: ReturnType<typeof vi.fn>; signRecipePhotos: ReturnType<typeof vi.fn>; sealPhoto: ReturnType<typeof vi.fn>; trackEdit: ReturnType<typeof vi.fn> } {
   return {
     rpc: vi.fn(async (fn: string) => answers[fn] ?? (fn === 'shared_list' ? { data: base } : { data: null })),
     track: vi.fn(async () => undefined),
@@ -34,6 +36,14 @@ function deps(answers: Record<string, Answer> = {}, base: unknown = list): Deps 
     signRecipePhotos: vi.fn(async (paths: string[]) => Object.fromEntries(paths.map((p) => [p, `/storage/v1/object/sign/recipe-photos/${p}?token=t`]))),
     sealPhoto: vi.fn(async (bucket: string) => `/functions/v1/list-sources?photo=${bucket}`),
     gifts: rules,
+    trackEdit: vi.fn(async () => undefined),
+    edits: {
+      edit: (raw) => SharedListEdit.safeParse(raw).data ?? null,
+      append: appendToChecklist,
+      bodyMax: LIST_BODY_MAX,
+      bytes: SHARED_WRITE_BYTES,
+      saveBytes: SHARED_SAVE_BYTES,
+    },
   };
 }
 
@@ -362,5 +372,112 @@ describe('spec 114: a shared recipe list', () => {
     const d = deps();
     expect((await handle(get(`?token=${token}&recipe=../x`), d)).status).toBe(404);
     expect(d.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('people with the link edit (spec 117)', () => {
+  const editable = { ...list, access: 'edit' };
+  const item = { name: 'Rug', price_cents: null, currency: null, shop_url: null, note: '', tags: ['Salon'] };
+  const gift = '22222222-2222-4222-8222-222222222222';
+  const send = async (d: Deps, body: Record<string, unknown>) => {
+    const res = await handle(post({ token, guest, ...body }), d);
+    return { status: res.status, body: await res.json() };
+  };
+
+  it('saves a whole note over the version it started from, and counts it (FR-003)', async () => {
+    const d = deps({ shared_list_save: { data: { status: 'ok', first: true } } });
+    expect(await send(d, { op: 'save', body: 'New', version })).toEqual({ status: 200, body: { status: 'ok' } });
+    expect(d.rpc).toHaveBeenCalledWith('shared_list_save', { p_token: token, p_guest: guest, p_body: 'New', p_version: version, p_added: false });
+    expect(d.trackEdit).toHaveBeenCalledWith({ type: 'classic', action: 'text' });
+  });
+
+  it('says so when the list changed since (SC-003), and sends no event', async () => {
+    const d = deps({ shared_list_save: { data: { status: 'moved' } } });
+    expect(await send(d, { op: 'save', body: 'New', version })).toEqual({ status: 200, body: { status: 'moved' } });
+    expect(d.trackEdit).not.toHaveBeenCalled();
+  });
+
+  it('adds a line to the text as it is now, and tries again when someone saves meanwhile', async () => {
+    const d = deps({}, editable);
+    let saves = 0;
+    d.rpc.mockImplementation(async (fn: string) => (fn === 'shared_list' ? { data: editable } : { data: { status: ++saves === 1 ? 'moved' : 'ok', first: false } }));
+    expect(await send(d, { op: 'add_line', line: ' Hooks ' })).toEqual({ status: 200, body: { status: 'ok' } });
+    expect(saves).toBe(2);
+    expect(d.rpc).toHaveBeenLastCalledWith('shared_list_save', { p_token: token, p_guest: guest, p_body: '- [ ] Gutters\n- [ ] Hooks', p_version: version, p_added: true });
+    expect(d.trackEdit).not.toHaveBeenCalled();
+  });
+
+  it('adds no line to a link that only ticks, or a text that is full', async () => {
+    const ticks = deps();
+    expect(await send(ticks, { op: 'add_line', line: 'Hooks' })).toEqual({ status: 403, body: { status: 'read_only' } });
+    expect(ticks.rpc).toHaveBeenCalledTimes(1);
+    const full = deps({}, { ...editable, body: `- [ ] ${'x'.repeat(LIST_BODY_MAX - 6)}` });
+    expect(await send(full, { op: 'add_line', line: 'Hooks' })).toEqual({ status: 413, body: { status: 'too_long' } });
+  });
+
+  it('adds and changes an item with the shop named by its address, never fetched (FR-004, FR-006)', async () => {
+    const d = deps({ shared_list_item: { data: { status: 'ok', gift, first: true } } });
+    expect(await send(d, { op: 'item_add', item: { ...item, shop_url: 'https://www.kavehome.com/rug' } })).toEqual({ status: 200, body: { status: 'ok', gift } });
+    expect(d.rpc).toHaveBeenCalledWith('shared_list_item', { p_token: token, p_guest: guest, p_op: 'add', p_item: { ...item, shop_url: 'https://www.kavehome.com/rug', shop_name: 'kavehome.com' } });
+    expect(d.trackEdit).toHaveBeenCalledWith({ type: 'gift', action: 'add' });
+    await send(d, { op: 'item_edit', gift, item });
+    expect(d.rpc).toHaveBeenLastCalledWith('shared_list_item', { p_token: token, p_guest: guest, p_op: 'edit', p_gift: gift, p_item: { ...item, shop_name: null } });
+  });
+
+  it('deletes an item and brings it back', async () => {
+    const d = deps({ shared_list_item: { data: { status: 'ok', gift, first: false } } });
+    await send(d, { op: 'item_delete', gift });
+    expect(d.rpc).toHaveBeenLastCalledWith('shared_list_item', { p_token: token, p_guest: guest, p_op: 'delete', p_gift: gift });
+    await send(d, { op: 'item_restore', gift });
+    expect(d.rpc).toHaveBeenLastCalledWith('shared_list_item', { p_token: token, p_guest: guest, p_op: 'restore', p_gift: gift });
+  });
+
+  it('refuses what the app\'s own rules refuse, before the database', async () => {
+    const d = deps();
+    for (const body of [
+      { op: 'item_add', item: { ...item, name: ' ' } },
+      { op: 'item_add', item: { ...item, photo_path: 'x' } },
+      { op: 'item_add', item: { ...item, shop_url: 'http://shop.example/x' } },
+      { op: 'item_add', item: { ...item, shop_url: 'https://kavehome.com@evil.example/x' } },
+      { op: 'item_edit', item },
+      { op: 'item_delete', gift: 'x' },
+      { op: 'save', body: 'x'.repeat(LIST_BODY_MAX + 1), version },
+      { op: 'save', body: 'x', version: 'x' },
+      { op: 'save', body: 'x', version, name: 'Renamed' },
+      { op: 'add_line', line: '' },
+      { op: 'save', body: 'x', version, guest: 'nobody' },
+    ])
+      expect((await send(d, body)).status).toBe(400);
+    expect(d.rpc).not.toHaveBeenCalled();
+  });
+
+  it('keeps requests to 4 KB, a saved text to 64 KB (FR-006)', async () => {
+    const d = deps({ shared_list_save: { data: { status: 'ok' } } });
+    expect((await send(d, { op: 'item_add', item: { ...item, note: 'é'.repeat(3000) } })).status).toBe(413);
+    expect((await send(d, { op: 'save', body: 'é'.repeat(15000), version })).status).toBe(200);
+    expect((await send(d, { op: 'save', body: '漢'.repeat(20000), version }).then((r) => r.status))).toBe(200);
+    expect((await send(d, { op: 'save', body: '\n'.repeat(40000), version })).status).toBe(413);
+  });
+
+  it('gives each refusal its own answer', async () => {
+    for (const [why, status] of [['not_shared', 404], ['read_only', 403], ['too_many', 429], ['gone', 410], ['full', 409]] as const) {
+      const d = deps({ shared_list_item: { refused: why } });
+      expect(await send(d, { op: 'item_delete', gift })).toEqual({ status, body: { status: why } });
+    }
+  });
+
+  it('reads a refusal the database answers, so that it counts, as one it raises', async () => {
+    for (const [why, status] of [['gone', 410], ['full', 409]] as const) {
+      const d = deps({ shared_list_item: { data: { status: why } } });
+      expect(await send(d, { op: 'item_delete', gift })).toEqual({ status, body: { status: why } });
+    }
+  });
+
+  it('passes the guest with a tick, and works when the event can\'t be sent', async () => {
+    const d = deps({ shared_list_tick: { data: 'ok' }, shared_list_item: { data: { status: 'ok', first: true } } });
+    await send(d, { op: 'tick', line: 0, checked: true, version });
+    expect(d.rpc).toHaveBeenCalledWith('shared_list_tick', { p_token: token, p_line: 0, p_checked: true, p_version: version, p_guest: guest });
+    d.trackEdit.mockRejectedValue(new Error('down'));
+    expect((await send(d, { op: 'item_delete', gift })).status).toBe(200);
   });
 });

@@ -15,7 +15,7 @@ const VERSION = /^[0-9a-f]{32}$/;
 const MAX_LINE = 20000;
 
 /** A database refusal the page tells apart: the migrations' `raise exception` names. */
-export type Refusal = 'not_shared' | 'read_only' | 'too_many' | 'invalid' | 'taken' | 'gone' | 'too_much';
+export type Refusal = 'not_shared' | 'read_only' | 'too_many' | 'invalid' | 'taken' | 'gone' | 'too_much' | 'full';
 
 /** Spec 108's server events, with no person and never a name, an amount or a gift. */
 export type GiftEvent =
@@ -53,6 +53,37 @@ export interface GiftRules {
   kind: (app: ChipInApp) => 'fill' | 'link' | 'copy';
 }
 
+/** Spec 117: a guest's item, and a guest's change as `SharedListEdit` gives it back. */
+interface GuestItem {
+  name: string;
+  price_cents: number | null;
+  currency: string | null;
+  shop_url: string | null;
+  note: string;
+  tags: string[];
+}
+type ListEdit =
+  | { op: 'add_line'; line: string }
+  | { op: 'save'; body: string; version: string }
+  | { op: 'item_add'; item: GuestItem }
+  | { op: 'item_edit'; gift: string; item: GuestItem }
+  | { op: 'item_delete' | 'item_restore'; gift: string };
+
+/** Spec 117's event, once per guest per hour, with no person and never what they wrote. */
+export type EditEvent = { type: 'classic' | 'gift'; action: 'add' | 'edit' | 'delete' | 'text' };
+
+/** packages/schemas/shared-edit.ts and lists.ts, the copies in `_shared`: the app's own rules (FR-006). */
+export interface EditRules {
+  /** `SharedListEdit.safeParse`'s data, or null. */
+  edit: (raw: unknown) => ListEdit | null;
+  /** `appendToChecklist`: null when the text hasn't exactly one checklist. */
+  append: (body: string, line: string) => string | null;
+  bodyMax: number;
+  /** The most bytes a request holds, and one that saves a text. */
+  bytes: number;
+  saveBytes: number;
+}
+
 /** The list types a link can be for (packages/schemas/lists.ts › ListType). */
 const TYPES = ['classic', 'gift', 'movie', 'recipe'] as const;
 type ListType = (typeof TYPES)[number];
@@ -71,6 +102,9 @@ export interface Deps {
   /** Links that don't show whose folder a photo is in, for a list that is or was public (spec 115, NC-28). */
   sealPhoto: (bucket: Bucket, path: string) => Promise<string>;
   gifts: GiftRules;
+  edits: EditRules;
+  /** Spec 117's event (never stops a guest's write). */
+  trackEdit: (properties: EditEvent) => Promise<void>;
 }
 
 /** Signed photo links last an hour, as shared recipes' do; the page refetches long before. */
@@ -87,7 +121,7 @@ const headers = {
 };
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
-const refusedStatus: Record<Refusal, number> = { not_shared: 404, read_only: 403, too_many: 429, invalid: 400, taken: 409, gone: 410, too_much: 409 };
+const refusedStatus: Record<Refusal, number> = { not_shared: 404, read_only: 403, too_many: 429, invalid: 400, taken: 409, gone: 410, too_much: 409, full: 409 };
 
 /** FR-003: a guest's first open counts once; the event never stops the page from loading. */
 async function opened(token: string, guest: string, deps: Deps) {
@@ -122,15 +156,21 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
       return json(200, result.data);
     }
     if (request.method !== 'POST') return json(405, { status: 'method_not_allowed' });
-    const body: unknown = await request.json().catch(() => null);
+    // Only a saved text may be longer than 4 KB (spec 117 FR-006). The web server refuses more before this.
+    const text = await request.text();
+    const size = new TextEncoder().encode(text).length;
+    if (size > deps.edits.saveBytes) return json(413, { status: 'too_long' });
+    const body = parseJson(text);
     if (!body || typeof body !== 'object') return json(400, { status: 'bad_request' });
-    const { token, op, line, checked, version } = body as Record<string, unknown>;
+    const { token, op, line, checked, version, guest } = body as Record<string, unknown>;
+    if (size > deps.edits.bytes && op !== 'save') return json(413, { status: 'too_long' });
     if (typeof token !== 'string' || !TOKEN.test(token)) return json(404, { status: 'not_shared' });
+    if (typeof op === 'string' && EDITS.includes(op)) return await listEdit(token, body as Record<string, unknown>, deps);
     if (op !== 'tick') return await giftWrite(token, body as Record<string, unknown>, deps);
-    if (op !== 'tick' || !Number.isInteger(line) || (line as number) < 0 || (line as number) > MAX_LINE || typeof checked !== 'boolean' || typeof version !== 'string' || !VERSION.test(version)) {
+    if (!Number.isInteger(line) || (line as number) < 0 || (line as number) > MAX_LINE || typeof checked !== 'boolean' || typeof version !== 'string' || !VERSION.test(version)) {
       return json(400, { status: 'bad_request' });
     }
-    const result = await deps.rpc('shared_list_tick', { p_token: token, p_line: line, p_checked: checked, p_version: version });
+    const result = await deps.rpc('shared_list_tick', { p_token: token, p_line: line, p_checked: checked, p_version: version, ...(typeof guest === 'string' && UUID.test(guest) ? { p_guest: guest } : {}) });
     if ('refused' in result) return json(refusedStatus[result.refused], { status: result.refused });
     // 'ok', or 'moved' (the body changed since: the page refetches) or 'invalid' (not a checkbox).
     if (result.data === 'invalid') return json(400, { status: 'invalid' });
@@ -138,6 +178,66 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   } catch {
     return json(500, { status: 'error' });
   }
+}
+
+const parseJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
+
+// --- Spec 117: people with the link edit ---------------------------------------------------------------
+
+const EDITS: readonly string[] = ['add_line', 'save', 'item_add', 'item_edit', 'item_delete', 'item_restore'] satisfies ListEdit['op'][];
+/** An added line lands on the text as it is now; someone saving at the same moment is tried again. */
+const ADD_TRIES = 3;
+
+/** FR-003, FR-004: one change. The database checks the link and that it's for editing, in the write itself. */
+async function listEdit(token: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
+  const { guest, ...rest } = body;
+  delete rest.token;
+  if (typeof guest !== 'string' || !UUID.test(guest)) return json(400, { status: 'bad_request' });
+  const edit = deps.edits.edit(rest);
+  if (!edit) return json(400, { status: 'bad_request' });
+  const base = { p_token: token, p_guest: guest };
+
+  if (edit.op === 'save') return edited(await deps.rpc('shared_list_save', { ...base, p_body: edit.body, p_version: edit.version, p_added: false }), { type: 'classic', action: 'text' }, deps);
+  if (edit.op === 'add_line') {
+    for (let i = 1; ; i++) {
+      const read = await deps.rpc('shared_list', { p_token: token });
+      if ('refused' in read) return refused(read);
+      const list = read.data as { type?: unknown; access?: unknown; body?: unknown; version?: unknown } | null;
+      if (!list) return json(404, { status: 'not_shared' });
+      if (list.type !== 'classic' || list.access !== 'edit' || typeof list.body !== 'string') return json(403, { status: 'read_only' });
+      const next = deps.edits.append(list.body, edit.line);
+      if (next === null) return json(200, { status: 'moved' });
+      if (next.length > deps.edits.bodyMax) return json(413, { status: 'too_long' });
+      const result = await deps.rpc('shared_list_save', { ...base, p_body: next, p_version: list.version, p_added: true });
+      const moved = !('refused' in result) && (result.data as { status?: unknown }).status === 'moved';
+      if (!moved || i === ADD_TRIES) return edited(result, { type: 'classic', action: 'add' }, deps);
+    }
+  }
+  if (edit.op === 'item_add' || edit.op === 'item_edit') {
+    // A link that doesn't check out is refused; the shop's name is its address, never what a guest says it is.
+    const url = edit.item.shop_url === null ? null : deps.gifts.shopUrl(edit.item.shop_url);
+    if (edit.item.shop_url !== null && url === null) return json(400, { status: 'bad_request' });
+    const item = { ...edit.item, shop_url: url, shop_name: url === null ? null : new URL(url).hostname.replace(/^www\./, '').slice(0, 80) };
+    const args = edit.op === 'item_add' ? { p_op: 'add' } : { p_op: 'edit', p_gift: edit.gift };
+    return edited(await deps.rpc('shared_list_item', { ...base, ...args, p_item: item }), { type: 'gift', action: edit.op === 'item_add' ? 'add' : 'edit' }, deps);
+  }
+  return edited(await deps.rpc('shared_list_item', { ...base, p_op: edit.op === 'item_delete' ? 'delete' : 'restore', p_gift: edit.gift }), { type: 'gift', action: 'delete' }, deps);
+}
+
+/** What the database answered, and the event when this change is the guest's first in an hour. */
+async function edited(result: { data: unknown } | { refused: Refusal }, event: EditEvent, deps: Deps): Promise<Response> {
+  if ('refused' in result) return refused(result);
+  const answer = result.data as { status: string; first?: boolean; gift?: string };
+  // Answered rather than raised, so the try still counts towards the hour's limit.
+  if (answer.status === 'gone' || answer.status === 'full') return refused({ refused: answer.status });
+  if (answer.first === true) await deps.trackEdit(event).catch(() => undefined);
+  return json(200, { status: answer.status === 'moved' ? 'moved' : 'ok', ...(answer.gift ? { gift: answer.gift } : {}) });
 }
 
 // --- Spec 114: recipe lists --------------------------------------------------------------------------
@@ -210,6 +310,7 @@ interface RawGiftList {
   name: string;
   shared_by: string[];
   can_edit: boolean;
+  access: 'look' | 'tick' | 'edit';
   duration: string;
   expires_at: string | null;
   settings: unknown;
@@ -263,6 +364,7 @@ async function giftPage(list: RawGiftList, deps: Deps) {
     name: list.name,
     shared_by: list.shared_by,
     can_edit: list.can_edit,
+    access: list.access,
     duration: list.duration,
     expires_at: list.expires_at,
     event_date: settings.event_date ?? null,

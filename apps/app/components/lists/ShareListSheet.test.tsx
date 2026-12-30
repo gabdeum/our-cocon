@@ -15,12 +15,12 @@ afterEach(() => cleanup());
 
 const token = 'b'.repeat(43);
 const url = `${window.location.origin}/l/${token}`;
-const link: ShareLink = { token, duration: 'none', expires_at: null, can_edit: true, created_at: new Date(Date.now() - 5 * 3_600_000 - 1000).toISOString(), opened: { count: 0, names: [] } };
+const link: ShareLink = { token, duration: 'none', expires_at: null, access: 'look', created_at: new Date(Date.now() - 5 * 3_600_000 - 1000).toISOString(), opened: { count: 0, names: [] } };
 
 function fakeApi(over: Partial<ShareLinkApi> = {}) {
   return {
     load: vi.fn<ShareLinkApi['load']>().mockResolvedValue(null),
-    create: vi.fn<ShareLinkApi['create']>(async (duration, canEdit) => ({ ...link, duration, can_edit: canEdit, created: true })),
+    create: vi.fn<ShareLinkApi['create']>(async (duration, access) => ({ ...link, duration, access, created: true })),
     setOptions: vi.fn<ShareLinkApi['setOptions']>().mockResolvedValue(null),
     stop: vi.fn<ShareLinkApi['stop']>().mockResolvedValue(undefined),
     copy: vi.fn<ShareLinkApi['copy']>().mockResolvedValue(true),
@@ -53,9 +53,9 @@ describe('Share a list by link', () => {
     expect(screen.queryByRole('button', { name: 'Stop sharing' })).toBeNull();
     await expectAccessible();
     await tap('button', 'Copy link');
-    expect(api.create).toHaveBeenCalledWith('none', true);
+    expect(api.create).toHaveBeenCalledWith('none', 'look');
     expect(api.copy).toHaveBeenCalledWith(url);
-    expect(tracker.track).toHaveBeenCalledWith('list_share_created', { type: 'classic', duration: 'none', can_edit: true, presentation: 'sheet' });
+    expect(tracker.track).toHaveBeenCalledWith('list_share_created', { type: 'classic', duration: 'none', access: 'look', presentation: 'sheet' });
     expect(screen.getByText(url)).toBeTruthy();
     expect(screen.getByText('Link copied')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Stop sharing' })).toBeTruthy();
@@ -87,18 +87,60 @@ describe('Share a list by link', () => {
     expect(tracker.track).toHaveBeenCalledWith('list_share_changed', { type: 'classic', duration: 'week' });
   });
 
-  it('FR-002: Notes and Gift list mode have no choice: a callout, and their own switch', async () => {
-    const { api } = await setup({ api: fakeApi({ load: vi.fn().mockResolvedValue(link) }) });
+  it('spec 117 FR-001: Notes choose Just look or Edit, at once on the live link', async () => {
+    const { api, tracker } = await setup({ api: fakeApi({ load: vi.fn().mockResolvedValue(link) }) });
     expect(screen.getByText('Only people with the link can see it. No account needed.')).toBeTruthy();
-    expect(screen.queryByRole('radio')).toBeNull();
-    await tap('switch', 'Let people edit it');
-    expect(api.setOptions).toHaveBeenCalledWith(token, { can_edit: false });
-    cleanup();
-    const gifts = await setup({ type: 'gift', giftMode: true, listText: null });
-    expect(screen.getByText('Only people with the link can see it. No account needed.')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'What they can do' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Just look' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('switch')).toBeNull();
+    await tap('button', 'Just look');
+    expect(api.setOptions).not.toHaveBeenCalled();
+    await tap('button', 'Edit');
+    expect(api.setOptions).toHaveBeenCalledWith(token, { access: 'edit' });
+    expect(tracker.track).toHaveBeenCalledWith('list_share_changed', { type: 'classic', access: 'edit' });
+    expect(screen.getByRole('button', { name: 'Edit' }).getAttribute('aria-pressed')).toBe('true');
+    await expectAccessible();
+  });
+
+  it('spec 117 FR-001: Edit picked before a link is what the link is made with', async () => {
+    const { api } = await setup({ type: 'gift', giftMode: false, publicList: choice({ type: 'gift' }) });
+    await tap('button', 'Edit');
+    expect(api.create).not.toHaveBeenCalled();
+    await tap('button', 'Copy link');
+    expect(api.create).toHaveBeenCalledWith('none', 'edit');
+  });
+
+  it('spec 117 FR-002: a link from before ticks boxes, and neither is picked', async () => {
+    await setup({ api: fakeApi({ load: vi.fn().mockResolvedValue({ ...link, access: 'tick' }) }) });
+    expect(screen.getByText('They can tick boxes')).toBeTruthy();
+    for (const name of ['Just look', 'Edit']) expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('false');
+    await tap('button', 'Edit');
+    expect(screen.queryByText('They can tick boxes')).toBeNull();
+  });
+
+  it('spec 117: hidden for a public list, recipes, movies and Gift list mode, which keeps its switch', async () => {
+    for (const over of [
+      { type: 'gift', giftMode: false, publicList: choice({ type: 'gift', on: true }) },
+      { type: 'recipe', publicList: choice() },
+      { type: 'movie', publicList: choice({ type: 'movie' }) },
+    ] as const) {
+      await setup(over);
+      expect(screen.queryByText('What they can do')).toBeNull();
+      expect(screen.queryByRole('switch')).toBeNull();
+      cleanup();
+    }
+    const { api } = await setup({ type: 'gift', giftMode: true, listText: null });
+    expect(screen.queryByText('What they can do')).toBeNull();
     expect(screen.getByRole('switch', { name: 'Let guests say “I’m getting this”' }).getAttribute('aria-checked')).toBe('true');
     await tap('button', 'Copy link');
-    expect(gifts.api.create).toHaveBeenCalledWith('none', true);
+    expect(api.create).toHaveBeenCalledWith('none', 'tick');
+  });
+
+  it('spec 117: a link that was public can’t be made one to edit, and says what to do', async () => {
+    await setup({ api: fakeApi({ load: vi.fn().mockResolvedValue(link), setOptions: vi.fn().mockRejectedValue({ message: 'access_not_allowed' }) }) });
+    await tap('button', 'Edit');
+    expect(screen.getByText('This link was public before. To let people edit, stop sharing and make a new link.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Just look' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('Stop sharing asks first', async () => {
@@ -110,6 +152,15 @@ describe('Share a list by link', () => {
     expect(api.stop).toHaveBeenCalledWith(token);
     expect(tracker.track).toHaveBeenCalledWith('list_share_stopped', { type: 'classic', hours_active: 5 });
     expect(screen.getByText('No link yet')).toBeTruthy();
+  });
+
+  it('spec 117 FR-001: the link made after stopping one to edit starts on Just look', async () => {
+    const { api } = await setup({ api: fakeApi({ load: vi.fn().mockResolvedValue({ ...link, access: 'edit' }) }) });
+    await tap('button', 'Stop sharing');
+    await act(async () => void fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Stop sharing' })));
+    expect(screen.getByRole('button', { name: 'Just look' }).getAttribute('aria-pressed')).toBe('true');
+    await tap('button', 'Copy link');
+    expect(api.create).toHaveBeenCalledWith('none', 'look');
   });
 
   it('Copy as text; nothing on the list says so', async () => {
@@ -131,7 +182,7 @@ describe('Share a list by link', () => {
 });
 
 describe('Public in Our Cocon', () => {
-  const publicLink = { ...link, can_edit: false };
+  const publicLink = link;
   const pick = (name: RegExp) => tap('radio', name);
 
   it('FR-001, FR-003: picking it is enough: public as the cocon’s name, with its link, and no end to change', async () => {

@@ -2,7 +2,7 @@
 // (SC-004's tick saves at once), a long press opens the editor and a tap never does (SC-005), the
 // bottom bar's two cases and the hint (FR-013), and the editor's ✓ with the overwrite toast (FR-012).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { StoredList } from '@cocon/data';
 import { alex, fakeTracker, flush, gabriel, notFollowed } from '../../test/fakes';
 import { render } from '../../test/render';
@@ -76,12 +76,31 @@ describe('Classic list (spec 105)', () => {
     await expectAccessible();
   });
 
-  it('spec 106: Share in the top bar of a family list; "Ticked via the shared link" after a guest', () => {
+  it('spec 117 FR-005: a guest\'s changes say when, with Undo; it asks first once the family changed them too', async () => {
+    const undo = vi.fn(async (force: boolean) => (force ? ('done' as const) : ('changed' as const)));
+    const guestEdit = { id: 'e', editedAt: new Date(now - 2 * 60_000).toISOString(), undo };
+    const { rerender } = setup({ list: { ...list(one), edited_by: null, edited_via_link: true }, guestEdit });
+    // Once, not beside the list's own line.
+    expect(screen.getAllByText(/via the shared link/)).toHaveLength(1);
+    expect(screen.getByText('Changed via the shared link · 2 min ago')).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByText('Undo')));
+    expect(undo).toHaveBeenCalledWith(false);
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog.textContent).toContain('Those changes will be lost too.');
+    await act(async () => void fireEvent.click(within(dialog).getByRole('button', { name: 'Undo' })));
+    expect(undo).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    rerender({ list: list(one), guestEdit });
+    expect(screen.getByText('Edited by Alex · 2 h ago')).toBeTruthy();
+    expect(screen.getByText('Changed via the shared link · 2 min ago')).toBeTruthy();
+  });
+
+  it('spec 106: Share in the top bar of a family list; "Changed via the shared link" after a guest', () => {
     const onShare = vi.fn();
     setup({ onShare, list: { ...list(one), edited_by: null, edited_via_link: true } });
     fireEvent.click(screen.getByRole('button', { name: 'Share Weekend jobs' }));
     expect(onShare).toHaveBeenCalled();
-    expect(screen.getByText('Ticked via the shared link · 2 h ago')).toBeTruthy();
+    expect(screen.getByText('Changed via the shared link · 2 h ago')).toBeTruthy();
   });
 
   it('FR-010: ticking saves at once, over the body it was made on', async () => {

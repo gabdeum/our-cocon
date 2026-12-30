@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ShareDuration } from '@cocon/schemas';
+import type { LinkAccess, ShareDuration } from '@cocon/schemas';
 import { useSheetPresentation, type SheetPresentation } from '@cocon/ui';
 import { strings } from '../../strings';
 import { useFailureToast, useToast } from '../../lib/toast';
@@ -9,16 +9,22 @@ import { COPIED_MS } from '../recipes/ShareSheet';
 
 const s = strings.groceryShare;
 
+/** What a sheet can change on a link. */
+export interface ShareOptions {
+  duration?: ShareDuration;
+  access?: LinkAccess;
+}
+
 /** A live link as the sheets show it; a list's (spec 106) also says who opened it. */
-export type ShareLink = GroceryShareLink & { opened?: { count: number; names: readonly string[] } };
+export type ShareLink = Omit<GroceryShareLink, 'can_edit'> & { access: LinkAccess; opened?: { count: number; names: readonly string[] } };
 
 export interface ShareLinkApi {
   /** The live link, or null. */
   load: () => Promise<ShareLink | null>;
-  /** The live link, or a new one with this time and switch. */
-  create: (duration: ShareDuration, canEdit: boolean) => Promise<ShareLink & { created: boolean }>;
+  /** The live link, or a new one with this time and access. */
+  create: (duration: ShareDuration, access: LinkAccess) => Promise<ShareLink & { created: boolean }>;
   /** A change on the live link; a new time comes back with its end. */
-  setOptions: (token: string, options: { duration?: ShareDuration; can_edit?: boolean }) => Promise<Pick<GroceryShareLink, 'expires_at'> | null>;
+  setOptions: (token: string, options: ShareOptions) => Promise<Pick<GroceryShareLink, 'expires_at'> | null>;
   stop: (token: string) => Promise<void>;
   copy: (text: string) => Promise<unknown>;
   /** The system share sheet with the link. */
@@ -29,15 +35,17 @@ export interface ShareLinkApi {
 export interface ShareLinkKind {
   /** The time preselected before a link exists: Today for groceries, Until I stop for lists. */
   defaultDuration: ShareDuration;
-  /** The permission switch before a link exists. */
-  defaultCanEdit: boolean;
+  /** What people with the link can do, before one exists. */
+  defaultAccess: LinkAccess;
   url: (token: string) => string;
   /** Copy as text: the toast after copying, and the one when there's nothing to copy. */
   textCopied: string;
   nothingToCopy: string;
+  /** Why a change was refused, when it has words of its own. */
+  refusal?: (error: unknown) => string | undefined;
   track: {
-    created: (duration: ShareDuration, canEdit: boolean, presentation: SheetPresentation) => void;
-    changed: (options: { duration?: ShareDuration; can_edit?: boolean }) => void;
+    created: (duration: ShareDuration, access: LinkAccess, presentation: SheetPresentation) => void;
+    changed: (options: ShareOptions) => void;
     stopped: (hoursActive: number) => void;
     textCopied: () => void;
   };
@@ -49,7 +57,7 @@ type LinkState = { kind: 'loading' } | { kind: 'none' } | { kind: 'creating' } |
 export function useShareLink(kind: ShareLinkKind, api: ShareLinkApi, listText: string | null) {
   const [state, setState] = useState<LinkState>({ kind: 'loading' });
   const [duration, setDuration] = useState<ShareDuration>(kind.defaultDuration);
-  const [canEdit, setCanEdit] = useState(kind.defaultCanEdit);
+  const [access, setAccess] = useState(kind.defaultAccess);
   // Read when the link is made: resizing the window mustn't change what was sent.
   const shownAs = useSheetPresentation('flow');
   const presentation = useRef(shownAs);
@@ -70,7 +78,7 @@ export function useShareLink(kind: ShareLinkKind, api: ShareLinkApi, listText: s
         if (!live) return;
         if (link) {
           setDuration(link.duration);
-          setCanEdit(link.can_edit);
+          setAccess(link.access);
         }
         setState(link ? { kind: 'shared', link } : { kind: 'none' });
       },
@@ -91,10 +99,10 @@ export function useShareLink(kind: ShareLinkKind, api: ShareLinkApi, listText: s
     if (link) return link;
     setState({ kind: 'creating' });
     try {
-      const { created, ...made } = await api.create(duration, canEdit);
-      if (created) kind.track.created(duration, canEdit, presentation.current);
+      const { created, ...made } = await api.create(duration, access);
+      if (created) kind.track.created(duration, access, presentation.current);
       setDuration(made.duration);
-      setCanEdit(made.can_edit);
+      setAccess(made.access);
       setState({ kind: 'shared', link: made });
       return made;
     } catch (error) {
@@ -144,18 +152,18 @@ export function useShareLink(kind: ShareLinkKind, api: ShareLinkApi, listText: s
   };
 
   /** Before a link: only what making it will use. On a live link: applied at once, put back on failure. */
-  const change = async (options: { duration?: ShareDuration; can_edit?: boolean }) => {
+  const change = async (options: ShareOptions) => {
     if (options.duration) setDuration(options.duration);
-    if (options.can_edit !== undefined) setCanEdit(options.can_edit);
+    if (options.access) setAccess(options.access);
     if (!link) return;
     try {
       const ends = await api.setOptions(link.token, options);
       setState({ kind: 'shared', link: { ...link, ...options, ...(ends ?? {}) } });
       kind.track.changed(options);
-    } catch {
+    } catch (error) {
       setDuration(link.duration);
-      setCanEdit(link.can_edit);
-      toast.show({ text: s.changeFailed, tone: 'warn' });
+      setAccess(link.access);
+      toast.show({ text: kind.refusal?.(error) ?? s.changeFailed, tone: 'warn' });
     }
   };
 
@@ -170,6 +178,8 @@ export function useShareLink(kind: ShareLinkKind, api: ShareLinkApi, listText: s
     }
     kind.track.stopped(hoursActive(link.created_at));
     setState({ kind: 'none' });
+    // The next link starts afresh, not with what the stopped one allowed.
+    setAccess(kind.defaultAccess);
     setCopied(false);
     toast.hide();
     return true;
@@ -178,5 +188,5 @@ export function useShareLink(kind: ShareLinkKind, api: ShareLinkApi, listText: s
   // Failures are warn toasts (spec 053 FR-015).
   useFailureToast(state.kind === 'failed' && s.failed, reload);
 
-  return { status: state.kind, link, url: link ? kind.url(link.token) : null, busy, duration, canEdit, copied, ensure, reload, copyLink, send, copyText, change, stop };
+  return { status: state.kind, link, url: link ? kind.url(link.token) : null, busy, duration, access, copied, ensure, reload, copyLink, send, copyText, change, stop };
 }

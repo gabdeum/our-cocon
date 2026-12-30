@@ -300,3 +300,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-12-30: 115 part A built (following recipe and wish lists, saving another family's recipe). No task named 115. L253 (blocking a family) now matters for recipes and wishes too, with part B.
 - 2026-12-30: 115 part B built (the share sheet's choice, public recipe and wish lists). No task named 115. L194 now carries 115's paragraph of the terms; L253 (blocking a family) is done by Hide this maker's lists (part A).
 - 2026-12-30: 116 built (More recipes). No task named 116.
+- 2026-12-30: 117 built (people with the link edit). No task named 117.

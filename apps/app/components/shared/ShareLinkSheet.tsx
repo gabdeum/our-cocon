@@ -27,7 +27,8 @@ export interface ShareLinkSheetProps {
  * design/ui/OC-ShareGroceries.md). Every other list has its own sheet since spec 115 (ShareListSheet).
  */
 export function ShareLinkSheet({ kind, api, listText, use24h, onClose }: ShareLinkSheetProps) {
-  const { link, url, busy, duration, canEdit, copied, ensure, copyLink, send, copyText, change, stop } = useShareLink(kind, api, listText);
+  const { link, url, busy, duration, access, copied, ensure, copyLink, send, copyText, change, stop } = useShareLink(kind, api, listText);
+  const canEdit = access !== 'look';
   const [confirmStop, setConfirmStop] = useState(false);
 
   const field = url ?? (busy ? s.creating : s.notShared);
@@ -43,7 +44,7 @@ export function ShareLinkSheet({ kind, api, listText, use24h, onClose }: ShareLi
         </View>
 
         <Card className="gap-0 px-16 py-4">
-          <SettingRow label={kind.editLabel} value={canEdit} disabled={busy} onValueChange={(on) => void change({ can_edit: on })} last />
+          <SettingRow label={kind.editLabel} value={canEdit} disabled={busy} onValueChange={(on) => void change({ access: on ? 'tick' : 'look' })} last />
         </Card>
 
         <View className="gap-6">
