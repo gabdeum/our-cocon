@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useSegments } from 'expo-router';
 import { foundersInviteDue } from '@cocon/schemas';
 import { useOnline } from '../../lib/online';
+import { opensByItself } from '../../lib/opening-sheets';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
@@ -13,8 +14,7 @@ const t = strings.founders;
 const PLACES_STALE_MS = 5 * 60 * 1000;
 export const foundersPlacesKey = ['founders', 'placesLeft'] as const;
 
-/** Pages the invite never covers: cooking mode (FR-005), shared pages, sign-in and joining. */
-const AWAY = ['r', 'e', 'g', 'l', 'oauth', 'join', 'auth', 'welcome'];
+/** Cooking mode, which the invite never covers either (FR-005). */
 const cooking = (pathname: string) => /^\/recipes\/[^/]+\/cook\/?$/.test(pathname);
 
 /**
@@ -48,7 +48,7 @@ export function FoundersInviteHost({ waiting = false }: { waiting?: boolean }) {
     staleTime: PLACES_STALE_MS,
   });
 
-  const here = !AWAY.includes(first ?? '') && !cooking(pathname);
+  const here = opensByItself(first) && !cooking(pathname);
   const placesLeft = places.data;
   if (maybe && here && !waiting && placesLeft !== undefined && open === null && foundersInviteDue(family, placesLeft, new Date())) {
     setShown(true);

@@ -3,7 +3,7 @@
 Spec 071 · Not drawn: a BottomSheet built like the notifications ask sheet (OC-Notifications › Ask sheet).
 
 ## Drawer
-Opens over whatever screen is showing, when the app opens or comes back on another clock than the member's times (spec 071 FR-001).
+Opens over whatever screen is showing, when the app opens or comes back on another clock than the member's times (spec 071 FR-001), except shared pages, sign-in, joining and allowing an AI assistant: it waits for the next screen.
 
 1. Honey IconTile xl with the `plane` icon.
 2. Title "You’re on {city} time" (BottomSheet title). `{city}`: the zone's last part, "New York".
