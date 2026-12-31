@@ -35,6 +35,12 @@ describe('the tool contract (spec 091 FR-008)', () => {
     expect(current.find((t) => t.name === 'search_recipes')).toMatchObject({ title: expect.any(String), annotations: { readOnlyHint: true } });
   });
 
+  it('marks as open world exactly the tools that read shop pages, pictures or the film database', () => {
+    // ChatGPT's review refuses a tool whose hint says otherwise.
+    expect(current.filter((t) => t.annotations?.openWorldHint).map((t) => t.name)).toEqual(['add_gifts', 'add_titles', 'create_recipe', 'update_gift', 'update_recipe']);
+    expect(current.every((t) => typeof t.annotations?.openWorldHint === 'boolean')).toBe(true);
+  });
+
   it('User Story 4: renaming search_recipes’ query fails, naming the tool and field', () => {
     const renamed = edit((tools) => {
       const schema = schemaOf(tools, 'search_recipes');

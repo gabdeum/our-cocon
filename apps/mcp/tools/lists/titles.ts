@@ -90,6 +90,7 @@ export const addTitlesTool = defineTool({
   title: 'Add movies or series to a list',
   access: 'write',
   needs: 'lists',
+  openWorld: true,
   description: [
     `Add up to ${TITLES_MAX} movies or series to a movies & series list in one go, by tmdb_id and kind, or by title (with year and kind when you know them). Our Cocon fills in the poster, cast, genres and overview from the film database.`,
     'When a title matches several, it comes back under ambiguous with candidates: ask the member which one (or pick the obvious one) and send it again by tmdb_id. Titles already on the list are left as they are.',
