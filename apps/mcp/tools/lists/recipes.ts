@@ -88,6 +88,7 @@ export const addRecipesToListTool = defineTool({
   title: 'Add recipes to a list',
   access: 'write',
   needs: 'lists',
+  openWorld: true,
   description: [
     'Put some of the family’s recipes in one of their recipe lists ("Weeknight dinners"), up to 50 at once. Find their ids with search_recipes. A recipe can be in several lists; one that’s already there is left as it is.',
     'It shows straight away in the app as added via you, and the family can undo it.',
@@ -101,6 +102,7 @@ export const removeRecipesFromListTool = defineTool({
   title: 'Take recipes out of a list',
   access: 'write',
   needs: 'lists',
+  openWorld: true,
   description:
     'Take recipes out of a recipe list, up to 50 at once. The recipes themselves stay with the family: only delete_recipe deletes one. The family can undo it.',
   input: z.strictObject({ list_id: ListRef, recipe_ids: RecipeIds }),

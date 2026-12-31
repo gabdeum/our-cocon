@@ -344,6 +344,7 @@ export const tagGiftsTool = defineTool({
   title: 'Tag a wish list’s items',
   access: 'write',
   needs: 'lists',
+  openWorld: true,
   description: [
     `Set the tags of up to ${TAG_AT_ONCE} of a wish list’s items in one call, to categorise a long list or tidy its tags. Read the list with get_gifts first.`,
     `What you send replaces each item’s tags: include the ones to keep, send [] to clear them. ${TAG_HELP}`,
@@ -391,6 +392,7 @@ export const removeGiftTool = defineTool({
   title: 'Remove an item',
   access: 'delete',
   needs: 'lists',
+  openWorld: true,
   description: 'Take an item off its wish list. It goes to Recently deleted: the family can restore it for 30 days. Ask the member before removing one they didn’t name.',
   input: z.strictObject({ gift_id: GiftId }),
   async run(args, ctx) {

@@ -149,6 +149,7 @@ export const markWatchedTool = defineTool({
   title: 'Mark a title watched',
   access: 'write',
   needs: 'lists',
+  openWorld: true,
   description: [
     'Log that the family watched a movie or series: today unless a date is given, by the whole family unless who says otherwise. One watch per title per day: a second one that day adds who watched to it.',
     'It counts in every list that has the title. The family can undo it in the app.',
@@ -185,6 +186,7 @@ export const removeTitleTool = defineTool({
   title: 'Remove a title from a list',
   access: 'delete',
   needs: 'lists',
+  openWorld: true,
   description: 'Take a movie or series off its list. Its watches stay. It goes to Recently deleted: the family can restore it for 30 days. Ask the member before removing one they didn’t name.',
   input: z.strictObject({ title_id: TitleId }),
   async run(args, ctx) {

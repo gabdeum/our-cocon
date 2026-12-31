@@ -159,6 +159,7 @@ export const createListTool = defineTool({
   title: 'Add a list',
   access: 'write',
   needs: 'lists',
+  openWorld: true,
   description: [
     'Add a list for the family: a classic list (a note with checklists: packing, to-do, ideas), a wish list (type "gift": products to buy for the home, ideas, presents; items added with add_gifts) a movies & series list (type "movie", titles added with add_titles) or a recipe list (type "recipe": some of the family’s recipes, "Weeknight dinners").',
     'A recipe list takes recipe_ids from search_recipes now, or later with add_recipes_to_list. With auto_add every recipe the family saves from then on joins it: turn it on only for a list of everything ("Our cookbook") or when the member asks. It’s always for the whole family.',
@@ -281,6 +282,7 @@ export const updateListTool = defineTool({
   title: 'Change a list',
   access: 'write',
   needs: 'lists',
+  openWorld: true,
   description: [
     'Change a list: rename it (any list), or change a classic list’s note. Send only what changes.',
     'append adds items to the list’s checklist (at the end of the note when it has no checklist, or several). tick and untick check items off or back by their text, as get_list shows it. body replaces the whole note: start from get_list’s body, keep what’s still true, and send the whole note.',

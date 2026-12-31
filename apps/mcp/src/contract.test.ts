@@ -35,9 +35,23 @@ describe('the tool contract (spec 091 FR-008)', () => {
     expect(current.find((t) => t.name === 'search_recipes')).toMatchObject({ title: expect.any(String), annotations: { readOnlyHint: true } });
   });
 
-  it('marks as open world exactly the tools that read shop pages, pictures or the film database', () => {
+  it('marks as open world exactly the tools that read outside pages or change a list, which others can see', () => {
     // ChatGPT's review refuses a tool whose hint says otherwise.
-    expect(current.filter((t) => t.annotations?.openWorldHint).map((t) => t.name)).toEqual(['add_gifts', 'add_titles', 'create_recipe', 'update_gift', 'update_recipe']);
+    expect(current.filter((t) => t.annotations?.openWorldHint).map((t) => t.name)).toEqual([
+      'add_gifts',
+      'add_recipes_to_list',
+      'add_titles',
+      'create_list',
+      'create_recipe',
+      'mark_watched',
+      'remove_gift',
+      'remove_recipes_from_list',
+      'remove_title',
+      'tag_gifts',
+      'update_gift',
+      'update_list',
+      'update_recipe',
+    ]);
     expect(current.every((t) => typeof t.annotations?.openWorldHint === 'boolean')).toBe(true);
   });
 

@@ -81,7 +81,7 @@ export interface Tool {
   access: Access;
   /** The member's permission it needs (spec 024 FR-002); none for reads. */
   needs?: AiPermission;
-  /** Running it reads something outside Our Cocon (a shop page, a picture's address, the film database). */
+  /** It reads something outside Our Cocon (a shop page, a picture, the film database), or changes a list, which people outside the family may see (its link, or public). */
   openWorld?: boolean;
   input: z.ZodType<Record<string, unknown>>;
   run(input: Record<string, unknown>, ctx: ToolContext): Promise<unknown>;
