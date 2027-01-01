@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Pressable, View, type HostInstance } from 'react-native';
 import {
   announce,
   Button,
@@ -20,7 +20,7 @@ import {
   Text,
   useLayoutTier,
 } from '@cocon/ui';
-import type { ListFilter, Tracker } from '@cocon/schemas';
+import { PublicListType, type ListFilter, type Tracker } from '@cocon/schemas';
 import type { ListPin, StoredList } from '@cocon/data';
 import { arrangeLists, listFilters, SEARCH_FROM, type GroceriesSummary, type ListEntry } from '../../lib/lists';
 import { useOnline } from '../../lib/online';
@@ -29,6 +29,7 @@ import { useFailureToast } from '../../lib/toast';
 import type { Member } from '../../lib/session';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
+import { FindListsSheet } from './FindListsSheet';
 import { useListMenu, type ListMenuProps } from './use-list-menu';
 
 const l = strings.lists;
@@ -64,8 +65,8 @@ export interface ListsScreenProps extends Omit<ListMenuProps, 'entries' | 'onlin
   /** Spec 112: how many of each followed list's titles are watched; how many families follow each public one. */
   watched?: ReadonlyMap<string, number>;
   followers?: Readonly<Record<string, number>>;
-  /** FR-004: "Find movie lists to follow", under the lists once the family has a movie list. */
-  onFindFollow?: () => void;
+  /** Spec 119: the row under the lists. `lists_row`: the filter had the kind; `question`: it was asked. */
+  onFindFollow?: (kind: PublicListType, from: 'lists_row' | 'question') => void;
   now?: number;
   footer?: ReactNode;
 }
@@ -141,6 +142,12 @@ export function ListsScreen({
 
   const all = arranged.sections.flatMap((s) => s.entries);
   const menu = useListMenu({ entries: all, online, menuPage, onShare, onPin, onSettings, onDelete });
+
+  // Spec 119: filtered on a kind, its page at once; All and Shared ask which; notes are never public.
+  const findRow = useRef<HostInstance>(null);
+  const [asking, setAsking] = useState(false);
+  const findKind = PublicListType.safeParse(activeFilter).data;
+  const find = findKind ? { title: l.follow.findKind[findKind], hint: l.follow.findKindHint[findKind] } : { title: l.follow.find, hint: l.follow.findHint };
 
   const header = <TabHeader title={l.title} action={<Button label={l.new} accessibilityLabel={l.newA11y} variant="olive" size="sm" icon="plus" onPress={onNew} disabled={!online} />} />;
 
@@ -254,15 +261,22 @@ export function ListsScreen({
           </View>
         ))
       )}
-      {onFindFollow && !settled ? (
-        <Pressable role="link" aria-label={`${l.follow.find}, ${l.follow.findHint}`} onPress={onFindFollow} className={cn('min-h-[64px] flex-row items-center gap-12 rounded-xl border-2 border-dashed border-line p-12 active:bg-surface-soft', focusRing)}>
+      {onFindFollow && !settled && activeFilter !== 'classic' ? (
+        <Pressable
+          ref={findRow}
+          role={findKind ? 'link' : 'button'}
+          aria-label={`${find.title}, ${find.hint}`}
+          aria-expanded={findKind ? undefined : asking}
+          onPress={() => (findKind ? onFindFollow(findKind, 'lists_row') : setAsking(true))}
+          className={cn('min-h-[64px] flex-row items-center gap-12 rounded-xl border-2 border-dashed border-line p-12 active:bg-surface-soft', focusRing)}
+        >
           <IconTile icon="search" tone="honey" />
           <View className="min-w-0 flex-1">
             <Text size={16} weight="800">
-              {l.follow.find}
+              {find.title}
             </Text>
             <Text size={13} weight="700" color="ink-muted">
-              {l.follow.findHint}
+              {find.hint}
             </Text>
           </View>
           <Icon name="chevron-right" size={18} color="inkMuted" />
@@ -270,6 +284,7 @@ export function ListsScreen({
       ) : null}
       {footer}
       {menu.sheet}
+      {onFindFollow ? <FindListsSheet visible={asking} rowRef={findRow} onClose={() => setAsking(false)} onPick={(kind) => onFindFollow(kind, 'question')} /> : null}
     </Screen>
   );
 }

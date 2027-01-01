@@ -6,8 +6,8 @@ For specs 114–118. Designed on the claude.ai canvas "Our Cocon — Share and f
 
 | Source | Shows | Spec |
 | --- | --- | --- |
-| `OC-ListsKinds` | Lists tab, changed parts: chips, row details, "Find lists to follow" | 114, 115 |
-| `OC-ListNewRecipes` | New list with Recipes picked | 114 |
+| `OC-ListsKinds` | Lists tab, changed parts: chips, row details (its "Find lists to follow" row: 119, `OC-FindLists.md`) | 114, 115 |
+| `OC-ListNewRecipes` | New list with Recipes picked (its follow row: 119, `OC-FindLists.md`) | 114 |
 | `OC-RecipeListChoose` · `OC-RecipeListAuto` | step 1, choose recipes · step 2, new recipes | 114 |
 | `OC-RecipeList` · `OC-RecipeList-Wide` | our recipe list | 114 |
 | `OC-RecipeListSettings` | its settings | 114 |
@@ -17,7 +17,7 @@ For specs 114–118. Designed on the claude.ai canvas "Our Cocon — Share and f
 | `OC-SharedRecipeList` | public page of a recipe list, language menu open | 114, 115 |
 | `OC-ListShareChoice` | share sheet, Public picked | 115 |
 | `OC-ListShareWish` · `OC-ListShareNotes` · `OC-ListShareGift` | the same for a wish list, Notes, a wish list in Gift list mode | 115, 117 |
-| `OC-ListsFollow` · `-Medium` · `-Wide` | Lists to follow, every kind | 115 |
+| `OC-ListsFollow` · `-Medium` · `-Wide` | Lists to follow, every kind (retired by 119: `OC-FindLists.md`) | 115 |
 | `OC-RecipeListFollowPreview` · `OC-WishListFollowPreview` | a list before following | 115 |
 | `OC-RecipeFollowPreview` | another family's recipe before saving | 115, 116 |
 | `OC-RecipeFollowed` · `-Wide` | a followed recipe | 115 |
@@ -69,6 +69,8 @@ Gift list mode keeps "Let guests say “I’m getting this”" in place of 3.
 
 ## Lists to follow and a list before following (115)
 
+**Since 119, Lists to follow shows one kind at a time and has no chips: `OC-FindLists.md` replaces what this section says of that page and its ways in.** A list before following is unchanged.
+
 - As 112's build, minus the overline. Chips All · Recipes · Movies · Wishes. Meta: "{maker} · {n} recipes · {n} follow".
 - Buttons Follow (olive) and Make a copy (soft). Hint for recipes: "Following shows its recipes in your Recipes and tells you when there are new ones. A copy makes them yours to change." For wishes: "Following keeps it in your Lists as {maker} made it, and updates it when they change it. A copy is yours to change."
 - End: "Report this list" and "Hide {maker}’s lists", underlined, side by side, wrapping when long.
@@ -118,7 +120,7 @@ What shipped, where it differs from the sources above or fills in what they leav
 What shipped, where it differs from the sources above or fills in what they leave open:
 
 - **Left for part B**: the share sheet, the Public choice and its limits, the globe language menu, "Public · {n} families follow" on one's own list, and **Share on a followed recipe** (it shares the public list's link, so it comes with it). The recipes hint left out "and tells you when there are new ones" until 118.
-- **Lists to follow**: the search field says "Search lists, like “lunchbox”" beside an open list, where the long one doesn't fit. Trakt is only asked for All and Movies. Recipe and wish cards show square photos: 58 in a tile, at the bottom of the posters' height only when a poster card shares the row.
+- **Lists to follow** (one kind at a time since 119, `OC-FindLists.md`): Trakt is only asked for movies. Recipe and wish cards show square photos: 58 in a tile, at the bottom of the posters' height only when a poster card shares the row.
 - **Before following**: rows are a new component, `PublicItemRow` (photo 56, name, one line, + or a sage tick). From 600 they are white cards in two columns. The tick shows only for a recipe the family saved; following alone leaves the + (NC-38). A recipe is saved from the + at once; an item's + opens "Add to…". A wish list has its tags as pills. No separate "+ 7 more" page: it loads the rest in place.
 - **A recipe before saving**: `/recipes/more/[ref]`. It has the shared recipe's Servings, Ingredients and Steps, with a step's time as text, not a timer. The source line has its own chip after the maker's. Once saved, the page becomes the family's recipe, with the toast "Saved. It’s yours to change."
 - **A followed recipe**: the normal page without Edit; the chips add its source line. Servings, units, groceries and cooking work as on any recipe; "Report this recipe" ends the page. Save is the same row, unlinked from its maker, so its cooking history and groceries stay.

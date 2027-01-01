@@ -1035,6 +1035,7 @@ export const strings = {
     lists: 'Lists',
     /** While searching: "Recipes · 3". */
     found: (kind: string, n: number) => `${kind} · ${n}`,
+    noLists: (q: string) => `No lists match “${q}”.`,
     noneYet: 'No recipes from other families yet. Make one of your lists public to be the first.',
     yourLists: 'Your lists',
     fromOthers: 'From other families',
@@ -2027,34 +2028,87 @@ export const strings = {
       /** The way in on the Lists tab and in New list. */
       find: 'Find lists to follow',
       findHint: 'Recipes, movies, wish lists…',
-      orFollow: 'Or follow a list people made',
+      /** The same row for one kind: the Lists tab filtered on it, or picked in New list (spec 119). */
+      findKind: {
+        recipe: 'Find recipe lists to follow',
+        movie: 'Find movie lists to follow',
+        gift: 'Find wish lists to follow',
+      },
+      findKindHint: {
+        recipe: 'Weeknight dinners, lunchboxes…',
+        movie: 'Ghibli, Christmas, Oscar winners…',
+        gift: 'First flat, new baby, camping…',
+      },
+      orFollow: {
+        recipe: 'Or follow a recipe list',
+        movie: 'Or follow a movie list',
+        gift: 'Or follow a wish list',
+      },
+      /** On All and Shared, the row asks first (OC-FindListsAsk). */
+      ask: {
+        title: 'What are you looking for?',
+        close: 'Close',
+        names: {
+          recipe: 'Recipes',
+          movie: 'Movies & series',
+          gift: 'Wish lists',
+        },
+        hints: {
+          recipe: 'Weeknight dinners, lunchboxes',
+          movie: 'Ghibli, Christmas, Oscar winners',
+          gift: 'First flat, new baby, camping',
+        },
+      },
       following: 'Following',
       public: 'Public',
       watched: (n: number) => `${n} watched`,
       familiesFollow: (n: number) => (n === 1 ? '1 family follows' : `${n} families follow`),
-      // Lists to follow (OC-MovieListsFollow).
-      title: 'Lists to follow',
+      // Lists to follow, one kind at a time (spec 119, OC-FindRecipeLists, OC-FindMovieLists, OC-FindWishLists).
+      title: {
+        recipe: 'Recipe lists to follow',
+        movie: 'Movie lists to follow',
+        gift: 'Wish lists to follow',
+      },
       back: 'Back',
-      intro: 'Recipes, films and wish lists from other families. Follow one to keep it in your Lists, or copy it and make it yours.',
-      searchLabel: 'Search lists to follow',
-      searchPlaceholder: 'Search “lunchbox” or “Ghibli”',
-      /** Beside an open list from 960. */
-      searchPlaceholderShort: 'Search lists, like “lunchbox”',
-      /** Beside an open list from 960, where the long one doesn't fit. */
-      kindsLabel: 'Show',
-      kinds: { all: 'All', recipe: 'Recipes', movie: 'Movies', gift: 'Wishes' },
+      intro: {
+        recipe: 'Recipes from other families. Follow a list to have them in your Recipes, or copy it and make it yours.',
+        movie: 'Films and series from other families and Trakt. Follow a list to keep it in your Lists, or copy it and make it yours.',
+        gift: 'Ideas from other families. Follow a list to keep it in your Lists, or copy it and make it yours.',
+      },
+      searchLabel: {
+        recipe: 'Search recipe lists to follow',
+        movie: 'Search movie lists to follow',
+        gift: 'Search wish lists to follow',
+      },
+      searchPlaceholder: {
+        recipe: 'Search “lunchbox” or “Christmas”',
+        movie: 'Search “Ghibli” or “road trip”',
+        gift: 'Search “new baby” or “camping”',
+      },
       source: { cocon: 'Cocon', trakt: 'Trakt' },
       season: 'For the season',
       popular: 'Popular this week',
       results: 'Results',
-      footer: 'Lists made by Cocon families and by Trakt members.',
+      footer: {
+        recipe: 'Lists made by Cocon families.',
+        movie: 'Lists made by Cocon families and by Trakt members.',
+        gift: 'Lists made by Cocon families.',
+      },
       likes: (n: string) => `♥ ${n}`,
       likesLabel: (n: string) => `${n} likes`,
       follows: (n: number) => (n === 1 ? '1 follows' : `${n} follow`),
       /** What's in a wish list. */
       items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
-      noResults: (q: string) => `No lists match “${q}”.`,
-      empty: 'No lists here yet.',
+      noResults: {
+        recipe: (q: string) => `No recipe lists match “${q}”.`,
+        movie: (q: string) => `No movie lists match “${q}”.`,
+        gift: (q: string) => `No wish lists match “${q}”.`,
+      },
+      empty: {
+        recipe: 'No recipe lists yet. Make one of yours public to be the first.',
+        movie: 'No movie lists yet. Make one of yours public to be the first.',
+        gift: 'No wish lists yet. Make one of yours public to be the first.',
+      },
       traktDown: "Couldn't reach Trakt. Lists from Cocon families still show.",
       loading: 'Loading the lists',
       loadFailed: "Couldn't load the lists. Check your connection and try again.",

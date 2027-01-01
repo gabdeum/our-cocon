@@ -212,7 +212,7 @@ export function FollowPreview({ page, left, failure, onRetry, onBack, inLists, o
       )}
       {tags.length > 0 ? (
         <RowScroll keyboardShouldPersistTaps="handled" className="-mx-20" contentContainerClassName="px-20">
-          <PillRow wrap={false} label={f.kindsLabel}>
+          <PillRow wrap={false} label={strings.lists.filtersLabel}>
             <Pill label={strings.lists.gifts.all} selected={picked === null} onPress={() => setTag(null)} />
             {tags.map((x) => (
               <Pill key={x} label={x} selected={picked === x} onPress={() => setTag(x)} />

@@ -2,7 +2,7 @@
 // with the matched words (FR-005, SC-003), the row's ⋮ menu (FR-006) and two columns from 600
 // (FR-014). The model is in lib/lists.test.ts.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { StoredList } from '@cocon/data';
 import { alex, fakeTracker, gabriel, notFollowed } from '../../test/fakes';
 import { render } from '../../test/render';
@@ -205,4 +205,82 @@ it('spec 114 FR-011: recipe lists count their recipes, have a chip, and are foun
   fireEvent.click(screen.getByRole('button', { name: 'Recipes' }));
   expect(screen.getByText('Weeknight dinners')).toBeTruthy();
   expect(screen.queryByText('Weekend jobs')).toBeNull();
+});
+
+describe('Find lists to follow, one kind at a time (spec 119)', () => {
+  // Every kind, so every chip shows; one more for the search and chips (6 lists with Groceries).
+  const lists = [jobs, packing, list({ type: 'recipe', name: 'Dinners' }), list({ type: 'movie', name: 'Movie night' }), list({ type: 'gift', name: 'Flat' })];
+  const find = (over: Partial<Props> = {}) => {
+    const onFindFollow = vi.fn();
+    setup({ lists, shared: new Set([jobs.id]), onFindFollow, ...over });
+    return onFindFollow;
+  };
+  const chip = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const ask = () => screen.getByRole('button', { name: 'Find lists to follow, Recipes, movies, wish lists…' });
+
+  it.each([
+    ['Recipes', 'recipe', 'Find recipe lists to follow, Weeknight dinners, lunchboxes…'],
+    ['Movies', 'movie', 'Find movie lists to follow, Ghibli, Christmas, Oscar winners…'],
+    ['Wishes', 'gift', 'Find wish lists to follow, First flat, new baby, camping…'],
+  ])('FR-002, SC-002: filtered on %s, the row names the kind and opens it at once', (filter, kind, name) => {
+    const onFindFollow = find();
+    chip(filter);
+    fireEvent.click(screen.getByRole('link', { name }));
+    expect(onFindFollow.mock.calls).toEqual([[kind, 'lists_row']]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('FR-001: on All and Shared it asks; a pick closes the question and opens that kind', async () => {
+    const onFindFollow = find();
+    for (const filter of ['All', 'Shared']) {
+      chip(filter);
+      fireEvent.click(ask());
+      const question = within(screen.getByRole('dialog', { name: 'What are you looking for?' }));
+      for (const [name, hint] of [['Recipes', 'Weeknight dinners, lunchboxes'], ['Movies & series', 'Ghibli, Christmas, Oscar winners'], ['Wish lists', 'First flat, new baby, camping']]) {
+        expect(question.getByText(name ?? '')).toBeTruthy();
+        expect(question.getByText(hint ?? '')).toBeTruthy();
+      }
+      if (filter === 'All') await expectAccessible();
+      fireEvent.click(question.getByText('Movies & series'));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(onFindFollow).toHaveBeenLastCalledWith('movie', 'question');
+    }
+    expect(onFindFollow).toHaveBeenCalledTimes(2);
+  });
+
+  it('SC-005: focus enters the question and goes back to the row; closing opens nothing', async () => {
+    const onFindFollow = find();
+    fireEvent.click(ask());
+    const dialog = screen.getByRole('dialog', { name: 'What are you looking for?' });
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(ask()));
+    expect(onFindFollow).not.toHaveBeenCalled();
+  });
+
+  it('FR-001: from 600 the question is a popover from the row, its button open meanwhile', async () => {
+    dims.width = 768;
+    find();
+    expect(ask().getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(ask());
+    const popover = await screen.findByTestId('sheet-popover');
+    expect(within(popover).getByText('What are you looking for?')).toBeTruthy();
+    expect(document.querySelector('[aria-expanded="true"]')?.getAttribute('aria-label')).toMatch(/^Find lists to follow/);
+  });
+
+  it('FR-003: no row on Notes', () => {
+    find();
+    chip('Notes');
+    expect(screen.queryByText(/lists to follow$/)).toBeNull();
+  });
+
+  it('FR-002: a filter that no longer applies counts as All', () => {
+    const props = { groceries: { toBuy: 7, names: [], shopper: null }, pins: [], members: [gabriel], me: gabriel.user_id, tracker: fakeTracker(), onOpen: vi.fn(), onNew: vi.fn(), onPin: vi.fn(), onShare: vi.fn(), onSettings: vi.fn(), onDelete: vi.fn(), now, onFindFollow: vi.fn() } satisfies Partial<Props>;
+    const { rerender } = render(<ListsScreen {...props} lists={lists} />);
+    chip('Movies');
+    expect(screen.getByText('Find movie lists to follow')).toBeTruthy();
+    rerender(<ListsScreen {...props} lists={lists.map((x) => (x.type === 'movie' ? { ...x, type: 'classic' as const } : x))} />);
+    expect(ask()).toBeTruthy();
+  });
 });

@@ -190,7 +190,7 @@ export function MoreRecipes({ kind, onKind, query, onQuery, words, recipes, tota
       {!failure && recipes !== undefined && others.length === 0
         ? searching
           ? yours?.length === 0
-            ? say(f.noResults(words))
+            ? say(m.noLists(words))
             : null
           : nothingPublic
             ? say(m.noneYet)
