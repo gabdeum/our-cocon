@@ -51,4 +51,14 @@ New strings, in English, French and Spanish (`translate` skill). Unused ones go 
 - **The page**: Back, title 28/900, introduction, search, "For the season" (sideways on the phone), "Popular this week", footer, then the hidden-lists line when there is one. Nothing takes the chips' place.
 - **Expanded**: the 440 column has Back and the title on one line, search, then the lists; no introduction, as today.
 
-After building, add an "As built" section here.
+## As built (119, 2026-12-30)
+
+Built as drawn. What the sources don't show, or showed otherwise:
+
+- **Corrected in the sources**: movie cards name only Trakt ("Les Martin · 14 titles", not "Les Martin · Cocon · 14 titles", as since 115); the back button is read "Back", since the page doesn't always go back to Lists.
+- **The row** is a link when it opens a page, and a button that says whether the question is open when it asks. The page opens once the sheet has gone.
+- **The question from 600** has the popover's own arrow and no ✕, like every menu: a tap outside or Escape closes it.
+- **Beside an open list from 960**, the search field has the same placeholder as the page.
+- **A list opened by its address** goes back to its kind's page when there's nothing behind it. From 960 its kind's lists show beside it once the kind is known; a list that can't be loaded shows alone, with Back.
+- **More recipes** keeps "No lists match “{q}”.", now its own string (`moreRecipes.noLists`).
+- **Strings**: `strings.lists.follow` › `findKind`, `findKindHint`, `orFollow`, `ask`, `title`, `intro`, `searchLabel`, `searchPlaceholder`, `footer`, `noResults`, `empty`, each by kind.

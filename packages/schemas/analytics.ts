@@ -8,7 +8,7 @@ import { NotificationKind, TodoAction } from './notifications';
 import { AppLanguage, LanguageSetting } from './language';
 import { FilterKey } from './recipe-filters';
 import { ListFilter, ListKind, ListType, ListVisibility } from './lists';
-import { FollowKind, ListSource, PublicListType } from './list-sources';
+import { ListSource, PublicListType } from './list-sources';
 import { LinkAccess } from './shared-edit';
 import { TitleKind } from './movies';
 import { ReminderActionSource, ReminderNotificationKind, ReminderRollover, ReminderSection, ReminderSnoozeOption } from './reminders';
@@ -562,8 +562,9 @@ export const events = {
   title_watched: z.strictObject({ from: z.enum(['row', 'page', 'other_day']) }),
   title_trailer_opened: z.strictObject({}),
   titles_filtered: z.strictObject({ count: z.int().min(0).max(4) }),
-  // Spec 112: movie lists to follow. Never a list's name, its maker or a search.
-  follow_lists_opened: z.strictObject({ from: z.enum(['lists_row', 'new_list']), kind: FollowKind }),
+  // Spec 112: lists to follow. Never a list's name, its maker or a search. Spec 119: one kind's page; `question`:
+  // picked in "What are you looking for?", `lists_row`: the Lists tab was already filtered on it.
+  follow_lists_opened: z.strictObject({ from: z.enum(['question', 'lists_row', 'new_list']), kind: PublicListType }),
   follow_list_viewed: z.strictObject({ source: ListSource, type: PublicListType }),
   list_followed: z.strictObject({ source: ListSource, type: PublicListType }),
   list_unfollowed: z.strictObject({ source: ListSource, type: PublicListType }),

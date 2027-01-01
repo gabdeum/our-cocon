@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteList, loadGiftNames, loadListPins, loadLists, loadTitleNames, loadTitleWatches, setListPin, type StoredList } from '@cocon/data';
 import { router, type Href } from 'expo-router';
-import { GROCERIES_LIST_KEY, titleKey, type Tracker } from '@cocon/schemas';
+import { GROCERIES_LIST_KEY, titleKey, type PublicListType, type Tracker } from '@cocon/schemas';
 import { Dialog, type LayoutTier } from '@cocon/ui';
 import { combineRows, groceryListKey, loadGroceryList, shopper, toBuyCount } from '../../lib/groceries';
 import { groceryShareKey, loadGroceryShare } from '../../lib/grocery-share';
@@ -111,8 +111,8 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     recipes,
     watched,
     followers,
-    // Always there since spec 115: recipes, movies and wish lists.
-    onFindFollow: () => router.push('/lists/follow?from=lists_row' as Href),
+    // Spec 119: one kind's page. Pushed, so the Lists tab keeps its filter.
+    onFindFollow: (kind: PublicListType, from: 'lists_row' | 'question') => router.push(`/lists/follow?kind=${kind}&from=${from}` as Href),
     pins: pins.data ?? [],
     members,
     me,

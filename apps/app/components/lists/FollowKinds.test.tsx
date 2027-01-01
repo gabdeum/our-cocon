@@ -129,7 +129,7 @@ const show = (node: ReactNode) => {
 };
 const asked = (op: string) => h.invoke.mock.calls.filter((c) => (c[1] as { body: { op: string } }).body.op === op).map((c) => (c[1] as { body: unknown }).body);
 
-const preview = () => show(<FollowScreen selected={{ source: 'cocon', ref: REF }} onSelect={vi.fn()} />);
+const preview = () => show(<FollowScreen kind="recipe" selected={{ source: 'cocon', ref: REF }} onSelect={vi.fn()} />);
 
 describe('A recipe list before following it (FR-009)', () => {
   it('its recipes; a tick only on a saved one, + on the rest; + saves without following', async () => {
@@ -181,7 +181,7 @@ describe('A recipe list before following it (FR-009)', () => {
     await waitFor(() => expect(h.data.showMakers).toHaveBeenCalledWith(expect.anything(), id(70)));
     cleanup();
     h.data.loadHiddenMakers?.mockResolvedValue(2);
-    show(<FollowScreen selected={null} onSelect={vi.fn()} />);
+    show(<FollowScreen kind="recipe" selected={null} onSelect={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Show the lists of 2 hidden families again' }));
     await waitFor(() => expect(h.data.showMakers).toHaveBeenLastCalledWith(expect.anything(), undefined));
     expect(h.tracker.track).toHaveBeenCalledWith('public_maker_shown', {});
@@ -189,7 +189,7 @@ describe('A recipe list before following it (FR-009)', () => {
 
   it('no Hide on a Trakt list', async () => {
     answers.preview = { type: 'movie', list: listOf('movie', { source: 'trakt', ref: '77', maker: 'holly_jolly' }), all: [], items: [] };
-    show(<FollowScreen selected={{ source: 'trakt', ref: '77' }} onSelect={vi.fn()} />);
+    show(<FollowScreen kind="movie" selected={{ source: 'trakt', ref: '77' }} onSelect={vi.fn()} />);
     expect(await screen.findByText('Report this list')).toBeTruthy();
     expect(screen.queryByText(/^Hide /)).toBeNull();
   });
@@ -245,7 +245,7 @@ describe('A recipe before saving it (FR-009, FR-011, FR-016)', () => {
     expect(screen.getByText('10 min')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /timer/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'In the list Our Christmas baking. Open it' }));
-    expect(h.router.push).toHaveBeenLastCalledWith(`/lists/follow/cocon/${REF}`);
+    expect(h.router.push).toHaveBeenLastCalledWith(`/lists/follow/cocon/${REF}?kind=recipe`);
     fireEvent.click(screen.getByRole('button', { name: 'Save to our recipes' }));
     await waitFor(() => expect(h.router.replace).toHaveBeenCalledWith(`/recipes/${id(50)}`));
     expect(h.tracker.track).toHaveBeenCalledWith('public_recipe_saved', { from: 'preview' });

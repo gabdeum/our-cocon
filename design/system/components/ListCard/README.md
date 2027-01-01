@@ -1,6 +1,6 @@
 # ListCard
 
-A list someone else made, before opening it (spec 112, `design/ui/OC-MovieListsFollow.md`; every kind since 115, `design/ui/OC-RecipeLists.md`): its posters or photos, name, who made it and how big it is. Lists to follow only; the family's own lists are `ListRow`s.
+A list someone else made, before opening it (spec 112, `design/ui/OC-MovieListsFollow.md`; every kind since 115, `design/ui/OC-RecipeLists.md`; one kind per page since 119, `design/ui/OC-FindLists.md`): its posters or photos, name, who made it and how big it is. Lists to follow only; the family's own lists are `ListRow`s.
 
 ## Specs
 

@@ -38,7 +38,7 @@ export function NewListSheet({
   online: boolean;
   /** Spec 112 FR-008: Movies & series, from Add to a list. */
   initialType?: ListType;
-  /** FR-004: "Or follow a list people made", for every kind but Notes (spec 115 FR-008). */
+  /** Spec 119 FR-004: "Or follow a recipe list", for the kind picked; not for Notes. */
   onFollow?: (type: PublicListType) => void;
   /** Spec 114: the family's recipes, for Choose recipes; `initial` starts ticked (from a recipe's Add to a list). */
   recipes: { list: readonly RecipeListItem[] | undefined; photoUrls: PhotoUrls; failed?: boolean; onRetry?: () => void; initial?: string };
@@ -147,13 +147,13 @@ export function NewListSheet({
         </ListGroup>
       </View>
       {type !== 'classic' && onFollow ? (
-        <Pressable role="link" aria-label={`${strings.lists.follow.orFollow}, ${strings.lists.follow.findHint}`} onPress={() => onFollow(type)} className={cn('min-h-control-md flex-row items-center gap-12 rounded-[18px] bg-surface-soft px-14 py-12 active:bg-surface-soft-pressed', focusRing)}>
+        <Pressable role="link" aria-label={`${strings.lists.follow.orFollow[type]}, ${strings.lists.follow.findKindHint[type]}`} onPress={() => onFollow(type)} className={cn('min-h-control-md flex-row items-center gap-12 rounded-[18px] bg-surface-soft px-14 py-12 active:bg-surface-soft-pressed', focusRing)}>
           <View className="min-w-0 flex-1">
             <Text size={15} weight="900">
-              {strings.lists.follow.orFollow}
+              {strings.lists.follow.orFollow[type]}
             </Text>
             <Text size={13} weight="700" color="ink-muted">
-              {strings.lists.follow.findHint}
+              {strings.lists.follow.findKindHint[type]}
             </Text>
           </View>
           <Icon name="chevron-right" size={18} color="inkMuted" />

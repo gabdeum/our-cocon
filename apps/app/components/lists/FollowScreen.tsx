@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Linking } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BrowseResult, PREVIEW_PAGE, SavedSourceList, SearchListsResult, SourceListPage, type FollowKind, type ListSource, type SourceList } from '@cocon/schemas';
+import { BrowseResult, PREVIEW_PAGE, SavedSourceList, SearchListsResult, SourceListPage, type ListSource, type PublicListType, type SourceList } from '@cocon/schemas';
 import { SplitView, theme, useLayoutTier } from '@cocon/ui';
 import { askSources, draftReport, failureOf, followOf, inOurLists, loadSources, ourRecipes, sourcesKey } from '../../lib/list-sources';
 import { markListOpened } from '../../lib/lists';
@@ -30,21 +30,45 @@ const V = 2;
 
 type Selected = Pick<SourceList, 'source' | 'ref'>;
 
+/** /lists/follow for one kind (spec 119 FR-005). */
+const kindPage = (kind: PublicListType) => `/lists/follow?kind=${kind}` as Href;
+
+/** A list before following it: what its page shows. */
+function useListPage(source: ListSource, ref: string) {
+  const { state, client } = useSession();
+  const familyId = state.status === 'ready' ? state.family.id : '';
+  const language = titleLanguage();
+  return useQuery({
+    queryKey: sourcesKey(familyId, 'page', source, ref, language),
+    queryFn: () => loadSources(client, { op: 'preview', source, ref, language, offset: 0, v: V }, SourceListPage),
+    enabled: familyId !== '',
+    staleTime: STALE_MS,
+    retry: false,
+  });
+}
+
+/** A list's kind, for the lists beside it (spec 119 FR-008): its own once loaded, else what its address says; null until known. */
+export function useListKind({ source, ref }: Selected, hint: PublicListType | undefined): PublicListType | null {
+  const page = useListPage(source, ref);
+  return source === 'trakt' ? 'movie' : (page.data?.type ?? hint ?? null);
+}
+
 /**
- * Lists to follow and a list before following it (spec 112 FR-003, FR-005, FR-014; every kind, spec 115): one page each;
- * from 960 the column beside the open list, the first one until another is picked.
+ * Lists to follow, one kind at a time (spec 119), and a list before following it (spec 112 FR-005): one page
+ * each; from 960 the column beside the open list, the first one until another is picked. `kind` is null while an
+ * open list's isn't known: it shows alone. `onDeselect`: back to the first list, the search kept.
  */
-export function FollowScreen({ selected, onSelect, initialKind = 'all' }: { selected: Selected | null; onSelect: (list: Selected) => void; initialKind?: FollowKind }) {
+export function FollowScreen({ kind, selected, onSelect, onDeselect }: { kind: PublicListType | null; selected: Selected | null; onSelect: (list: Selected) => void; onDeselect?: () => void }) {
   const { state, client, tracker } = useSession();
   const { tier } = useLayoutTier();
-  const split = tier === 'expanded';
+  const wide = tier === 'expanded';
+  const split = wide && kind !== null;
   const familyId = state.status === 'ready' ? state.family.id : '';
   const month = Number(useFamilyToday().slice(5, 7));
   const language = titleLanguage();
   const ours = useOurTitles();
   const online = useOnline();
   const makers = useHiddenMakers();
-  const [kind, setKind] = useState<FollowKind>(initialKind);
   const [query, setQuery] = useState('');
   const [settled, setSettled] = useState('');
   useEffect(() => {
@@ -53,33 +77,33 @@ export function FollowScreen({ selected, onSelect, initialKind = 'all' }: { sele
   }, [query]);
   const listing = split || !selected;
   const browse = useQuery({
-    queryKey: sourcesKey(familyId, 'browse', kind, month, language),
+    queryKey: sourcesKey(familyId, 'browse', kind ?? '', month, language),
     queryFn: () => loadSources(client, { op: 'browse', kind, month, language }, BrowseResult),
-    enabled: familyId !== '' && listing,
+    enabled: familyId !== '' && kind !== null && listing,
     staleTime: STALE_MS,
     retry: false,
   });
   const search = useQuery({
-    queryKey: sourcesKey(familyId, 'search', kind, settled, language),
+    queryKey: sourcesKey(familyId, 'search', kind ?? '', settled, language),
     queryFn: async () => ({ query: settled, result: await loadSources(client, { op: 'search', kind, query: settled, language }, SearchListsResult) }),
-    enabled: familyId !== '' && listing && settled !== '',
+    enabled: familyId !== '' && kind !== null && listing && settled !== '',
     staleTime: STALE_MS,
     // The words typed stay on this device's memory only, and not for long.
     gcTime: STALE_MS,
     retry: false,
     placeholderData: keepPreviousData,
   });
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/lists' as Href));
+  // Opened from outside the app, a list goes back to its kind's page; that page, to Lists.
+  const back = () => (router.canGoBack() ? router.back() : router.replace(selected && kind && !split ? kindPage(kind) : ('/lists' as Href)));
   const searching = query.trim() !== '' && settled !== '';
   // Until typing settles, what was shown stays.
   const first = searching ? search.data?.result.lists[0] : (browse.data?.season[0] ?? browse.data?.popular[0]);
   const current = selected ?? (split && first ? { source: first.source, ref: first.ref } : null);
 
-  const lists = (
+  const lists = kind ? (
     <FollowLists
       variant={split ? 'column' : 'page'}
       kind={kind}
-      onKind={setKind}
       hidden={makers.count}
       onShowAgain={makers.showAgain}
       online={online}
@@ -96,10 +120,10 @@ export function FollowScreen({ selected, onSelect, initialKind = 'all' }: { sele
       tracker={tracker}
       current={current}
     />
-  );
-  const preview = current ? <FollowPreviewScreen key={`${current.source}:${current.ref}`} source={current.source} listRef={current.ref} opened={selected !== null} onBack={split ? undefined : back} onHidden={() => (split ? router.replace('/lists/follow' as Href) : back())} wide={split} /> : null;
+  ) : undefined;
+  const preview = current ? <FollowPreviewScreen key={`${current.source}:${current.ref}`} source={current.source} listRef={current.ref} opened={selected !== null} onBack={split ? undefined : back} onHidden={() => (!split ? back() : onDeselect ? onDeselect() : router.replace(kindPage(kind)))} wide={split} /> : null;
 
-  if (!split) return selected ? preview : lists;
+  if (!wide) return selected ? preview : lists;
   return (
     <SplitView rail={<RouteRail active="lists" tracker={tracker} onOpenTimers={() => router.push('/timers')} />} list={lists} listWidth={theme.layout.followList}>
       {preview}
@@ -127,13 +151,7 @@ function FollowPreviewScreen({ source, listRef, opened, onBack, onHidden, wide }
   const [gone, setGone] = useState(false);
   const [more, setMore] = useState<{ items: SourceListPage['items'][number][]; asked: number }>({ items: [], asked: PREVIEW_PAGE });
   const [loadingMore, setLoadingMore] = useState(false);
-  const page = useQuery({
-    queryKey: sourcesKey(familyId, 'page', source, listRef, language),
-    queryFn: () => loadSources(client, { op: 'preview', ...ask, offset: 0, v: V }, SourceListPage),
-    enabled: familyId !== '',
-    staleTime: STALE_MS,
-    retry: false,
-  });
+  const page = useListPage(source, listRef);
   const type = page.data?.type;
   const viewed = useEffectEvent((shown: NonNullable<typeof type>) => tracker.track('follow_list_viewed', { source, type: shown }));
   useEffect(() => {
