@@ -330,7 +330,7 @@ describe('Shared movie list (FR-009)', () => {
     expect(screen.getByText('You can edit')).toBeTruthy();
     await expectAccessible();
     fireEvent.click(screen.getByRole('button', { name: 'More for The Bear' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from the list' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from the list' }));
     await waitFor(() => expect(onEdit).toHaveBeenCalledWith({ op: 'title_delete', title: bear.id }));
     fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(onEdit).toHaveBeenCalledWith({ op: 'title_restore', title: bear.id }));

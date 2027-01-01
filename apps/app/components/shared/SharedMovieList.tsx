@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { titleKey, type FoundTitle, type SharedListEdit, type SharedMovieListResponse, type TitleChip } from '@cocon/schemas';
-import { ActionMenu, Button, Pill, PillRow, PublicListScreen, Tag, Text, useLayoutTier } from '@cocon/ui';
+import { Button, Pill, PillRow, PublicListScreen, Tag, Text, useLayoutTier } from '@cocon/ui';
 import { endsText } from '../../lib/grocery-share';
 import { titleLanguage } from '../../lib/movies';
 import type { SharedEditResult } from '../../lib/shared-list';
@@ -52,6 +52,7 @@ export function SharedMovieList({ list, use24h, onEdit, search }: SharedMovieLis
       footer={v.footer(!edit, ends)}
       bar={edit ? <Button label={m.add} variant="olive" icon="plus" block onPress={() => setAdding(true)} /> : undefined}
     >
+      {edit ? removing.sheet : null}
       {adding && edit ? <TitleSearchSheet search={search} inList={inList} onAdd={add} onClose={() => setAdding(false)} /> : null}
       {list.titles.length === 0 ? (
         <Text color="ink-muted">{v.empty}</Text>
@@ -83,15 +84,7 @@ export function SharedMovieList({ list, use24h, onEdit, search }: SharedMovieLis
                       ) : null}
                       {t.watched ? <Tag label={v.watched} tone="sage" className="self-start" /> : null}
                     </View>
-                    {edit ? (
-                      <ActionMenu
-                        trigger="dots"
-                        label={strings.lists.moreFor(t.title)}
-                        closeLabel={v.closeMenu}
-                        disabled={removing.busy}
-                        items={[{ label: v.remove, tone: 'danger', onPress: () => void removing.remove({ op: 'title_delete', title: t.id }, { op: 'title_restore', title: t.id }) }]}
-                      />
-                    ) : null}
+                    {edit ? removing.more({ name: t.title, out: { op: 'title_delete', title: t.id }, back: { op: 'title_restore', title: t.id } }) : null}
                   </View>
                 ))}
                 {r.length < columns ? <View className="flex-1" /> : null}

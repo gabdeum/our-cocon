@@ -251,7 +251,7 @@ it('spec 120: with Edit, takes a recipe off the list with Undo, and says whose a
   fireEvent.click(screen.getByRole('button', { name: 'Add your recipes' }));
   expect(onAddRecipes).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole('button', { name: 'More for Tagine' }));
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from the list' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove from the list' }));
   await waitFor(() => expect(onEdit).toHaveBeenCalledWith({ op: 'recipe_remove', recipe: 'r1' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   await waitFor(() => expect(onEdit).toHaveBeenCalledWith({ op: 'recipe_restore', recipe: 'r1' }));

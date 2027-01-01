@@ -9,7 +9,7 @@ Movie and recipe lists can be shared to edit, like Notes and wish lists. Whoever
 - **FR-001 Add to your cocon.** The page of every list shared by link (Notes, wishes, movies, recipes) has "Add to your cocon". Signed out, or without a cocon yet, it's kept through signing in and setting up, then done. The list then opens in the app. The family's own list opens as itself. At most 100 per family. Every member sees it.
 - **FR-002 Shared with us.** Lists shows them in their own group, "Shared by {names}", found by search and by the kind chips. It's the same list, read live, never a copy: it opens with what the link allows at that moment, and leaves the tab once the link stops or expires.
 - **FR-003 Leaving.** The bin on the list takes it off this cocon, after a confirmation. The list, and the recipes put on it, stay with its family.
-- **FR-004 Edit for movies and recipes.** "What they can do: Just look · Edit" shows for movie and recipe lists too, only with the link, never on a public list or one that was public. Each row has a ⋮ menu with "Remove from the list", then Undo. With a movie list, anyone with the link searches the film database and adds titles, without an account. Nothing but the list changes: a recipe taken off stays in its family's recipes.
+- **FR-004 Edit for movies and recipes.** "What they can do: Just look · Edit" shows for movie and recipe lists too, only with the link, never on a public list or one that was public. Each row has a ⋮ that opens the menu sheet with "Remove from the list", then Undo. With a movie list, anyone with the link searches the film database and adds titles, without an account. Nothing but the list changes: a recipe taken off stays in its family's recipes.
 - **FR-005 Their own recipes.** From a cocon that added the list, "Add your recipes" on the list, and "Add to a list" on a recipe, put the cocon's own recipes on it (not ones it follows). They stay theirs: the list's family gets a read-only copy, "From {cocon}", that follows its maker's changes and can be saved to change it. Its maker can take it back while the list is in their cocon, even on Just look, and the list's family can't undo that; the list's family can take it off. A list another cocon's recipes are on shows them to anyone with the link; they never appear on a public list.
 - **FR-006 Undo for the family.** 117 FR-005 covers both kinds: "Changed via the shared link · Undo" for 7 days.
 - **FR-007 Safety.** Every write checks the link and what it allows in the same transaction. Film details come from our server, never from the guest, at most 300 searches and additions an hour per link. 117's limits stay. The list's family is never sent who in the other cocon made a change; its copy of a recipe keeps the original's id, which opens nothing. A recipe the family saved and changed is never put back on the list by its maker: the list gets a fresh copy.
@@ -39,7 +39,7 @@ Movie and recipe lists can be shared to edit, like Notes and wish lists. Whoever
 ## Decisions
 
 - Every shared list can be added to your cocon, and recipes are added from your own cocon. *(Gabriel, 2027-01-01)*
-- Removing is in a ⋮ menu on the row, not an X. *(Gabriel, 2027-01-01)*
+- Removing is in a ⋮ menu on the row, not an X; it opens the app's menu sheet, not a dropdown. *(Gabriel, 2027-01-01)*
 - Without an account, people can take recipes off but not add any: a recipe needs a cocon to belong to. *(default)*
 - A recipe put on a list stays there when its cocon leaves the list. *(default)*
 

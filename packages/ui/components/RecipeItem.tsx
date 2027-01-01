@@ -22,7 +22,7 @@ export interface RecipeItemProps {
   size?: 'md' | 'sm';
   /** The recipe open beside the list: 2 px olive border, `aria-current`. */
   current?: boolean;
-  /** At the card's right, outside the link: the row's ⋮ menu (`ActionMenu` dots, spec 120). */
+  /** At the card's right, outside the link: the row's ⋮, which opens its menu sheet (spec 120). */
   trailing?: ReactNode;
 }
 

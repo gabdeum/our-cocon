@@ -32,7 +32,7 @@ The Recipes list next to the open recipe from 960 (OC-RecipeResponsive): same pa
 
 ## With a menu (`trailing`, spec 120)
 
-A row's ⋮ (`ActionMenu` dots) at the card's right, 6 from its edge, outside the link, so each is its own button for a screen reader. Used where people can edit a shared recipe list.
+A row's ⋮ (`IconButton` `card`, 44), which opens its menu sheet, at the card's right, 6 from its edge, outside the link, so each is its own button for a screen reader. Used where people can edit a shared recipe list.
 
 ## Summary (`oc-recipe-item--summary`)
 

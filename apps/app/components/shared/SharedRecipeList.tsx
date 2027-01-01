@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import type { SharedListEdit, SharedRecipeListResponse } from '@cocon/schemas';
-import { ActionMenu, Button, PublicListScreen, RecipeItem, Text, useLayoutTier } from '@cocon/ui';
+import { Button, PublicListScreen, RecipeItem, Text, useLayoutTier } from '@cocon/ui';
 import { endsText } from '../../lib/grocery-share';
 import { recipeMeta } from '../../lib/recipe-format';
 import type { SharedEditResult } from '../../lib/shared-list';
@@ -41,6 +41,7 @@ export function SharedRecipeList({ list, use24h, onOpen, onEdit, onAddRecipes }:
       footer={v.footer(!edit, ends)}
       bar={edit && onAddRecipes ? <Button label={v.addRecipes} variant="olive" icon="plus" block onPress={onAddRecipes} /> : undefined}
     >
+      {edit ? removing.sheet : null}
       {list.recipes.length === 0 ? (
         <Text color="ink-muted">{strings.lists.recipes.empty}</Text>
       ) : (
@@ -56,17 +57,7 @@ export function SharedRecipeList({ list, use24h, onOpen, onEdit, onAddRecipes }:
                     placeholderTone={tones[(i * columns + j) % tones.length]}
                     photoUri={r.photo ?? undefined}
                     onPress={() => onOpen(r.id)}
-                    trailing={
-                      edit ? (
-                        <ActionMenu
-                          trigger="dots"
-                          label={strings.lists.moreFor(r.name)}
-                          closeLabel={v.closeMenu}
-                          disabled={removing.busy}
-                          items={[{ label: v.remove, tone: 'danger', onPress: () => void removing.remove({ op: 'recipe_remove', recipe: r.id }, { op: 'recipe_restore', recipe: r.id }) }]}
-                        />
-                      ) : undefined
-                    }
+                    trailing={edit ? removing.more({ name: r.name, out: { op: 'recipe_remove', recipe: r.id }, back: { op: 'recipe_restore', recipe: r.id } }) : undefined}
                   />
                 </View>
               ))}
