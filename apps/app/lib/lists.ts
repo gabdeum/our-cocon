@@ -214,10 +214,10 @@ export function arrangeLists(
   return { sections, count: null };
 }
 
-/** The chips worth showing (FR-005): a type's only when the family has one; Shared only with a link. */
-export function listFilters(lists: readonly StoredList[], shared: ReadonlySet<string> = new Set()): ListFilter[] {
-  const types = new Set(lists.map((x) => x.type));
+/** The chips worth showing (FR-005): a type's only when the family has one; Shared only with a link, or with a list others share (spec 120). */
+export function listFilters(lists: readonly Pick<StoredList, 'type'>[], shared: ReadonlySet<string> = new Set(), joined: readonly Pick<StoredList, 'type'>[] = []): ListFilter[] {
+  const types = new Set([...lists, ...joined].map((x) => x.type));
   return (['all', 'classic', 'gift', 'movie', 'recipe', 'shared'] as const).filter((f) =>
-    f === 'all' ? true : f === 'shared' ? shared.size > 0 : types.has(f),
+    f === 'all' ? true : f === 'shared' ? shared.size > 0 || joined.length > 0 : types.has(f),
   );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { useLargeText } from '../a11y';
 import { cn, focusRing } from '../cn';
@@ -21,6 +22,8 @@ export interface RecipeItemProps {
   size?: 'md' | 'sm';
   /** The recipe open beside the list: 2 px olive border, `aria-current`. */
   current?: boolean;
+  /** At the card's right, outside the link: the row's ⋮, which opens its menu sheet (spec 120). */
+  trailing?: ReactNode;
 }
 
 /**
@@ -42,11 +45,11 @@ export function RecipeItemSkeleton() {
 }
 
 /** A recipe in a list (RecipeItem README): 84 thumbnail, name (2 lines), meta, author. */
-export function RecipeItem({ name, meta, author, photoUri, placeholderTone = 'peach', onPress, size = 'md', current = false }: RecipeItemProps) {
+export function RecipeItem({ name, meta, author, photoUri, placeholderTone = 'peach', onPress, size = 'md', current = false, trailing }: RecipeItemProps) {
   const largeText = useLargeText();
   const sm = size === 'sm';
   const thumb = sm ? 'h-[64px] w-[64px] rounded-[14px]' : 'h-[84px] w-[84px] rounded-lg';
-  return (
+  const row = (
     <Pressable
       role="link"
       onPress={onPress}
@@ -55,6 +58,7 @@ export function RecipeItem({ name, meta, author, photoUri, placeholderTone = 'pe
         'flex-row items-center bg-surface-card active:bg-surface-card-pressed',
         sm ? 'gap-12 rounded-[20px] border-2 p-8' : 'gap-14 rounded-xl p-10',
         sm && (current ? 'border-olive' : 'border-transparent'),
+        trailing ? 'min-w-0 flex-1' : undefined,
         focusRing,
       )}
     >
@@ -77,6 +81,13 @@ export function RecipeItem({ name, meta, author, photoUri, placeholderTone = 'pe
         ) : null}
       </View>
     </Pressable>
+  );
+  if (!trailing) return row;
+  return (
+    <View className="flex-row items-center rounded-xl bg-surface-card pr-6">
+      {row}
+      {trailing}
+    </View>
   );
 }
 

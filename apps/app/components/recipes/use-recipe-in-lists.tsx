@@ -1,14 +1,17 @@
 import { useState, type ReactNode } from 'react';
 import { router, type Href } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { loadLists, type RecipeDetail, type StoredList } from '@cocon/data';
+import { loadLists, type RecipeDetail } from '@cocon/data';
 import { Thumb } from '@cocon/ui';
 import { listsKey, markListOpened } from '../../lib/lists';
 import { listsChipText } from '../../lib/recipe-lists';
 import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 import { strings } from '../../strings';
-import { AddToListSheet } from '../lists/AddToListSheet';
+import { joinedRecipeLists } from '../../lib/joined-lists';
+import { AddToListSheet, type AddToList } from '../lists/AddToListSheet';
+import { useJoinedRecipes } from '../lists/use-joined-recipes';
+import { useJoinedLists } from '../lists/use-lists';
 import { useChangeListRecipes, useRecipeListChoices } from '../lists/use-recipe-lists';
 
 const t = strings.lists.recipes;
@@ -23,7 +26,7 @@ export interface RecipeListsChip {
 interface RecipeInLists {
   chip: RecipeListsChip | undefined;
   sheet: ReactNode;
-  /** A followed recipe's list, at its maker's, for a report. */
+  /** A followed recipe's list, at its maker's, for a report. Not for one another cocon put on a list of ours. */
   from?: { ref: string; name: string };
 }
 
@@ -38,6 +41,9 @@ export function useRecipeInLists(recipe: Pick<RecipeDetail, 'id' | 'name' | 'pho
   const lists = useQuery({ queryKey: listsKey(familyId ?? ''), queryFn: () => loadLists(client), enabled: familyId !== null });
   const choices = useRecipeListChoices();
   const change = useChangeListRecipes();
+  // Spec 120: lists other cocons share that ours may put recipes on.
+  const joined = joinedRecipeLists(useJoinedLists().data, recipe?.id ?? '');
+  const putOn = useJoinedRecipes();
   // As when the sheet opened: the sheet counts its own changes.
   const [opened, setOpened] = useState<{ recipe: string; counts: ReadonlyMap<string, number>; inLists: ReadonlySet<string> } | null>(null);
 
@@ -52,12 +58,18 @@ export function useRecipeInLists(recipe: Pick<RecipeDetail, 'id' | 'name' | 'pho
       tracker.track('list_opened', { type: 'recipe', from: 'recipes' });
       router.push(`/lists/${list.id}` as Href);
     };
-    return { chip: { label: list.name, a11y: strings.recipePage.other.listA11y(list.name), onPress: open }, sheet: null, from: { ref: list.follows_ref ?? '', name: list.name } };
+    return { chip: { label: list.name, a11y: strings.recipePage.other.listA11y(list.name), onPress: open }, sheet: null, ...(list.follows_ref ? { from: { ref: list.follows_ref, name: list.name } } : {}) };
   }
   const mine = choices.filter((c) => c.recipeIds.has(recipe.id));
+  const theirs = joined.filter((j) => j.ours.includes(recipe.id));
   const chip: RecipeListsChip = {
-    ...listsChipText(mine.map((c) => c.name)),
-    onPress: () => setOpened({ recipe: recipe.id, counts: new Map(choices.map((c) => [c.id, c.recipeIds.size])), inLists: new Set(mine.map((c) => c.id)) }),
+    ...listsChipText([...mine, ...theirs].map((c) => c.name)),
+    onPress: () =>
+      setOpened({
+        recipe: recipe.id,
+        counts: new Map([...choices.map((c) => [c.id, c.recipeIds.size] as const), ...joined.map((j) => [j.id, j.items ?? 0] as const)]),
+        inLists: new Set([...mine, ...theirs].map((c) => c.id)),
+      }),
   };
   const sheet =
     opened?.recipe === recipe.id ? (
@@ -67,11 +79,15 @@ export function useRecipeInLists(recipe: Pick<RecipeDetail, 'id' | 'name' | 'pho
         leading={<Thumb uri={photoUri} />}
         kind="recipe"
         countText={t.count}
-        lists={(lists.data ?? []).filter((l): l is StoredList => l.type === 'recipe' && !l.follows_source)}
+        lists={[
+          ...(lists.data ?? []).filter((l) => l.type === 'recipe' && !l.follows_source).map(({ id, name, visibility }): AddToList => ({ id, name, visibility })),
+          ...joined.map(({ id, name, shared_by }): AddToList => ({ id, name, visibility: 'family', from: strings.sharedList.sharedBy(shared_by.filter(Boolean)) })),
+        ]}
         counts={opened.counts}
         inLists={opened.inLists}
         online={online}
         onChange={async (list, add) => {
+          if (list.from) return putOn(list.id, add ? { add: [recipe.id] } : { remove: [recipe.id] }, 'recipe');
           const ok = await change(list.id, add ? { add: [recipe.id] } : { remove: [recipe.id] });
           if (ok && add) tracker.track('recipe_added_to_list', { lists: mine.filter((c) => c.id !== list.id).length + 1 });
           return ok;

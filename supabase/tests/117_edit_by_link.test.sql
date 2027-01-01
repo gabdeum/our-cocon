@@ -66,7 +66,7 @@ insert into tokens select 'room', token from public.share_list(pg_temp.id('room'
 select results_eq($$ select access, can_edit from public.list_share_links where list_id = pg_temp.id('room') $$, $$ values ('edit', true) $$, 'a wish list can be edited by link');
 insert into tokens select 'party', token from public.share_list(pg_temp.id('party'), 'none', null, p_access => 'tick');
 select throws_ok($$ update public.list_share_links set access = 'edit' where list_id = pg_temp.id('party') $$, 'P0001', 'access_not_allowed', 'not in gift list mode');
-select throws_ok($$ select * from public.share_list(pg_temp.id('dinners'), 'none', null, p_access => 'edit') $$, 'P0001', 'access_not_allowed', 'nor a recipe list');
+select is((select access from public.share_list(pg_temp.id('dinners'), 'none', null, p_access => 'edit')), 'edit', 'a recipe list can (spec 120)');
 select throws_ok($$ update public.list_share_links set access = 'all' where list_id = pg_temp.id('jobs') $$, '23514', null, 'only the three levels');
 update public.list_share_links set access = 'tick' where list_id = pg_temp.id('room');
 select is((select access from public.list_share_links where list_id = pg_temp.id('room')), 'look', 'nothing to tick on a plain wish list');

@@ -12,12 +12,12 @@ export const PENDING_SAVE_MS = 60 * 60 * 1000;
 
 export type PendingStorage = Pick<typeof AsyncStorage, 'getItem' | 'setItem' | 'removeItem'>;
 
-/** The link: a recipe's own token, or (spec 114) a shared recipe list's and the recipe in it. */
-const PendingSave = z.object({ token: ShareToken, recipe: z.uuid().optional() });
+/** The link: a recipe's own token, or (spec 114) a shared recipe list's and the recipe in it, or (spec 120) a whole shared list. */
+const PendingSave = z.object({ token: ShareToken, recipe: z.uuid().optional(), list: z.literal(true).optional() });
 export type PendingSave = z.infer<typeof PendingSave>;
 
-/** The page that saves it: `/r/<token>`, or `/l/<token>/recipes/<id>`. */
-export const pendingSavePath = (link: PendingSave) => (link.recipe === undefined ? `/r/${link.token}` : `/l/${link.token}/recipes/${link.recipe}`);
+/** The page that saves it: `/r/<token>`, `/l/<token>/recipes/<id>`, or `/l/<token>`. */
+export const pendingSavePath = (link: PendingSave) => (link.list ? `/l/${link.token}` : link.recipe === undefined ? `/r/${link.token}` : `/l/${link.token}/recipes/${link.recipe}`);
 
 export async function rememberPendingSave(link: PendingSave, storage: PendingStorage = AsyncStorage, now = Date.now()): Promise<void> {
   await storage.setItem(KEY, JSON.stringify({ ...link, at: now })).catch(() => undefined);

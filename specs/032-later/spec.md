@@ -182,6 +182,10 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 | L255 | P2 | **Makers who pretend to be Our Cocon.** A public list's name, its "Shown as" and its items now reach followers' Lock Screens under the app's name. The word filter stops neither "Our Cocon Support" nor a web address in an item's name. Refuse the first, and send only the count for the second. | 118 | none |
 | L256 | P2 | **One family's time zone can stop everyone's reminders.** The database takes any zone name Postgres knows, a few of which the notifier's `Intl` refuses (`posixrules`, `localtime`, `posix/…`, `right/…`): the reminders and to-dos jobs could then fail for all. Refuse those names in `_check_time_zone`, and leave out one family instead of failing, as `list-news.ts` does. | 118 | none |
 | L257 | P3 | **Ask when someone turns on a list's news.** Only Follow shows the notifications sheet; another member turning on a list's switch on an iPhone that was never asked gets nothing. | 118 | none |
+| L258 | P2 | **Assistants and lists shared with us.** The Lists tools read and change only the family's own lists, not the ones it added from a link. | 120 | none |
+| L259 | P3 | **Which cocons have my list.** The share sheet counts who opened the link, not which cocons added the list, and can't remove one without stopping the link for all. | 120 | none |
+| L261 | P2 | **Take a recipe back after the link stopped.** The list is gone from its maker's cocon by then, so only deleting the recipe takes it off. | 120 | none |
+| L260 | P3 | **List links open in the iPhone app.** `/l/…` opens in the browser, so adding a list to a cocon means signing in there once. | 120 | none |
 
 ## Changelog
 - 2026-10-19: Created. Seeded with the open items from the Needs your attention sections of 003, 004 and 006.
@@ -306,3 +310,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-12-30: 117 built (people with the link edit). No task named 117.
 - 2026-12-30: 118 built (notifications for followed lists). No task named 118. Added L255 (makers who pretend to be Our Cocon), L256 (time zones the notifier refuses) and L257 (asking from a list's switch).
 - 2026-12-30: 119 built (find lists to follow, one kind at a time). No task named 119, and none added.
+- 2027-01-01: 120 built (shared lists in your cocon). No task named 120. Added L258 (assistants), L259 (which cocons added a list) , L260 (list links in the iPhone app) and L261 (taking a recipe back once the link stopped).

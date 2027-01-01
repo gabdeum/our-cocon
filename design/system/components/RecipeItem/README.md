@@ -30,6 +30,10 @@ The Recipes list next to the open recipe from 960 (OC-RecipeResponsive): same pa
 | Thumbnail | 64 × 64, radius 14 |
 | List | items 8 apart |
 
+## With a menu (`trailing`, spec 120)
+
+A row's ⋮ (`IconButton` `card`, 44), which opens its menu sheet, at the card's right, 6 from its edge, outside the link, so each is its own button for a screen reader. Used where people can edit a shared recipe list.
+
 ## Summary (`oc-recipe-item--summary`)
 
 The recipe named at the top of a sheet (OC-Share, spec 019): not tappable, surface-card, radius 20, padding 10, gap 12; thumbnail 64, radius 14 (peach with the initial when there's no photo); name 17/900, then one 14/600 ink-muted line ("From the Our Cocon family").

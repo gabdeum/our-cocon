@@ -74,8 +74,17 @@ it('too late, or no connection: says so, counts nothing', async () => {
   expect(h.track).not.toHaveBeenCalledWith('shared_list_edit_undone', expect.anything());
 });
 
-it('never asked for an Only me list, a followed one or a movie list', async () => {
-  for (const over of [{ visibility: 'private' }, { follows_source: 'cocon' }, { type: 'movie' }] as Partial<StoredList>[]) {
+it('spec 120: movie and recipe lists too', async () => {
+  for (const type of ['movie', 'recipe'] as const) {
+    show({ ...room, type });
+    await undo();
+    await waitFor(() => expect(h.track).toHaveBeenCalledWith('shared_list_edit_undone', { type }));
+    cleanup();
+  }
+});
+
+it('never asked for an Only me list or a followed one', async () => {
+  for (const over of [{ visibility: 'private' }, { follows_source: 'cocon' }] as Partial<StoredList>[]) {
     show({ ...room, ...over });
     await waitFor(() => expect(screen.getAllByText('Living room').length).toBeGreaterThan(0));
     cleanup();

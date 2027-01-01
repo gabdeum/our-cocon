@@ -473,6 +473,18 @@ function LanguageSwitch() {
   );
 }
 
+/**
+ * What goes around a shared list, or a recipe in it (spec 120), given once above the page: `under` its
+ * title, how a visitor keeps the list ("Add to your cocon"); inside the app, `topBar` with the way back
+ * in place of the language switch.
+ */
+export interface PublicListFrame {
+  topBar?: TopBarConfig;
+  under?: ReactNode;
+}
+const PublicListFrameContext = createContext<PublicListFrame | null>(null);
+export const PublicListFrameProvider = PublicListFrameContext.Provider;
+
 export interface PublicListScreenProps {
   /** "Shared by Gabriel & Eva", over the title. */
   eyebrow?: string;
@@ -495,10 +507,20 @@ export interface PublicListScreenProps {
  * most from 600 (decision 3), centred.
  */
 export function PublicListScreen({ eyebrow, title, tag, sub, footer, bar, children }: PublicListScreenProps) {
-  const language = useContext(PublicLanguageContext);
+  const frame = useContext(PublicListFrameContext);
+  const publicLanguage = useContext(PublicLanguageContext);
+  // In the app, the language is the app's.
+  const language = frame?.topBar ? null : publicLanguage;
+  const topBar = useTopBar(frame?.topBar);
   const wide = useWideEdges();
   const page = (
-    <ScrollView showsVerticalScrollIndicator={false} className="flex-1 bg-surface-page" contentContainerClassName={cn('pb-[40px] pt-24', wide ? 'px-24' : 'px-20')}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      onScroll={topBar.onScroll}
+      scrollEventThrottle={16}
+      className="flex-1 bg-surface-page"
+      contentContainerClassName={cn('pb-[40px]', frame?.topBar ? 'pt-18' : 'pt-24', wide ? 'px-24' : 'px-20')}
+    >
       <View className="w-full gap-14 self-center" style={{ maxWidth: theme.layout.listBody }}>
         {eyebrow || title || sub || language ? (
           <View className="gap-4">
@@ -512,7 +534,7 @@ export function PublicListScreen({ eyebrow, title, tag, sub, footer, bar, childr
                     <Tag label={tag} tone="sage" />
                   </View>
                 ) : null}
-                <LanguageSwitch />
+                {language ? <LanguageSwitch /> : null}
               </View>
             ) : null}
             {title ? (
@@ -523,6 +545,7 @@ export function PublicListScreen({ eyebrow, title, tag, sub, footer, bar, childr
             {sub ? <Text color="ink-muted">{sub}</Text> : null}
           </View>
         ) : null}
+        {title ? frame?.under : null}
         {children}
         {footer ? (
           <Text size={13} weight="700" color="ink-muted" className="mt-8 text-center">
@@ -532,15 +555,18 @@ export function PublicListScreen({ eyebrow, title, tag, sub, footer, bar, childr
       </View>
     </ScrollView>
   );
-  if (!bar) return page;
+  if (!bar && !topBar.node) return page;
   return (
     <View className="flex-1 bg-surface-page">
+      {topBar.node}
       {page}
-      <View className={cn('bg-surface-page pb-[28px] pt-12', wide ? 'px-24' : 'px-20')} style={{ boxShadow: theme.shadow.bar }}>
-        <View className="w-full self-center" style={{ maxWidth: theme.layout.listBody }}>
-          {bar}
+      {bar ? (
+        <View className={cn('bg-surface-page pb-[28px] pt-12', wide ? 'px-24' : 'px-20')} style={{ boxShadow: theme.shadow.bar }}>
+          <View className="w-full self-center" style={{ maxWidth: theme.layout.listBody }}>
+            {bar}
+          </View>
         </View>
-      </View>
+      ) : null}
     </View>
   );
 }
@@ -551,28 +577,38 @@ export function PublicListScreen({ eyebrow, title, tag, sub, footer, bar, childr
  */
 export function PublicScreen({ brand, tag, photo, children }: PublicScreenProps) {
   const wide = useWideEdges();
-  return (
-    <ScrollView showsVerticalScrollIndicator={false} className="flex-1 bg-surface-page">
-      <View className="h-[64px] flex-row items-center justify-between border-b-[1.5px] border-line bg-surface-card px-16">
-        <View className="flex-row items-center gap-8">
-          <Logo size={30} />
-          <Text size={16} weight="900">
-            {brand}
-          </Text>
-        </View>
-        {/* Tag aligns itself to the top; its wrapper lets the bar centre it. */}
-        <View className="flex-row items-center gap-8">
-          <View>
-            <Tag label={tag} tone="sage" />
+  const topBar = useTopBar(useContext(PublicListFrameContext)?.topBar);
+  const page = (
+    <ScrollView showsVerticalScrollIndicator={false} onScroll={topBar.onScroll} scrollEventThrottle={16} className="flex-1 bg-surface-page">
+      {topBar.node ? null : (
+        <View className="h-[64px] flex-row items-center justify-between border-b-[1.5px] border-line bg-surface-card px-16">
+          <View className="flex-row items-center gap-8">
+            <Logo size={30} />
+            <Text size={16} weight="900">
+              {brand}
+            </Text>
           </View>
-          <LanguageSwitch />
+          {/* Tag aligns itself to the top; its wrapper lets the bar centre it. */}
+          <View className="flex-row items-center gap-8">
+            <View>
+              <Tag label={tag} tone="sage" />
+            </View>
+            <LanguageSwitch />
+          </View>
         </View>
-      </View>
+      )}
       {photo ? <View className="h-[220px] overflow-hidden">{photo}</View> : null}
       <View className={cn('gap-16 pb-[40px] pt-20', wide ? 'px-24' : 'px-20')}>
         {children}
       </View>
     </ScrollView>
+  );
+  if (!topBar.node) return page;
+  return (
+    <View className="flex-1 bg-surface-page">
+      {topBar.node}
+      {page}
+    </View>
   );
 }
 

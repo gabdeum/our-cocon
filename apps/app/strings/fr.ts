@@ -1659,6 +1659,7 @@ export const fr: Strings = {
     filters: { all: 'Toutes', classic: 'Notes', gift: 'Envies', movie: 'Films', recipe: 'Recettes', shared: 'Partagées' },
     pinned: 'Épinglées',
     allLists: 'Toutes les listes',
+    sharedWithUs: 'Partagées avec nous',
     resultLine: (lists: number, items: number) => `${lists} ${lists < 2 ? 'liste' : 'listes'} · ${items} ${items < 2 ? 'élément trouvé' : 'éléments trouvés'}`,
     moreHits: (n: number) => `+${n} de plus dans cette liste`,
     noMatch: (q: string) => `Rien ne correspond à « ${q} ». Essayez un autre mot, ou effacez la recherche.`,
@@ -2286,7 +2287,7 @@ export const fr: Strings = {
     works: 'Marche jusqu’à ce que vous arrêtiez le partage',
     change: 'Modifier',
     stop: 'Arrêter le partage',
-    /** Spec 117: Notes and wish lists shared only with the link. */
+    /** Specs 117 and 120: lists shared only with the link, but for Gift list mode. */
     whatTheyCanDo: 'Ce qu’ils peuvent faire',
     justLook: 'Regarder',
     edit: 'Modifier',
@@ -2356,6 +2357,26 @@ export const fr: Strings = {
     copyText: 'Copier mon texte',
     textCopied: 'Texte copié',
     reload: 'Recharger',
+    // Spec 120: movie and recipe lists people can edit, and keeping a shared list in your cocon.
+    remove: 'Retirer de la liste',
+    closeMenu: 'Fermer',
+    removed: 'Retiré de la liste',
+    addRecipes: 'Ajouter vos recettes',
+    join: 'Ajouter à votre cocon',
+    /** Under it, on a recipe list people can edit. */
+    joinHint: 'Vous pourrez ensuite y mettre vos propres recettes. Elles restent à vous.',
+    inCocon: 'Dans votre cocon',
+    open: 'Ouvrir',
+    joined: 'Ajoutée à votre cocon',
+    joinFailed: 'Ajout impossible. Vérifiez votre connexion et réessayez.',
+    joinTooMany: 'Votre cocon a déjà 100 listes partagées. Retirez-en une d’abord.',
+    leave: 'Retirer de votre cocon',
+    leaveTitle: (name: string) => `Retirer « ${name} » de votre cocon ?`,
+    leaveBody: 'La liste reste chez les personnes qui l’ont créée, avec les recettes que vous y avez mises. Pour la retrouver, ouvrez de nouveau son lien.',
+    leaveConfirm: 'Retirer',
+    leaveKeep: 'La garder',
+    left: 'Retirée de votre cocon',
+    leaveFailed: 'Retrait impossible. Vérifiez votre connexion et réessayez.',
   },
   // Spec 108: la page d’une liste de cadeaux partagée.
   giftGuest: {

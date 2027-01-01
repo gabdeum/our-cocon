@@ -29,6 +29,8 @@ describe('gateRedirect', () => {
     expect(gateRedirect('noFamily', ['join', '[token]'])).toBeNull();
     expect(gateRedirect('noFamily', ['r', '[token]'])).toBeNull();
     expect(gateRedirect('noFamily', ['e', '[token]'])).toBeNull();
+    // Spec 120: "Add to your cocon" remembers the list, then sets one up.
+    expect(gateRedirect('noFamily', ['l', '[token]'])).toBeNull();
     expect(gateRedirect('noFamily', ['oauth', 'consent'])).toBeNull();
   });
 

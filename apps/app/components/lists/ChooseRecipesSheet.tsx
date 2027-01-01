@@ -13,6 +13,8 @@ const t = strings.lists.recipes;
 
 export interface ChooseRecipesSheetProps {
   listName: string;
+  /** "Choose recipes", unless said otherwise. */
+  title?: string;
   /** Undefined while the first load runs. */
   recipes: readonly RecipeListItem[] | undefined;
   photoUrls: PhotoUrls;
@@ -37,7 +39,7 @@ const rowMeta = (r: RecipeListItem) => [r.total_minutes ? formatTotalTime(r.tota
  * Choose recipes (spec 114 FR-004, OC-RecipeListChoose): the family's recipes with a tick each, a
  * search, and one button for all of those shown.
  */
-export function ChooseRecipesSheet({ listName, recipes, photoUrls, failed, onRetry, picked, onPick, action, onAction, busy = false, dirty = false, online, onClose }: ChooseRecipesSheetProps) {
+export function ChooseRecipesSheet({ listName, title = t.choose, recipes, photoUrls, failed, onRetry, picked, onPick, action, onAction, busy = false, dirty = false, online, onClose }: ChooseRecipesSheetProps) {
   const toast = useToast();
   const [query, setQuery] = useState('');
   const shown = useMemo(() => searchedRecipes(recipes ?? [], query), [recipes, query]);
@@ -55,7 +57,7 @@ export function ChooseRecipesSheet({ listName, recipes, photoUrls, failed, onRet
     <BottomSheet
       visible
       kind="flow"
-      title={t.choose}
+      title={title}
       lead={listName}
       onClose={onClose}
       closeLabel={strings.lists.menu.close}

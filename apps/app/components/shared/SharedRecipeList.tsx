@@ -1,24 +1,47 @@
 import { View } from 'react-native';
-import type { SharedRecipeListResponse } from '@cocon/schemas';
-import { PublicListScreen, RecipeItem, Text, useLayoutTier } from '@cocon/ui';
+import type { SharedListEdit, SharedRecipeListResponse } from '@cocon/schemas';
+import { Button, PublicListScreen, RecipeItem, Text, useLayoutTier } from '@cocon/ui';
 import { endsText } from '../../lib/grocery-share';
 import { recipeMeta } from '../../lib/recipe-format';
+import type { SharedEditResult } from '../../lib/shared-list';
 import { strings } from '../../strings';
+import { useRemoveRow } from './use-remove-row';
 
 const v = strings.sharedList;
 const tones = ['peach', 'honey', 'sage'] as const;
 
+export interface SharedRecipeListProps {
+  list: SharedRecipeListResponse;
+  use24h: boolean;
+  onOpen: (recipeId: string) => void;
+  /** One change through the link (spec 120). */
+  onEdit: (edit: SharedListEdit) => Promise<SharedEditResult>;
+  /** From a cocon that added the list (spec 120): its own recipes to put on it. */
+  onAddRecipes?: () => void;
+}
+
 /**
- * A shared recipe list's public page (spec 114 FR-012, OC-SharedRecipeList): on the 106 shell, view
- * only: how many recipes, then their rows without who added them; a row opens the recipe.
+ * A shared recipe list's public page (spec 114 FR-012, OC-SharedRecipeList): on the 106 shell: how many
+ * recipes, then their rows, without who added them but for another cocon's ("From The Martins"); a row
+ * opens the recipe. With Edit (spec 120), anyone with the link takes recipes off the list.
  */
-export function SharedRecipeList({ list, use24h, onOpen }: { list: SharedRecipeListResponse; use24h: boolean; onOpen: (recipeId: string) => void }) {
+export function SharedRecipeList({ list, use24h, onOpen, onEdit, onAddRecipes }: SharedRecipeListProps) {
+  const edit = list.access === 'edit';
+  const removing = useRemoveRow(onEdit);
   const { tier } = useLayoutTier();
   const ends = endsText(list.expires_at, { endsToday: v.untilToday, endsOn: v.untilOn }, use24h);
   const columns = tier === 'compact' ? 1 : 2;
   const rows = Array.from({ length: Math.ceil(list.recipes.length / columns) }, (_, i) => list.recipes.slice(i * columns, i * columns + columns));
   return (
-    <PublicListScreen eyebrow={v.sharedBy(list.shared_by)} tag={v.viewOnly} title={list.name} sub={strings.lists.recipes.count(list.recipes.length)} footer={v.footer(true, ends)}>
+    <PublicListScreen
+      eyebrow={v.sharedBy(list.shared_by)}
+      tag={edit ? v.canEdit : v.viewOnly}
+      title={list.name}
+      sub={strings.lists.recipes.count(list.recipes.length)}
+      footer={v.footer(!edit, ends)}
+      bar={edit && onAddRecipes ? <Button label={v.addRecipes} variant="olive" icon="plus" block onPress={onAddRecipes} /> : undefined}
+    >
+      {edit ? removing.sheet : null}
       {list.recipes.length === 0 ? (
         <Text color="ink-muted">{strings.lists.recipes.empty}</Text>
       ) : (
@@ -30,9 +53,11 @@ export function SharedRecipeList({ list, use24h, onOpen }: { list: SharedRecipeL
                   <RecipeItem
                     name={r.name}
                     meta={recipeMeta({ total_minutes: r.total_minutes, serves: r.serves, cuisine: null, variantCount: r.variant_count })}
+                    author={r.from ? strings.recipe.from(r.from) : undefined}
                     placeholderTone={tones[(i * columns + j) % tones.length]}
                     photoUri={r.photo ?? undefined}
                     onPress={() => onOpen(r.id)}
+                    trailing={edit ? removing.more({ name: r.name, out: { op: 'recipe_remove', recipe: r.id }, back: { op: 'recipe_restore', recipe: r.id } }) : undefined}
                   />
                 </View>
               ))}

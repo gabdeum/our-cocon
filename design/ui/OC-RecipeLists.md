@@ -24,6 +24,8 @@ For specs 114–118. Designed on the claude.ai canvas "Our Cocon — Share and f
 | `OC-MoreRecipes` · `-Search` · `-Lists` · `-Wide` | More recipes | 116 |
 | `OC-RecipesNoMatch` | Recipes tab, changed part: nothing found | 116 |
 | `OC-SharedNotesEdit` · `OC-SharedWishEdit` | public pages a guest can edit | 117 |
+| `OC-SharedRecipeEdit` · `OC-SharedMovieEdit` | public pages of a recipe and a movie list people can edit, one row's ⋮ open | 120 |
+| `OC-ListsSharedWithUs` | Lists with the lists other cocons share | 120 |
 | `OC-ListEditedByGuest` | the family's list after a guest's change | 117 |
 | `OC-NotifLockList` · `OC-NotifSettingsLists` · `OC-FollowedListNotif` | Lock Screen · Notifications, changed parts · a followed list's settings | 118 |
 
@@ -175,3 +177,14 @@ What shipped, where it differs from the sources above or fills in what they leav
 - **Ask sheet at the first Follow** (not drawn): "Hear about new things", "Turn on notifications to know when something new is added to a list you follow, at most once a day for each list." It's the same sheet as for timers and reminders, so it shows once in all, not once for each.
 - **On the Lock Screen**: "Les Martin added Stollen" for one, "Les Martin added 2 recipes: Stollen and Mulled apple juice", "Les Martin added 10 recipes: Stollen, Mulled apple juice and 8 more". One of Trakt's own lists says "Trakt added …". In French and Spanish there's no verb, which would have to agree with the maker's name: "Les Martin : 2 nouvelles recettes, Stollen et Jus de pomme chaud".
 - While the app is open it shows as the banner reminders use, with Open.
+
+## As built (120, 2027-01-01)
+
+- **Every shared page** (Notes and wishes too, not redrawn) has "Add to your cocon" under the title: a soft button with a plus. On a recipe list people can edit, a hint under it: "Then you can put your own recipes on it. They stay yours." Once added: "In your cocon" with Open.
+- **Rows people can edit** end with a ⋮ (44, inside the card) that opens the menu sheet, as on the Lists tab: the row's name as its title, then the red "Remove from the list" with the trash icon. From 600 it's the popover at the ⋮. Then a toast with Undo. Never an X, nor a dropdown.
+- **Movie list**: "Add a movie or series" pinned at the bottom opens the app's search sheet, with "In the list" and "Added" tags.
+- **A recipe from another cocon** says "From The Martins" under its meta, on the page and in the family's app.
+- **Lists**: a "Shared with us" group after All lists, rows with the kind's tile, "Shared by {names} · 4 recipes". Beside the column from 900, like the family's lists.
+- **The list in the app**: the public page without the language button, a back button and a bin in the top bar, and "Add your recipes" pinned at the bottom of a recipe list: the Choose recipes sheet with that title. The bin asks "Remove “Sunday dinners” from your cocon?", Remove / Keep it.
+- **A recipe another cocon put on a list** has no Share button: it has no link of ours, and its maker's isn't public.
+- **Share sheet**: "What they can do" also shows for movie and recipe lists.

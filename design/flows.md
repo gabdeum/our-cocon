@@ -148,6 +148,8 @@ On phones (< 600) Lists replaces the Groceries tab (spec 105) and Groceries is p
 | OC-MoreRecipes · OC-MoreRecipes-Search · OC-MoreRecipes-Lists · OC-MoreRecipes-Wide | `/recipes/more` | stack | 116 (built) |
 | OC-RecipesNoMatch | changed part of `/recipes` | tab | 116 (built) |
 | OC-SharedNotesEdit · OC-SharedWishEdit · OC-ListEditedByGuest | `/l/[token]` (guest can edit) · `/lists/[id]` after a guest's change | page · stack | 117 (built) |
+| OC-SharedRecipeEdit · OC-SharedMovieEdit | `/l/[token]` (movie or recipe list, can edit) | page | 120 (built) |
+| OC-ListsSharedWithUs | `/lists`, a row opens `/lists/joined/[id]` (a recipe: `/lists/joined/[id]/recipes/[recipe]`) | tab · stack | 120 (built) |
 | OC-NotifLockList · OC-NotifSettingsLists · OC-FollowedListNotif | Lock Screen · changed parts of `/settings/notifications` · `/lists/[id]/settings` (followed) | — · stack · sheet | 118 (built) |
 | OC-FindListsRow · OC-ListNewFollowKind | changed parts of `/lists` and `/lists/new` (replace OC-ListsKinds' follow row and OC-ListNewRecipes' follow row) | tab · sheet | 119 (built) |
 | OC-FindListsAsk · OC-FindListsAsk-Medium | over `/lists` | sheet (popover from 600) | 119 (built) |

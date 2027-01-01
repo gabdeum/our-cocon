@@ -12,7 +12,8 @@ const k = strings.lists.movies.kind;
 /** Typing pauses this long before the film database is asked. */
 export const SEARCH_DELAY_MS = 350;
 
-export type AddOutcome = 'added' | TitlesFailure | 'failed';
+/** `refused`: why, in words, on someone else's list (spec 120). */
+export type AddOutcome = 'added' | TitlesFailure | 'failed' | { refused: string };
 
 export interface TitleSearchSheetProps {
   /** Through the `titles` function (lib/movies.ts › searchTitles). */
@@ -60,7 +61,7 @@ export function TitleSearchSheet({ search, inList, onAdd, onClose }: TitleSearch
     const outcome = await onAdd(t, from);
     setAdding(null);
     if (outcome === 'added') setAdded((a) => new Set(a).add(key));
-    else setAddError(outcome === 'too_many' ? s.tooMany : outcome === 'failed' ? s.addFailed : s.unavailable);
+    else setAddError(typeof outcome === 'object' ? outcome.refused : outcome === 'too_many' ? s.tooMany : outcome === 'failed' ? s.addFailed : s.unavailable);
   };
 
   const row = (t: FoundTitle, from: 'search' | 'person') => {

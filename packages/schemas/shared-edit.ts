@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { GiftInput } from './gifts';
 import { ListBody } from './lists';
+import { TitleKind, TitleLanguage, TITLE_QUERY_MAX, TMDB_ID } from './movies';
 
-// Spec 117: people with the link edit a Notes list or a plain wish list. Shared by the app, the public
+// Specs 117 and 120: people with the link edit a Notes list, a plain wish list, a movie list or a recipe list. Shared by the app, the public
 // page and the shared-list endpoint, which checks every write with it (FR-006).
 
 /** What people with a list's link can do (FR-002). `tick`: tick boxes, or say "I'm getting this" on a gift list. */
@@ -24,8 +25,19 @@ export const SharedListEdit = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('item_edit'), gift: z.uuid(), item: GuestItem }),
   z.strictObject({ op: z.literal('item_delete'), gift: z.uuid() }),
   z.strictObject({ op: z.literal('item_restore'), gift: z.uuid() }),
+  // Spec 120. Only which title: its details come from the film database, never from a guest.
+  z.strictObject({ op: z.literal('title_add'), tmdb_id: TMDB_ID, kind: TitleKind, language: TitleLanguage }),
+  z.strictObject({ op: z.literal('title_delete'), title: z.uuid() }),
+  z.strictObject({ op: z.literal('title_restore'), title: z.uuid() }),
+  // Takes a recipe off the list, never the recipe itself. People add their own from their cocon (`lend_recipes`).
+  z.strictObject({ op: z.literal('recipe_remove'), recipe: z.uuid() }),
+  z.strictObject({ op: z.literal('recipe_restore'), recipe: z.uuid() }),
 ]);
 export type SharedListEdit = z.infer<typeof SharedListEdit>;
+
+/** Spec 120 FR-004: a guest looks a title up to add it. The answer is a `TitleSearchResult`. */
+export const SharedTitleSearch = z.strictObject({ op: z.literal('title_search'), query: z.string().trim().min(1).max(TITLE_QUERY_MAX), language: TitleLanguage });
+export type SharedTitleSearch = z.infer<typeof SharedTitleSearch>;
 
 /** A request to the endpoint holds at most this much; a note's text more (FR-006). */
 export const SHARED_WRITE_BYTES = 4 * 1024;

@@ -12,6 +12,7 @@ import type { PhotoUrls } from '../../lib/recipe-photo';
 import type { Member } from '../../lib/session';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
+import { GuestEditLine, type GuestEdit } from './GuestEditLine';
 
 const c = strings.lists.classic;
 const t = strings.lists.recipes;
@@ -25,6 +26,8 @@ export interface RecipeListPageProps {
   members: readonly Member[];
   /** How many families follow it, when it's public (spec 115). */
   followers?: number;
+  /** What a guest changed last through the link, with its Undo (spec 120). */
+  guestEdit?: GuestEdit | null;
   failed?: boolean;
   onRetry: () => void;
   tracker: Tracker;
@@ -42,7 +45,7 @@ export interface RecipeListPageProps {
  * the bottom. One the family follows (spec 115 FR-013, OC-RecipeListFollowed): "Following · by Les
  * Martin", without Choose recipes.
  */
-export function RecipeListPage({ list, recipes, photoUrls, members, followers, failed, onRetry, tracker, online, onBack, onShare, onSettings, onOpen, onChoose }: RecipeListPageProps) {
+export function RecipeListPage({ list, recipes, photoUrls, members, followers, guestEdit, failed, onRetry, tracker, online, onBack, onShare, onSettings, onOpen, onChoose }: RecipeListPageProps) {
   const { tier } = useLayoutTier();
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const [query, setQuery] = useState('');
@@ -80,6 +83,7 @@ export function RecipeListPage({ list, recipes, photoUrls, members, followers, f
                 {[t.count(recipes.length), publicLine(list, followers)].filter(Boolean).join(strings.lists.join)}
               </Text>
             ) : null}
+            {guestEdit ? <GuestEditLine edit={guestEdit} online={online} /> : null}
           </TopBarHeading>
           {recipes === undefined ? (
             failed ? (

@@ -136,8 +136,9 @@ export default function RecipeRoute() {
         onTabChange={(next: RecipeTab) => router.setParams({ tab: next })}
         storage={deviceStorage}
         onBack={layout.split ? undefined : back}
-        // A followed recipe has no link of ours: Share sends its maker's public list (spec 115).
-        onShare={theirs && id ? () => void shareTheirs(id) : go('share')}
+        // A followed recipe has no link of ours: Share sends its maker's public list (spec 115). One another
+        // cocon put on a list of ours has neither (spec 120).
+        onShare={!theirs ? go('share') : id && inLists.from ? () => void shareTheirs(id) : undefined}
         followed={
           theirs && recipe.data
             ? {

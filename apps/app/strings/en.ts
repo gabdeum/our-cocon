@@ -1700,6 +1700,8 @@ export const strings = {
     filters: { all: 'All', classic: 'Notes', gift: 'Wishes', movie: 'Movies', recipe: 'Recipes', shared: 'Shared' },
     pinned: 'Pinned',
     allLists: 'All lists',
+    /** Spec 120: lists other cocons share, added to this one. */
+    sharedWithUs: 'Shared with us',
     resultLine: (lists: number, items: number) => `${lists} ${lists === 1 ? 'list' : 'lists'} · ${items} ${items === 1 ? 'item matches' : 'items match'}`,
     moreHits: (n: number) => `+${n} more in this list`,
     noMatch: (q: string) => `Nothing matches “${q}”. Try another word, or clear the search.`,
@@ -2354,7 +2356,7 @@ export const strings = {
     works: 'Works until you stop sharing',
     change: 'Change',
     stop: 'Stop sharing',
-    /** Spec 117: Notes and wish lists shared only with the link. */
+    /** Specs 117 and 120: lists shared only with the link, but for Gift list mode. */
     whatTheyCanDo: 'What they can do',
     justLook: 'Just look',
     edit: 'Edit',
@@ -2425,6 +2427,26 @@ export const strings = {
     copyText: 'Copy my text',
     textCopied: 'Text copied',
     reload: 'Reload',
+    // Spec 120: movie and recipe lists people can edit, and keeping a shared list in your cocon.
+    remove: 'Remove from the list',
+    closeMenu: 'Close',
+    removed: 'Removed from the list',
+    addRecipes: 'Add your recipes',
+    join: 'Add to your cocon',
+    /** Under it, on a recipe list people can edit. */
+    joinHint: 'Then you can put your own recipes on it. They stay yours.',
+    inCocon: 'In your cocon',
+    open: 'Open',
+    joined: 'Added to your cocon',
+    joinFailed: "Couldn't add it. Check your connection and try again.",
+    joinTooMany: 'Your cocon already has 100 shared lists. Remove one first.',
+    leave: 'Remove from your cocon',
+    leaveTitle: (name: string) => `Remove “${name}” from your cocon?`,
+    leaveBody: 'The list stays with the people who made it, with the recipes you put on it. To get it back, open its link again.',
+    leaveConfirm: 'Remove',
+    leaveKeep: 'Keep it',
+    left: 'Removed from your cocon',
+    leaveFailed: "Couldn't remove it. Check your connection and try again.",
   },
   // design/ui/OC-Lists.md › Gifts, OC-GiftGuest and OC-GiftGive (spec 108): a shared gift list's page.
   giftGuest: {

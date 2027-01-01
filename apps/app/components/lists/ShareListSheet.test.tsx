@@ -118,11 +118,21 @@ describe('Share a list by link', () => {
     expect(screen.queryByText('They can tick boxes')).toBeNull();
   });
 
-  it('spec 117: hidden for a public list, recipes, movies and Gift list mode, which keeps its switch', async () => {
+  it('spec 120: movie and recipe lists can be shared to edit too, only with the link', async () => {
+    for (const type of ['movie', 'recipe'] as const) {
+      const { api } = await setup({ type, publicList: choice({ type }) });
+      await tap('button', 'Edit');
+      await tap('button', 'Copy link');
+      expect(api.create).toHaveBeenCalledWith('none', 'edit');
+      cleanup();
+    }
+  });
+
+  it('spec 117: hidden for a public list and Gift list mode, which keeps its switch', async () => {
     for (const over of [
       { type: 'gift', giftMode: false, publicList: choice({ type: 'gift', on: true }) },
-      { type: 'recipe', publicList: choice() },
-      { type: 'movie', publicList: choice({ type: 'movie' }) },
+      { type: 'recipe', publicList: choice({ on: true }) },
+      { type: 'movie', publicList: choice({ type: 'movie', on: true }) },
     ] as const) {
       await setup(over);
       expect(screen.queryByText('What they can do')).toBeNull();

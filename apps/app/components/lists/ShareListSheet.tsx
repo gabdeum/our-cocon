@@ -81,8 +81,8 @@ export function ShareListSheet({ name, type, giftMode = true, publicList, api, l
 
   const isPublic = publicList?.on ?? false;
   const chosen = saving ?? isPublic;
-  // FR-001: Notes and wish lists shared by link only.
-  const canChoose = (type === 'classic' || (type === 'gift' && !gifts)) && !chosen;
+  // Specs 117 and 120: shared by link only, and not in Gift list mode.
+  const canChoose = !gifts && !chosen;
   const off = busy || !online || saving !== null;
   const shown = refused ?? { name: publicList?.name ?? '', about: publicList?.about ?? '' };
 

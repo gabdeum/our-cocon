@@ -542,8 +542,12 @@ export const events = {
   list_shared_opened: z.strictObject({ type: ListType }),
   // Spec 117: a guest's change through the link (server, once per guest per hour, with no person and never
   // what they wrote), and the family's Undo.
-  shared_list_edited: z.strictObject({ type: z.enum(['classic', 'gift']), action: z.enum(['add', 'edit', 'delete', 'text']) }),
-  shared_list_edit_undone: z.strictObject({ type: z.enum(['classic', 'gift']) }),
+  shared_list_edited: z.strictObject({ type: ListType, action: z.enum(['add', 'edit', 'delete', 'text']) }),
+  shared_list_edit_undone: z.strictObject({ type: ListType }),
+  // Spec 120: a list another cocon shared, added to this one and taken out again; and our own recipes put in it.
+  shared_list_joined: z.strictObject({ type: ListType }),
+  shared_list_left: z.strictObject({ type: ListType }),
+  shared_list_recipes_added: z.strictObject({ count: z.int().min(1), from: z.enum(['list', 'recipe']) }),
   // Spec 107: gift lists (never a shop link, a gift's name or a payment handle).
   gift_added: z.strictObject({ from_link: z.boolean(), filled: z.array(z.enum(['photo', 'name', 'price'])), photo: z.enum(['shop', 'own', 'none']) }),
   gift_preview_failed: z.strictObject({ reason: GiftPreviewFailure }),

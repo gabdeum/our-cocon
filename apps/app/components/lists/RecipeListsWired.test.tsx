@@ -31,7 +31,7 @@ vi.mock('../../lib/session', () => {
 });
 vi.mock('@cocon/data', async (actual) => {
   const real = await actual<typeof import('@cocon/data')>();
-  const fakes = Object.fromEntries(['loadLists', 'loadList', 'loadRecipeList', 'loadListRecipes', 'changeListRecipes', 'createRecipeList', 'updateList', 'loadCalendarSettings', 'loadPublicFollowers'].map((k) => [k, vi.fn()]));
+  const fakes = Object.fromEntries(['loadLists', 'loadList', 'loadRecipeList', 'loadListRecipes', 'changeListRecipes', 'createRecipeList', 'updateList', 'loadCalendarSettings', 'loadPublicFollowers', 'loadJoinedLists', 'lendRecipes', 'takeBackRecipe'].map((k) => [k, vi.fn()]));
   Object.assign(h.data, fakes);
   return { ...real, ...fakes };
 });
@@ -67,6 +67,7 @@ beforeEach(() => {
   h.data.updateList?.mockResolvedValue(undefined);
   h.data.loadCalendarSettings?.mockResolvedValue({ homeTimeZone: 'Europe/Paris' });
   h.data.loadPublicFollowers?.mockResolvedValue({});
+  h.data.loadJoinedLists?.mockResolvedValue([]);
 });
 afterEach(cleanup);
 
@@ -136,6 +137,40 @@ it('FR-009: a recipe’s chip, Add to a list, and New list with this recipe', as
   expect(h.data.changeListRecipes).toHaveBeenCalledWith(expect.anything(), LIST, { add: [id(2)] });
   fireEvent.click(screen.getByText('New list'));
   expect(h.router.push).toHaveBeenCalledWith(`/lists/new?type=recipe&recipe=${id(2)}`);
+});
+
+it('spec 120: a recipe goes on a list another cocon shares to edit, and off it again', async () => {
+  const theirs = { id: id(8), token: 't', guest: id(9), type: 'recipe', name: 'Sunday recipes', shared_by: ['Nina'], access: 'edit', items: 3, ours: [], created_at: '' };
+  h.data.loadJoinedLists?.mockResolvedValue([theirs, { ...theirs, id: id(7), name: 'Only looking', access: 'look' }]);
+  h.data.lendRecipes?.mockResolvedValue(1);
+  show(<Chip of={soup} />);
+  fireEvent.click(await screen.findByText('Add to a list'));
+  await screen.findByText('Shared by Nina · 3 recipes');
+  expect(screen.queryByText('Only looking')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Add to Sunday recipes' }));
+  await screen.findByText('Shared by Nina · 4 recipes');
+  expect(h.data.lendRecipes).toHaveBeenCalledWith(expect.anything(), id(8), [id(2)]);
+  expect(h.data.changeListRecipes).not.toHaveBeenCalled();
+  expect(h.tracker.track).toHaveBeenCalledWith('shared_list_recipes_added', { count: 1, from: 'recipe' });
+  cleanup();
+
+  h.data.loadJoinedLists?.mockResolvedValue([{ ...theirs, ours: [id(2)] }]);
+  show(<Chip of={soup} />);
+  fireEvent.click(await screen.findByText('Sunday recipes'));
+  fireEvent.click(await screen.findByRole('button', { name: /Sunday recipes/, pressed: true }));
+  await waitFor(() => expect(h.data.takeBackRecipe).toHaveBeenCalledWith(expect.anything(), id(8), id(2)));
+});
+
+it('spec 120: a recipe another cocon put on a list of ours is there to untick', async () => {
+  h.data.loadRecipeList?.mockResolvedValue([quiche, { ...soup, followed_from: id(5), followed_maker: 'The Martins' }]);
+  h.data.loadListRecipes?.mockResolvedValue([{ list_id: LIST, recipe_id: id(2), created_at: '2026-12-30T10:00:00Z' }]);
+  show(<RecipeListScreen list={dinners} onSettings={vi.fn()} />);
+  await screen.findByText('From The Martins');
+  fireEvent.click(screen.getByRole('button', { name: 'Choose recipes' }));
+  expect([ticked(/Quiche/), ticked(/Soup/)]).toEqual(['false', 'true']);
+  fireEvent.click(screen.getByRole('checkbox', { name: /Soup/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(h.data.changeListRecipes).toHaveBeenCalledWith(expect.anything(), LIST, { add: [], remove: [id(2)] }));
 });
 
 it('SC-005: without a recipe list, nothing more is read', async () => {
