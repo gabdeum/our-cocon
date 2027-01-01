@@ -53,3 +53,4 @@ The Plan page and the paywall become one page: status, price, Subscribe (Apple's
   - The note under Manage subscription shows only to the subscriber, with it. Restore purchases is hidden on the web (no StoreKit there).
   - Founders' circle: `sparkle` icon on a soft tile (no star icon exists); "Leave the circle" is a danger row in the card, disabled offline as on Family. Its strings moved from `settings.family` to `plan`; `paywall.title` removed.
 - 2026-12-14 (with 103, Gabriel's call): the 760 cap beside the Menu pane is gone (token `layout-plan` removed): the page uses the panel's full width, the price card still on the right.
+- 2026-12-31: A family that isn't in the Founders' circle can join it from the page while places are left (080 FR-010); not on the sheet a refused write opens.

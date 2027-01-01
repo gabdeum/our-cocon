@@ -2887,7 +2887,7 @@ export const es: Strings = {
     preview: 'Vista previa de un formulario',
     reset: 'Restablecer nuestro historial',
     sent: 'Consulta en camino. Estará en tus recordatorios en un minuto.',
-    notFounder: 'Tu familia aún no está en el Círculo de fundadores. Únete en Menú › Familia.',
+    notFounder: 'Tu familia aún no está en el Círculo de fundadores. Únete en Menú › Plan.',
     failed: 'No se ha podido. Revisa tu conexión e inténtalo de nuevo.',
     resetTitle: '¿Restablecer nuestras consultas?',
     resetBody: 'Esto borra las respuestas y el historial de consultas de tu familia. Las familias reales no se ven afectadas.',

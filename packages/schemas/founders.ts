@@ -5,8 +5,8 @@
 export const FOUNDERS_CAP = 100;
 /** FR-005: the invite waits until the household's 7th day since sign-up. */
 export const FOUNDERS_INVITE_AFTER_DAYS = 7;
-/** FR-006: the second "Not now" hides the invite for good. */
-export const FOUNDERS_MAX_DISMISSALS = 2;
+/** FR-006: one "Not now" hides the invite for good; the family can still join from Plan (FR-010). */
+export const FOUNDERS_MAX_DISMISSALS = 1;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -22,12 +22,15 @@ export function isFounder(family: { founders_joined_at: string | null; founders_
 }
 
 /**
- * FR-005: whether this app open may show the invite. Not for a household that ever joined (leaving
- * doesn't bring it back), after 2 "Not now", with no places left, or before day 7.
+ * FR-010: whether the household can join. Not one that ever joined (leaving doesn't bring it back),
+ * with no places left, or before day 7 (the database refuses it too: `founders_not_yet`).
  */
-export function foundersInviteDue(family: FoundersFamily, placesLeft: number, now: Date): boolean {
-  if (family.founders_joined_at !== null) return false;
-  if (family.founders_invite_dismissals >= FOUNDERS_MAX_DISMISSALS) return false;
-  if (placesLeft <= 0) return false;
+export function canJoinFounders(family: Pick<FoundersFamily, 'created_at' | 'founders_joined_at'>, placesLeft: number, now: Date): boolean {
+  if (family.founders_joined_at !== null || placesLeft <= 0) return false;
   return now.getTime() - new Date(family.created_at).getTime() >= FOUNDERS_INVITE_AFTER_DAYS * DAY_MS;
+}
+
+/** FR-005: whether this app open may show the invite: the household can join, and never said "Not now". */
+export function foundersInviteDue(family: FoundersFamily, placesLeft: number, now: Date): boolean {
+  return family.founders_invite_dismissals < FOUNDERS_MAX_DISMISSALS && canJoinFounders(family, placesLeft, now);
 }

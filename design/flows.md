@@ -207,7 +207,7 @@ UI doc: `design/ui/feedback-surveys-ui.md`.
 
 1. **Answer a check-in.** Home › Reminders card › check-in row (or the push, or "Answer in the app" in the email) → OC-Checkin → Next … "Send" → OC-CheckinDone → "Back to home". × saves and goes back; reopening resumes at the next question.
 2. **Later or skip.** Check-in row › ⋮ → "Later" (snooze choices) or "Skip" → toast "Skipped. See you next time." with Undo.
-3. **Join the circle.** App open → OC-FoundersInvite → "Join the circle" (or "Not now"; twice hides it for good). Leave: Menu › Family › Founders' circle → "Leave the circle" → dialog.
+3. **Join the circle.** App open → OC-FoundersInvite → "Join the circle" (or "Not now", which hides it for good; Menu › Plan keeps "Join the Founders' circle" while places are left). Leave: Menu › Family › Founders' circle → "Leave the circle" → dialog.
 4. **Admin.** Menu › Admin › Family check-ins → pause, cadence, "Ask these next", channels → "Send a check-in now", "Preview a form" → OC-Checkin in preview, or "Reset our check-in history" → dialog.
 
 # Onboarding — routes and flows (specs 084–089)

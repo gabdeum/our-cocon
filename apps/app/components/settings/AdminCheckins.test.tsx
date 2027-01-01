@@ -106,7 +106,7 @@ describe('Family check-ins (OC-AdminCheckins)', () => {
     setup({ onSendNow: vi.fn().mockResolvedValue('not_founder') });
     fireEvent.click(screen.getByRole('button', { name: 'Send a check-in now' }));
     await flush();
-    expect(screen.getByText('Your family isn’t in the Founders’ circle yet. Join it in Menu › Family.')).toBeTruthy();
+    expect(screen.getByText('Your family isn’t in the Founders’ circle yet. Join it in Menu › Plan.')).toBeTruthy();
   });
 
   it('FR-010: Preview a form opens the chosen set', () => {

@@ -118,7 +118,7 @@ Status card (radius 22, padding 16 18) then content:
 | Complimentary, grace, both subscribed, web | existing 095 copy in the same status card (sage / warn-soft) | as today |
 
 **Price card** (white, radius 28, padding 22 20): price 40/900 from StoreKit + "per month for the whole family" · the three `paywall.benefits` (32 sage icon tiles) · **Subscribe** (ink, 56 tall, 18/900) · note under it in free time: `plan.early` · "Restore purchases" (olive link, centred).
-**Founders' circle** (founders only): honey star tile, "Your family is a founder" / "A 2-minute check-in every 2 weeks. Each one adds a free month, up to 6." · "Leave the circle" (danger) → existing dialog. Hint "Only founder families see this."
+**Founders' circle** (founders only): honey star tile, "Your family is a founder" / "A 2-minute check-in every 2 weeks. Each one adds a free month, up to 6." · "Leave the circle" (danger) → existing dialog. Hint "Only founder families see this." A family that never joined, from its 7th day and while places are left, sees the same tile with "Join the Founders' circle" / "A 2-minute check-in every 2 weeks. Each one adds a free month, up to 6." and a chevron, hint "{n} of 100 places left": it opens the invite sheet (spec 080 FR-010). Not on the sheet a refused write opens.
 **Legal** 13/600 ink-muted: `paywall.legal`, then "Terms of Use · Privacy Policy" links.
 
 ## Help & feedback (`/settings/help`, no scope tag, spec 103)

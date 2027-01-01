@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { useSegments } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadCalendarSettings, setAwayTimeZone } from '@cocon/data';
 import { calendarSettingsKey } from '../../lib/calendar-header';
 import { useCalendarDisplay } from '../../lib/calendar-prefs';
 import { clock, deviceTimeZone } from '../../lib/clock';
+import { opensByItself } from '../../lib/opening-sheets';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
 import { cityOf, familyTimeHere, memberTravelKey, travelStep, useMemberTravel, zoneDifference } from '../../lib/travel';
@@ -16,12 +18,14 @@ const EXAMPLE = '16:00';
 /**
  * Spec 071, mounted once at the root: when the app opens or comes back, checks this phone's time
  * zone against the family's and the member's own. Another zone: the drawer (FR-001); back on the
- * family's clock: the member's own times go back without asking (FR-005).
+ * family's clock: the member's own times go back without asking (FR-005). It waits on the pages of
+ * lib/opening-sheets.ts: over /oauth/consent it hid the button that connects an AI assistant.
  */
 export function TravelHost({ onAsking }: { onAsking?: (asking: boolean) => void } = {}) {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const [first] = useSegments();
   const { prefs } = useCalendarDisplay();
   const familyId = state.status === 'ready' ? state.family.id : null;
   const userId = state.status === 'ready' ? state.userId : '';
@@ -42,7 +46,7 @@ export function TravelHost({ onAsking }: { onAsking?: (asking: boolean) => void 
   }, []);
 
   const step = travel.data && settings.data ? travelStep(home, travel.data, device) : null;
-  const asking = step?.kind === 'ask' ? step.zone : null;
+  const asking = step?.kind === 'ask' && opensByItself(first) ? step.zone : null;
 
   const saved = useCallback(async () => {
     await Promise.all([
