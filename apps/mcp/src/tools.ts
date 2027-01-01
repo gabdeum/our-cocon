@@ -81,6 +81,8 @@ export interface Tool {
   access: Access;
   /** The member's permission it needs (spec 024 FR-002); none for reads. */
   needs?: AiPermission;
+  /** It reads something outside Our Cocon (a shop page, a picture, the film database), or changes a list, which people outside the family may see (its link, or public). */
+  openWorld?: boolean;
   input: z.ZodType<Record<string, unknown>>;
   run(input: Record<string, unknown>, ctx: ToolContext): Promise<unknown>;
 }
@@ -92,6 +94,7 @@ export function defineTool<S extends z.ZodObject>(tool: {
   description: string;
   access: Access;
   needs?: AiPermission;
+  openWorld?: boolean;
   input: S;
   run(input: z.output<S>, ctx: ToolContext): Promise<unknown>;
 }): Tool {
@@ -106,7 +109,7 @@ export interface Module {
   tools: readonly Tool[];
 }
 
-/** tools/list: each tool's input as JSON Schema, and hints from its access. */
+/** tools/list: each tool's input as JSON Schema, and hints from its access and openWorld. */
 export function listing(tools: readonly Tool[]): McpTool[] {
   return tools.map((tool) => ({
     name: tool.name,
@@ -118,7 +121,7 @@ export function listing(tools: readonly Tool[]): McpTool[] {
       readOnlyHint: tool.access === 'read',
       destructiveHint: tool.access === 'delete',
       idempotentHint: tool.access === 'read',
-      openWorldHint: false,
+      openWorldHint: tool.openWorld ?? false,
     },
   }));
 }

@@ -206,6 +206,7 @@ export const addGiftsTool = defineTool({
   title: 'Add items to a wish list',
   access: 'write',
   needs: 'lists',
+  openWorld: true,
   description: [
     `Add up to ${GIFTS_MAX} items (products, presents) to a wish list in one go. Each has a shop link (url) and/or a name. With a link, Our Cocon reads the shop’s page for its name, price, shop and first photo; what you send (name, price, currency, note) wins over the page. Some shops refuse to be read: when you know an item’s name and price, send them with its link, and image_url for its picture (it wins over the page’s photo).`,
     `Tag items as you add them when the list has tags, or when you add several of different kinds. ${TAG_HELP}`,
@@ -274,6 +275,7 @@ export const updateGiftTool = defineTool({
   title: 'Change an item',
   access: 'write',
   needs: 'lists',
+  openWorld: true,
   description: [
     'Change a wish list’s item: send only what changes (null clears the price or the link; tags replace the item’s tags, [] clears them). To tag several items, use tag_gifts. image_url gives it a picture, in place of the one it has.',
     TAG_HELP,
@@ -342,6 +344,7 @@ export const tagGiftsTool = defineTool({
   title: 'Tag a wish list’s items',
   access: 'write',
   needs: 'lists',
+  openWorld: true,
   description: [
     `Set the tags of up to ${TAG_AT_ONCE} of a wish list’s items in one call, to categorise a long list or tidy its tags. Read the list with get_gifts first.`,
     `What you send replaces each item’s tags: include the ones to keep, send [] to clear them. ${TAG_HELP}`,
@@ -389,6 +392,7 @@ export const removeGiftTool = defineTool({
   title: 'Remove an item',
   access: 'delete',
   needs: 'lists',
+  openWorld: true,
   description: 'Take an item off its wish list. It goes to Recently deleted: the family can restore it for 30 days. Ask the member before removing one they didn’t name.',
   input: z.strictObject({ gift_id: GiftId }),
   async run(args, ctx) {

@@ -131,6 +131,7 @@ export const createRecipe = defineTool({
   title: 'Save a new recipe',
   access: 'write',
   needs: 'recipes_edit',
+  openWorld: true,
   description: [
     [
       'Save a new recipe. It shows in the app as added by the member, through you. Returns it with its link: share the link.',
@@ -200,6 +201,7 @@ export const updateRecipe = defineTool({
   title: 'Change a recipe',
   access: 'write',
   needs: 'recipes_edit',
+  openWorld: true,
   description: [
     'Change a recipe. Send only what changes: details, the whole ingredient list, the whole step list, step_changes (some steps, by number: "add a tip to step 5") or the whole variant list. Write them by create_recipe’s rules, in the language the recipe is already in.',
     '- scale_to makes it serve more or fewer by default, rescaling every amount. serves alone corrects the number only.',
