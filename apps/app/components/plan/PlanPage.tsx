@@ -47,6 +47,8 @@ export interface PlanPageProps {
   founder: boolean;
   /** Leaves the circle: the days spent in it, or null when it failed. */
   onLeaveFounders: () => Promise<number | null>;
+  /** Spec 080 FR-010: the way into the circle for a family that isn't in it. */
+  joinFounders?: ReactNode;
   /** The family's members, for each subscriber's avatar colour. */
   members: readonly { display_name: string; color: MemberColor }[];
   /** Offline (spec 004): leaving the circle waits. */
@@ -90,11 +92,11 @@ const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '?';
  * Menu › Plan (spec 102, OC-Plan, OC-PlanSubscribed, OC-PlanEnded): the plan and the subscription on
  * one page. The status card, then the price card (free time and ended) whose Subscribe opens Apple's
  * sheet right here, or the subscriptions with Manage subscription for the one who pays; the Founders'
- * circle for founders; Apple's terms last. Beside the Menu pane from 960, the price card sits to the
+ * circle (or joining it); Apple's terms last. Beside the Menu pane from 960, the price card sits to the
  * right of the rest (OC-MenuSplit-Plan). A refused write opens it as a sheet (`plan_sheet`).
  */
 export function PlanPage(props: PlanPageProps) {
-  const { plan, loadFailed, surface, source, canBuy, price, onSubscribe, onRestore, onManage, founder, onLeaveFounders, members, offline = false, appStoreUrl, openUrl, onClose, tracker, now = new Date() } = props;
+  const { plan, loadFailed, surface, source, canBuy, price, onSubscribe, onRestore, onManage, founder, onLeaveFounders, joinFounders = null, members, offline = false, appStoreUrl, openUrl, onClose, tracker, now = new Date() } = props;
   const toast = useToast();
   const frame = useSettingsFrame();
   const sheet = surface === 'plan_sheet';
@@ -224,7 +226,7 @@ export function PlanPage(props: PlanPageProps) {
         </View>
       ) : null;
 
-    // FR-006, spec 080: founders only; gone once they leave.
+    // FR-006, spec 080: founders see theirs (gone once they leave), others the way in while places are left.
     const founders = founder ? (
       <SettingsGroup title={s.foundersHeading} hint={s.foundersHint}>
         <ListGroup>
@@ -232,7 +234,9 @@ export function PlanPage(props: PlanPageProps) {
           <ListRow title={s.foundersLeave} danger disabled={offline} onPress={() => setLeaving(true)} last />
         </ListGroup>
       </SettingsGroup>
-    ) : null;
+    ) : (
+      joinFounders
+    );
 
     // FR-007: Apple's terms, always.
     const legal = (

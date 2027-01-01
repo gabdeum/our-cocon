@@ -13,23 +13,25 @@ Up to 100 households join the Founders' circle. They get regular in-app check-in
 - **FR-002 Cap.** Constant `FOUNDERS_CAP = 100` in config. A household that left still counts towards the cap (places are not reopened).
 - **FR-003 Join function.** Postgres function `join_founders_circle(family_id)`: in one transaction, lock, count households with `founders_joined_at` not null, refuse with `founders_full` when the count is 100 or more, else set `founders_joined_at = now()`. Returns the remaining places. Any member of the household can call it for their own household.
 - **FR-004 Places left.** `founders_places_left()` returns `max(0, 100 − count)`. Cached for 5 minutes.
-- **FR-005 When the invite shows.** After the household's 7th day since sign-up, on the next app open, if: the household is not a founder, has not dismissed the invite twice, and places left > 0. Shown once per app open at most, never during cooking mode.
-- **FR-006 Invite sheet.** Bottom sheet, see `design/screens/OC-FoundersInvite.dc.html` and `design/ui/feedback-surveys-ui.md`. "Join the circle" calls FR-003. "Not now" dismisses; the second dismissal hides it for good (`families.founders_invite_dismissals` int).
+- **FR-005 When the invite shows.** After the household's 7th day since sign-up, on the next app open, if: the household is not a founder, has not dismissed the invite, and places left > 0. Shown once per app open at most, never during cooking mode.
+- **FR-006 Invite sheet.** Bottom sheet, see `design/screens/OC-FoundersInvite.dc.html` and `design/ui/feedback-surveys-ui.md`. "Join the circle" calls FR-003. "Not now" dismisses it for good (`families.founders_invite_dismissals` int).
 - **FR-007 Full.** If FR-003 returns `founders_full`, close the sheet and show a toast: "The Founders' circle just filled up. Thanks for your interest!" and stop showing the invite.
 - **FR-008 Leave.** Settings › Family › Founders' circle row with "Leave the circle" (confirmation dialog). Sets `founders_left_at`; open check-ins expire immediately (082 FR-008).
 - **FR-009 Free trial.** Households who are not founders keep the standard 1-month free trial. Nothing changes for them in this spec.
 
+- **FR-010 Join from Plan.** Menu › Plan shows a Founders' circle group to a household that never joined, from its 7th day and while places are left: "Join the Founders' circle", with the places left. It opens the invite sheet (FR-006); "Not now" there only closes it and counts nothing.
+
 ## Success criteria
 
 - **SC-001** 101 simultaneous join calls result in exactly 100 founders.
-- **SC-002** A household sees the invite at most twice, and never after joining or after the circle is full.
+- **SC-002** A household sees the invite by itself until its first "Not now", and never after joining or after the circle is full.
 - **SC-003** Leaving stops all check-ins from the next selector run.
 
 ## Tracking (PostHog)
 
 | Event | When | Properties |
 | --- | --- | --- |
-| `founders_invite_shown` | Sheet opens | `places_left` |
+| `founders_invite_shown` | Sheet opens | `places_left`, `source` (app_open, settings) |
 | `founders_invite_dismissed` | "Not now" | `dismissal_count` |
 | `founders_joined` | Join succeeds | `places_left` |
 | `founders_join_full` | Join refused, circle full | |
@@ -66,3 +68,4 @@ Up to 100 households join the Founders' circle. They get regular in-app check-in
     - Expiring open check-ins on leave (FR-008) comes with 082, which owns check-ins.
     - SC-001 is tested as 11 joins racing for the last 10 places, because the cap counts every household in the database.
 - 2026-12-01 · Spec 088 (build plan Q7): the onboarding Plan step joins the circle through `choose_plan`, on the family's first day (no 7-day wait), for the owner while onboarding. The lock, the cap and the insert moved to a shared helper (`_take_founders_place`), so `join_founders_circle` keeps its 7-day rule and its behaviour. "1 month free" there counts as one "Not now".
+- 2026-12-31 · Gabriel: one "Not now" is enough (was two), and the family can still join from Menu › Plan (FR-010). A family that picked "1 month free" in onboarding (one "Not now") isn't invited again either. Review accounts (093) are never invited: their family is put back as new every night. `founders_invite_shown` gains `source`. No migration.

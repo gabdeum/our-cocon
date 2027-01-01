@@ -18,6 +18,7 @@ const session = {
   api: fakeApi(),
   tracker: fakeTracker(),
   refresh: vi.fn(() => Promise.resolve()),
+  review: false,
 };
 vi.mock('../../lib/session', () => ({
   useSession: () => ({
@@ -25,6 +26,7 @@ vi.mock('../../lib/session', () => ({
     api: session.api,
     tracker: session.tracker,
     refresh: session.refresh,
+    review: session.review,
   }),
 }));
 
@@ -37,6 +39,7 @@ beforeEach(() => {
   route.pathname = '/';
   route.segments = ['(tabs)'];
   session.family = { ...baseFamily };
+  session.review = false;
   session.api = fakeApi();
   session.tracker = fakeTracker();
   session.refresh = vi.fn(() => Promise.resolve());
@@ -79,7 +82,7 @@ describe('when the invite shows (FR-005)', () => {
       expect(s.getByText(text)).toBeTruthy();
     expect(s.getByRole('button', { name: 'Join the circle' })).toBeTruthy();
     expect(s.getByRole('button', { name: 'Not now' })).toBeTruthy();
-    expect(session.tracker.track).toHaveBeenCalledWith('founders_invite_shown', { places_left: 37 });
+    expect(session.tracker.track).toHaveBeenCalledWith('founders_invite_shown', { places_left: 37, source: 'app_open' });
     // The sheet itself (react-native-web's Modal wraps it in an unnamed dialog of its own).
     await expectAccessible(dialog);
   });
@@ -99,11 +102,19 @@ describe('when the invite shows (FR-005)', () => {
     expect(sheet()).toBeNull();
   });
 
-  it('never after the second "Not now" (SC-002)', async () => {
-    session.family = { ...baseFamily, founders_invite_dismissals: 2 };
+  it('never again after a "Not now" (SC-002)', async () => {
+    session.family = { ...baseFamily, founders_invite_dismissals: 1 };
     setup();
     await flush();
     expect(sheet()).toBeNull();
+  });
+
+  it('never for a review account, put back as new every night (spec 093)', async () => {
+    session.review = true;
+    setup();
+    await flush();
+    expect(sheet()).toBeNull();
+    expect(session.api.foundersPlacesLeft).not.toHaveBeenCalled();
   });
 
   it('never once the circle is full', async () => {
@@ -140,8 +151,7 @@ describe('when the invite shows (FR-005)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     await flush();
     expect(sheet()).toBeNull();
-    // Still under 2 dismissals, but this open already showed it.
-    session.family = { ...baseFamily, founders_invite_dismissals: 1 };
+    // Even if the "Not now" wasn't saved (offline), this open already showed it.
     rerender(<FoundersInviteHost />);
     await flush();
     expect(sheet()).toBeNull();
@@ -185,13 +195,13 @@ describe('the choices (FR-006, FR-007)', () => {
   });
 
   it('"Not now" counts a dismissal for the household', async () => {
-    session.api = fakeApi({ dismissFoundersInvite: vi.fn().mockResolvedValue({ ok: true, data: 2 }) });
+    session.api = fakeApi({ dismissFoundersInvite: vi.fn().mockResolvedValue({ ok: true, data: 1 }) });
     setup();
     await opened();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Not now' })));
     await flush();
     expect(session.api.dismissFoundersInvite).toHaveBeenCalledOnce();
-    expect(session.tracker.track).toHaveBeenCalledWith('founders_invite_dismissed', { dismissal_count: 2 });
+    expect(session.tracker.track).toHaveBeenCalledWith('founders_invite_dismissed', { dismissal_count: 1 });
     expect(session.refresh).toHaveBeenCalled();
     expect(sheet()).toBeNull();
   });

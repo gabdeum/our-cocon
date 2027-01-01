@@ -10,6 +10,7 @@ import { useSession } from '../../lib/session';
 import { createStore } from '../../lib/store';
 import { config } from '../../lib/tracker';
 import { strings } from '../../strings';
+import { FoundersJoinRow } from '../founders/FoundersJoinRow';
 import { PlanPage, type PlanSurface } from './PlanPage';
 
 const SOURCES: readonly PaywallSource[] = ['trial_end', 'settings', 'blocked_write', 'banner'];
@@ -62,6 +63,7 @@ export function PlanRoute({ surface, onClose }: { surface: PlanSurface; onClose:
         await refresh();
         return result.data;
       }}
+      joinFounders={surface === 'plan_page' ? <FoundersJoinRow /> : null}
       members={ready?.members ?? []}
       offline={!online}
       appStoreUrl={config.appStoreUrl}

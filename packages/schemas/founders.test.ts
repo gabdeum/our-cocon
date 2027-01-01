@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foundersInviteDue, isFounder, type FoundersFamily } from './founders';
+import { canJoinFounders, foundersInviteDue, isFounder, type FoundersFamily } from './founders';
 
 const created = '2026-11-01T10:00:00Z';
 const family = (over: Partial<FoundersFamily> = {}): FoundersFamily => ({ created_at: created, founders_joined_at: null, founders_invite_dismissals: 0, ...over });
@@ -13,8 +13,12 @@ describe('foundersInviteDue (spec 080 FR-005)', () => {
     expect(foundersInviteDue(family(), 40, day(30))).toBe(true);
   });
 
-  it('shows after one "Not now", never after the second', () => {
-    expect(foundersInviteDue(family({ founders_invite_dismissals: 1 }), 40, day(8))).toBe(true);
+  it('never after a "Not now", which still leaves joining from Plan (FR-010)', () => {
+    expect(foundersInviteDue(family({ founders_invite_dismissals: 1 }), 40, day(8))).toBe(false);
+    expect(canJoinFounders(family({ founders_invite_dismissals: 1 }), 40, day(8))).toBe(true);
+    expect(canJoinFounders(family(), 40, day(6))).toBe(false);
+    expect(canJoinFounders(family(), 0, day(8))).toBe(false);
+    expect(canJoinFounders(family({ founders_joined_at: created }), 40, day(8))).toBe(false);
     expect(foundersInviteDue(family({ founders_invite_dismissals: 2 }), 40, day(8))).toBe(false);
   });
 

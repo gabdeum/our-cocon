@@ -2963,7 +2963,7 @@ export const strings = {
     preview: 'Preview a form',
     reset: 'Reset our check-in history',
     sent: 'Check-in on its way. It’ll be in your reminders within a minute.',
-    notFounder: 'Your family isn’t in the Founders’ circle yet. Join it in Menu › Family.',
+    notFounder: 'Your family isn’t in the Founders’ circle yet. Join it in Menu › Plan.',
     failed: 'Couldn’t do that. Check your connection and try again.',
     resetTitle: 'Reset our check-ins?',
     resetBody: 'This deletes your family’s check-in answers and history. Real families aren’t affected.',

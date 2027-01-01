@@ -2887,7 +2887,7 @@ export const fr: Strings = {
     preview: 'Aperçu d’un formulaire',
     reset: 'Réinitialiser notre historique',
     sent: 'Point en route. Il sera dans vos rappels d’ici une minute.',
-    notFounder: 'Votre famille ne fait pas encore partie du Cercle des fondateurs. Rejoignez-le dans Menu › Famille.',
+    notFounder: 'Votre famille ne fait pas encore partie du Cercle des fondateurs. Rejoignez-le dans Menu › Formule.',
     failed: 'Impossible pour le moment. Vérifiez votre connexion et réessayez.',
     resetTitle: 'Réinitialiser nos points ?',
     resetBody: 'Cela supprime les réponses et l’historique des points de votre famille. Les vraies familles ne sont pas concernées.',

@@ -23,6 +23,8 @@ interface SessionContextValue {
   client: Pick<Client, 'auth' | 'from' | 'rpc' | 'storage' | 'functions'>;
   api: FamilyApi;
   tracker: Tracker;
+  /** An App Store or AI directory reviewer's account (spec 093). */
+  review?: boolean;
   /** Reloads the family after a change (create, join, remove…). */
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -162,7 +164,8 @@ export function SessionProvider({
     tracker.reset();
   }, [client, queryClient, persister, clearDevice, beforeSignOut, forgetStoredSession, userId, tracker]);
 
-  const value = useMemo(() => ({ state, client, api, tracker, refresh, signOut }), [state, client, api, tracker, refresh, signOut]);
+  const review = session?.user.app_metadata?.review === true;
+  const value = useMemo(() => ({ state, client, api, tracker, review, refresh, signOut }), [state, client, api, tracker, review, refresh, signOut]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
