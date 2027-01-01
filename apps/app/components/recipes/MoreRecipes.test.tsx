@@ -161,7 +161,7 @@ describe('More recipes (spec 116)', () => {
     expect(screen.getAllByText('Our Christmas baking')).toHaveLength(1);
     await expectAccessible();
     fireEvent.click(screen.getByRole('link', { name: /^One-pan dinners/ }));
-    expect(h.router.push).toHaveBeenLastCalledWith(`/lists/follow/cocon/${REF}`);
+    expect(h.router.push).toHaveBeenLastCalledWith(`/lists/follow/cocon/${REF}?kind=recipe`);
     fireEvent.click(screen.getByText('Our cookbook'));
     expect(h.router.push).toHaveBeenLastCalledWith(`/lists/${own.id}`);
     expect(h.tracker.track).toHaveBeenCalledWith('list_opened', { type: 'recipe', from: 'recipes' });

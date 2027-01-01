@@ -305,3 +305,4 @@ This spec is never built in one go. Each task is done by the spec in its **Do wi
 - 2026-12-30: 116 built (More recipes). No task named 116.
 - 2026-12-30: 117 built (people with the link edit). No task named 117.
 - 2026-12-30: 118 built (notifications for followed lists). No task named 118. Added L255 (makers who pretend to be Our Cocon), L256 (time zones the notifier refuses) and L257 (asking from a list's switch).
+- 2026-12-30: 119 built (find lists to follow, one kind at a time). No task named 119, and none added.

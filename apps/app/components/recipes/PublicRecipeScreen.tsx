@@ -75,7 +75,7 @@ export function PublicRecipeScreen({ recipeRef: ref, from, onSave, saving, ours,
       saving={saving}
       following={following}
       onBack={onBack}
-      onOpenList={() => router.push(`/lists/follow/cocon/${recipe.data?.list.ref ?? ''}` as Href)}
+      onOpenList={() => router.push(`/lists/follow/cocon/${recipe.data?.list.ref ?? ''}?kind=recipe` as Href)}
       onSave={() => ref && onSave(ref)}
       onOpenOurs={ours?.saved ? () => router.push(`/recipes/${ours.id}` as Href) : undefined}
       onReport={() => {
