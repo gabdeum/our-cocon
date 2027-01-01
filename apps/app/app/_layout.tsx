@@ -345,6 +345,8 @@ export default function RootLayout() {
                   {/* Spec 112: from 960, Lists to follow with the open list beside it. */}
                   <Stack.Screen name="lists/follow/index" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
                   <Stack.Screen name="lists/follow/[source]/[ref]" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
+                  <Stack.Screen name="lists/joined/[id]/index" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
+                  <Stack.Screen name="lists/joined/[id]/recipes/[recipe]" options={presentation.stack} />
                   <Stack.Screen name="lists/[id]/index" options={tier === 'expanded' ? { ...presentation.stack, animation: 'none' } : presentation.stack} />
                   <Stack.Screen name="lists/[id]/settings" options={presentation.sheet} />
                   <Stack.Screen name="lists/[id]/share" options={presentation.sheet} />

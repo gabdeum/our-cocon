@@ -1659,6 +1659,7 @@ export const es: Strings = {
     filters: { all: 'Todas', classic: 'Notas', gift: 'Deseos', movie: 'Películas', recipe: 'Recetas', shared: 'Compartidas' },
     pinned: 'Fijadas',
     allLists: 'Todas las listas',
+    sharedWithUs: 'Compartidas con nosotros',
     resultLine: (lists: number, items: number) => `${lists} ${lists === 1 ? 'lista' : 'listas'} · ${items} ${items === 1 ? 'coincidencia' : 'coincidencias'}`,
     moreHits: (n: number) => `+${n} más en esta lista`,
     noMatch: (q: string) => `Nada coincide con “${q}”. Prueba otra palabra o borra la búsqueda.`,
@@ -2286,7 +2287,7 @@ export const es: Strings = {
     works: 'Funciona hasta que dejes de compartir',
     change: 'Cambiar',
     stop: 'Dejar de compartir',
-    /** Spec 117: Notes and wish lists shared only with the link. */
+    /** Specs 117 and 120: lists shared only with the link, but for Gift list mode. */
     whatTheyCanDo: 'Qué pueden hacer',
     justLook: 'Solo mirar',
     edit: 'Editar',
@@ -2356,6 +2357,26 @@ export const es: Strings = {
     copyText: 'Copiar mi texto',
     textCopied: 'Texto copiado',
     reload: 'Volver a cargar',
+    // Spec 120: movie and recipe lists people can edit, and keeping a shared list in your cocon.
+    remove: 'Quitar de la lista',
+    closeMenu: 'Cerrar',
+    removed: 'Quitado de la lista',
+    addRecipes: 'Añadir tus recetas',
+    join: 'Añadir a tu cocon',
+    /** Under it, on a recipe list people can edit. */
+    joinHint: 'Después puedes poner en ella tus propias recetas. Siguen siendo tuyas.',
+    inCocon: 'En tu cocon',
+    open: 'Abrir',
+    joined: 'Añadida a tu cocon',
+    joinFailed: 'No se pudo añadir. Revisa tu conexión e inténtalo de nuevo.',
+    joinTooMany: 'Tu cocon ya tiene 100 listas compartidas. Quita una primero.',
+    leave: 'Quitar de tu cocon',
+    leaveTitle: (name: string) => `¿Quitar «${name}» de tu cocon?`,
+    leaveBody: 'La lista sigue con quienes la crearon, con las recetas que pusiste en ella. Para recuperarla, abre de nuevo su enlace.',
+    leaveConfirm: 'Quitar',
+    leaveKeep: 'Conservarla',
+    left: 'Quitada de tu cocon',
+    leaveFailed: 'No se pudo quitar. Revisa tu conexión e inténtalo de nuevo.',
   },
   // Spec 108: la página de una lista de regalos compartida.
   giftGuest: {

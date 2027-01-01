@@ -6,17 +6,20 @@ import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 import { strings } from '../../strings';
 import { ChooseRecipesSheet } from './ChooseRecipesSheet';
+import type { GuestEdit } from './GuestEditLine';
 import { RecipeListPage } from './RecipeListPage';
 import { useChangeListRecipes, useFamilyRecipes, useListRecipes } from './use-recipe-lists';
 
 /** The recipe list's data: its recipes, and Choose recipes with the current ones ticked (spec 114 FR-007). */
-export function RecipeListScreen({ list, followers, onBack, onSettings, onShare }: { list: StoredList; followers?: number; onBack?: () => void; onSettings: () => void; onShare?: () => void }) {
+export function RecipeListScreen({ list, followers, guestEdit, onBack, onSettings, onShare }: { list: StoredList; followers?: number; guestEdit?: GuestEdit | null; onBack?: () => void; onSettings: () => void; onShare?: () => void }) {
   const { state, tracker } = useSession();
   const online = useOnline();
   const family = useFamilyRecipes();
   const rows = useListRecipes();
   const save = useChangeListRecipes();
   const recipes = useMemo(() => (rows.data && family.recipes ? recipesOfList(list.id, rows.data, family.recipes) : undefined), [rows.data, family.recipes, list.id]);
+  // Ours, and those other cocons put on it (spec 120), which can only be taken off.
+  const choices = useMemo(() => family.own && [...(recipes ?? []).filter((r) => r.followed_from), ...family.own], [recipes, family.own]);
   // Choose recipes: what was in the list when it opened, and what's ticked now.
   const [choosing, setChoosing] = useState<{ before: ReadonlySet<string>; now: ReadonlySet<string> } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -30,8 +33,8 @@ export function RecipeListScreen({ list, followers, onBack, onSettings, onShare 
       setSaving(false);
       // The ticks stay for another try.
       if (!ok) return;
-      const total = family.own?.length ?? 0;
-      const count = (family.own ?? []).filter((r) => choosing.now.has(r.id)).length;
+      const total = choices?.length ?? 0;
+      const count = (choices ?? []).filter((r) => choosing.now.has(r.id)).length;
       tracker.track('recipe_list_filled', { count, all: total > 0 && count === total, auto_add: list.auto_add, from: 'list' });
     }
     setChoosing(null);
@@ -42,6 +45,7 @@ export function RecipeListScreen({ list, followers, onBack, onSettings, onShare 
       <RecipeListPage
         list={list}
         followers={followers}
+        guestEdit={guestEdit}
         recipes={recipes}
         photoUrls={family.photoUrls}
         members={state.status === 'ready' ? state.members : []}
@@ -64,7 +68,7 @@ export function RecipeListScreen({ list, followers, onBack, onSettings, onShare 
       {choosing ? (
         <ChooseRecipesSheet
           listName={list.name}
-          recipes={family.own}
+          recipes={choices}
           photoUrls={family.photoUrls}
           picked={choosing.now}
           onPick={(now) => setChoosing((s) => (s ? { ...s, now } : s))}

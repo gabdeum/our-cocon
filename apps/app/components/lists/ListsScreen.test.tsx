@@ -151,6 +151,21 @@ describe('Lists tab (spec 105)', () => {
     expect(within(screen.getByRole('dialog', { name: 'Surprise for Eva' })).queryByText('Share')).toBeNull();
   });
 
+  it('spec 120: lists other cocons share, in their own group, found by name and by kind', () => {
+    const theirs = { id: 'j1', token: 't', guest: 'g', type: 'recipe' as const, name: 'Sunday recipes', shared_by: ['Nina'], access: 'edit' as const, items: 12, ours: [], created_at: '' };
+    const onOpenJoined = vi.fn();
+    const more = [1, 2, 3].map((i) => list({ name: `More ${i}` }));
+    setup({ lists: [jobs, packing, ...more], joined: [theirs], onOpenJoined });
+    expect(screen.getByRole('heading', { name: 'Shared with us' })).toBeTruthy();
+    fireEvent.click(screen.getByText('Shared by Nina · 12 recipes'));
+    expect(onOpenJoined).toHaveBeenCalledWith(theirs, 'tab');
+    fireEvent.click(screen.getByRole('button', { name: 'Recipes' }));
+    expect(screen.queryByText('Weekend jobs')).toBeNull();
+    expect(screen.getByText('Sunday recipes')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Notes' }));
+    expect(screen.queryByText('Sunday recipes')).toBeNull();
+  });
+
   it('spec 106: the "Shared" chip shows the lists with a live link', () => {
     const more = [1, 2, 3, 4].map((i) => list({ name: `More ${i}` }));
     setup({ lists: [jobs, packing, ...more], shared: new Set([jobs.id]) });

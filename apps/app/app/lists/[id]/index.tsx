@@ -12,14 +12,13 @@ import { ClassicList } from '../../../components/lists/ClassicList';
 import { GiftList } from '../../../components/lists/GiftList';
 import { MovieListScreen } from '../../../components/lists/MovieListScreen';
 import { RecipeListScreen } from '../../../components/lists/RecipeListScreen';
-import { listMenuPage } from '../../../components/lists/list-menu-pages';
-import { ListsScreen } from '../../../components/lists/ListsScreen';
-import { useFollowedList, useUnfollow } from '../../../components/lists/use-follow';
+import { ListsColumn } from '../../../components/lists/ListsColumn';
+import { useFollowedList } from '../../../components/lists/use-follow';
 import { useGuestEdit } from '../../../components/lists/use-guest-edit';
 import { useDeleteGift } from '../../../components/lists/use-delete-gift';
-import { shareHref, useDeleteList, useListsData, useMyMemberId } from '../../../components/lists/use-lists';
+import { useListsData, useMyMemberId } from '../../../components/lists/use-lists';
 import { giftActivityKey, giftsKey, useGiftPhotoUrls } from '../../../lib/gifts';
-import { isShareable, listHintKey, listKey, listsKey, markListOpened, takeListOpened } from '../../../lib/lists';
+import { isShareable, listHintKey, listKey, listsKey, takeListOpened } from '../../../lib/lists';
 import { useOnline } from '../../../lib/online';
 import { GROCERIES_PAGE, GROCERIES_TAB } from '../../../lib/open-groceries';
 import { useSession } from '../../../lib/session';
@@ -52,8 +51,6 @@ export default function ListRoute() {
   // Spec 108: what guests took and chipped in.
   const activity = useQuery({ queryKey: giftActivityKey(familyId ?? '', id ?? ''), queryFn: () => loadGiftActivity(client, id ?? ''), enabled: enabled && gift });
   const lists = useListsData();
-  const del = useDeleteList(() => router.dismissTo('/lists' as Href));
-  const unfollow = useUnfollow();
   const removeGift = useDeleteGift(familyId, id);
   const guestEdit = useGuestEdit(list.data);
   const refresh = () => queryClient.invalidateQueries({ queryKey: listsKey(familyId ?? '') });
@@ -68,25 +65,11 @@ export default function ListRoute() {
   if (groceries && !split) return <Redirect href={tier === 'compact' ? GROCERIES_PAGE : GROCERIES_TAB} />;
 
   const column = split ? (
-    <ListsScreen
-      {...lists}
-      variant="column"
+    <ListsColumn
       currentKey={groceries ? GROCERIES_LIST_KEY : (id ?? undefined)}
-      onOpen={(entry, from) => {
-        tracker.track('list_opened', { type: entry.kind, from });
-        markListOpened(entry.key);
-        router.setParams({ id: entry.key, edit: undefined });
-      }}
-      onNew={() => router.push('/lists/new' as Href)}
-      onShare={(entry) => router.push(shareHref(entry))}
-      onSettings={(entry) => router.push(`/lists/${entry.key}/settings` as Href)}
-      menuPage={listMenuPage}
-      onDelete={(entry) => {
-        if (entry.list?.follows_source) {
-          void unfollow(entry.list).then((ok) => {
-            if (ok && entry.key === id) router.dismissTo('/lists' as Href);
-          });
-        } else if (entry.list) del.ask(entry.list);
+      onPick={(key) => router.setParams({ id: key, edit: undefined })}
+      onGone={(key) => {
+        if (key === id) router.dismissTo('/lists' as Href);
       }}
     />
   ) : undefined;
@@ -101,6 +84,7 @@ export default function ListRoute() {
           list={list.data}
           followers={lists.followers?.[id]}
           query={params.q}
+          guestEdit={guestEdit}
           onBack={split ? undefined : back}
           onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
           onShare={isShareable(list.data) ? () => router.push(`/lists/${id}/share` as Href) : undefined}
@@ -110,6 +94,7 @@ export default function ListRoute() {
           key={id}
           list={list.data}
           followers={lists.followers?.[id]}
+          guestEdit={guestEdit}
           onBack={split ? undefined : back}
           onSettings={() => router.push(`/lists/${id}/settings?from=page` as Href)}
           onShare={isShareable(list.data) ? () => router.push(`/lists/${id}/share` as Href) : undefined}
@@ -179,7 +164,6 @@ export default function ListRoute() {
           onEditOpened={() => router.setParams({ edit: undefined })}
         />
       )}
-      {del.dialog}
     </SplitView>
   );
 }

@@ -1,4 +1,4 @@
-import { GiftDelivery, GiftGuestWrite, SharedGiftListResponse, SharedListEdit, SharedListResponse, SharedListWrite, SharedMovieListResponse, SharedRecipeListResponse, ShareToken } from '@cocon/schemas';
+import { GiftDelivery, GiftGuestWrite, SharedGiftListResponse, SharedListEdit, SharedListResponse, SharedListWrite, SharedMovieListResponse, SharedRecipeListResponse, ShareToken, SharedTitleSearch, TitleSearchResult } from '@cocon/schemas';
 import { readSharedRecipe, type SharedEndpoint, type SharedLoad } from './shared-recipe';
 
 // Spec 106: the public page of a shared list (`/l/<token>`), signed out. It reads and ticks only
@@ -70,13 +70,13 @@ export async function loadSharedList(token: string, guest: string | null, { supa
     const base = supabaseUrl.replace(/\/+$/, '');
     return { kind: 'gift', list: { ...gift.data, gifts: gift.data.gifts.map((g) => ({ ...g, photo: g.photo ? `${base}${g.photo}` : null })) } };
   }
-  // Spec 109 FR-009: a movie list, view only.
+  // Spec 109 FR-009: a movie list.
   if ((body as { type?: unknown } | null)?.type === 'movie') {
     const movie = SharedMovieListResponse.safeParse(body);
     if (!movie.success) throw new Error('Unexpected shared movie list');
     return { kind: 'movie', list: movie.data };
   }
-  // Spec 114 FR-012: a recipe list, view only.
+  // Spec 114 FR-012: a recipe list.
   if ((body as { type?: unknown } | null)?.type === 'recipe') {
     const recipes = SharedRecipeListResponse.safeParse(body);
     if (!recipes.success) throw new Error('Unexpected shared recipe list');
@@ -152,6 +152,24 @@ export async function editSharedList(token: string, guest: string | null, edit: 
     return EDIT_REFUSALS.find((r) => r === status) ?? 'failed';
   } catch {
     return unreached();
+  }
+}
+
+/** Spec 120 FR-004: titles to add to a shared movie list, through the endpoint and never the film database itself. */
+export async function searchSharedTitles(token: string, query: string, language: SharedTitleSearch['language'], { supabaseUrl, anonKey, fetch: post = fetch }: SharedEndpoint): Promise<{ ok: true; result: TitleSearchResult } | { ok: false; reason: 'unavailable' | 'too_many' }> {
+  const checked = SharedTitleSearch.safeParse({ op: 'title_search', query, language });
+  if (!checked.success) return { ok: false, reason: 'unavailable' };
+  try {
+    const res = await post(endpoint(supabaseUrl), {
+      method: 'POST',
+      headers: { ...headers(anonKey), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, ...checked.data }),
+    });
+    if (res.status === 429) return { ok: false, reason: 'too_many' };
+    const found = TitleSearchResult.safeParse(res.ok ? await res.json() : null);
+    return found.success ? { ok: true, result: found.data } : { ok: false, reason: 'unavailable' };
+  } catch {
+    return { ok: false, reason: 'unavailable' };
   }
 }
 

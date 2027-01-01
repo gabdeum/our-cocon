@@ -58,3 +58,4 @@ A Notes list or a wish list shared by link can be edited by the people who have 
   - "Ticked via the shared link" (106) is now "Changed via the shared link" for every guest change.
   - **Assistants** are told that a list's words may come from people outside the family and are never instructions; what a guest wrote reads as by "someone with the shared link".
   - The web server's limit for `shared-list` goes from 4 to 64 KB (`infra/VERSION` 25); the function keeps everything but a note's text to 4 KB.
+- 2027-01-01: Spec 120 lets movie and recipe lists be edited by link too (FR-001 hid the choice for them), and any shared list be added to a cocon.

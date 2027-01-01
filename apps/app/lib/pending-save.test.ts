@@ -40,6 +40,13 @@ describe('pending save', () => {
     expect(pendingSavePath({ token })).toBe(`/r/${token}`);
   });
 
+  it('waits for a whole shared list, and goes back to its page (spec 120)', async () => {
+    const s = memory();
+    await rememberPendingSave({ token, list: true }, s, 1000);
+    expect(await pendingSave(s, 2000)).toEqual({ token, list: true });
+    expect(pendingSavePath({ token, list: true })).toBe(`/l/${token}`);
+  });
+
   it('ignores anything that is not a share link', async () => {
     const s = memory();
     await s.setItem('cocon.pendingSave', JSON.stringify({ token: '../x', at: 0 }));

@@ -3,6 +3,7 @@
 // real ones. The database checks the link on every call; this only checks shapes.
 
 import type { Bucket } from '../_shared/photo-links.ts';
+import { details, NotFound, search, type FilmDeps } from '../titles/handler.ts';
 import { ownPhoto, photoPaths, type Shared } from '../_shared/recipe-photos.ts';
 
 /** A share token: 32 random bytes in base64url (packages/schemas/share.ts). */
@@ -67,15 +68,21 @@ type ListEdit =
   | { op: 'save'; body: string; version: string }
   | { op: 'item_add'; item: GuestItem }
   | { op: 'item_edit'; gift: string; item: GuestItem }
-  | { op: 'item_delete' | 'item_restore'; gift: string };
+  | { op: 'item_delete' | 'item_restore'; gift: string }
+  // Spec 120: movie and recipe lists.
+  | { op: 'title_add'; tmdb_id: number; kind: 'movie' | 'series'; language: 'en' | 'fr' | 'es' }
+  | { op: 'title_delete' | 'title_restore'; title: string }
+  | { op: 'recipe_remove' | 'recipe_restore'; recipe: string };
 
 /** Spec 117's event, once per guest per hour, with no person and never what they wrote. */
-export type EditEvent = { type: 'classic' | 'gift'; action: 'add' | 'edit' | 'delete' | 'text' };
+export type EditEvent = { type: ListType; action: 'add' | 'edit' | 'delete' | 'text' };
 
 /** packages/schemas/shared-edit.ts and lists.ts, the copies in `_shared`: the app's own rules (FR-006). */
 export interface EditRules {
   /** `SharedListEdit.safeParse`'s data, or null. */
   edit: (raw: unknown) => ListEdit | null;
+  /** `SharedTitleSearch.safeParse`'s data, or null. */
+  search: (raw: unknown) => { query: string; language: 'en' | 'fr' | 'es' } | null;
   /** `appendToChecklist`: null when the text hasn't exactly one checklist. */
   append: (body: string, line: string) => string | null;
   bodyMax: number;
@@ -103,6 +110,8 @@ export interface Deps {
   sealPhoto: (bucket: Bucket, path: string) => Promise<string>;
   gifts: GiftRules;
   edits: EditRules;
+  /** Spec 120: the film database, for a title a guest adds. */
+  film: FilmDeps;
   /** Spec 117's event (never stops a guest's write). */
   trackEdit: (properties: EditEvent) => Promise<void>;
 }
@@ -166,6 +175,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     if (size > deps.edits.bytes && op !== 'save') return json(413, { status: 'too_long' });
     if (typeof token !== 'string' || !TOKEN.test(token)) return json(404, { status: 'not_shared' });
     if (typeof op === 'string' && EDITS.includes(op)) return await listEdit(token, body as Record<string, unknown>, deps);
+    if (op === 'title_search') return await titleSearch(token, body as Record<string, unknown>, deps);
     if (op !== 'tick') return await giftWrite(token, body as Record<string, unknown>, deps);
     if (!Number.isInteger(line) || (line as number) < 0 || (line as number) > MAX_LINE || typeof checked !== 'boolean' || typeof version !== 'string' || !VERSION.test(version)) {
       return json(400, { status: 'bad_request' });
@@ -190,7 +200,7 @@ const parseJson = (text: string): unknown => {
 
 // --- Spec 117: people with the link edit ---------------------------------------------------------------
 
-const EDITS: readonly string[] = ['add_line', 'save', 'item_add', 'item_edit', 'item_delete', 'item_restore'] satisfies ListEdit['op'][];
+const EDITS: readonly string[] = ['add_line', 'save', 'item_add', 'item_edit', 'item_delete', 'item_restore', 'title_add', 'title_delete', 'title_restore', 'recipe_remove', 'recipe_restore'] satisfies ListEdit['op'][];
 /** An added line lands on the text as it is now; someone saving at the same moment is tried again. */
 const ADD_TRIES = 3;
 
@@ -227,7 +237,40 @@ async function listEdit(token: string, body: Record<string, unknown>, deps: Deps
     const args = edit.op === 'item_add' ? { p_op: 'add' } : { p_op: 'edit', p_gift: edit.gift };
     return edited(await deps.rpc('shared_list_item', { ...base, ...args, p_item: item }), { type: 'gift', action: edit.op === 'item_add' ? 'add' : 'edit' }, deps);
   }
+  if (edit.op === 'title_add') {
+    const title = await filmCall(token, deps, () => details({ tmdb_id: edit.tmdb_id, kind: edit.kind, language: edit.language }, deps.film));
+    if (title instanceof Response) return title;
+    return edited(await deps.rpc('shared_list_title', { ...base, p_op: 'add', p_details: title }), { type: 'movie', action: 'add' }, deps);
+  }
+  if ('title' in edit) {
+    return edited(await deps.rpc('shared_list_title', { ...base, p_op: edit.op === 'title_delete' ? 'delete' : 'restore', p_title: edit.title }), { type: 'movie', action: 'delete' }, deps);
+  }
+  if ('recipe' in edit) {
+    return edited(await deps.rpc('shared_list_recipe_out', { ...base, p_recipe: edit.recipe, p_restore: edit.op === 'recipe_restore' }), { type: 'recipe', action: 'delete' }, deps);
+  }
   return edited(await deps.rpc('shared_list_item', { ...base, p_op: edit.op === 'item_delete' ? 'delete' : 'restore', p_gift: edit.gift }), { type: 'gift', action: 'delete' }, deps);
+}
+
+/** Spec 120 FR-004: titles to add. The database counts each call, so a link can't be used to search at will. */
+async function titleSearch(token: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
+  const { token: _token, guest: _guest, ...rest } = body;
+  const query = deps.edits.search(rest);
+  if (!query) return json(400, { status: 'bad_request' });
+  const found = await filmCall(token, deps, () => search(query, deps.film));
+  return found instanceof Response ? found : json(200, found);
+}
+
+/** One call to the film database, for a movie list whose link lets people edit. */
+async function filmCall<T>(token: string, deps: Deps, call: () => Promise<T>): Promise<T | Response> {
+  const allowed = await deps.rpc('shared_titles_call', { p_token: token });
+  if ('refused' in allowed) return refused(allowed);
+  if (allowed.data !== true) return refused({ refused: 'too_many' });
+  if (!deps.film.key) return json(503, { status: 'unavailable' });
+  try {
+    return await call();
+  } catch (error) {
+    return error instanceof NotFound ? refused({ refused: 'gone' }) : json(503, { status: 'unavailable' });
+  }
 }
 
 /** What the database answered, and the event when this change is the guest's first in an hour. */
@@ -249,22 +292,38 @@ interface RawRecipeList {
   public?: boolean;
   name: string;
   shared_by: string[];
+  access: 'look' | 'edit';
   duration: string;
   expires_at: string | null;
   photo_prefix: string;
-  recipes: { id: string; name: string; total_minutes: number | null; serves: number; photo_path: string | null; variant_count: number }[];
+  recipes: {
+    id: string;
+    name: string;
+    total_minutes: number | null;
+    serves: number;
+    photo_path: string | null;
+    variant_count: number;
+    /** Spec 120: another cocon's recipe: whose, and its photo in that cocon's folder. */
+    from?: string;
+    photo_from?: string | null;
+  }[];
 }
 
-/** FR-012: the list's rows, view only, with a signed link to each photo and never its path. */
+/** FR-012: the list's rows, with a signed link to each photo and never its path. */
 async function recipeListPage(list: RawRecipeList, deps: Deps) {
   const own = (r: RawRecipeList['recipes'][number]) => (ownPhoto(r.photo_path, `${list.photo_prefix}${r.id}/`) ? r.photo_path : null);
   const paths = list.recipes.flatMap((r) => own(r) ?? []);
   const signed = await photoLinks('recipe-photos', paths, list.public === true, deps).catch(() => ({}) as Record<string, string>);
+  // Another cocon's photo is in its own folder, which this link doesn't show.
+  const lent = Object.fromEntries(
+    await Promise.all(list.recipes.flatMap((r) => (r.photo_from && PHOTO_FROM.test(r.photo_from) ? [deps.sealPhoto('recipe-photos', r.photo_from).then((url) => [r.id, url] as const)] : []))),
+  ) as Record<string, string>;
   return {
     type: 'recipe',
     name: list.name,
     shared_by: list.shared_by,
     can_edit: false,
+    access: list.access,
     duration: list.duration,
     expires_at: list.expires_at,
     recipes: list.recipes.map((r) => ({
@@ -273,19 +332,29 @@ async function recipeListPage(list: RawRecipeList, deps: Deps) {
       total_minutes: r.total_minutes,
       serves: r.serves,
       variant_count: r.variant_count,
-      photo: signed[own(r) ?? ''] ?? null,
+      from: r.from ?? null,
+      photo: r.from ? (lent[r.id] ?? null) : (signed[own(r) ?? ''] ?? null),
     })),
   };
 }
+
+/** A photo as the database says where it is for another cocon's recipe: `<cocon>/<recipe>/<photo>`. */
+const PHOTO_FROM = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|webp)$/;
 
 /** One recipe, exactly as its own link would give it (`shared-recipe`), or "not shared" (SC-004). */
 async function recipePage(token: string, recipe: string, deps: Deps): Promise<Response> {
   if (!UUID.test(recipe)) return json(404, { status: 'not_shared' });
   const result = await deps.rpc('shared_list_recipe', { p_token: token, p_recipe: recipe });
   if ('refused' in result) return refused(result);
-  const shared = result.data as (Shared & { public?: boolean }) | null;
+  const shared = result.data as (Shared & { public?: boolean; photo_from?: string | null }) | null;
   if (!shared) return json(404, { status: 'not_shared' });
-  const links = await photoLinks('recipe-photos', photoPaths(shared), shared.public === true, deps);
+  const paths = photoPaths(shared);
+  const from = shared.photo_from;
+  const links = from
+    ? Object.fromEntries(
+        await Promise.all(paths.map((p) => [p, `${from}${p.split('/')[2]}`] as const).filter(([, real]) => PHOTO_FROM.test(real)).map(async ([p, real]) => [p, await deps.sealPhoto('recipe-photos', real)] as const)),
+      )
+    : await photoLinks('recipe-photos', paths, shared.public === true, deps);
   const page = { recipe: shared.recipe, signedPhotos: links };
   if (shared.public !== true) return json(200, page);
   // The family's folder reads as the recipe's own id, as other families get it (`_masked_photo`).

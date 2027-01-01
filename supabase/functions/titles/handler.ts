@@ -177,7 +177,7 @@ async function tmdb(path: string, params: Record<string, string>, deps: FilmDeps
   }
 }
 
-/** What the film database needs: `list-sources` (spec 112) reads a list's titles with it too. */
+/** What the film database needs: `list-sources` (spec 112) and `shared-list` (spec 120) use it too. */
 export type FilmDeps = Pick<Deps, 'key' | 'checkDetails' | 'cacheGet' | 'cachePut' | 'fetch'>;
 
 export async function details(req: Omit<Extract<TitlesRequest, { op: 'details' }>, 'op'>, deps: FilmDeps): Promise<Details> {
@@ -200,6 +200,10 @@ export async function details(req: Omit<Extract<TitlesRequest, { op: 'details' }
   return out;
 }
 
+export async function search(req: Omit<Extract<TitlesRequest, { op: 'search' }>, 'op'>, deps: FilmDeps) {
+  return readSearch(await tmdb('/search/multi', { query: req.query, language: TMDB_LANGUAGE[req.language], include_adult: 'false', page: '1' }, deps));
+}
+
 export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'POST') return json(405, { status: 'method_not_allowed' });
@@ -217,10 +221,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (!allowed) return json(429, { status: 'too_many' });
   if (!deps.key) return json(503, { status: 'unavailable' });
   try {
-    if (req.op === 'search') {
-      const raw = await tmdb('/search/multi', { query: req.query, language: TMDB_LANGUAGE[req.language], include_adult: 'false', page: '1' }, deps);
-      return json(200, readSearch(raw));
-    }
+    if (req.op === 'search') return json(200, await search(req, deps));
     return json(200, await details(req, deps));
   } catch (error) {
     if (error instanceof NotFound) return json(404, { status: 'not_found' });

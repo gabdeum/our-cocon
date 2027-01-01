@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHIP_IN_APPS, chipInEffective, GiftDelivery, GiftGuestWrite, giftCase, giftListSettings, shopUrl } from '../../packages/schemas/gifts';
 import { appendToChecklist, LIST_BODY_MAX } from '../../packages/schemas/lists';
-import { SHARED_SAVE_BYTES, SHARED_WRITE_BYTES, SharedListEdit } from '../../packages/schemas/shared-edit';
+import { SHARED_SAVE_BYTES, SHARED_WRITE_BYTES, SharedListEdit, SharedTitleSearch } from '../../packages/schemas/shared-edit';
+import { TitleDetails } from '../../packages/schemas/movies';
 import { handle, type Deps, type GiftRules } from '../../supabase/functions/shared-list/handler';
 
 // Spec 106: the list share endpoint (supabase/functions/shared-list), with a fake database.
@@ -37,8 +38,16 @@ function deps(answers: Record<string, Answer> = {}, base: unknown = list): Deps 
     sealPhoto: vi.fn(async (bucket: string) => `/functions/v1/list-sources?photo=${bucket}`),
     gifts: rules,
     trackEdit: vi.fn(async () => undefined),
+    film: {
+      key: 'k',
+      checkDetails: (value) => TitleDetails.safeParse(value).data ?? null,
+      cacheGet: async () => null,
+      cachePut: async () => undefined,
+      fetch: vi.fn(async () => new Response('{}', { status: 404 })),
+    },
     edits: {
       edit: (raw) => SharedListEdit.safeParse(raw).data ?? null,
+      search: (raw) => SharedTitleSearch.safeParse(raw).data ?? null,
       append: appendToChecklist,
       bodyMax: LIST_BODY_MAX,
       bytes: SHARED_WRITE_BYTES,
@@ -312,6 +321,7 @@ describe('spec 114: a shared recipe list', () => {
     type: 'recipe',
     name: 'Weeknight dinners',
     shared_by: ['Gabriel', 'Eva'],
+    access: 'look',
     duration: 'none',
     expires_at: null,
     photo_prefix: `${family}/`,
@@ -332,11 +342,12 @@ describe('spec 114: a shared recipe list', () => {
       name: 'Weeknight dinners',
       shared_by: ['Gabriel', 'Eva'],
       can_edit: false,
+      access: 'look',
       duration: 'none',
       expires_at: null,
       recipes: [
-        { id: quiche, name: 'Quiche', total_minutes: 70, serves: 6, variant_count: 2, photo: `/storage/v1/object/sign/recipe-photos/${photo}?token=t` },
-        { id: soup, name: 'Soup', total_minutes: null, serves: 4, variant_count: 0, photo: null },
+        { id: quiche, name: 'Quiche', total_minutes: 70, serves: 6, variant_count: 2, from: null, photo: `/storage/v1/object/sign/recipe-photos/${photo}?token=t` },
+        { id: soup, name: 'Soup', total_minutes: null, serves: 4, variant_count: 0, from: null, photo: null },
       ],
     });
     expect(d.signRecipePhotos).toHaveBeenCalledWith([photo], expect.any(Number));
@@ -479,5 +490,82 @@ describe('people with the link edit (spec 117)', () => {
     expect(d.rpc).toHaveBeenCalledWith('shared_list_tick', { p_token: token, p_line: 0, p_checked: true, p_version: version, p_guest: guest });
     d.trackEdit.mockRejectedValue(new Error('down'));
     expect((await send(d, { op: 'item_delete', gift })).status).toBe(200);
+  });
+});
+
+describe('people with the link edit movie and recipe lists (spec 120)', () => {
+  const row = '22222222-2222-4222-8222-222222222222';
+  const film = { id: 603, title: 'The Matrix', release_date: '1999-03-30', runtime: 136, overview: 'A hacker.', poster_path: '/matrix.jpg', genres: [], credits: {}, videos: {} };
+  const send = async (d: Deps, body: Record<string, unknown>) => {
+    const res = await handle(post({ token, guest, ...body }), d);
+    return { status: res.status, body: await res.json() };
+  };
+  const movies = (answers: Record<string, Answer> = {}) => {
+    const d = deps({ shared_titles_call: { data: true }, shared_list_title: { data: { status: 'ok', first: true } }, ...answers });
+    return { ...d, film: { ...d.film, fetch: vi.fn(async () => Response.json(film)) } };
+  };
+  const add = { op: 'title_add', tmdb_id: 603, kind: 'movie', language: 'en' };
+
+  it('adds a title with the film database’s details, never the guest’s (FR-004)', async () => {
+    const d = movies();
+    expect(await send(d, add)).toEqual({ status: 200, body: { status: 'ok' } });
+    expect(d.rpc).toHaveBeenNthCalledWith(1, 'shared_titles_call', { p_token: token });
+    expect(d.rpc).toHaveBeenNthCalledWith(2, 'shared_list_title', { p_token: token, p_guest: guest, p_op: 'add', p_details: expect.objectContaining({ tmdb_id: 603, kind: 'movie', title: 'The Matrix', year: 1999 }) });
+    expect(d.trackEdit).toHaveBeenCalledWith({ type: 'movie', action: 'add' });
+    expect((await send(d, { ...add, title: 'Mine' })).status).toBe(400);
+  });
+
+  it('searches only through a link that edits a movie list, so many times an hour', async () => {
+    const search = { op: 'title_search', query: 'matrix', language: 'en' };
+    const d = movies();
+    d.film.fetch.mockResolvedValue(Response.json({ results: [{ ...film, media_type: 'movie' }] }));
+    expect(await send(d, search)).toEqual({ status: 200, body: { titles: [{ tmdb_id: 603, kind: 'movie', title: 'The Matrix', year: 1999, poster_path: '/matrix.jpg' }], people: [] } });
+    for (const [answer, status] of [[{ refused: 'read_only' }, 403], [{ refused: 'not_shared' }, 404], [{ data: false }, 429]] as const) {
+      const no = movies({ shared_titles_call: answer });
+      expect((await send(no, search)).status).toBe(status);
+      expect((await send(no, add)).status).toBe(status);
+      expect(no.film.fetch).not.toHaveBeenCalled();
+    }
+    expect((await send(d, { ...search, query: ' ' })).status).toBe(400);
+  });
+
+  it('says when the film database can’t answer, or doesn’t have the title', async () => {
+    const d = movies();
+    d.film.fetch.mockRejectedValue(new Error('down'));
+    expect(await send(d, add)).toEqual({ status: 503, body: { status: 'unavailable' } });
+    d.film.fetch.mockResolvedValue(new Response('{}', { status: 404 }));
+    expect((await send(d, add)).status).toBe(410);
+    expect((await send({ ...d, film: { ...d.film, key: '' } }, add)).status).toBe(503);
+  });
+
+  it('takes a title or a recipe off the list, and puts it back', async () => {
+    const d = movies({ shared_list_recipe_out: { data: { status: 'ok', first: true } } });
+    await send(d, { op: 'title_delete', title: row });
+    expect(d.rpc).toHaveBeenLastCalledWith('shared_list_title', { p_token: token, p_guest: guest, p_op: 'delete', p_title: row });
+    await send(d, { op: 'title_restore', title: row });
+    expect(d.rpc).toHaveBeenLastCalledWith('shared_list_title', { p_token: token, p_guest: guest, p_op: 'restore', p_title: row });
+    await send(d, { op: 'recipe_remove', recipe: row });
+    expect(d.rpc).toHaveBeenLastCalledWith('shared_list_recipe_out', { p_token: token, p_guest: guest, p_recipe: row, p_restore: false });
+    expect(d.trackEdit).toHaveBeenLastCalledWith({ type: 'recipe', action: 'delete' });
+    await send(d, { op: 'recipe_restore', recipe: row });
+    expect(d.rpc).toHaveBeenLastCalledWith('shared_list_recipe_out', { p_token: token, p_guest: guest, p_recipe: row, p_restore: true });
+  });
+
+  it('shows whose a recipe is, with a photo link that says nothing of its folder (FR-005)', async () => {
+    const other = '66666666-6666-4666-8666-666666666666';
+    const file = '55555555-5555-4555-8555-555555555555.jpg';
+    const real = `${other}/${other}/${file}`;
+    const mine = '22222222-2222-4222-8222-222222222222';
+    const recipe = { id: row, name: 'Tagine', total_minutes: 90, serves: 4, variant_count: 0, photo_path: `${mine}/${row}/${file}`, from: 'The Martins', photo_from: real };
+    const d = deps(
+      { shared_list_recipe: { data: { recipe: { name: 'Tagine', photo_path: `${mine}/${row}/${file}`, steps: [], variants: [] }, photo_prefix: `${mine}/${row}/`, photo_from: `${other}/${other}/` } } },
+      { type: 'recipe', name: 'Dinners', shared_by: ['Eva'], access: 'edit', duration: 'none', expires_at: null, photo_prefix: `${mine}/`, recipes: [recipe] },
+    );
+    const page = await (await handle(get(`?token=${token}`), d)).json();
+    expect(page).toMatchObject({ access: 'edit', can_edit: false, recipes: [{ from: 'The Martins', photo: '/functions/v1/list-sources?photo=recipe-photos' }] });
+    const one = (await (await handle(get(`?token=${token}&recipe=${row}`), d)).json()) as { signedPhotos: unknown };
+    expect(one.signedPhotos).toEqual({ [`${mine}/${row}/${file}`]: '/functions/v1/list-sources?photo=recipe-photos' });
+    expect(d.sealPhoto).toHaveBeenCalledWith('recipe-photos', real);
+    expect(JSON.stringify([page, one])).not.toContain(other);
   });
 });

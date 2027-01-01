@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteList, loadGiftNames, loadListPins, loadLists, loadTitleNames, loadTitleWatches, setListPin, type StoredList } from '@cocon/data';
+import { deleteList, loadGiftNames, loadJoinedLists, loadListPins, loadLists, loadTitleNames, loadTitleWatches, setListPin, type JoinedList, type StoredList } from '@cocon/data';
 import { router, type Href } from 'expo-router';
 import { GROCERIES_LIST_KEY, titleKey, type PublicListType, type Tracker } from '@cocon/schemas';
 import { Dialog, type LayoutTier } from '@cocon/ui';
@@ -8,6 +8,7 @@ import { combineRows, groceryListKey, loadGroceryList, shopper, toBuyCount } fro
 import { groceryShareKey, loadGroceryShare } from '../../lib/grocery-share';
 import { loadSharedListIds, sharedListIdsKey } from '../../lib/list-share';
 import { giftNamesKey } from '../../lib/gifts';
+import { joinedListsKey } from '../../lib/joined-lists';
 import { titleNamesKey, titleWatchesKey } from '../../lib/movies';
 import { listPinsKey, listsKey, markListOpened, type GroceriesSummary, type ListEntry } from '../../lib/lists';
 import { openGroceries } from '../../lib/open-groceries';
@@ -33,7 +34,7 @@ export function useMyMemberId(): string | null {
  * this member's pins and Groceries' count, each from the same query as its own screen, so they agree
  * and follow live changes.
  */
-export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared' | 'gifts' | 'titles' | 'recipes' | 'watched' | 'followers' | 'onFindFollow'> {
+export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | 'pins' | 'members' | 'me' | 'tracker' | 'failed' | 'onRetry' | 'onPin' | 'shared' | 'gifts' | 'titles' | 'recipes' | 'watched' | 'followers' | 'joined' | 'onOpenJoined' | 'onFindFollow'> {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -95,6 +96,7 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
   }, [watches.data, titleNames.data]);
   const publicFollowers = usePublicFollowers((lists.data ?? []).some((x) => x.public));
   const followers = useMemo(() => (publicFollowers ? Object.fromEntries(Object.entries(publicFollowers).map(([key, f]) => [key, f.follows])) : undefined), [publicFollowers]);
+  const joined = useJoinedLists();
   const now = useClock();
   const groceries = useMemo<GroceriesSummary>(() => {
     const items = grocery.data;
@@ -111,6 +113,8 @@ export function useListsData(): Pick<ListsScreenProps, 'lists' | 'groceries' | '
     recipes,
     watched,
     followers,
+    joined: joined.data,
+    onOpenJoined: (list: JoinedList, from: 'tab' | 'search') => openJoinedList(list, from, tracker),
     // Spec 119: one kind's page. Pushed, so the Lists tab keeps its filter.
     onFindFollow: (kind: PublicListType, from: 'lists_row' | 'question') => router.push(`/lists/follow?kind=${kind}&from=${from}` as Href),
     pins: pins.data ?? [],
@@ -178,6 +182,20 @@ export function useDeleteList(onDeleted?: (list: Pick<StoredList, 'id'>) => void
     />
   );
   return { ask: setAsking, dialog };
+}
+
+/** Spec 120: the lists other cocons share that the family added, as far as their links still work. */
+export function useJoinedLists(enabled = true) {
+  const { state, client } = useSession();
+  const familyId = state.status === 'ready' ? state.family.id : null;
+  return useQuery({ queryKey: joinedListsKey(familyId ?? ''), queryFn: () => loadJoinedLists(client), enabled: enabled && familyId !== null });
+}
+
+/** Opens one of them, from the Lists tab or its search. */
+export function openJoinedList(list: Pick<JoinedList, 'id' | 'type'>, from: 'tab' | 'search', tracker: Tracker) {
+  tracker.track('list_opened', { type: list.type, from });
+  markListOpened(list.id);
+  router.push(`/lists/joined/${list.id}` as Href);
 }
 
 /** Spec 106: a list's share sheet, the grocery list's own for Groceries (spec 072). */

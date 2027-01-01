@@ -22,6 +22,7 @@ import { useClock } from '../../lib/use-clock';
 import { publicLine } from '../../lib/lists';
 import { strings } from '../../strings';
 import { OfflineBanner } from '../sync/OfflineBanner';
+import { GuestEditLine, type GuestEdit } from './GuestEditLine';
 import { MovieFiltersSheet } from './MovieFiltersSheet';
 
 const c = strings.lists.classic;
@@ -32,6 +33,8 @@ export interface MovieListProps {
   list: StoredList | null | undefined;
   /** How many families follow it, when it's public (spec 115). */
   followers?: number;
+  /** What a guest changed last through the link, with its Undo (spec 120). */
+  guestEdit?: GuestEdit | null;
   /** Undefined while they load. */
   titles: readonly StoredTitle[] | undefined;
   /** The family's watches (FR-001: across lists). */
@@ -84,7 +87,7 @@ export function watchLabel(summary: WatchSummary | undefined, today: string): st
  * "Add a movie or series" fixed at the bottom. A followed list (spec 112 FR-007, OC-MovieListFollowed):
  * "Following · by {maker}", "Updates by itself", its new titles tagged; no Share, no Add.
  */
-export function MovieList({ list, followers, titles, watches, failed, onRetry, today, initialQuery = '', tracker, online, onBack, onShare, onSettings, onAdd, now: fixedNow, onOpen, onMark }: MovieListProps) {
+export function MovieList({ list, followers, guestEdit, titles, watches, failed, onRetry, today, initialQuery = '', tracker, online, onBack, onShare, onSettings, onAdd, now: fixedNow, onOpen, onMark }: MovieListProps) {
   const now = useClock(fixedNow);
   const { tier } = useLayoutTier();
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
@@ -198,6 +201,7 @@ export function MovieList({ list, followers, titles, watches, failed, onRetry, t
                 {publicLine(list, followers)}
               </Text>
             ) : null}
+            {guestEdit ? <GuestEditLine edit={guestEdit} online={online} now={now} /> : null}
           </TopBarHeading>
           {titles && titles.length > 0 ? (
             <>

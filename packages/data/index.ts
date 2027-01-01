@@ -21,3 +21,4 @@ export * from './lists';
 export * from './gifts';
 export * from './movies';
 export * from './follow';
+export * from './joined-lists';

@@ -215,7 +215,7 @@ export function gateRedirect(
       return next === '/' ? '/welcome' : `/welcome?next=${encodeURIComponent(next)}`;
     }
     case 'noFamily':
-      if (first === 'join' || first === 'auth' || first === 'r' || first === 'e' || first === 'oauth') return null;
+      if (first === 'join' || first === 'auth' || first === 'r' || first === 'e' || first === 'l' || first === 'oauth') return null;
       // Welcome's language pill (spec 084 FR-008) opens the Language page.
       if (first === 'settings' && second === 'language') return null;
       return first === 'onboarding' && BEFORE_FAMILY.has(second) ? null : '/onboarding';

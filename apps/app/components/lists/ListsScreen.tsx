@@ -21,8 +21,9 @@ import {
   useLayoutTier,
 } from '@cocon/ui';
 import { PublicListType, type ListFilter, type Tracker } from '@cocon/schemas';
-import type { ListPin, StoredList } from '@cocon/data';
+import type { JoinedList, ListPin, StoredList } from '@cocon/data';
 import { arrangeLists, listFilters, SEARCH_FROM, type GroceriesSummary, type ListEntry } from '../../lib/lists';
+import { joinedDetail, shownJoined } from '../../lib/joined-lists';
 import { useOnline } from '../../lib/online';
 import { useClock } from '../../lib/use-clock';
 import { useFailureToast } from '../../lib/toast';
@@ -33,6 +34,7 @@ import { FindListsSheet } from './FindListsSheet';
 import { useListMenu, type ListMenuProps } from './use-list-menu';
 
 const l = strings.lists;
+const NONE: readonly JoinedList[] = [];
 
 /** FR-005: the search runs once typing pauses; `list_searched` once it has settled. */
 export const LIST_SEARCH_DEBOUNCE_MS = 150;
@@ -65,6 +67,9 @@ export interface ListsScreenProps extends Omit<ListMenuProps, 'entries' | 'onlin
   /** Spec 112: how many of each followed list's titles are watched; how many families follow each public one. */
   watched?: ReadonlyMap<string, number>;
   followers?: Readonly<Record<string, number>>;
+  /** Spec 120: lists other cocons share, added to this one. */
+  joined?: readonly JoinedList[];
+  onOpenJoined?: (list: JoinedList, from: 'tab' | 'search') => void;
   /** Spec 119: the row under the lists. `lists_row`: the filter had the kind; `question`: it was asked. */
   onFindFollow?: (kind: PublicListType, from: 'lists_row' | 'question') => void;
   now?: number;
@@ -105,6 +110,8 @@ export function ListsScreen({
   recipes,
   watched,
   followers,
+  joined = NONE,
+  onOpenJoined,
   onFindFollow,
   now: fixedNow,
   footer,
@@ -120,19 +127,22 @@ export function ListsScreen({
   const debounced = useDebounced(query, LIST_SEARCH_DEBOUNCE_MS);
   const settled = (query === '' ? '' : debounced).trim();
   // FR-005: search and chips once the family has 6 lists, Groceries included.
-  const tools = lists !== undefined && lists.length + 1 >= SEARCH_FROM;
-  const filters = useMemo(() => listFilters(lists ?? [], shared), [lists, shared]);
+  const tools = lists !== undefined && lists.length + joined.length + 1 >= SEARCH_FROM;
+  const filters = useMemo(() => listFilters(lists ?? [], shared, joined), [lists, shared, joined]);
   const activeFilter = tools && filters.includes(filter) ? filter : 'all';
   const arranged = useMemo(
     () => arrangeLists(lists ?? [], groceries, pins, { query: tools ? settled : '', filter: activeFilter, members, me, now, shared, gifts, titles, recipes, watched, followers }),
     [lists, groceries, pins, tools, settled, activeFilter, members, me, now, shared, gifts, titles, recipes, watched, followers],
   );
 
+  const others = useMemo(() => shownJoined(joined, activeFilter, tools ? settled : ''), [joined, activeFilter, tools, settled]);
+  const matched = arranged.count ? { ...arranged.count, lists: arranged.count.lists + others.length } : null;
+
   // Once per settled search, never its text; a screen reader hears how many it found.
   const searched = useEffectEvent((search: string) => {
-    const found = arranged.count?.lists ?? 0;
+    const found = matched?.lists ?? 0;
     tracker.track('list_searched', { results: found, filter: activeFilter });
-    announce(found ? l.resultLine(found, arranged.count?.items ?? 0) : l.noMatch(search));
+    announce(found ? l.resultLine(found, matched?.items ?? 0) : l.noMatch(search));
   });
   const tracked = useDebounced(settled, LIST_SEARCH_TRACK_MS - LIST_SEARCH_DEBOUNCE_MS);
   const loaded = lists !== undefined;
@@ -229,12 +239,12 @@ export function ListsScreen({
     <Screen header={inBody ? undefined : header} pinned={searchTools}>
       {inBody ? header : null}
       <OfflineBanner screen="lists" tracker={tracker} />
-      {arranged.count && arranged.count.lists > 0 ? (
+      {matched && matched.lists > 0 ? (
         <Text variant="caption" weight="700" color="ink-muted">
-          {l.resultLine(arranged.count.lists, arranged.count.items)}
+          {l.resultLine(matched.lists, matched.items)}
         </Text>
       ) : null}
-      {arranged.sections.length === 0 ? (
+      {arranged.sections.length === 0 && others.length === 0 ? (
         <View className="gap-12">
           <Text size={16} weight="700" color="ink-muted">
             {l.noMatch(settled)}
@@ -261,6 +271,30 @@ export function ListsScreen({
           </View>
         ))
       )}
+      {others.length > 0 ? (
+        <View className="gap-6">
+          <Text variant="overline" color="ink-muted" uppercase role="heading">
+            {l.sharedWithUs}
+          </Text>
+          <ListGroup>
+            {others.map((j, i) => (
+              <ListRow
+                key={j.id}
+                title={j.name}
+                sub={joinedDetail(j)}
+                leading={{ kind: 'list', list: j.type }}
+                selected={column && j.id === currentKey}
+                compact={false}
+                onPress={() => {
+                  if (column && j.id === currentKey) return;
+                  onOpenJoined?.(j, settled ? 'search' : 'tab');
+                }}
+                last={i === others.length - 1}
+              />
+            ))}
+          </ListGroup>
+        </View>
+      ) : null}
       {onFindFollow && !settled && activeFilter !== 'classic' ? (
         <Pressable
           ref={findRow}

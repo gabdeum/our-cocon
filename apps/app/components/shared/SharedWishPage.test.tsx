@@ -9,6 +9,10 @@ import { sharedListKey } from '../../lib/shared-list';
 const h = vi.hoisted(() => ({ load: vi.fn(), edit: vi.fn(), token: 'a'.repeat(43), width: 1280 }));
 vi.mock('react-native', async (actual) => ({ ...(await actual<typeof import('react-native')>()), useWindowDimensions: () => ({ width: h.width, height: 844, scale: 2, fontScale: 1 }) }));
 vi.mock('expo-router', () => ({ router: { push: vi.fn() }, useLocalSearchParams: () => ({ token: h.token }) }));
+vi.mock('../../lib/session', () => {
+  const client = {};
+  return { useSession: () => ({ state: { status: 'signedOut' }, client, tracker: { track: vi.fn() } }) };
+});
 vi.mock('../WebHead', () => ({ WebHead: () => null }));
 vi.mock('../../lib/tracker', () => ({ config: { supabaseUrl: 'http://localhost', supabaseAnonKey: 'anon' } }));
 vi.mock('../../lib/supabase', () => {

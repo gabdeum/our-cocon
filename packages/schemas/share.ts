@@ -9,7 +9,7 @@ import { LinkAccess } from './shared-edit';
 import { PhotoLink } from './list-sources';
 import { CatalogKey, PhotoPath, SizeWord, Unit, VariantKind, type IngredientRow, type StepRow } from './recipes';
 import { parseVariantChanges, type RecipeVariant } from './variants';
-import { PosterPath, TitleKind } from './movies';
+import { PosterPath, TitleKind, TMDB_ID } from './movies';
 
 /**
  * Spec 019: a view-only share link's token, 32 random bytes in base64url (FR-001). The database
@@ -251,7 +251,7 @@ export const SharedListResponse = z.object({
 });
 export type SharedListResponse = z.infer<typeof SharedListResponse>;
 
-/** Spec 109 FR-009: a shared movie list, view only: its titles and whether the family watched each. */
+/** Spec 109 FR-009: a shared movie list: its titles and whether the family watched each. */
 export const SharedMovieListResponse = z.object({
   type: z.literal('movie'),
   /** The list is or was public (spec 115, NC-28): what the family watched isn't said. Absent from older answers. */
@@ -259,6 +259,8 @@ export const SharedMovieListResponse = z.object({
   name: z.string().max(80),
   shared_by: z.array(z.string()).max(4),
   can_edit: z.literal(false),
+  /** Spec 120: `edit` lets people with the link add and remove titles. `can_edit` stays false for older apps. */
+  access: LinkAccess.default('look'),
   duration: ShareDuration,
   expires_at: z.string().nullable(),
   titles: z.array(
@@ -274,17 +276,21 @@ export const SharedMovieListResponse = z.object({
       director: z.string().nullable(),
       poster_path: PosterPath.nullable(),
       watched: z.boolean(),
+      /** With Edit (spec 120): a search to add says what's in the list already. */
+      tmdb_id: TMDB_ID.optional(),
     }),
   ),
 });
 export type SharedMovieListResponse = z.infer<typeof SharedMovieListResponse>;
 
-/** Spec 114 FR-012: a shared recipe list, view only. A row opens its recipe (`SharedRecipeResponse`). */
+/** Spec 114 FR-012: a shared recipe list. A row opens its recipe (`SharedRecipeResponse`). */
 export const SharedRecipeListResponse = z.object({
   type: z.literal('recipe'),
   name: z.string().max(80),
   shared_by: z.array(z.string()).max(4),
   can_edit: z.literal(false),
+  /** Spec 120: as a movie list's. */
+  access: LinkAccess.default('look'),
   duration: ShareDuration,
   expires_at: z.string().nullable(),
   recipes: z.array(
@@ -294,6 +300,8 @@ export const SharedRecipeListResponse = z.object({
       total_minutes: z.int().nullable(),
       serves: z.int().min(1),
       variant_count: z.int().min(0),
+      /** Spec 120: the cocon whose recipe this is, when another one added it. */
+      from: z.string().max(80).nullable().default(null),
       /** A signed link without its host: the reader puts its Supabase URL in front. */
       photo: SharedPhoto.nullable(),
     }),

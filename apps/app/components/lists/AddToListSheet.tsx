@@ -6,7 +6,10 @@ import { strings } from '../../strings';
 
 const f = strings.lists.follow;
 
-export interface AddToListSheetProps {
+/** A list as the sheet shows it; `from`: who shares it, for another cocon's (spec 120). */
+export type AddToList = Pick<StoredList, 'id' | 'name' | 'visibility'> & { from?: string };
+
+export interface AddToListSheetProps<L extends AddToList = StoredList> {
   /** "Add Paddington 2 to…", "Add to a list". */
   title: string;
   /** Under it: "2017 · Movie · Comedy", or the recipe's name. */
@@ -19,13 +22,13 @@ export interface AddToListSheetProps {
   /** Under the lists: what isn't here and why. */
   hint?: string;
   /** The family's own lists of that kind the member sees (never one they follow). */
-  lists: readonly StoredList[];
+  lists: readonly L[];
   /** How many titles or recipes each has, by list id. */
   counts: ReadonlyMap<string, number>;
   /** The lists that have this one already. */
   inLists: ReadonlySet<string>;
   /** Adds it (true) or takes it off again (NC-22); resolves false when it couldn't. */
-  onChange: (list: StoredList, add: boolean) => Promise<boolean>;
+  onChange: (list: L, add: boolean) => Promise<boolean>;
   onNewList: () => void;
   onClose: () => void;
   online: boolean;
@@ -33,16 +36,17 @@ export interface AddToListSheetProps {
 
 /**
  * Add to a list (specs 112 FR-008, 114 FR-009 and 115 FR-009; OC-MovieAddToList, OC-RecipeAddToList): the title
- * or recipe, the family's lists of that kind with Add / Added, New list.
+ * or recipe, the family's lists of that kind with Add / Added, New list. A recipe also goes on the lists
+ * other cocons share that it may edit (spec 120).
  */
-export function AddToListSheet({ title, lead, leading, kind, countText, hint, lists, counts, inLists, onChange, onNewList, onClose, online }: AddToListSheetProps) {
+export function AddToListSheet<L extends AddToList>({ title, lead, leading, kind, countText, hint, lists, counts, inLists, onChange, onNewList, onClose, online }: AddToListSheetProps<L>) {
   // What was tapped here, before the lists are read again.
   const [changed, setChanged] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [saving, setSaving] = useState<string | null>(null);
   // "New list" leaves for another sheet, once this one has gone (iOS shows one at a time).
   const [leaving, setLeaving] = useState(false);
 
-  const toggle = async (list: StoredList, add: boolean) => {
+  const toggle = async (list: L, add: boolean) => {
     if (saving) return;
     setSaving(list.id);
     const ok = await onChange(list, add);
@@ -75,7 +79,7 @@ export function AddToListSheet({ title, lead, leading, kind, countText, hint, li
               <ListRow
                 key={l.id}
                 title={l.name}
-                sub={[l.visibility === 'private' ? f.onlyMe : null, countText(count)].filter(Boolean).join(strings.lists.join)}
+                sub={[l.from ?? (l.visibility === 'private' ? f.onlyMe : null), countText(count)].filter(Boolean).join(strings.lists.join)}
                 leading={{ kind: 'list', list: kind }}
                 trailing={{
                   kind: 'node',

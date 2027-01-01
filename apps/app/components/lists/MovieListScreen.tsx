@@ -8,6 +8,7 @@ import { useOnline } from '../../lib/online';
 import { useSession } from '../../lib/session';
 import { useToast } from '../../lib/toast';
 import { strings } from '../../strings';
+import type { GuestEdit } from './GuestEditLine';
 import { MovieList } from './MovieList';
 import { TitleSearchSheet, type AddOutcome } from './TitleSearchSheet';
 
@@ -16,6 +17,7 @@ export interface MovieListScreenProps {
   list: StoredList | null | undefined;
   /** How many families follow it, when it's public. */
   followers?: number;
+  guestEdit?: GuestEdit | null;
   /** A name tapped on a title page: the list opens searched for it (FR-006). */
   query?: string;
   onBack?: () => void;
@@ -24,7 +26,7 @@ export interface MovieListScreenProps {
 }
 
 /** The movie list's data: its titles, the family's watches, the eye and the add sheet (spec 109). */
-export function MovieListScreen({ id, list, followers, query, onBack, onSettings, onShare }: MovieListScreenProps) {
+export function MovieListScreen({ id, list, followers, guestEdit, query, onBack, onSettings, onShare }: MovieListScreenProps) {
   const { state, client, tracker } = useSession();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -58,6 +60,7 @@ export function MovieListScreen({ id, list, followers, query, onBack, onSettings
         key={`${id}:${query ?? ''}`}
         list={list}
         followers={followers}
+        guestEdit={guestEdit}
         titles={titles.data}
         watches={watches.data ?? []}
         failed={titles.isError && titles.data === undefined}

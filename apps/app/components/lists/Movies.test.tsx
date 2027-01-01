@@ -298,6 +298,7 @@ describe('Shared movie list (FR-009)', () => {
     name: 'Movie night',
     shared_by: ['Gabriel', 'Eva'],
     can_edit: false,
+    access: 'look',
     duration: 'none',
     expires_at: null,
     titles: [
@@ -307,7 +308,8 @@ describe('Shared movie list (FR-009)', () => {
   };
 
   it('view only: the titles, the same chips, a Watched tag, no eye', async () => {
-    render(<SharedMovieList list={shared} use24h={false} />, { wrapper: ToastProvider });
+    render(<SharedMovieList list={shared} use24h={false} onEdit={vi.fn()} search={vi.fn()} />, { wrapper: ToastProvider });
+    expect(screen.queryByRole('button', { name: /More for|Add a movie/ })).toBeNull();
     expect(screen.getByText('Shared by Gabriel & Eva')).toBeTruthy();
     expect(screen.getAllByText('Watched')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /as watched today/ })).toBeNull();
@@ -317,5 +319,33 @@ describe('Shared movie list (FR-009)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Series' }));
     fireEvent.click(screen.getByRole('button', { name: 'All' }));
     expect(screen.queryByText('Nothing here yet.')).toBeNull();
+  });
+
+  it('spec 120: with Edit, adds a title from the film database and takes one off, with Undo', async () => {
+    const onEdit = vi.fn().mockResolvedValue('ok');
+    const found = (tmdb_id: number, title: string) => ({ tmdb_id, kind: 'movie' as const, title, year: 2017, poster_path: null });
+    const search = vi.fn().mockResolvedValue({ ok: true, result: { titles: [found(7, 'Dune: Part Two'), found(8, 'Paddington 2')], people: [] } });
+    const titles = shared.titles.map((t, i) => (i === 0 ? { ...t, tmdb_id: 7 } : t));
+    render(<SharedMovieList list={{ ...shared, access: 'edit', titles }} use24h={false} onEdit={onEdit} search={search} />, { wrapper: ToastProvider });
+    expect(screen.getByText('You can edit')).toBeTruthy();
+    await expectAccessible();
+    fireEvent.click(screen.getByRole('button', { name: 'More for The Bear' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from the list' }));
+    await waitFor(() => expect(onEdit).toHaveBeenCalledWith({ op: 'title_delete', title: bear.id }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(onEdit).toHaveBeenCalledWith({ op: 'title_restore', title: bear.id }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add a movie or series' }));
+    fireEvent.change(screen.getByLabelText('Search movies, series and people'), { target: { value: 'pad' } });
+    expect(await screen.findByRole('button', { name: 'Dune: Part Two, In the list' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Paddington 2' }));
+    await waitFor(() => expect(onEdit).toHaveBeenCalledWith({ op: 'title_add', tmdb_id: 8, kind: 'movie', language: 'en' }));
+    expect(await screen.findByRole('button', { name: 'Paddington 2, Added' })).toBeTruthy();
+
+    onEdit.mockResolvedValue('full');
+    search.mockResolvedValue({ ok: true, result: { titles: [found(9, 'Up')], people: [] } });
+    fireEvent.change(screen.getByLabelText('Search movies, series and people'), { target: { value: 'up' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Up' }));
+    expect(await screen.findByText('This list is full.')).toBeTruthy();
   });
 });

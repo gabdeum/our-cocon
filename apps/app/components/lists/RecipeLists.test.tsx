@@ -1,7 +1,7 @@
 // Spec 114: New list's recipe steps (FR-003–FR-005), the list's page (FR-007), its settings (FR-008),
 // Add to a list (FR-009) and the shared page (FR-012).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { RecipeListItem, StoredList } from '@cocon/data';
 import type { SharedRecipeListResponse } from '@cocon/schemas';
 import { expectAccessible } from '../../test/axe';
@@ -215,17 +215,45 @@ it('the shared page: view only, no author, a row opens the recipe (FR-012)', asy
     name: 'Weeknight dinners',
     shared_by: ['Gabriel', 'Eva'],
     can_edit: false,
+    access: 'look',
     duration: 'none',
     expires_at: null,
-    recipes: [{ id: 'r1', name: 'Leek quiche', total_minutes: 70, serves: 6, variant_count: 2, photo: null }],
+    recipes: [{ id: 'r1', name: 'Leek quiche', total_minutes: 70, serves: 6, variant_count: 2, from: null, photo: null }],
   };
   const onOpen = vi.fn();
-  const { container } = render(<SharedRecipeList list={shared} use24h onOpen={onOpen} />);
+  const { container } = render(<SharedRecipeList list={shared} use24h onOpen={onOpen} onEdit={vi.fn()} />, { wrapper: ToastProvider });
+  expect(screen.queryByRole('button', { name: /More for/ })).toBeNull();
   expect(screen.getByText('Shared by Gabriel & Eva')).toBeTruthy();
   expect(screen.getByText('1 recipe')).toBeTruthy();
   const row = within(container).getByRole('link', { name: /Leek quiche/ });
   expect(row.textContent).toBe('Leek quiche1 h 10 · Serves 6 · 2 variants');
   fireEvent.click(row);
   expect(onOpen).toHaveBeenCalledWith('r1');
+  await expectAccessible();
+});
+
+it('spec 120: with Edit, takes a recipe off the list with Undo, and says whose another cocon’s is', async () => {
+  const shared: SharedRecipeListResponse = {
+    type: 'recipe',
+    name: 'Weeknight dinners',
+    shared_by: ['Gabriel'],
+    can_edit: false,
+    access: 'edit',
+    duration: 'none',
+    expires_at: null,
+    recipes: [{ id: 'r1', name: 'Tagine', total_minutes: 90, serves: 4, variant_count: 0, from: 'The Martins', photo: null }],
+  };
+  const onEdit = vi.fn().mockResolvedValue('ok');
+  const onAddRecipes = vi.fn();
+  render(<SharedRecipeList list={shared} use24h onOpen={vi.fn()} onEdit={onEdit} onAddRecipes={onAddRecipes} />, { wrapper: ToastProvider });
+  expect(screen.getByText('You can edit')).toBeTruthy();
+  expect(screen.getByText('From The Martins')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Add your recipes' }));
+  expect(onAddRecipes).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('button', { name: 'More for Tagine' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from the list' }));
+  await waitFor(() => expect(onEdit).toHaveBeenCalledWith({ op: 'recipe_remove', recipe: 'r1' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+  await waitFor(() => expect(onEdit).toHaveBeenCalledWith({ op: 'recipe_restore', recipe: 'r1' }));
   await expectAccessible();
 });
